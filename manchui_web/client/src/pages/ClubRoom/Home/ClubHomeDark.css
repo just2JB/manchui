@@ -292,3 +292,29 @@ a.dList__row:hover { background: var(--h-raised); }
   .dHome * { transition: none !important; }
   .dCal__grid { animation: none !important; }
 }
+
+/* ---------- 모바일 · 태블릿: 최근 재생한 안무 | 할 일 나란히 ---------- */
+@media (max-width: 1023px) {
+  .dHome__side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dHome__side > :not(.dCard--pair) { grid-column: 1 / -1; }
+  /* 반쪽 폭이라 줄을 줄인다: 오른쪽 버튼 글자는 빼고, 줄 전체가 링크 */
+  .dCard--pair { padding: 14px; }
+  .dCard--pair .dCard__title { margin-bottom: 8px !important; font-size: .9375rem; }
+  .dCard--pair .dCard__empty { font-size: .8125rem; line-height: 1.45; }
+  .dCard--pair .dList__row { grid-template-columns: auto minmax(0, 1fr); gap: 8px; min-height: 48px; margin-inline: -6px; padding: 6px; }
+  .dCard--pair .dList__action { display: none; }
+  /* 최근 재생: 글자 대신 동그란 재생 버튼만 */
+  .dCard--pair .dList__row--play { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .dCard--pair .dList__action--play { display: inline-flex; }
+  .dCard--pair .dList__playText,
+  .dCard--pair .dList__playChev { display: none; }
+  .dCard--pair .dList__playIcon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--h-text); color: var(--h-surface); font-size: .875rem;
+  }
+  .dCard--pair .dList__playIcon svg { margin-left: 2px; }
+  .dCard--pair .dList__mark { width: 12px; height: 12px; margin-inline: 0; }
+  .dCard--pair .dList__body strong { font-size: .875rem; }
+  .dCard--pair .dList__body small { font-size: .75rem; }
+}

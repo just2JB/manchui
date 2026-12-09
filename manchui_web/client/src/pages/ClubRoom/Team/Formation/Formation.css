@@ -1,0 +1,1332 @@
+/* ───────── 대형 편집기 (전체 화면) ───────── */
+.fmEditor {
+  position: fixed;
+  inset: 0;
+  z-index: 900; /* 하단 탭·사이드바(810) 위, 안내 모달(9999) 아래 */
+  display: flex;
+  flex-direction: column;
+  background: var(--club-bg);
+  color: var(--club-text);
+  font-size: 0.875rem;
+}
+
+.fmEditor--message {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--club-text-muted);
+}
+
+.fmBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+  border-bottom: 1px solid var(--club-surface-2);
+}
+
+.fmBar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+input.fmBar__title:hover {
+  border-color: var(--club-surface-2);
+}
+input.fmBar__title:focus {
+  outline: none;
+  border-color: var(--club-text-muted);
+  background: var(--club-surface);
+}
+
+.fmBar__status {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+  white-space: nowrap;
+}
+.fmBar__status--error,
+.fmBar__status--conflict {
+  color: var(--club-danger);
+}
+.fmBar__status--saving,
+.fmBar__status--dirty {
+  color: var(--club-warning);
+}
+
+.fmBar__group {
+  display: flex;
+  gap: 2px;
+}
+
+.fmIconBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.fmIconBtn:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmIconBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fmIconBtn--danger {
+  color: var(--club-danger);
+}
+
+.fmBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmBtn:hover {
+  background: var(--club-hover);
+}
+.fmBtn--small {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+
+/* ───────── 본문 배치: 모바일은 위→아래, 넓은 화면은 무대 | 패널 ───────── */
+.fmBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.fmMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fmSide {
+  border-top: 1px solid var(--club-surface-2);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.fmSide__tips {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--club-text-muted);
+}
+
+@media (min-width: 900px) {
+  .fmBody {
+    flex-direction: row;
+    overflow: hidden;
+  }
+  .fmMain {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.fmTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fmTools__label {
+  flex: none;
+  margin-right: 4px;
+  color: var(--club-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fmTools__label strong {
+  color: var(--club-text);
+}
+
+.fmToggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.fmToggle--on {
+  border-color: var(--club-text-muted);
+  background: var(--club-surface-2);
+  color: var(--club-text);
+}
+
+/* ───────── 무대 ───────── */
+.fmStageWrap {
+  flex: none;
+  height: 44vh;
+  min-height: 260px;
+  padding: 6px 8px;
+}
+@media (min-width: 900px) {
+  .fmStageWrap {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.fmStageView {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.fmStage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.fmStage__hit {
+  fill: transparent;
+}
+.fmStage__floor {
+  fill: var(--club-surface);
+  stroke: var(--club-border);
+  stroke-width: 0.03;
+}
+.fmStage__grid {
+  stroke: rgba(var(--club-ink-rgb), 0.08);
+  stroke-width: 0.02;
+}
+.fmStage__center {
+  stroke: rgba(var(--club-ink-rgb), 0.22);
+  stroke-width: 0.025;
+  stroke-dasharray: 0.15 0.12;
+}
+.fmStage__audience {
+  fill: var(--club-text-muted);
+  font-size: 0.32px;
+  letter-spacing: 0.3px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.fmStage__size {
+  fill: var(--club-text-muted);
+  font-size: 0.24px;
+}
+.fmStage__ghost {
+  fill: none;
+  stroke: rgba(var(--club-ink-rgb), 0.4);
+  stroke-width: 0.03;
+  stroke-dasharray: 0.08 0.06;
+}
+.fmStage__path {
+  stroke: rgba(var(--club-ink-rgb), 0.3);
+  stroke-width: 0.03;
+  stroke-dasharray: 0.1 0.08;
+}
+/* 고른 사람의 이동 경로: 진하게 + 화살표 */
+.fmStage__move--selected .fmStage__path {
+  stroke: var(--club-accent);
+  stroke-width: 0.06;
+  stroke-dasharray: none;
+  stroke-linecap: round;
+}
+.fmStage__move--selected .fmStage__ghost {
+  stroke: var(--club-accent);
+  stroke-width: 0.04;
+}
+.fmStage__arrowHead {
+  fill: var(--club-accent);
+}
+
+/* 확대·축소 버튼 (무대 오른쪽 아래) */
+.fmZoom {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: var(--club-surface);
+}
+.fmZoom__btn,
+.fmZoom__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmZoom__btn {
+  width: 30px;
+  font-size: 1rem;
+}
+.fmZoom__value {
+  min-width: 48px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmZoom__btn:hover,
+.fmZoom__value:hover {
+  background: var(--club-hover);
+}
+.fmStage__marquee {
+  fill: rgba(var(--club-accent-rgb), 0.12);
+  stroke: var(--club-accent);
+  stroke-width: 0.03;
+  stroke-dasharray: 0.1 0.06;
+}
+
+.fmDancer__hit {
+  fill: transparent;
+}
+.fmDancer--draggable {
+  cursor: grab;
+}
+.fmDancer--draggable:active {
+  cursor: grabbing;
+}
+.fmDancer__dot {
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 0.03;
+}
+.fmDancer__ring {
+  fill: none;
+  stroke: var(--club-accent);
+  stroke-width: 0.07;
+}
+.fmDancer__num {
+  fill: #141414;
+  font-size: 0.3px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.fmDancer__name {
+  fill: var(--club-text);
+  font-size: 0.26px;
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: hanging;
+  paint-order: stroke;
+  stroke: var(--club-bg);
+  stroke-width: 0.07px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.fmDancer--selected .fmDancer__name {
+  font-weight: 700;
+}
+
+/* ───────── 선택 막대 ───────── */
+.fmSelBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+}
+.fmSelBar__count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.fmSelBar__dots {
+  display: inline-flex;
+  flex: none;
+}
+.fmSelBar__dot {
+  width: 14px;
+  height: 14px;
+  margin-left: -4px;
+  border: 2px solid var(--club-surface);
+  border-radius: 50%;
+}
+.fmSelBar__dot:first-child {
+  margin-left: 0;
+}
+.fmBtn--on {
+  border-color: var(--club-text-muted);
+  background: var(--club-surface-2);
+}
+
+/* 선택한 인원 옵션 (막대 위로 열림) */
+.fmSelOpts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 6;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.fmSelOpts__label {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmSelOpts__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.fmSelOpts__names {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.fmSelOpts__nameRow {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.fmSelOpts__nameRow .fmPanel__nameInput {
+  border-color: var(--club-surface-2);
+}
+.fmSelOpts__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+/* 인원 · 무대 시트 */
+.fmSheet {
+  position: fixed;
+  inset: 0;
+  z-index: 930;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.4);
+}
+.fmSheet__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 80vh;
+  border-radius: 14px 14px 0 0;
+  background: var(--club-bg);
+  color: var(--club-text);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.fmSheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 16px;
+}
+.fmSheet__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.fmSheet__body {
+  overflow-y: auto;
+}
+.fmSheet__body .fmPanel:last-of-type {
+  border-bottom: 0;
+}
+@media (min-width: 900px) {
+  .fmSheet {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .fmSheet__panel {
+    width: 360px;
+    max-height: none;
+    border-radius: 0;
+    border-left: 1px solid var(--club-surface-2);
+  }
+}
+.fmSelBar__swatches {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+
+.fmSwatch {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.fmSwatch--small {
+  width: 20px;
+  height: 20px;
+}
+.fmSwatch--active {
+  border-color: var(--club-text);
+}
+
+/* ───────── 대형 이름·순서 ───────── */
+.fmFormationBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 0;
+}
+.fmFormationBar__name,
+.fmFormationBar__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.fmFormationBar__name:not(:disabled) {
+  cursor: text;
+}
+.fmFormationBar__name:not(:disabled):hover {
+  border-color: var(--club-surface-2);
+}
+.fmFormationBar__input:focus {
+  outline: none;
+  border-color: var(--club-text-muted);
+  background: var(--club-surface);
+}
+.fmFormationBar__actions {
+  display: flex;
+  gap: 2px;
+}
+
+/* ───────── 옆 패널 ───────── */
+.fmPanel {
+  padding: 14px;
+  border-bottom: 1px solid var(--club-surface-2);
+}
+.fmPanel__title {
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.fmPanel__count {
+  margin-left: 4px;
+  color: var(--club-text-muted);
+  font-weight: 500;
+}
+.fmPanel__empty,
+.fmPanel__hint {
+  margin: 0 0 8px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmPanel__list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.fmPanel__row {
+  display: grid;
+  grid-template-columns: 28px 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: var(--club-radius-sm);
+}
+.fmPanel__row--selected {
+  background: var(--club-active-bg);
+}
+.fmPanel__pick {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-surface-2);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmPanel__row--selected .fmPanel__pick {
+  background: var(--club-accent);
+  color: var(--club-on-accent);
+}
+.fmPanel__color {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.fmPanel__color:disabled {
+  cursor: default;
+}
+.fmPanel__nameInput,
+.fmPanel__nameText {
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+}
+.fmPanel__nameInput:hover {
+  border-color: var(--club-surface-2);
+}
+.fmPanel__nameInput:focus {
+  outline: none;
+  border-color: var(--club-text-muted);
+  background: var(--club-surface);
+}
+.fmPanel__badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+  color: var(--club-text-muted);
+  font-size: 0.6875rem;
+}
+.fmPanel__remove {
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  cursor: pointer;
+}
+.fmPanel__remove:hover {
+  color: var(--club-danger);
+  background: var(--club-hover);
+}
+.fmPanel__swatches {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0 6px 36px;
+}
+
+.fmPanel__add {
+  display: grid;
+  gap: 8px;
+}
+.fmPanel__addHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmPanel__linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--club-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.fmPanel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fmChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 10px 5px 7px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmChip:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmPanel__guestBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px;
+  border: 1px dashed var(--club-border);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmChip:disabled,
+.fmPanel__guestBtn:disabled,
+.fmPanel__linkBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fmStageSize {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.fmStageSize__field {
+  display: grid;
+  gap: 4px;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmStageSize__field input {
+  padding: 7px 8px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.fmPanel__danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--club-danger);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+/* ───────── 팀 메인 '대형' 탭 ───────── */
+.fmTab {
+  display: grid;
+  gap: 14px;
+}
+.fmTab__create {
+  display: grid;
+  gap: 8px;
+}
+.fmTab__createRow {
+  display: flex;
+  gap: 8px;
+}
+.fmTab__createInput {
+  flex: 1;
+  min-width: 0;
+}
+.fmTab__createBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fmTab__createBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmTab__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmTab__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fmTab__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--club-surface-2);
+  border-left: 3px solid var(--team-accent, var(--club-accent));
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fmTab__item:hover {
+  background: var(--club-hover);
+}
+.fmTab__item--skeleton {
+  height: 64px;
+  opacity: 0.5;
+  cursor: default;
+}
+.fmTab__itemText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.fmTab__itemTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.fmTab__itemMeta {
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmTab__itemArrow {
+  flex: none;
+  color: var(--club-text-muted);
+}
+.fmTab__empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 32px 16px;
+  border: 1px dashed var(--club-surface-2);
+  border-radius: var(--club-radius);
+  color: var(--club-text-muted);
+  text-align: center;
+}
+.fmTab__empty p {
+  margin: 0;
+}
+.fmTab__emptyTitle {
+  color: var(--club-text);
+  font-weight: 600;
+}
+.fmTab__emptyDesc {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.fmTab__hint {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+
+/* ───────── 대형 시간 (유지 · 이동) ───────── */
+.fmTiming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 10px 0;
+}
+.fmTiming__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmTiming__field input {
+  width: 58px;
+  padding: 4px 6px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ───────── 재생 · 음원 ───────── */
+.fmAudio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 0;
+}
+.fmAudio__play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.fmAudio__time {
+  flex: none;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmAudio__time span {
+  color: var(--club-text-muted);
+}
+.fmAudio__pick {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+.fmAudio__track {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px dashed var(--club-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmAudio__track--on {
+  border-style: solid;
+  color: var(--club-text);
+}
+.fmAudio__track:disabled {
+  cursor: default;
+}
+.fmAudio__trackName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmAudio__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  width: min(300px, 86vw);
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.fmAudio__menuTitle {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmAudio__menuHint {
+  margin: 4px 0 8px;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+}
+.fmAudio__list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.fmAudio__item {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fmAudio__item:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmAudio__item--active {
+  background: var(--club-active-bg);
+  font-weight: 600;
+}
+.fmAudio__menuFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ───────── 타임라인 ───────── */
+.fmTl {
+  position: relative;
+  margin: 8px 0 0;
+  border-top: 1px solid var(--club-surface-2);
+  border-bottom: 1px solid var(--club-surface-2);
+}
+.fmTl__scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.fmTl__scroll::-webkit-scrollbar {
+  display: none;
+}
+.fmTl__content {
+  box-sizing: content-box;
+}
+.fmTl__ruler {
+  position: relative;
+  height: 20px;
+}
+.fmTl__tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 5px;
+  background: rgba(var(--club-ink-rgb), 0.18);
+}
+.fmTl__tick--major {
+  height: 9px;
+  background: rgba(var(--club-ink-rgb), 0.35);
+}
+.fmTl__tick--major {
+  font-size: 0.625rem;
+  line-height: 1;
+  color: var(--club-text-muted);
+  text-indent: 4px;
+  white-space: nowrap;
+}
+.fmTl__track {
+  position: relative;
+  height: 92px;
+  margin-bottom: 10px;
+}
+/* 카드 앞쪽: 앞 대형에서 이 대형으로 움직이는 구간 */
+.fmTl__arrive {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, rgba(var(--club-accent-rgb), 0.18), rgba(var(--club-accent-rgb), 0));
+  pointer-events: none;
+}
+.fmTl__card {
+  position: absolute;
+  top: 0;
+  height: 92px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  overflow: hidden;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  color: var(--club-text);
+  cursor: pointer;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.fmTl__card--active {
+  border-color: var(--club-accent);
+  box-shadow: inset 0 0 0 1px var(--club-accent);
+}
+.fmTl__card--dragging {
+  z-index: 3;
+  transition: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  opacity: 0.92;
+  cursor: grabbing;
+}
+/* 순서 바꾸기 안내: 나머지 카드는 새 자리로 미끄러지고, 놓을 자리는 점선 칸 */
+.fmTl--reordering .fmTl__card:not(.fmTl__card--dragging) {
+  transition: left 0.18s ease;
+  opacity: 0.75;
+}
+.fmTl__slot {
+  position: absolute;
+  top: 0;
+  height: 92px;
+  box-sizing: border-box;
+  border: 2px dashed var(--club-accent);
+  border-radius: var(--club-radius);
+  background: rgba(var(--club-accent-rgb), 0.1);
+}
+.fmTl__badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--club-accent);
+  color: var(--club-on-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fmTl--reordering .fmTl__track {
+  z-index: 1;
+}
+.fmTl--reordering .fmTl__playhead {
+  opacity: 0.3;
+}
+.fmTl__thumb {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  pointer-events: none;
+}
+.fmTl__thumbFloor {
+  fill: var(--club-bg);
+}
+.fmTl__label {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.75rem;
+}
+.fmTl__num {
+  flex: none;
+  font-weight: 700;
+}
+.fmTl__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--club-text-muted);
+}
+.fmTl__handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.fmTl__handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: rgba(var(--club-ink-rgb), 0.35);
+  transform: translateY(-50%);
+}
+.fmTl__add {
+  position: absolute;
+  top: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px dashed var(--club-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.fmTl__add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmTl__playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--club-accent);
+  pointer-events: none;
+}
+.fmTl__playhead::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top-color: var(--club-accent);
+}
+
+/* 대형 카드 메뉴 (우클릭 · 꾹 눌렀다 떼기) */
+.fmMenu {
+  position: fixed;
+  z-index: 950;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  color: var(--club-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.fmMenu__title {
+  margin: 2px 8px 6px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmMenu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.fmMenu__item:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmMenu__item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmMenu__item--danger {
+  color: var(--club-danger);
+}
+
+/* 무대 아래: 인원 · 댄서 추가 · 무대 설정 */
+.fmActions {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fmActions__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmActions__plus {
+  margin-left: 2px;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmActions__btn:hover {
+  background: var(--club-hover);
+}
+.fmMenu__name {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 2px 0 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-bg);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.fmMenu__name:focus {
+  outline: none;
+  border-color: var(--club-text-muted);
+}

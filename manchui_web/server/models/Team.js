@@ -35,6 +35,12 @@ const teamSchema = new mongoose.Schema({
     type: Array,
     default: [],
   },
+  /** 대형 편집 권한: leaders(곡장·부곡장만) / members(팀원 모두) */
+  formationEditPolicy: {
+    type: String,
+    enum: ["leaders", "members"],
+    default: "leaders",
+  },
 });
 
 const Team = mongoose.model("Team", teamSchema);

@@ -26,7 +26,13 @@ import {
   isTeamColorTooLight,
   toVisibleTeamColor,
 } from "./teamColorPresets";
+import { updateFormationEditPolicy } from "../../../api/choreographyApi";
 import "./Team.css";
+
+const FORMATION_POLICIES = [
+  { value: "leaders", label: "곡장·부곡장만", desc: "팀원은 대형을 보기만 해요" },
+  { value: "members", label: "팀원 모두", desc: "팀원 누구나 대형을 만들고 고칠 수 있어요" },
+];
 
 const TeamSettings = () => {
   const { teamId } = useParams();
@@ -53,6 +59,7 @@ const TeamSettings = () => {
   const [coLeaderMemberId, setCoLeaderMemberId] = useState(null);
   const [deletingTeam, setDeletingTeam] = useState(false);
   const [quitting, setQuitting] = useState(false);
+  const [savingPolicy, setSavingPolicy] = useState(false);
 
   // 서버 값이 실제로 바뀔 때만 입력칸을 다시 채운다 (뒤에서 새로 받아도 쓰던 글은 그대로)
   const teamFormKey = team
@@ -108,6 +115,21 @@ const TeamSettings = () => {
       await modal(error.response?.data?.message ?? "팀 정보 저장에 실패했습니다.");
     } finally {
       setSavingInfo(false);
+    }
+  };
+
+  const formationPolicy = team?.formationEditPolicy === "members" ? "members" : "leaders";
+  const handlePolicyChange = async (policy) => {
+    if (!leader || savingPolicy || policy === formationPolicy) return;
+    setSavingPolicy(true);
+    try {
+      await updateFormationEditPolicy(teamId, policy);
+      await loadTeam();
+      void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "설정을 저장하지 못했어요.");
+    } finally {
+      setSavingPolicy(false);
     }
   };
 
@@ -389,6 +411,33 @@ const TeamSettings = () => {
                 </button>
               </div>
             </form>
+          </section>
+        ) : null}
+
+        {leader ? (
+          <section className="teamSettings__section" aria-labelledby="team-settings-formation">
+            <h2 id="team-settings-formation" className="teamSettings__sectionTitle">
+              대형 편집 권한
+            </h2>
+            <div className="teamPolicy" role="radiogroup" aria-label="대형 편집 권한">
+              {FORMATION_POLICIES.map((option) => {
+                const active = formationPolicy === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`teamPolicy__option${active ? " teamPolicy__option--active" : ""}`}
+                    disabled={savingPolicy}
+                    onClick={() => void handlePolicyChange(option.value)}
+                  >
+                    <strong>{option.label}</strong>
+                    <span>{option.desc}</span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
         ) : null}
 

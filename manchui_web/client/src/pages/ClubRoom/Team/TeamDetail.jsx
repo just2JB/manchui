@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { IoSettingsOutline, IoShareOutline } from "react-icons/io5";
 import { clubKeys } from "../../../queries/clubQueryKeys";
@@ -23,9 +23,16 @@ import {
 } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
 import UserAvatar from "../../../components/UserAvatar/UserAvatar";
+import TeamFormationTab from "./Formation/TeamFormationTab";
 import "./Team.css";
 
 const MEMBER_AVATAR_COUNT = 6;
+
+/** 팀 메인 상단 탭. 주소 ?tab= 으로 기억해서 편집기에서 돌아와도 그 탭이 열린다 */
+const TEAM_TABS = [
+  { key: "home", label: "홈" },
+  { key: "formation", label: "대형" },
+];
 
 const TeamDetail = () => {
   const { teamId } = useParams();
@@ -34,6 +41,11 @@ const TeamDetail = () => {
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
   const [editingPractice, setEditingPractice] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = TEAM_TABS.some((t) => t.key === requestedTab) ? requestedTab : "home";
+  const selectTab = (key) =>
+    setSearchParams(key === "home" ? {} : { tab: key }, { replace: true });
 
   // 팀 정보가 먼저 오면 바로 그리고, 연습·투표는 같이 받되 각자 도착하는 대로 채운다
   const teamQuery = useTeamQuery(teamId);
@@ -203,48 +215,83 @@ const TeamDetail = () => {
         </button>
       </header>
 
-      <TeamUpcomingPractice
-        teamId={teamId}
-        teamName={team.name}
-        practices={practices}
-        members={members}
-        isLeader={isLeader}
-        onPracticeClick={isLeader ? handlePracticeClick : undefined}
-        onAddPractice={
-          isLeader
-            ? () => nav(`/club/team/${teamId}/practice/new`)
-            : undefined
-        }
-      />
+      <div className="teamTabs" role="tablist" aria-label="팀 메뉴">
+        {TEAM_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            id={`team-tab-${tab.key}`}
+            aria-selected={activeTab === tab.key}
+            aria-controls={`team-panel-${tab.key}`}
+            className={`teamTabs__tab${activeTab === tab.key ? " teamTabs__tab--active" : ""}`}
+            onClick={() => selectTab(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      <TeamPracticeEditSheet
-        open={Boolean(editingPractice)}
-        practice={editingPractice}
-        accentColor={accent}
-        teamMembers={members}
-        placeSuggestions={placeSuggestions}
-        onClose={() => setEditingPractice(null)}
-        onSaved={handlePracticeSaved}
-        onDeleted={handlePracticeDeleted}
-      />
+      {activeTab === "formation" ? (
+        <div
+          id="team-panel-formation"
+          role="tabpanel"
+          aria-labelledby="team-tab-formation"
+          className="teamTabPanel"
+        >
+          <TeamFormationTab teamId={teamId} members={members} />
+        </div>
+      ) : (
+        <div
+          id="team-panel-home"
+          role="tabpanel"
+          aria-labelledby="team-tab-home"
+          className="teamTabPanel"
+        >
+          <TeamUpcomingPractice
+            teamId={teamId}
+            teamName={team.name}
+            practices={practices}
+            members={members}
+            isLeader={isLeader}
+            onPracticeClick={isLeader ? handlePracticeClick : undefined}
+            onAddPractice={
+              isLeader
+                ? () => nav(`/club/team/${teamId}/practice/new`)
+                : undefined
+            }
+          />
 
-      <TeamPollSection
-        team={team}
-        teamId={teamId}
-        polls={polls}
-        loading={pollsQuery.isPending}
-        isLeader={isLeader}
-        currentUserId={user?._id}
-        onPollChanged={handlePollChanged}
-        onPollDeleted={handlePollDeleted}
-      />
+          <TeamPracticeEditSheet
+            open={Boolean(editingPractice)}
+            practice={editingPractice}
+            accentColor={accent}
+            teamMembers={members}
+            placeSuggestions={placeSuggestions}
+            onClose={() => setEditingPractice(null)}
+            onSaved={handlePracticeSaved}
+            onDeleted={handlePracticeDeleted}
+          />
 
-      <section className="teamDetailBlock" aria-labelledby="team-intro-title">
-        <h2 id="team-intro-title" className="teamDetailBlock__title">
-          팀 소개
-        </h2>
-        <p className="teamDetailBlock__body">{comment}</p>
-      </section>
+          <TeamPollSection
+            team={team}
+            teamId={teamId}
+            polls={polls}
+            loading={pollsQuery.isPending}
+            isLeader={isLeader}
+            currentUserId={user?._id}
+            onPollChanged={handlePollChanged}
+            onPollDeleted={handlePollDeleted}
+          />
+
+          <section className="teamDetailBlock" aria-labelledby="team-intro-title">
+            <h2 id="team-intro-title" className="teamDetailBlock__title">
+              팀 소개
+            </h2>
+            <p className="teamDetailBlock__body">{comment}</p>
+          </section>
+        </div>
+      )}
     </div>
   );
 };

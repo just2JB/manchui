@@ -1,0 +1,45 @@
+const mongoose = require("mongoose");
+
+/**
+ * 팀 안무(대형). 무대 위 댄서 배치를 대형(장면) 단위로 저장한다.
+ *
+ * 좌표는 미터 단위, 관객이 보는 방향 기준:
+ *   x: 무대 왼쪽 끝 0 → 오른쪽 끝 stage.width
+ *   y: 무대 뒤(업스테이지) 0 → 앞(관객 쪽) stage.depth
+ *
+ * dancers/formations 는 라우트에서 모양을 검사·정리한 뒤 통째로 저장한다.
+ *   dancer:    { id, name, color, memberId|null }
+ *   formation: { id, name, holdMs, transitionMs, positions: { [dancerId]: { x, y } } }
+ *
+ * version: 저장할 때마다 1 씩 올린다. 클라이언트가 가진 version 이 다르면
+ * 다른 사람이 먼저 저장한 것이므로 덮어쓰지 않는다.
+ */
+const choreographySchema = new mongoose.Schema(
+  {
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+      index: true,
+    },
+    title: { type: String, required: true, maxlength: 60 },
+    stage: {
+      width: { type: Number, default: 10 },
+      depth: { type: Number, default: 8 },
+    },
+    dancers: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    formations: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    /** 2단계에서 연결할 팀 음원 (Asset) */
+    audioAssetId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Asset",
+      default: null,
+    },
+    version: { type: Number, default: 1 },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true, minimize: false },
+);
+
+module.exports = mongoose.model("Choreography", choreographySchema);

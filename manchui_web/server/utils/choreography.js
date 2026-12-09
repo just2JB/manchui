@@ -5,6 +5,9 @@
 const { isTeamLeader } = require("./teamRoles");
 
 const LIMITS = {
+  bpmMin: 30,
+  bpmMax: 300,
+  beatOffsetMsMax: 3600000,
   title: 60,
   dancers: 60,
   formations: 200,
@@ -152,7 +155,15 @@ function cleanChoreographyPayload(body, team) {
     });
   }
 
-  return { ok: true, value: { title, stage, dancers, formations } };
+  // 음악 박자: 범위 밖이면 박자 없음으로
+  const rawBpm = Number(body?.bpm);
+  const bpm =
+    body?.bpm != null && Number.isFinite(rawBpm) && rawBpm >= LIMITS.bpmMin && rawBpm <= LIMITS.bpmMax
+      ? Math.round(rawBpm * 100) / 100
+      : null;
+  const beatOffsetMs = Math.round(clampNumber(body?.beatOffsetMs, 0, LIMITS.beatOffsetMsMax, 0));
+
+  return { ok: true, value: { title, stage, dancers, formations, bpm, beatOffsetMs } };
 }
 
 module.exports = {

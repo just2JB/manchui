@@ -105,6 +105,8 @@ function serializeFull(doc) {
     dancers: doc.dancers,
     formations: doc.formations,
     audioAssetId: doc.audioAssetId ? String(doc.audioAssetId) : null,
+    bpm: doc.bpm ?? null,
+    beatOffsetMs: doc.beatOffsetMs ?? 0,
     version: doc.version,
     updatedAt: doc.updatedAt,
   };

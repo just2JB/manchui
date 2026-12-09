@@ -35,6 +35,9 @@ const choreographySchema = new mongoose.Schema(
       ref: "Asset",
       default: null,
     },
+    /** 음악 박자: 분당 박 수 (없으면 null) · 첫 박(1카운트의 1) 위치 ms */
+    bpm: { type: Number, default: null },
+    beatOffsetMs: { type: Number, default: 0 },
     version: { type: Number, default: 1 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },

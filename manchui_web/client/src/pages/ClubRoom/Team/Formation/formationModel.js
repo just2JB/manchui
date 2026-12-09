@@ -126,6 +126,8 @@ export function pickDoc(choreo) {
   return {
     title: choreo.title,
     audioAssetId: choreo.audioAssetId ?? null,
+    bpm: cleanBpm(choreo.bpm),
+    beatOffsetMs: Math.max(0, Math.round(Number(choreo.beatOffsetMs) || 0)),
     stage: { ...DEFAULT_STAGE, ...(choreo.stage || {}) },
     dancers: Array.isArray(choreo.dancers) ? choreo.dancers : [],
     formations:
@@ -433,8 +435,40 @@ export function formatRate(value) {
   return `${Number(value.toFixed(2))}x`;
 }
 
-/** 재생 전 카운트 (초) */
-export const COUNTDOWN_OPTIONS = [0, 3, 5, 8];
+/** 재생 전 카운트: 박자(BPM)가 있으면 박 수, 없으면 초 */
+export const COUNTDOWN_OPTIONS = [0, 4, 8];
+
+/* ───────── 박자 (8카운트) ─────────
+ * bpm: 분당 박 수, beatOffsetMs: 1카운트의 1박이 나오는 시각.
+ * 박 번호 index 는 첫 박이 0, 그 앞은 음수. 8박이 한 묶음(1카운트 = 1~8).
+ */
+export const BPM_MIN = 30;
+export const BPM_MAX = 300;
+
+/** 범위 밖이거나 숫자가 아니면 null (박자 없음) */
+export function cleanBpm(value) {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < BPM_MIN || n > BPM_MAX) return null;
+  return Math.round(n * 100) / 100;
+}
+
+export function beatLengthMs(bpm) {
+  return 60000 / bpm;
+}
+
+export function beatIndexAt(timeMs, bpm, offsetMs) {
+  return Math.floor((timeMs - offsetMs) / beatLengthMs(bpm) + 1e-6);
+}
+
+export function beatTime(index, bpm, offsetMs) {
+  return offsetMs + index * beatLengthMs(bpm);
+}
+
+/** 박 번호 → { eight: 몇 번째 8카운트(1부터), beat: 1~8 } */
+export function countOf(index) {
+  return { eight: Math.floor(index / 8) + 1, beat: (((index % 8) + 8) % 8) + 1 };
+}
 
 /* ───────── 프리셋 대형 ─────────
  * 모양은 "칸" 단위(옆 사람과 1칸)로 만들고, 무대에 맞춰 줄이거나(최대 PRESET_GAP m) 가운데에 놓는다.

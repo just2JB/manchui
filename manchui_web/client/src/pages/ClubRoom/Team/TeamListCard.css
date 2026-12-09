@@ -162,3 +162,47 @@
     animation: none;
   }
 }
+
+/* 팀 카드 오른쪽 아래 '대형' 바로가기 — 카드(버튼) 위에 겹쳐 둔 별도 버튼 */
+.teamTileWrap {
+  position: relative;
+  min-width: 0;
+}
+.teamTile__formation {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-tap-highlight-color: transparent;
+}
+.teamTile__formation svg {
+  font-size: 0.75rem;
+}
+.teamTile__formation:hover {
+  background: rgba(0, 0, 0, 0.55);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.teamTile__formation:focus-visible {
+  outline: 2px solid var(--club-text, #fff);
+  outline-offset: 2px;
+}
+/* 이름이 버튼 밑으로 깔리지 않게 */
+.teamTileWrap .teamTile__name {
+  padding-right: 84px;
+  box-sizing: border-box;
+}

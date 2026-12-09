@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoCopyOutline, IoGridOutline } from "react-icons/io5";
+import { IoCopyOutline, IoCreateOutline, IoPlay } from "react-icons/io5";
 import { createChoreography, fetchChoreography, fetchTeamChoreographies } from "../../../../api/choreographyApi";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
@@ -57,7 +57,7 @@ const TeamFormationTab = ({ teamId, members }) => {
       const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
       const created = await createChoreography(teamId, createInitialDoc(uniqueTitle("새 대형", list), people));
       void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      nav(`/club/team/${teamId}/formation/${created._id}`, { state: { isNew: true } });
+      nav(`/club/team/${teamId}/formation/${created._id}?mode=edit`, { state: { isNew: true } });
     } catch (error) {
       await modal(error.response?.data?.message ?? "대형을 만들지 못했어요.");
     } finally {
@@ -127,9 +127,10 @@ const TeamFormationTab = ({ teamId, members }) => {
                 type="button"
                 className="fmCard__open"
                 onClick={() => nav(`/club/team/${teamId}/formation/${item._id}`)}
+                aria-label={`${item.title} 재생`}
               >
                 <span className="fmCard__icon" aria-hidden="true">
-                  <IoGridOutline />
+                  <IoPlay />
                 </span>
                 <strong className="fmCard__title">{item.title}</strong>
                 <span className="fmCard__stats">
@@ -144,16 +145,27 @@ const TeamFormationTab = ({ teamId, members }) => {
                 ) : null}
               </button>
               {canEdit ? (
-                <button
-                  type="button"
-                  className="fmCard__copy"
-                  onClick={() => void handleCopy(item)}
-                  disabled={busy != null}
-                  aria-label={`${item.title} 복사`}
-                  title="대형 복사"
-                >
-                  {busy === item._id ? "…" : <IoCopyOutline aria-hidden />}
-                </button>
+                <div className="fmCard__actions">
+                  <button
+                    type="button"
+                    className="fmCard__copy"
+                    onClick={() => nav(`/club/team/${teamId}/formation/${item._id}?mode=edit`)}
+                    aria-label={`${item.title} 편집`}
+                    title="편집"
+                  >
+                    <IoCreateOutline aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="fmCard__copy"
+                    onClick={() => void handleCopy(item)}
+                    disabled={busy != null}
+                    aria-label={`${item.title} 복사`}
+                    title="대형 복사"
+                  >
+                    {busy === item._id ? "…" : <IoCopyOutline aria-hidden />}
+                  </button>
+                </div>
               ) : null}
             </li>
           ))}

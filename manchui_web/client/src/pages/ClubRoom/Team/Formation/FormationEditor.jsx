@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   IoArrowBack,
@@ -7,6 +7,12 @@ import {
   IoArrowUndo,
   IoGridOutline,
   IoLayersOutline,
+  IoCreateOutline,
+  IoPause,
+  IoPlay,
+  IoPlaySkipBack,
+  IoOptionsOutline,
+  IoPlayCircleOutline,
   IoContractOutline,
   IoExpandOutline,
   IoArrowForwardCircleOutline,
@@ -15,8 +21,13 @@ import {
   IoPeopleOutline,
   IoResizeOutline,
   IoTrashOutline,
+  IoPulseOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
+import { fetchAudioUrl } from "../../../../api/assetsApi";
+import { detectBeat } from "./beatDetect";
+import BeatModal from "./BeatModal";
+import VolumeControl from "./VolumeControl";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useTeamQuery } from "../../../../queries/useClubQueries";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
@@ -26,6 +37,7 @@ import useChoreoAudio from "./useChoreoAudio";
 import FormationStage from "./FormationStage";
 import FormationTimeline from "./FormationTimeline";
 import AudioBar from "./AudioBar";
+import PlaybackSettings from "./PlaybackSettings";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
 import AddFormationMenu from "./AddFormationMenu";
@@ -33,6 +45,11 @@ import PresetModal from "./PresetModal";
 import {
   DANCER_COLORS,
   COUNTDOWN_OPTIONS,
+  beatIndexAt,
+  beatLengthMs,
+  beatTime,
+  cleanBpm,
+  countOf,
   MAX_FORMATIONS,
   SNAP_STEP,
   STAGE_MAX,
@@ -44,6 +61,7 @@ import {
   duplicateFormation,
   formationLabel,
   formationTimes,
+  formatTime,
   insertFormation,
   interpolatePositions,
   moveFormation,
@@ -75,6 +93,24 @@ function isTypingTarget(target) {
 
 const RATE_STORAGE_KEY = "manchui.formation.rate";
 const COUNTDOWN_STORAGE_KEY = "manchui.formation.countdown";
+const METRONOME_STORAGE_KEY = "manchui.formation.metronome";
+const MUSIC_OFF_STORAGE_KEY = "manchui.formation.musicOff";
+const BEAT_STORAGE_KEY = "manchui.formation.beat";
+const VOLUME_STORAGE_KEY = "manchui.formation.volume";
+const COUNT_IN_BEATS_STORAGE_KEY = "manchui.formation.countInBeats";
+const CLICK_VOLUME_STORAGE_KEY = "manchui.formation.clickVolume";
+
+/** 0~1 값 (볼륨) */
+function readUnit(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw == null) return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 /** 반복 구간의 최소 길이 */
 const MIN_LOOP_MS = 500;
 const EMPTY_LOOP = { start: null, end: null, on: false };
@@ -150,12 +186,19 @@ const FormationEditor = () => {
   const [loadState, setLoadState] = useState("loading"); // loading | ready | error
   const [loadError, setLoadError] = useState("");
   const [canEdit, setCanEdit] = useState(false);
+  // 재생 모드(기본) · 편집 모드(?mode=edit). 편집 권한이 없으면 늘 재생 모드
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mode = searchParams.get("mode") === "edit" ? "edit" : "play";
+  const editMode = canEdit && mode === "edit";
+  const [playerMenuOpen, setPlayerMenuOpen] = useState(false);
   const [timeMs, setTimeMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [snap, setSnap] = useState(true);
-  const [showGhost, setShowGhost] = useState(true);
-  const [showNext, setShowNext] = useState(false);
+  // 이동 경로: 재생 모드에선 기본 끔, 편집 모드에선 기본 켬
+  const [showGhost, setShowGhost] = useState(() => searchParams.get("mode") === "edit");
+  // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
+  const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [saveState, setSaveState] = useState("saved");
@@ -170,6 +213,19 @@ const FormationEditor = () => {
   const [countdownSec, setCountdownSec] = useState(() => readChoice(COUNTDOWN_STORAGE_KEY, COUNTDOWN_OPTIONS, 0));
   const [loop, setLoop] = useState(EMPTY_LOOP);
   const [countdown, setCountdown] = useState(null); // 남은 카운트, 안 세는 중이면 null
+  const [metronome, setMetronome] = useState(() => readChoice(METRONOME_STORAGE_KEY, [0, 1], 0) === 1);
+  const [beatTask, setBeatTask] = useState({ analyzing: false, message: "" });
+  // 메트로놈만: 음악 소리를 끄고 박만 들려준다 (박자가 있을 때만)
+  const [musicOff, setMusicOff] = useState(() => readChoice(MUSIC_OFF_STORAGE_KEY, [0, 1], 0) === 1);
+  const [tapCount, setTapCount] = useState(0);
+  // 박자 카운트는 부가기능: 켜 둘 때만 무대 카운트 · 박 소리 · 박자로 세기가 동작
+  const [beatEnabled, setBeatEnabled] = useState(() => readChoice(BEAT_STORAGE_KEY, [0, 1], 0) === 1);
+  const [beatModalOpen, setBeatModalOpen] = useState(false);
+  // 재생 전 카운트를 박자로 셀지 (박자 기능을 켰을 때만). 기본은 초
+  const [countInBeats, setCountInBeats] = useState(() => readChoice(COUNT_IN_BEATS_STORAGE_KEY, [0, 1], 0) === 1);
+  const closeBeatModal = useCallback(() => setBeatModalOpen(false), []);
+  const [volume, setVolume] = useState(() => readUnit(VOLUME_STORAGE_KEY, 1));
+  const [clickVolume, setClickVolume] = useState(() => readUnit(CLICK_VOLUME_STORAGE_KEY, 0.7));
 
   const versionRef = useRef(0);
   const savedDocRef = useRef(null);
@@ -182,6 +238,18 @@ const FormationEditor = () => {
   const loopRef = useRef(EMPTY_LOOP);
   const countdownTimerRef = useRef(null);
   const beepCtxRef = useRef(null);
+  // 재생 중 메트로놈: rAF 안에서 읽는 박자 값과 마지막으로 친 박
+  const beatRef = useRef({ bpm: null, offsetMs: 0, on: false, musicOff: false });
+  // 탭으로 첫 박 맞추기: 이번에 두드린 시각들, 이번 묶음의 첫 기록 여부
+  const tapsRef = useRef([]);
+  const tapSessionRef = useRef(false);
+  const tapBeatRef = useRef(() => {});
+  const clickVolumeRef = useRef(clickVolume);
+  // 박자 카운트: 재생 위치를 카운트만큼 앞당겨 음악을 먼저 틀고, 실제 음원 시각으로 센다
+  // { until: 진짜 시작 ms, first: 첫 카운트 박 번호, go: 마지막 카운트 박 번호, last }
+  const countInRef = useRef(null);
+  clickVolumeRef.current = clickVolume;
+  const lastBeatRef = useRef(null);
 
   /* ───────── 불러오기 ───────── */
   const load = useCallback(async () => {
@@ -344,6 +412,43 @@ const FormationEditor = () => {
     clockRef.current = { base: c.base + (now - c.at) * c.rate, at: now, rate };
   }, [audio, audioReady, rate]);
 
+  /** 짧은 소리: count 카운트 · go 마지막 카운트 · tick 박 · accent 8카운트의 1박 */
+  const beep = useCallback((kind = "count") => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const level = clickVolumeRef.current;
+      if (!Ctx || level <= 0) return;
+      if (!beepCtxRef.current) beepCtxRef.current = new Ctx();
+      const ctx = beepCtxRef.current;
+      if (ctx.state === "suspended") void ctx.resume();
+      const click = kind === "tick" || kind === "accent";
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = click ? "triangle" : "sine";
+      osc.frequency.value = { count: 880, go: 1320, tick: 1000, accent: 1700 }[kind] ?? 880;
+      const t0 = ctx.currentTime;
+      const length = click ? 0.06 : 0.16;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, (kind === "tick" ? 0.32 : 0.45) * level), t0 + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + length);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + length + 0.02);
+    } catch {
+      // 소리를 못 내도 숫자는 보인다
+    }
+  }, []);
+
+  useEffect(() => {
+    const bpm = beatEnabled ? (doc?.bpm ?? null) : null;
+    const off = Boolean(bpm) && musicOff;
+    beatRef.current = { bpm, offsetMs: doc?.beatOffsetMs ?? 0, on: metronome || off, musicOff: off };
+    if (audio) {
+      audio.muted = off;
+      audio.volume = volume;
+    }
+  }, [volume, doc?.bpm, doc?.beatOffsetMs, metronome, musicOff, beatEnabled, audio, audioReady]);
+
   useEffect(() => {
     if (!playing) return undefined;
     let raf = 0;
@@ -359,6 +464,33 @@ const FormationEditor = () => {
       const t = audioReady
         ? audio.currentTime * 1000
         : clockRef.current.base + (performance.now() - clockRef.current.at) * clockRef.current.rate;
+      // 박자 카운트 중: 실제 재생 시각으로 박을 센다
+      const b = beatRef.current;
+      const ci = countInRef.current;
+      if (ci) {
+        if (t >= ci.until - 15 || !b.bpm) {
+          countInRef.current = null;
+          setCountdown(null);
+        } else {
+          const index = beatIndexAt(t, b.bpm, b.offsetMs);
+          if (index !== ci.last && index >= ci.first) {
+            ci.last = index;
+            setCountdown(countOf(index).beat);
+            beep(index >= ci.go ? "go" : "count");
+          }
+        }
+      }
+      // 메트로놈: 박이 한 칸 넘어갈 때만 친다 (위치를 건너뛰면 소리 없이 따라감)
+      if (b.bpm) {
+        const index = beatIndexAt(t, b.bpm, b.offsetMs);
+        const last = lastBeatRef.current;
+        if (index !== last) {
+          if (b.on && !countInRef.current && last != null && index === last + 1 && index >= 0) {
+            beep(countOf(index).beat === 1 ? "accent" : "tick");
+          }
+          lastBeatRef.current = index;
+        }
+      }
       const lp = loopRef.current;
       if (isLoopActive(lp, endMs) && (t >= lp.end || t >= endMs || (audioReady && audio.ended))) {
         seek(lp.start);
@@ -382,11 +514,12 @@ const FormationEditor = () => {
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [playing, audioReady, audio, endMs]);
+  }, [playing, audioReady, audio, endMs, beep]);
 
   /* 카운트다운 */
   const stopCountdown = useCallback(() => {
     window.clearInterval(countdownTimerRef.current);
+    window.clearTimeout(countdownTimerRef.current);
     countdownTimerRef.current = null;
     setCountdown(null);
   }, []);
@@ -401,33 +534,13 @@ const FormationEditor = () => {
     [],
   );
 
-  const beep = useCallback((last) => {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!beepCtxRef.current) beepCtxRef.current = new Ctx();
-      const ctx = beepCtxRef.current;
-      if (ctx.state === "suspended") void ctx.resume();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = last ? 1320 : 880;
-      const t0 = ctx.currentTime;
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + 0.18);
-    } catch {
-      // 소리를 못 내도 숫자는 보인다
-    }
-  }, []);
 
   const startPlayback = useCallback(
     async (start) => {
       setTimeMs(start);
       setDragging(false);
+      const b = beatRef.current;
+      lastBeatRef.current = b.bpm ? beatIndexAt(start - 1, b.bpm, b.offsetMs) : null;
       if (audioReady) {
         try {
           audio.currentTime = start / 1000;
@@ -449,6 +562,10 @@ const FormationEditor = () => {
     if (playing) {
       audio?.pause();
       setPlaying(false);
+      if (countInRef.current) {
+        countInRef.current = null;
+        setCountdown(null);
+      }
       return;
     }
     if (countdownTimerRef.current) {
@@ -457,11 +574,42 @@ const FormationEditor = () => {
     }
     let start = clampedTime >= endMs - 50 ? 0 : clampedTime;
     if (isLoopActive(loop, endMs) && (start < loop.start || start >= loop.end)) start = loop.start;
+    // 박 소리는 재생 중(터치 밖)에 나므로, 누른 지금 소리 장치를 깨워 둔다 (iOS)
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx && !beepCtxRef.current) beepCtxRef.current = new Ctx();
+      if (beepCtxRef.current?.state === "suspended") void beepCtxRef.current.resume();
+    } catch {
+      // 소리 없이도 재생은 된다
+    }
     if (countdownSec <= 0) {
       await startPlayback(start);
       return;
     }
 
+    const bpm = beatEnabled && countInBeats ? (doc?.bpm ?? null) : null;
+    if (bpm) {
+      // 박자 카운트: 시작을 가까운 박에 맞추고, 그 앞 N박부터 음악을 미리 튼다.
+      // 카운트는 재생 중 실제 음원 시각으로 세므로 소리와 어긋나지 않는다 (재생바가 N박 앞에서 출발).
+      const offsetMs = doc.beatOffsetMs ?? 0;
+      const length = beatLengthMs(bpm);
+      let index = Math.round((start - offsetMs) / length);
+      while (beatTime(index, bpm, offsetMs) < 0) index += 1;
+      const snapped = beatTime(index, bpm, offsetMs);
+      if (snapped < endMs) start = snapped;
+      else index = beatIndexAt(start, bpm, offsetMs);
+      let first = index - countdownSec;
+      while (first < index && beatTime(first, bpm, offsetMs) < 0) first += 1;
+      if (first >= index) {
+        // 앞에 셀 박이 없다 (곡 맨 앞): 그냥 시작
+        await startPlayback(start);
+        return;
+      }
+      countInRef.current = { until: start, first, go: index - 1, last: null };
+      // 첫 카운트 박을 넘어가는 순간을 잡도록 살짝 앞에서 출발
+      await startPlayback(Math.max(0, beatTime(first, bpm, offsetMs) - 40));
+      return;
+    }
     // 카운트 뒤의 play()는 터치 직후가 아니라 iOS가 막을 수 있어, 지금 한 번 열어 둔다
     if (audioReady) {
       audio.muted = true;
@@ -470,13 +618,13 @@ const FormationEditor = () => {
         .then(() => audio.pause())
         .catch(() => {})
         .finally(() => {
-          audio.muted = false;
+          audio.muted = beatRef.current.musicOff;
         });
     }
     setTimeMs(start);
     let left = countdownSec;
     setCountdown(left);
-    beep(left === 1);
+    beep(left === 1 ? "go" : "count");
     countdownTimerRef.current = window.setInterval(() => {
       left -= 1;
       if (left <= 0) {
@@ -485,14 +633,18 @@ const FormationEditor = () => {
         return;
       }
       setCountdown(left);
-      beep(left === 1);
+      beep(left === 1 ? "go" : "count");
     }, 1000);
-  }, [playing, audio, audioReady, clampedTime, endMs, loop, countdownSec, beep, startPlayback, stopCountdown]);
+  }, [playing, audio, audioReady, clampedTime, endMs, loop, countdownSec, beep, startPlayback, stopCountdown, doc, beatEnabled, countInBeats]);
 
   const handleScrub = useCallback(
     (t) => {
       // 카운트 중에 위치를 바꾸면 카운트는 취소한다
       if (countdownTimerRef.current) stopCountdown();
+      if (countInRef.current) {
+        countInRef.current = null;
+        setCountdown(null);
+      }
       const next = Math.min(Math.max(0, t), endMs);
       setTimeMs(next);
       if (audioReady) audio.currentTime = next / 1000;
@@ -548,6 +700,17 @@ const FormationEditor = () => {
   );
 
   /* ───────── 편집 동작 ───────── */
+  const switchMode = (next) => {
+    setSelectedIds(new Set());
+    setSheet(null);
+    setDancerMenu(null);
+    setAddMenu(null);
+    setPlayerMenuOpen(false);
+    setShowNext(next !== "edit");
+    setShowGhost(next === "edit");
+    setSearchParams(next === "edit" ? { mode: "edit" } : {}, { replace: true });
+  };
+
   const formationCount = doc?.formations.length ?? 0;
   const currentIndex = Math.min(view.index, Math.max(0, formationCount - 1));
   const currentFormation = doc?.formations[currentIndex];
@@ -555,7 +718,7 @@ const FormationEditor = () => {
   const previousFormation = currentIndex > 0 ? doc?.formations[currentIndex - 1] : null;
   const nextFormation = doc?.formations[currentIndex + 1] ?? null;
   // 이동 중이거나 재생 중에는 무대를 고칠 수 없다 (대형에 멈췄을 때만)
-  const stageEditable = canEdit && !view.moving && !playing && countdown == null && !jump;
+  const stageEditable = editMode && !view.moving && !playing && countdown == null && !jump;
 
   const timelinePositions = useMemo(() => {
     if (!doc || !currentFormation) return {};
@@ -629,6 +792,232 @@ const FormationEditor = () => {
   }, [doc, selectedIds]);
 
   const commit = history.commit;
+
+  /* ───────── 박자 (BPM · 첫 박 · 메트로놈) ───────── */
+  const changeMetronome = (on) => {
+    setMetronome(on);
+    writeChoice(METRONOME_STORAGE_KEY, on ? 1 : 0);
+  };
+  const changeBeatEnabled = (on) => {
+    setBeatEnabled(on);
+    writeChoice(BEAT_STORAGE_KEY, on ? 1 : 0);
+    // 처음 켰는데 템포가 없으면 설정 창을 연다
+    if (on && !doc?.bpm) setBeatModalOpen(true);
+  };
+  const changeVolume = (value) => {
+    const next = Math.min(1, Math.max(0, Number(value) || 0));
+    setVolume(next);
+    writeChoice(VOLUME_STORAGE_KEY, next);
+  };
+  const changeClickVolume = (value) => {
+    const next = Math.min(1, Math.max(0, Number(value) || 0));
+    setClickVolume(next);
+    writeChoice(CLICK_VOLUME_STORAGE_KEY, next);
+  };
+  const changeMusicOff = (on) => {
+    setMusicOff(on);
+    writeChoice(MUSIC_OFF_STORAGE_KEY, on ? 1 : 0);
+  };
+  /** 한 박씩 1박 자리 옮기기 (박 간격은 그대로) */
+  const shiftBeatOne = (beats) => {
+    if (!canEdit || !doc?.bpm) return;
+    const length = beatLengthMs(doc.bpm);
+    let next = (doc.beatOffsetMs ?? 0) + beats * length;
+    // 0 아래로 가면 8박 뒤로 돌려 같은 박 자리를 유지
+    while (next < 0) next += 8 * length;
+    commit({ ...doc, beatOffsetMs: Math.round(next) });
+  };
+  /**
+   * 탭: 재생하면서 1박부터 박마다 누른다. 첫 탭이 1박.
+   * BPM 이 있으면 위치만, 없으면 4번째 탭부터 BPM 도 잰다. 한 묶음(쉬지 않고 두드린 탭)은 실행 취소 한 번.
+   */
+  const tapBeat = () => {
+    if (!canEdit || !doc || !playing || !beatEnabled) return;
+    const t = audioReady
+      ? audio.currentTime * 1000
+      : clockRef.current.base + (performance.now() - clockRef.current.at) * clockRef.current.rate;
+    const taps = tapsRef.current;
+    const knownLength = doc.bpm ? beatLengthMs(doc.bpm) : null;
+    const last = taps[taps.length - 1];
+    if (last == null || t <= last || t - last > (knownLength ? knownLength * 2.5 : 2000)) {
+      taps.length = 0;
+      tapSessionRef.current = false;
+    }
+    taps.push(t);
+    setTapCount(taps.length);
+    if (taps.length < (knownLength ? 2 : 4)) return;
+
+    let bpm = doc.bpm;
+    let length = knownLength;
+    if (!length) {
+      // 탭 번호 j 와 시각의 직선 기울기 = 박 간격
+      const n = taps.length;
+      const meanJ = (n - 1) / 2;
+      const meanT = taps.reduce((a, b) => a + b, 0) / n;
+      let num = 0;
+      let den = 0;
+      taps.forEach((tt, j) => {
+        num += (j - meanJ) * (tt - meanT);
+        den += (j - meanJ) ** 2;
+      });
+      bpm = cleanBpm(Math.round((60000 / (num / den)) * 10) / 10);
+      if (!bpm) return;
+      length = beatLengthMs(bpm);
+    }
+    // 첫 탭 = 1박. 탭마다 박 번호를 붙여 평균 위치를 구하고, 8박씩 당겨 맨 앞의 1박으로
+    let sum = 0;
+    taps.forEach((tt) => {
+      const index = Math.round((tt - taps[0]) / length);
+      sum += tt - index * length;
+    });
+    const first = sum / taps.length;
+    const bar = 8 * length;
+    const offset = Math.round(first - Math.floor(first / bar) * bar);
+    const next = { ...doc, bpm, beatOffsetMs: offset };
+    if (tapSessionRef.current) history.preview(next);
+    else {
+      tapSessionRef.current = true;
+      commit(next);
+    }
+  };
+  tapBeatRef.current = tapBeat;
+  /** 첫 박 맞추기: 지금 위치부터 바로 음악을 튼다 (카운트 없이) */
+  const startTapPlayback = () => {
+    if (playing) return;
+    if (countdownTimerRef.current) stopCountdown();
+    tapsRef.current = [];
+    tapSessionRef.current = false;
+    setTapCount(0);
+    void startPlayback(clampedTime >= endMs - 50 ? 0 : clampedTime);
+  };
+  const stopTapPlayback = () => {
+    if (!playing) return;
+    audio?.pause();
+    setPlaying(false);
+  };
+  // 재생이 끝나거나 멈추면 박자 카운트도 끝
+  useEffect(() => {
+    if (playing || !countInRef.current) return;
+    countInRef.current = null;
+    setCountdown(null);
+  }, [playing]);
+  // 재생을 멈추면 탭 묶음도 끝
+  useEffect(() => {
+    if (playing) return;
+    tapsRef.current = [];
+    tapSessionRef.current = false;
+    setTapCount(0);
+  }, [playing]);
+  const changeBpm = (value) => {
+    if (!canEdit || !doc) return;
+    const bpm = cleanBpm(value);
+    if (value !== "" && value != null && bpm == null) {
+      setBeatTask((task) => ({ ...task, message: "BPM은 30~300 사이로 넣어 주세요." }));
+      return;
+    }
+    setBeatTask((task) => ({ ...task, message: "" }));
+    if (bpm !== doc.bpm) commit({ ...doc, bpm });
+  };
+  const markBeatOne = () => {
+    if (!canEdit || !doc) return;
+    commit({ ...doc, beatOffsetMs: Math.round(clampedTime) });
+  };
+  const nudgeBeat = (deltaMs) => {
+    if (!canEdit || !doc) return;
+    commit({ ...doc, beatOffsetMs: Math.max(0, (doc.beatOffsetMs ?? 0) + deltaMs) });
+  };
+  const analyzeBeat = async () => {
+    const assetId = doc?.audioAssetId;
+    if (!canEdit || !assetId || beatTask.analyzing) return;
+    setBeatTask({ analyzing: true, message: "" });
+    try {
+      const url = await fetchAudioUrl(assetId);
+      const result = await detectBeat(url);
+      if (!result) throw new Error("no beat");
+      // 분석하는 몇 초 사이 문서가 바뀌었을 수 있어 최신 문서에 넣는다
+      const latest = latestRef.current.doc;
+      if (!latest || latest.audioAssetId !== assetId) {
+        setBeatTask({ analyzing: false, message: "" });
+        return;
+      }
+      commit({ ...latest, bpm: result.bpm, beatOffsetMs: result.offsetMs });
+      setBeatTask({
+        analyzing: false,
+        message: `${result.bpm} BPM으로 잡았어요. 박이 2배·절반으로 느껴지면 ×2 · ÷2, 첫 박은 − + 로 맞춰 주세요.`,
+      });
+    } catch {
+      setBeatTask({ analyzing: false, message: "음원을 분석하지 못했어요. BPM을 직접 넣어 주세요." });
+    }
+  };
+  // 무대 위 카운트 표시: 첫 박 이후에만
+  const beatIndexNow = beatEnabled && doc?.bpm ? beatIndexAt(clampedTime, doc.bpm, doc.beatOffsetMs ?? 0) : -1;
+  const beatNow = beatIndexNow >= 0 ? countOf(beatIndexNow) : null;
+  const beatProps = doc
+    ? {
+        enabled: beatEnabled,
+        onEnabled: changeBeatEnabled,
+        countInBeats,
+        onCountInBeats: (on) => {
+          setCountInBeats(on);
+          writeChoice(COUNT_IN_BEATS_STORAGE_KEY, on ? 1 : 0);
+        },
+        onOpen: () => setBeatModalOpen(true),
+        clickVolume,
+        onClickVolume: changeClickVolume,
+        bpm: doc.bpm ?? null,
+        offsetMs: doc.beatOffsetMs ?? 0,
+        canEdit,
+        metronome,
+        onMetronome: changeMetronome,
+        onBpm: changeBpm,
+        onMarkOne: markBeatOne,
+        onNudge: nudgeBeat,
+        onShift: shiftBeatOne,
+        onTap: tapBeat,
+        onTapStart: startTapPlayback,
+        onTapStop: stopTapPlayback,
+        tapCount,
+        playing,
+        musicOff,
+        onMusicOff: changeMusicOff,
+        onAnalyze: () => void analyzeBeat(),
+        analyzing: beatTask.analyzing,
+        canAnalyze: Boolean(doc.audioAssetId) && audioInfo.status !== "error",
+        message: beatTask.message,
+        now: beatNow,
+      }
+    : null;
+  // 무대 오른쪽 위: 박자 카운트 버튼(켜짐 상태 표시) + 켜져 있으면 지금 카운트
+  const beatDisplay = doc ? (
+    <div className="fmBeatDock">
+      {beatNow ? (
+        <div className="fmBeat" aria-label={`${beatNow.eight}번째 8카운트 ${beatNow.beat}박`}>
+          <span className="fmBeat__eight">{beatNow.eight}</span>
+          <span className="fmBeat__dots" aria-hidden="true">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              <i
+                key={n}
+                className={
+                  n === beatNow.beat ? "fmBeat__dot fmBeat__dot--on" : n < beatNow.beat ? "fmBeat__dot fmBeat__dot--past" : "fmBeat__dot"
+                }
+              />
+            ))}
+          </span>
+          <span className="fmBeat__num">{beatNow.beat}</span>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className={`fmBeatDock__btn${beatEnabled ? " fmBeatDock__btn--on" : ""}`}
+        onClick={() => setBeatModalOpen(true)}
+        aria-label={`박자 카운트 ${beatEnabled ? "켜짐" : "꺼짐"} · 설정`}
+        title={beatEnabled && doc.bpm ? `박자 카운트 · ${doc.bpm} BPM` : "박자 카운트"}
+      >
+        <IoPulseOutline aria-hidden />
+        {beatEnabled && (metronome || musicOff) && doc.bpm ? <span className="fmBeatDock__dot" aria-hidden="true" /> : null}
+      </button>
+    </div>
+  ) : null;
 
   const handleDragStart = useCallback(
     (ids) => {
@@ -734,7 +1123,7 @@ const FormationEditor = () => {
 
   const removeSelected = useCallback(
     async (ids) => {
-      if (!canEdit || ids.length === 0) return;
+      if (!editMode || ids.length === 0) return;
       const names = doc.dancers.filter((d) => ids.includes(d.id)).map((d) => d.name);
       const label = names.length === 1 ? `${names[0]}님을` : `${names.length}명을`;
       const ok = await modal(`${label} 인원에서 뺄까요?\n모든 대형에서 빠져요. (되돌리기 가능)`, "confirm");
@@ -742,52 +1131,52 @@ const FormationEditor = () => {
       commit(removeDancers(doc, ids));
       setSelectedIds(new Set());
     },
-    [canEdit, doc, modal, commit],
+    [editMode, doc, modal, commit],
   );
 
   const duplicateAt = useCallback(
     (index, renameTo) => {
-      if (!canEdit || formationCount >= MAX_FORMATIONS) return;
+      if (!editMode || formationCount >= MAX_FORMATIONS) return;
       const base = renameTo != null ? renameFormation(doc, index, renameTo) : doc;
       const next = duplicateFormation(base, index);
       commit(next);
       goToFormation(index + 1, next);
     },
-    [canEdit, formationCount, doc, commit, goToFormation],
+    [editMode, formationCount, doc, commit, goToFormation],
   );
 
   /** 프리셋 창에서 고른 자리로 새 대형을 맨 뒤에 넣는다 */
   const addPreset = useCallback(
     (positions) => {
-      if (!canEdit || formationCount >= MAX_FORMATIONS || doc.dancers.length === 0) return;
+      if (!editMode || formationCount >= MAX_FORMATIONS || doc.dancers.length === 0) return;
       const last = doc.formations[formationCount - 1];
       const next = insertFormation(doc, formationCount - 1, positions, last.holdMs);
       commit(next);
       goToFormation(formationCount, next);
     },
-    [canEdit, formationCount, doc, commit, goToFormation],
+    [editMode, formationCount, doc, commit, goToFormation],
   );
 
   const deleteAt = useCallback(
     async (index) => {
-      if (!canEdit || formationCount <= 1) return;
+      if (!editMode || formationCount <= 1) return;
       const ok = await modal(`${formationLabel(doc.formations[index], index)}을(를) 지울까요?`, "confirm");
       if (!ok) return;
       const next = removeFormation(doc, index);
       commit(next);
       goToFormation(Math.max(0, index - 1), next);
     },
-    [canEdit, formationCount, modal, doc, commit, goToFormation],
+    [editMode, formationCount, modal, doc, commit, goToFormation],
   );
 
   const reorder = useCallback(
     (from, to) => {
-      if (!canEdit || to < 0 || to >= formationCount || from === to) return;
+      if (!editMode || to < 0 || to >= formationCount || from === to) return;
       const next = moveFormation(doc, from, to);
       commit(next);
       goToFormation(to, next);
     },
-    [canEdit, formationCount, doc, commit, goToFormation],
+    [editMode, formationCount, doc, commit, goToFormation],
   );
 
   const handleHoldPreviewStart = useCallback(() => {
@@ -869,15 +1258,17 @@ const FormationEditor = () => {
       } else if ((key === "[" || key === "]") && !mod) {
         event.preventDefault();
         changeSpacing(key === "[" ? SPACING_IN : SPACING_OUT);
+      } else if (key === "t" && !mod) {
+        tapBeatRef.current();
       } else if (key === "home" && !mod) {
         event.preventDefault();
         rewind();
       } else if (mod && key === "z" && !event.shiftKey) {
         event.preventDefault();
-        if (canEdit) history.undo();
+        if (editMode) history.undo();
       } else if (mod && (key === "y" || (key === "z" && event.shiftKey))) {
         event.preventDefault();
-        if (canEdit) history.redo();
+        if (editMode) history.redo();
       } else if (mod && key === "a") {
         event.preventDefault();
         setSelectedIds(new Set(doc.dancers.map((d) => d.id)));
@@ -907,7 +1298,7 @@ const FormationEditor = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     doc,
-    canEdit,
+    editMode,
     history,
     visibleSelection,
     removeSelected,
@@ -943,13 +1334,188 @@ const FormationEditor = () => {
   }
 
 
+  /* ───────── 재생 모드: 무대를 크게, 재생 설정은 펼쳐 두고 ───────── */
+  if (!editMode) {
+    const nowLabel = view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex);
+    // 보기 설정: 좁은 화면은 위쪽 메뉴, 넓은 화면은 오른쪽 패널에 펼쳐 둠
+    const viewOptions = (
+      <>
+        <label className="fmPlayer__row">
+          <span>다음 대형 보기</span>
+          <input type="checkbox" checked={showNext} onChange={(e) => setShowNext(e.target.checked)} />
+        </label>
+        <label className="fmPlayer__row">
+          <span>이동 경로 보기</span>
+          <input type="checkbox" checked={showGhost} onChange={(e) => setShowGhost(e.target.checked)} />
+        </label>
+        <label className="fmPlayer__row">
+          <span>무대에서 보기 (관객 위)</span>
+          <input type="checkbox" checked={flipped} onChange={toggleFlipped} />
+        </label>
+        {canEdit ? (
+          <button type="button" className="fmMenu__item fmPlayer__edit" onClick={() => switchMode("edit")}>
+            <IoCreateOutline aria-hidden /> 편집 모드로
+          </button>
+        ) : null}
+      </>
+    );
+    return (
+      <div className="fmEditor fmPlayer">
+        {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
+        <header className="fmBar">
+          <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
+            <IoArrowBack aria-hidden />
+          </button>
+          <h1 className="fmBar__title fmBar__title--static">{doc.title}</h1>
+          <span className="fmPlayer__badge">
+            <IoPlay aria-hidden />
+            재생 모드
+          </span>
+          <div className="fmPlayer__menuWrap">
+            <button
+              type="button"
+              className="fmIconBtn"
+              onClick={() => setPlayerMenuOpen((v) => !v)}
+              aria-expanded={playerMenuOpen}
+              aria-label="보기 설정"
+              title="보기 설정"
+            >
+              <IoOptionsOutline aria-hidden />
+            </button>
+            {playerMenuOpen ? (
+              <>
+                <div className="fmPlayer__scrim" onPointerDown={() => setPlayerMenuOpen(false)} aria-hidden="true" />
+                <div className="fmMenu fmPlayer__menu" role="dialog" aria-label="보기 설정">
+                  {viewOptions}
+                </div>
+              </>
+            ) : null}
+          </div>
+        </header>
+
+        <main className="fmPlayer__main">
+          <div className="fmStageWrap fmPlayer__stage">
+            <FormationStage
+              stage={doc.stage}
+              dancers={doc.dancers}
+              positions={stagePositions}
+              previousPositions={
+                jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
+              }
+              showGhost={showGhost}
+              prevCurves={jump ? null : currentFormation?.curves}
+              nextCurves={nextFormation?.curves}
+              nextPositions={showNext && !view.moving && !jump && nextFormation ? nextFormation.positions : null}
+              flipped={flipped}
+              selectedIds={visibleSelection}
+              canEdit={false}
+              multiSelectMode={false}
+              onSelectionChange={setSelectedIds}
+              onDragStart={() => {}}
+              onDrag={() => {}}
+              onDragEnd={() => {}}
+            />
+            {beatDisplay}
+            {countdown != null ? (
+              <div className="fmCountdown" role="status" aria-live="assertive">
+                <span key={countdown} className="fmCountdown__num">
+                  {countdown}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          {/* 지금 대형 이름 (재생바 바로 위, 크게) */}
+          <div className={`fmPlayer__name${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
+            <span className="fmPlayer__nameIdx">
+              {currentIndex + 1}
+              <small> / {formationCount}</small>
+            </span>
+            <strong className="fmPlayer__nameText">{nowLabel}</strong>
+          </div>
+
+          <FormationTimeline
+            doc={doc}
+            timeMs={clampedTime}
+            durationMs={endMs}
+            loop={loop}
+            activeIndex={currentIndex}
+            canEdit={false}
+            maxReached
+            onScrub={scrubByUser}
+            onSelect={selectFormation}
+            onReorder={() => {}}
+            onDuplicate={() => {}}
+            onDelete={() => {}}
+            onRename={() => {}}
+            onAdd={() => {}}
+            onHoldPreviewStart={() => {}}
+            onHoldPreview={() => {}}
+            onHoldPreviewEnd={() => {}}
+          />
+
+          <div className="fmPlayer__transport">
+            <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
+            <div className="fmPlayer__buttons">
+              <button
+                type="button"
+                className="fmPlayer__side"
+                onClick={rewind}
+                disabled={clampedTime <= 0 && !playing && countdown == null}
+                aria-label="처음으로"
+                title="처음으로 (Home)"
+              >
+                <IoPlaySkipBack aria-hidden />
+              </button>
+              <button
+                type="button"
+                className={`fmPlayer__play${countdown != null ? " fmPlayer__play--counting" : ""}`}
+                onClick={() => void togglePlay()}
+                aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
+                title="재생 · 일시정지 (Space)"
+              >
+                {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
+              </button>
+              <VolumeControl volume={volume} onVolume={changeVolume} className="fmPlayer__side" />
+            </div>
+            <span className="fmPlayer__time fmPlayer__time--end">{formatTime(endMs)}</span>
+          </div>
+          {audioInfo.status === "error" ? (
+            <p className="fmPlayer__audioNote">음원을 불러오지 못해 대형만 재생해요.</p>
+          ) : !doc.audioAssetId ? (
+            <p className="fmPlayer__audioNote">연결된 음원이 없어 대형만 재생해요.</p>
+          ) : null}
+
+          <section className="fmPlayer__settings" aria-label="재생 설정">
+            <section className="fmAudio__section fmPlayer__view" aria-label="보기 설정">
+              <p className="fmAudio__menuTitle">보기</p>
+              {viewOptions}
+            </section>
+            <PlaybackSettings
+              rate={rate}
+              onRate={changeRate}
+              loop={loop}
+              onLoopPoint={setLoopPoint}
+              onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
+              onLoopClear={() => setLoop(EMPTY_LOOP)}
+              countdownSec={countdownSec}
+              onCountdownSec={changeCountdownSec}
+              beat={beatProps}
+            />
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="fmEditor">
+      {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
       <header className="fmBar">
         <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
           <IoArrowBack aria-hidden />
         </button>
-        {canEdit ? (
+        {editMode ? (
           <input
             key={doc.title}
             className="fmBar__title"
@@ -975,6 +1541,14 @@ const FormationEditor = () => {
         ) : (
           <h1 className="fmBar__title fmBar__title--static">{doc.title}</h1>
         )}
+        <button
+          type="button"
+          className="fmBtn fmBtn--small fmBar__mode"
+          onClick={() => switchMode("play")}
+          title="재생 모드로"
+        >
+          <IoPlayCircleOutline aria-hidden /> 재생
+        </button>
         <span className={`fmBar__status fmBar__status--${saveState}`} aria-live="polite">
           {SAVE_LABEL[saveState]}
         </span>
@@ -988,7 +1562,7 @@ const FormationEditor = () => {
             최신본 불러오기
           </button>
         ) : null}
-        {canEdit ? (
+        {editMode ? (
           <div className="fmBar__group">
             <button
               type="button"
@@ -1039,7 +1613,7 @@ const FormationEditor = () => {
             >
               <IoArrowForwardCircleOutline aria-hidden /> 다음 대형
             </button>
-            {canEdit ? (
+            {editMode ? (
               <>
                 <button
                   type="button"
@@ -1087,7 +1661,7 @@ const FormationEditor = () => {
               onDragStart={handleDragStart}
               onDrag={handleDrag}
               onDragEnd={handleDragEnd}
-              onDancerMenu={canEdit ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
+              onDancerMenu={editMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
             />
             {stageEditable && visibleSelection.size >= 2 ? (
               <div className="fmSpacing" role="toolbar" aria-label="고른 사람 간격">
@@ -1110,6 +1684,7 @@ const FormationEditor = () => {
                 </button>
               </div>
             ) : null}
+            {beatDisplay}
             {countdown != null ? (
               <div className="fmCountdown" role="status" aria-live="assertive">
                 <span key={countdown} className="fmCountdown__num">
@@ -1124,10 +1699,10 @@ const FormationEditor = () => {
               type="button"
               className="fmActions__btn"
               onClick={() => setSheet("dancers")}
-              title={canEdit ? "인원 추가 · 이름 · 색" : "인원 보기"}
+              title={editMode ? "인원 추가 · 이름 · 색" : "인원 보기"}
             >
               <IoPeopleOutline aria-hidden /> 인원 {doc.dancers.length}
-              {canEdit ? <span className="fmActions__plus">+ 추가</span> : null}
+              {editMode ? <span className="fmActions__plus">+ 추가</span> : null}
             </button>
             <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
               <IoResizeOutline aria-hidden /> 무대 설정
@@ -1136,7 +1711,7 @@ const FormationEditor = () => {
 
           <AudioBar
             teamId={teamId}
-            canEdit={canEdit}
+            canEdit={editMode}
             assetId={doc.audioAssetId}
             audioStatus={audioInfo.status}
             playing={playing}
@@ -1154,6 +1729,9 @@ const FormationEditor = () => {
             onLoopClear={() => setLoop(EMPTY_LOOP)}
             countdownSec={countdownSec}
             onCountdownSec={changeCountdownSec}
+            beat={beatProps}
+            volume={volume}
+            onVolume={changeVolume}
           />
 
           <FormationTimeline
@@ -1162,7 +1740,7 @@ const FormationEditor = () => {
             durationMs={endMs}
             loop={loop}
             activeIndex={currentIndex}
-            canEdit={canEdit && !playing}
+            canEdit={editMode && !playing}
             maxReached={formationCount >= MAX_FORMATIONS}
             onScrub={scrubByUser}
             onSelect={selectFormation}
@@ -1234,7 +1812,7 @@ const FormationEditor = () => {
               doc={doc}
               members={members}
               selectedIds={visibleSelection}
-              canEdit={canEdit}
+              canEdit={editMode}
               onSelectDancer={handleSelectDancer}
               onRename={(id, name) => commit(updateDancers(doc, [id], { name }))}
               onColor={(ids, color) => commit(updateDancers(doc, ids, { color }))}
@@ -1246,7 +1824,7 @@ const FormationEditor = () => {
             <>
               <StageSettings
                 doc={doc}
-                canEdit={canEdit}
+                canEdit={editMode}
                 flipped={flipped}
                 onToggleFlipped={toggleFlipped}
                 onResize={(stage) => commit(resizeStage(doc, stage))}

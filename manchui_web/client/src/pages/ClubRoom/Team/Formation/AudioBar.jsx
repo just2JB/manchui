@@ -14,15 +14,9 @@ import {
 import { fetchTeamAudios, uploadTeamAudio } from "../../../../api/assetsApi";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
-import {
-  COUNTDOWN_OPTIONS,
-  RATE_MAX,
-  RATE_MIN,
-  RATE_PRESETS,
-  RATE_STEP,
-  formatRate,
-  formatTime,
-} from "./formationModel";
+import { formatRate, formatTime } from "./formationModel";
+import PlaybackSettings from "./PlaybackSettings";
+import VolumeControl from "./VolumeControl";
 
 const audioListKey = (teamId) => [...clubKeys.team(teamId), "audios"];
 
@@ -51,6 +45,9 @@ const AudioBar = ({
   onLoopClear,
   countdownSec,
   onCountdownSec,
+  beat,
+  volume,
+  onVolume,
 }) => {
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
@@ -136,7 +133,11 @@ const AudioBar = ({
           {playing || counting ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
         </button>
         {/* 재생 버튼이 정확히 가운데 오도록 처음으로 버튼만큼 비워 둔다 */}
-        <span className="fmAudio__rewind fmAudio__spacer" aria-hidden="true" />
+        {onVolume ? (
+          <VolumeControl volume={volume} onVolume={onVolume} className="fmAudio__rewind" />
+        ) : (
+          <span className="fmAudio__rewind fmAudio__spacer" aria-hidden="true" />
+        )}
       </div>
 
       <div className="fmAudio__pick" ref={boxRef}>
@@ -159,7 +160,7 @@ const AudioBar = ({
             </span>
           ) : null}
           {countdownSec > 0 ? (
-            <span className="fmAudio__chip" aria-label={`${countdownSec}초 카운트`}>
+            <span className="fmAudio__chip" aria-label={`${countdownSec}${beat?.enabled && beat?.bpm && beat?.countInBeats ? "박" : "초"} 카운트`}>
               <IoStopwatchOutline aria-hidden />
               {countdownSec}
             </span>
@@ -172,87 +173,17 @@ const AudioBar = ({
 
         {open ? (
           <div className="fmAudio__menu" role="dialog" aria-label="재생 설정">
-            <section className="fmAudio__section">
-              <div className="fmAudio__rowHead">
-                <p className="fmAudio__menuTitle">배속</p>
-                <strong className="fmRate__value">{formatRate(rate)}</strong>
-              </div>
-              <div className="fmRate">
-                <input
-                  type="range"
-                  className="fmRate__slider"
-                  min={RATE_MIN}
-                  max={RATE_MAX}
-                  step={RATE_STEP}
-                  value={rate}
-                  list="fm-rate-marks"
-                  onChange={(e) => onRate(e.target.value)}
-                  aria-label="배속"
-                  aria-valuetext={formatRate(rate)}
-                />
-                {/* 1배 등 자주 쓰는 값에 눈금 */}
-                <datalist id="fm-rate-marks">
-                  {RATE_PRESETS.map((value) => (
-                    <option key={value} value={value} />
-                  ))}
-                </datalist>
-              </div>
-            </section>
-
-            <section className="fmAudio__section">
-              <div className="fmAudio__rowHead">
-                <p className="fmAudio__menuTitle">반복 구간</p>
-                <label className="fmSwitch">
-                  <input
-                    type="checkbox"
-                    checked={loop.on && loopReady}
-                    disabled={!loopReady}
-                    onChange={(e) => onLoopToggle(e.target.checked)}
-                  />
-                  <span>반복</span>
-                </label>
-              </div>
-              <div className="fmLoopPoints">
-                <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("start")}>
-                  <span>시작</span>
-                  <strong>{loop.start != null ? formatTime(loop.start) : "—"}</strong>
-                </button>
-                <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("end")}>
-                  <span>끝</span>
-                  <strong>{loop.end != null ? formatTime(loop.end) : "—"}</strong>
-                </button>
-                {loop.start != null || loop.end != null ? (
-                  <button
-                    type="button"
-                    className="fmIconBtn"
-                    onClick={onLoopClear}
-                    aria-label="반복 구간 지우기"
-                    title="지우기"
-                  >
-                    <IoClose aria-hidden />
-                  </button>
-                ) : null}
-              </div>
-              <p className="fmAudio__menuHint">타임라인을 원하는 곳에 두고 시작·끝을 누르면 지금 위치로 찍혀요.</p>
-            </section>
-
-            <section className="fmAudio__section">
-              <p className="fmAudio__menuTitle">재생 전 카운트</p>
-              <div className="fmSeg" role="radiogroup" aria-label="재생 전 카운트">
-                {COUNTDOWN_OPTIONS.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={countdownSec === value}
-                    className={`fmSeg__btn${countdownSec === value ? " fmSeg__btn--on" : ""}`}
-                    onClick={() => onCountdownSec(value)}
-                  >
-                    {value === 0 ? "끔" : `${value}초`}
-                  </button>
-                ))}
-              </div>
-            </section>
+            <PlaybackSettings
+              rate={rate}
+              onRate={onRate}
+              loop={loop}
+              onLoopPoint={onLoopPoint}
+              onLoopToggle={onLoopToggle}
+              onLoopClear={onLoopClear}
+              countdownSec={countdownSec}
+              onCountdownSec={onCountdownSec}
+              beat={beat}
+            />
 
             <section className="fmAudio__section">
               <p className="fmAudio__menuTitle">음원</p>

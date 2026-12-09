@@ -5,23 +5,98 @@
  * Instagram 등은 로그인·봇 차단으로 자주 실패할 수 있음.
  */
 
+const dns = require("dns").promises;
+const net = require("net");
+
+const MAX_REDIRECTS = 3;
+
 const DEFAULT_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
+/** 사설·루프백·링크로컬(클라우드 메타데이터 169.254.169.254 포함) 등 내부 주소인지 */
+function isPrivateIp(ip) {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 192 && b === 0) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      a >= 224
+    );
+  }
+  if (net.isIPv6(ip)) {
+    const v = ip.toLowerCase();
+    const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateIp(mapped[1]);
+    return (
+      v === "::" ||
+      v === "::1" ||
+      v.startsWith("fc") ||
+      v.startsWith("fd") ||
+      v.startsWith("fe8") ||
+      v.startsWith("fe9") ||
+      v.startsWith("fea") ||
+      v.startsWith("feb") ||
+      v.startsWith("ff")
+    );
+  }
+  return true;
+}
+
+function hostnameOf(u) {
+  return u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+}
+
+/** 형식만 보는 빠른 검사 (썸네일 주소처럼 서버가 직접 받지 않는 값에 사용) */
 function isPublicHttpUrl(urlString) {
   try {
     const u = new URL(urlString);
     if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-    const h = u.hostname.toLowerCase();
-    if (h === "localhost" || h === "127.0.0.1" || h === "::1") return false;
-    if (h.endsWith(".local")) return false;
-    if (/^10\./.test(h)) return false;
-    if (/^192\.168\./.test(h)) return false;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return false;
+    const h = hostnameOf(u);
+    if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) {
+      return false;
+    }
+    if (net.isIP(h) && isPrivateIp(h)) return false;
     return true;
   } catch {
     return false;
   }
+}
+
+/** 서버가 실제로 요청을 보내기 전: DNS 로 풀린 주소까지 모두 공인 주소인지 확인 */
+async function resolvesToPublicHost(urlString) {
+  if (!isPublicHttpUrl(urlString)) return false;
+  const h = hostnameOf(new URL(urlString));
+  if (net.isIP(h)) return !isPrivateIp(h);
+  try {
+    const addrs = await dns.lookup(h, { all: true, verbatim: true });
+    return addrs.length > 0 && addrs.every((a) => !isPrivateIp(a.address));
+  } catch {
+    return false;
+  }
+}
+
+/** 리디렉션을 직접 따라가며 매번 주소를 다시 검사한다 */
+async function fetchPublic(urlString, init) {
+  let current = urlString;
+  for (let i = 0; i <= MAX_REDIRECTS; i += 1) {
+    if (!(await resolvesToPublicHost(current))) return null;
+    const res = await fetch(current, { ...init, redirect: "manual" });
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) return null;
+      current = new URL(location, current).href;
+      continue;
+    }
+    return { res, finalUrl: current };
+  }
+  return null;
 }
 
 function extractOgImage(html) {
@@ -89,9 +164,8 @@ async function fetchOpenGraphImage(pageUrl) {
   const timeout = setTimeout(() => controller.abort(), 9000);
 
   try {
-    const res = await fetch(urlStr, {
+    const fetched = await fetchPublic(urlStr, {
       method: "GET",
-      redirect: "follow",
       signal: controller.signal,
       headers: {
         "User-Agent": DEFAULT_UA,
@@ -103,6 +177,8 @@ async function fetchOpenGraphImage(pageUrl) {
 
     clearTimeout(timeout);
 
+    if (!fetched) return null;
+    const { res, finalUrl } = fetched;
     if (!res.ok) return null;
 
     const contentType = (res.headers.get("content-type") || "").toLowerCase();
@@ -119,7 +195,7 @@ async function fetchOpenGraphImage(pageUrl) {
 
     let absolute;
     try {
-      absolute = new URL(raw, urlStr).href;
+      absolute = new URL(raw, finalUrl).href;
     } catch {
       return null;
     }

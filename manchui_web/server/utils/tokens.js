@@ -26,7 +26,12 @@ function signAccessToken(user) {
 }
 
 function verifyAccessToken(token) {
-  return jwt.verify(token, getAccessSecret());
+  const decoded = jwt.verify(token, getAccessSecret(), { algorithms: ["HS256"] });
+  // 같은 비밀키로 서명될 수 있는 다른 용도의 토큰(카카오 티켓·이메일 인증 등)은 거절
+  if (!decoded || decoded.type !== "access" || !decoded.userId) {
+    throw new Error("Not an access token");
+  }
+  return decoded;
 }
 
 function cookieOptions(maxAge) {

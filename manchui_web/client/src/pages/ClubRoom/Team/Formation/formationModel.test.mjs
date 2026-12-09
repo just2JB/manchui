@@ -34,6 +34,7 @@ import {
   beatTime,
   cleanBpm,
   tapTempo,
+  spreadSpots,
 } from "./formationModel.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
@@ -195,6 +196,20 @@ describe("선택 변형", () => {
   test("고르지 않은 사람은 움직이지 않는다", () => {
     const doc = flipSelection(makeDoc({ a: { x: 2, y: 1 }, b: { x: 6, y: 3 }, z: { x: 9, y: 7 } }), 0, ["a", "b"], true);
     assert.deepEqual(pos(doc, "z"), { x: 9, y: 7 });
+  });
+});
+
+describe("프리셋 간격", () => {
+  const stage = normalizeStage({ width: 10, depth: 8 });
+  const spots = [{ x: 4, y: 4 }, { x: 6, y: 4 }];
+
+  test("100% 면 그대로, 50% 면 가운데로 반만큼", () => {
+    assert.equal(spreadSpots(spots, 1, stage), spots);
+    assert.deepEqual(spreadSpots(spots, 0.5, stage), [{ x: 4.5, y: 4 }, { x: 5.5, y: 4 }]);
+  });
+
+  test("넓혀도 무대 밖으로 나가지 않는다", () => {
+    assert.deepEqual(spreadSpots(spots, 100, stage), [{ x: 0, y: 4 }, { x: 10, y: 4 }]);
   });
 });
 

@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoClose } from "react-icons/io5";
+import { IoChevronBack, IoChevronForward, IoClose } from "react-icons/io5";
+import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "./FormationStage";
-import { assignSpots, presetCatalog, sidePositions } from "./formationModel";
+import { assignSpots, presetCatalog, sidePositions, spreadSpots } from "./formationModel";
 
 const NO_SELECTION = new Set();
+/** 프리셋 간격 (%) */
+const SPACING_MIN = 50;
+const SPACING_MAX = 150;
+const SPACING_STEP = 10;
 const noop = () => {};
 const presetIdOf = (key) => String(key ?? "").split(":")[0];
 
@@ -58,6 +63,10 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
   const [itemKey, setItemKey] = useState(catalog[0]?.items[0]?.key ?? null);
   const [centerId, setCenterId] = useState(null);
   const [compare, setCompare] = useState(true);
+  // 간격 (%): 100 = 프리셋 그대로. 무대 왼쪽 아래 버튼으로 10%씩
+  const [spacing, setSpacing] = useState(100);
+  // 댄서 설정(참여 인원 · 센터)은 한 단계 안쪽 화면
+  const [dancerView, setDancerView] = useState(false);
   const activeCenterId = centerId && joinedIds.has(centerId) ? centerId : null;
   const allJoined = joined.length === doc.dancers.length;
 
@@ -89,9 +98,9 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
     return {
       ...base.positions,
       ...sidePositions(left, doc.stage, base.positions),
-      ...assignSpots(item.spots, joined, doc.stage, base.positions, activeCenterId),
+      ...assignSpots(spreadSpots(item.spots, spacing / 100, doc.stage), joined, doc.stage, base.positions, activeCenterId),
     };
-  }, [item, joined, left, doc.stage, base.positions, activeCenterId]);
+  }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing]);
   const selected = useMemo(() => (activeCenterId ? new Set([activeCenterId]) : NO_SELECTION), [activeCenterId]);
   const itemTitle = item ? [item.presetLabel, item.label].filter(Boolean).join(" · ") : "";
   const nameOf = (dancer) => dancer.name || `댄서 ${doc.dancers.indexOf(dancer) + 1}`;
@@ -135,6 +144,38 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
                   onDrag={noop}
                   onDragEnd={noop}
                 />
+                <div className="fmPs__spread" role="group" aria-label="간격">
+                  <button
+                    type="button"
+                    className="fmPs__spreadBtn"
+                    onClick={() => setSpacing((v) => Math.max(SPACING_MIN, v - SPACING_STEP))}
+                    disabled={spacing <= SPACING_MIN}
+                    aria-label="간격 좁히기"
+                    title="간격 좁히기"
+                  >
+                    <TbArrowsMinimize aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="fmPs__spreadValue"
+                    onClick={() => setSpacing(100)}
+                    disabled={spacing === 100}
+                    title="원래 간격으로"
+                    aria-label={`간격 ${spacing}%, 누르면 원래대로`}
+                  >
+                    {spacing}%
+                  </button>
+                  <button
+                    type="button"
+                    className="fmPs__spreadBtn"
+                    onClick={() => setSpacing((v) => Math.min(SPACING_MAX, v + SPACING_STEP))}
+                    disabled={spacing >= SPACING_MAX}
+                    aria-label="간격 넓히기"
+                    title="간격 넓히기"
+                  >
+                    <TbArrowsMaximize aria-hidden />
+                  </button>
+                </div>
               </div>
               <div className="fmPs__caption">
                 <span className="fmPs__captionText">
@@ -153,123 +194,141 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
             </section>
 
             <div className="fmPs__controls">
-              <section className="fmPs__section">
-                <h3 className="fmPs__label">모양</h3>
-                {catalog.length === 0 ? (
-                  <p className="fmPs__hint">프리셋에 넣을 사람을 한 명 이상 골라 주세요.</p>
-                ) : (
-                  <>
-                    <div className="fmPs__cats" role="tablist" aria-label="프리셋 종류">
-                      {catalog.map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={c.id === category.id}
-                          className={`fmPs__cat${c.id === category.id ? " fmPs__cat--on" : ""}`}
-                          onClick={() => {
-                            setCategoryId(c.id);
-                            setItemKey(c.items[0]?.key ?? null);
-                          }}
-                        >
-                          {c.label}
-                          <span>{c.items.length}</span>
-                        </button>
-                      ))}
+              {dancerView ? (
+                <div className="fmPs__sub">
+                  <button type="button" className="fmPs__back" onClick={() => setDancerView(false)}>
+                    <IoChevronBack aria-hidden />
+                    댄서 설정
+                  </button>
+                  <section className="fmPs__section">
+                    <div className="fmPs__labelRow">
+                      <h3 className="fmPs__label">
+                        참여 인원 <span>{joined.length}/{doc.dancers.length}</span>
+                      </h3>
+                      <button
+                        type="button"
+                        className="fmPs__link"
+                        onClick={() => setJoinedIds(allJoined ? new Set() : new Set(doc.dancers.map((d) => d.id)))}
+                      >
+                        {allJoined ? "모두 빼기" : "모두 넣기"}
+                      </button>
                     </div>
-                    <div className="fmPs__grid" role="radiogroup" aria-label={`${category.label} 프리셋`}>
-                      {category.items.map((option) => {
-                        const on = item?.key === option.key;
+                    <div className="fmPs__chips" role="group" aria-label="프리셋에 넣을 댄서">
+                      {doc.dancers.map((dancer) => {
+                        const on = joinedIds.has(dancer.id);
                         return (
                           <button
-                            key={option.key}
+                            key={dancer.id}
                             type="button"
-                            role="radio"
-                            aria-checked={on}
-                            className={`fmPs__card${on ? " fmPs__card--on" : ""}`}
-                            onClick={() => setItemKey(option.key)}
+                            aria-pressed={on}
+                            className={`fmPs__chip${on ? " fmPs__chip--on" : ""}`}
+                            style={{ "--chip-color": dancer.color }}
+                            onClick={() => toggleJoined(dancer.id)}
                           >
-                            <PresetThumb spots={option.spots} />
-                            <span className="fmPs__cardName">{option.presetLabel}</span>
-                            {option.label ? <span className="fmPs__cardSub">{option.label}</span> : null}
+                            <span className="fmPs__chipDot" aria-hidden="true" />
+                            {nameOf(dancer)}
                           </button>
                         );
                       })}
                     </div>
-                  </>
-                )}
-              </section>
+                    {!allJoined && joined.length > 0 ? (
+                      <p className="fmPs__hint">빠진 사람은 무대 양쪽 끝으로 가요.</p>
+                    ) : null}
+                  </section>
 
-              <section className="fmPs__section">
-                <div className="fmPs__labelRow">
-                  <h3 className="fmPs__label">
-                    참여 인원 <span>{joined.length}/{doc.dancers.length}</span>
-                  </h3>
-                  <button
-                    type="button"
-                    className="fmPs__link"
-                    onClick={() => setJoinedIds(allJoined ? new Set() : new Set(doc.dancers.map((d) => d.id)))}
-                  >
-                    {allJoined ? "모두 빼기" : "모두 넣기"}
-                  </button>
-                </div>
-                <div className="fmPs__chips" role="group" aria-label="프리셋에 넣을 댄서">
-                  {doc.dancers.map((dancer) => {
-                    const on = joinedIds.has(dancer.id);
-                    return (
-                      <button
-                        key={dancer.id}
-                        type="button"
-                        aria-pressed={on}
-                        className={`fmPs__chip${on ? " fmPs__chip--on" : ""}`}
-                        style={{ "--chip-color": dancer.color }}
-                        onClick={() => toggleJoined(dancer.id)}
-                      >
-                        <span className="fmPs__chipDot" aria-hidden="true" />
-                        {nameOf(dancer)}
-                      </button>
-                    );
-                  })}
-                </div>
-                {!allJoined && joined.length > 0 ? (
-                  <p className="fmPs__hint">빠진 사람은 무대 양쪽 끝으로 가요.</p>
-                ) : null}
-              </section>
-
-              {joined.length > 1 ? (
-                <section className="fmPs__section">
-                  <h3 className="fmPs__label">센터</h3>
-                  <div className="fmPs__chips" role="radiogroup" aria-label="센터">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={!activeCenterId}
-                      className={`fmPs__chip${!activeCenterId ? " fmPs__chip--on" : ""}`}
-                      onClick={() => setCenterId(null)}
-                    >
-                      정하지 않음
-                    </button>
-                    {joined.map((dancer) => {
-                      const on = activeCenterId === dancer.id;
-                      return (
+                  {joined.length > 1 ? (
+                    <section className="fmPs__section">
+                      <h3 className="fmPs__label">센터</h3>
+                      <div className="fmPs__chips" role="radiogroup" aria-label="센터">
                         <button
-                          key={dancer.id}
                           type="button"
                           role="radio"
-                          aria-checked={on}
-                          className={`fmPs__chip${on ? " fmPs__chip--on" : ""}`}
-                          style={{ "--chip-color": dancer.color }}
-                          onClick={() => setCenterId(on ? null : dancer.id)}
+                          aria-checked={!activeCenterId}
+                          className={`fmPs__chip${!activeCenterId ? " fmPs__chip--on" : ""}`}
+                          onClick={() => setCenterId(null)}
                         >
-                          <span className="fmPs__chipDot" aria-hidden="true" />
-                          {nameOf(dancer)}
+                          정하지 않음
                         </button>
-                      );
-                    })}
-                  </div>
-                  <p className="fmPs__hint">미리보기 무대에서 댄서를 눌러도 센터로 정해져요.</p>
-                </section>
-              ) : null}
+                        {joined.map((dancer) => {
+                          const on = activeCenterId === dancer.id;
+                          return (
+                            <button
+                              key={dancer.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              className={`fmPs__chip${on ? " fmPs__chip--on" : ""}`}
+                              style={{ "--chip-color": dancer.color }}
+                              onClick={() => setCenterId(on ? null : dancer.id)}
+                            >
+                              <span className="fmPs__chipDot" aria-hidden="true" />
+                              {nameOf(dancer)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="fmPs__hint">미리보기 무대에서 댄서를 눌러도 센터로 정해져요.</p>
+                    </section>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  <section className="fmPs__section" aria-label="모양">
+                    {catalog.length === 0 ? (
+                      <p className="fmPs__hint">프리셋에 넣을 사람을 한 명 이상 골라 주세요.</p>
+                    ) : (
+                      <>
+                        <div className="fmPs__cats" role="tablist" aria-label="프리셋 종류">
+                          {catalog.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={c.id === category.id}
+                              className={`fmPs__cat${c.id === category.id ? " fmPs__cat--on" : ""}`}
+                              onClick={() => {
+                                setCategoryId(c.id);
+                                setItemKey(c.items[0]?.key ?? null);
+                              }}
+                            >
+                              {c.label}
+                              <span>{c.items.length}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <div className="fmPs__grid" role="radiogroup" aria-label={`${category.label} 프리셋`}>
+                          {category.items.map((option) => {
+                            const on = item?.key === option.key;
+                            return (
+                              <button
+                                key={option.key}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                className={`fmPs__card${on ? " fmPs__card--on" : ""}`}
+                                onClick={() => setItemKey(option.key)}
+                              >
+                                <PresetThumb spots={option.spots} />
+                                <span className="fmPs__cardName">{option.presetLabel}</span>
+                                {option.label ? <span className="fmPs__cardSub">{option.label}</span> : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </section>
+                  <button type="button" className="fmPs__section fmPs__more" onClick={() => setDancerView(true)}>
+                    <span className="fmPs__moreText">
+                      <strong className="fmPs__label">댄서 설정</strong>
+                      <span className="fmPs__hint">
+                        {joined.length}/{doc.dancers.length}명 참여 · 센터 {activeCenterId ? nameOf(doc.dancers.find((d) => d.id === activeCenterId)) : "자동"}
+                      </span>
+                    </span>
+                    <IoChevronForward aria-hidden className="fmPs__moreIcon" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}

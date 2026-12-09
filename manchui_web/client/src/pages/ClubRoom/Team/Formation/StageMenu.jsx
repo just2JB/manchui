@@ -4,9 +4,10 @@ import { MarkGlyph } from "./MarkBar";
 
 /**
  * 빈 무대를 꾹 누르거나 우클릭하면 그 자리에 뜨는 메뉴.
- * items: [{ key, icon, label, onClick, disabled }]
+ * items: [{ key, icon, label, onClick, disabled, danger }]
+ * (대형 목록 카드 메뉴로도 쓴다: label 로 메뉴 이름)
  */
-const StageMenu = ({ x, y, items, onClose }) => {
+const StageMenu = ({ x, y, items, onClose, label = "무대 메뉴" }) => {
   const boxRef = useRef(null);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ const StageMenu = ({ x, y, items, onClose }) => {
       ref={boxRef}
       className="fmMenu fmStageMenu"
       role="menu"
-      aria-label="무대 메뉴"
+      aria-label={label}
       style={above ? { left, bottom: window.innerHeight - y + 14, width } : { left, top: y + 14, width }}
     >
       {items.map((item) => (
@@ -43,7 +44,7 @@ const StageMenu = ({ x, y, items, onClose }) => {
           key={item.key}
           type="button"
           role="menuitem"
-          className="fmMenu__item"
+          className={`fmMenu__item${item.danger ? " fmMenu__item--danger" : ""}`}
           disabled={item.disabled}
           onClick={() => {
             onClose();

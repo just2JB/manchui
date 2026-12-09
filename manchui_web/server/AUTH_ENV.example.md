@@ -40,6 +40,12 @@ SMTP_USER=
 SMTP_PASS=
 # SMTP_FROM 전체를 따옴표로 감싸면 dotenv 파싱 오류가 날 수 있음 → MAIL_FROM 사용 권장
 SMTP_FROM=
+
+# 파일 저장소 (Cloudflare R2) — 팀 음원. 아래 "Cloudflare R2" 절 참고
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=manchui-dev
 ```
 
 ## Kakao Developers console
@@ -48,6 +54,47 @@ SMTP_FROM=
 2. Set **Redirect URI** to `KAKAO_REDIRECT_URI` (must match exactly).
 3. Enable consent items: **Kakao account email**, **Profile nickname**.
 4. Register **Web** site domain from `CLIENT_URL`.
+
+## Cloudflare R2 (팀 음원 저장소)
+
+파일은 비공개 버킷에 두고, 서버가 권한을 확인한 뒤 짧게 유효한 서명 주소로만 올리고 받는다.
+키는 서버 `.env`에만 둔다 (`VITE_*`에 넣지 않는다).
+
+1. **가입**: https://dash.cloudflare.com 가입 → 왼쪽 메뉴 **R2 Object Storage** → 결제 수단 등록 후 R2 활성화.
+   월 10GB 저장·요청 일정량까지 무료이고, 다운로드 전송료는 없다 ([요금](https://developers.cloudflare.com/r2/pricing/)).
+   동아리 운영 계정으로 만들어 두면 인수인계가 쉽다.
+2. **버킷 만들기**: 개발용 `manchui-dev`, 운영용 `manchui-prod` 두 개. Location은 Automatic, **Public access는 켜지 않는다**.
+3. **CORS 설정**: 버킷 → Settings → CORS policy에 아래처럼 넣는다 (브라우저가 직접 올리고 받기 때문).
+   개발 버킷에는 `http://localhost:5173`만, 운영 버킷에는 실제 사이트 주소만 넣는다.
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://maaaaaaanchui.com", "https://www.maaaaaaanchui.com"],
+       "AllowedMethods": ["GET", "PUT", "HEAD"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+4. **API 토큰**: R2 → **Manage API tokens** → Create API token.
+   권한은 **Object Read & Write**, 적용 범위는 **해당 버킷만**(Specify bucket). 만들면
+   **Access Key ID**와 **Secret Access Key**가 한 번만 보이니 바로 `.env`에 옮긴다.
+   **Account ID**는 R2 개요 화면 오른쪽에 있다. 개발·운영 버킷마다 토큰을 따로 만든다.
+5. **연결 확인**: `server/.env`에 `R2_*` 4개를 넣고 실행
+
+   ```bash
+   cd manchui_web/server
+   node scripts/checkStorage.js
+   ```
+
+   시험 파일을 올리고, 받고, 지운다. 모두 ✓이면 끝.
+   임원진 계정으로 `GET /api/assets/status`를 호출해도 연결 상태를 볼 수 있다.
+6. **운영 서버**: 호스팅 서비스 환경 변수에 운영 버킷 값(`R2_BUCKET=manchui-prod`)으로 넣는다.
+
+음원 규칙 (`utils/audioFiles.js`): mp3·m4a·aac·wav·ogg·flac, 파일당 50MB, 팀당 100개.
+올린 뒤 파일 앞부분으로 실제 형식을 다시 확인하고, 다르면 지운다.
 
 ## Production (Vercel + API server)
 

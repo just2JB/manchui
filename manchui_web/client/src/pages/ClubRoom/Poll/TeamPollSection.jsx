@@ -140,7 +140,7 @@ const PollCard = ({ poll, team, teamId, isLeader, currentUserId, onChanged, onDe
           <ul className="teamPollCard__whoList">
             {respondents.length === 0 ? <li className="teamPollCard__whoNone">아직 없어요</li> : null}
             {respondents.map((response) => (
-              <li key={response._id} className="pollChip pollChip--ok">
+              <li key={response._id} className="pollChip pollChip--done">
                 {response.name}
               </li>
             ))}

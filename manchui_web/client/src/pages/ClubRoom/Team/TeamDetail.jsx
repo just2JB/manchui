@@ -30,7 +30,7 @@ const MEMBER_AVATAR_COUNT = 6;
 
 /** 팀 메인 상단 탭. 주소 ?tab= 으로 기억해서 편집기에서 돌아와도 그 탭이 열린다 */
 const TEAM_TABS = [
-  { key: "home", label: "홈" },
+  { key: "home", label: "연습" },
   { key: "formation", label: "대형" },
 ];
 
@@ -167,6 +167,22 @@ const TeamDetail = () => {
             <span className="teamHead__dot" aria-hidden="true" />
             {team.name}
           </h1>
+          <div className="teamTabs" role="tablist" aria-label="팀 메뉴">
+            {TEAM_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                id={`team-tab-${tab.key}`}
+                aria-selected={activeTab === tab.key}
+                aria-controls={`team-panel-${tab.key}`}
+                className={`teamTabs__tab${activeTab === tab.key ? " teamTabs__tab--active" : ""}`}
+                onClick={() => selectTab(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
           <div className="teamHead__actions">
             {isMember ? (
               <button
@@ -214,23 +230,6 @@ const TeamDetail = () => {
           </span>
         </button>
       </header>
-
-      <div className="teamTabs" role="tablist" aria-label="팀 메뉴">
-        {TEAM_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            id={`team-tab-${tab.key}`}
-            aria-selected={activeTab === tab.key}
-            aria-controls={`team-panel-${tab.key}`}
-            className={`teamTabs__tab${activeTab === tab.key ? " teamTabs__tab--active" : ""}`}
-            onClick={() => selectTab(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
 
       {activeTab === "formation" ? (
         <div

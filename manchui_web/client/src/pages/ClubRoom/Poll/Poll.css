@@ -539,7 +539,14 @@
   color: var(--club-text);
 }
 
+/* 가능한 사람은 초록으로 (불가는 그대로) */
 .pollChip--ok {
+  background: color-mix(in srgb, var(--club-ok, #32d74b) 22%, transparent);
+  color: var(--club-ok, #32d74b);
+}
+
+/* 응답한 사람 목록 (예전 가능 색 그대로) */
+.pollChip--done {
   background: var(--club-active-bg-strong);
 }
 

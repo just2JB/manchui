@@ -50,12 +50,12 @@ async function loadTeamForMember(req, res, teamId) {
 async function loadChoreographyForMember(req, res) {
   const { id } = req.params;
   if (!isValidId(id)) {
-    res.status(404).json({ message: "안무를 찾을 수 없어요." });
+    res.status(404).json({ message: "대형을 찾을 수 없어요." });
     return null;
   }
   const choreo = await Choreography.findById(id);
   if (!choreo) {
-    res.status(404).json({ message: "안무를 찾을 수 없어요." });
+    res.status(404).json({ message: "대형을 찾을 수 없어요." });
     return null;
   }
   const team = await loadTeamForMember(req, res, choreo.teamId);
@@ -127,7 +127,7 @@ router.get("/team/:teamId", requireAuth, async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "안무 목록을 불러오지 못했어요." });
+    res.status(500).json({ message: "대형 목록을 불러오지 못했어요." });
   }
 });
 
@@ -164,7 +164,7 @@ router.post("/team/:teamId", requireAuth, async (req, res) => {
     if (count >= MAX_CHOREOGRAPHIES_PER_TEAM) {
       return res
         .status(400)
-        .json({ message: `안무는 팀당 ${MAX_CHOREOGRAPHIES_PER_TEAM}개까지 만들 수 있어요.` });
+        .json({ message: `대형은 팀당 ${MAX_CHOREOGRAPHIES_PER_TEAM}개까지 만들 수 있어요.` });
     }
     const cleaned = cleanChoreographyPayload(req.body, team);
     if (!cleaned.ok) return res.status(400).json({ message: cleaned.message });
@@ -178,7 +178,7 @@ router.post("/team/:teamId", requireAuth, async (req, res) => {
     res.status(201).json({ choreography: serializeFull(doc) });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "안무를 만들지 못했어요." });
+    res.status(500).json({ message: "대형을 만들지 못했어요." });
   }
 });
 
@@ -194,7 +194,7 @@ router.get("/:id", requireAuth, async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "안무를 불러오지 못했어요." });
+    res.status(500).json({ message: "대형을 불러오지 못했어요." });
   }
 });
 

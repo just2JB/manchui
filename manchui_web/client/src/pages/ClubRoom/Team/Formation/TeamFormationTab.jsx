@@ -1,12 +1,22 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoAdd, IoChevronForward } from "react-icons/io5";
-import { createChoreography, fetchTeamChoreographies } from "../../../../api/choreographyApi";
+import { IoCopyOutline, IoGridOutline } from "react-icons/io5";
+import { createChoreography, fetchChoreography, fetchTeamChoreographies } from "../../../../api/choreographyApi";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
-import { TITLE_MAX, createInitialDoc } from "./formationModel";
+import { TITLE_MAX, createInitialDoc, pickDoc } from "./formationModel";
+
+/** 겹치지 않는 이름: "새 대형", "새 대형 2", … */
+function uniqueTitle(base, list) {
+  const taken = new Set(list.map((item) => item.title));
+  if (!taken.has(base)) return base;
+  for (let i = 2; ; i += 1) {
+    const candidate = `${base} ${i}`.slice(0, TITLE_MAX);
+    if (!taken.has(candidate)) return candidate;
+  }
+}
 import "./Formation.css";
 
 function timeAgo(value) {
@@ -23,14 +33,12 @@ function timeAgo(value) {
   return new Date(t).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
 }
 
-/** 팀 메인 '대형' 탭: 안무 목록 + 새로 만들기 */
+/** 팀 메인 '대형' 탭: 안무 목록 + 새로 만들기 (대형 = 안무 하나) */
 const TeamFormationTab = ({ teamId, members }) => {
   const nav = useNavigate();
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [withMembers, setWithMembers] = useState(true);
+  const [busy, setBusy] = useState(null); // "create" | 복사 중인 안무 id
 
   const query = useQuery({
     queryKey: clubKeys.teamChoreographies(teamId),
@@ -41,102 +49,118 @@ const TeamFormationTab = ({ teamId, members }) => {
   const list = query.data?.choreographies ?? [];
   const canEdit = Boolean(query.data?.canEdit);
 
-  const handleCreate = async (event) => {
-    event.preventDefault();
-    const trimmed = title.trim();
-    if (!trimmed || creating) return;
-    setCreating(true);
+  // 누르면 바로 만들고 편집기로. 이름은 편집기 맨 위에서 바로 고칠 수 있게 골라 둔다
+  const handleCreate = async () => {
+    if (busy) return;
+    setBusy("create");
     try {
-      const people = withMembers
-        ? members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }))
-        : [];
-      const created = await createChoreography(teamId, createInitialDoc(trimmed, people));
+      const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
+      const created = await createChoreography(teamId, createInitialDoc(uniqueTitle("새 대형", list), people));
       void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      setTitle("");
-      nav(`/club/team/${teamId}/formation/${created._id}`);
+      nav(`/club/team/${teamId}/formation/${created._id}`, { state: { isNew: true } });
     } catch (error) {
-      await modal(error.response?.data?.message ?? "안무를 만들지 못했어요.");
+      await modal(error.response?.data?.message ?? "대형을 만들지 못했어요.");
     } finally {
-      setCreating(false);
+      setBusy(null);
     }
   };
 
+  // 안무 통째로 복사 (인원 · 대형 · 동선 · 음원 연결까지)
+  const handleCopy = async (item) => {
+    if (busy) return;
+    setBusy(item._id);
+    try {
+      const { choreography } = await fetchChoreography(item._id);
+      const source = pickDoc(choreography);
+      await createChoreography(teamId, {
+        ...source,
+        title: uniqueTitle(`${source.title} 복사본`.slice(0, TITLE_MAX), list),
+      });
+      await queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "대형을 복사하지 못했어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const createButton = canEdit ? (
+    <button
+      type="button"
+      className="fmTab__add"
+      onClick={() => void handleCreate()}
+      disabled={busy != null}
+      aria-label="새 대형 추가"
+      title="새 대형 추가"
+    >
+      {busy === "create" ? "…" : "+"}
+    </button>
+  ) : null;
+
   return (
     <div className="fmTab">
-      {canEdit ? (
-        <form className="fmTab__create" onSubmit={handleCreate}>
-          <div className="fmTab__createRow">
-            <input
-              className="teamForm__input fmTab__createInput"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="새 안무 이름 (예: 축제 무대)"
-              maxLength={TITLE_MAX}
-              aria-label="새 안무 이름"
-            />
-            <button type="submit" className="fmTab__createBtn" disabled={!title.trim() || creating}>
-              <IoAdd aria-hidden />
-              {creating ? "만드는 중…" : "만들기"}
-            </button>
-          </div>
-          {members.length > 0 ? (
-            <label className="fmTab__check">
-              <input
-                type="checkbox"
-                checked={withMembers}
-                onChange={(e) => setWithMembers(e.target.checked)}
-              />
-              팀원 {members.length}명을 처음부터 무대에 올리기
-            </label>
-          ) : null}
-        </form>
-      ) : null}
-
       {query.isPending ? (
-        <ul className="fmTab__list" aria-busy="true">
+        <ul className="fmTab__grid" aria-busy="true">
           {[0, 1].map((i) => (
-            <li key={i} className="fmTab__item fmTab__item--skeleton" />
+            <li key={i} className="fmCard fmCard--skeleton" />
           ))}
         </ul>
       ) : query.isError ? (
         <div className="fmTab__empty">
-          <p>{query.error?.response?.data?.message ?? "안무 목록을 불러오지 못했어요."}</p>
+          <p>{query.error?.response?.data?.message ?? "대형 목록을 불러오지 못했어요."}</p>
           <button type="button" className="fmBtn" onClick={() => void query.refetch()}>
             다시 시도
           </button>
         </div>
       ) : list.length === 0 ? (
         <div className="fmTab__empty">
-          <p className="fmTab__emptyTitle">아직 만든 안무가 없어요</p>
-          <p className="fmTab__emptyDesc">
-            {canEdit
-              ? "안무 이름을 정하고 만들면 무대에 인원을 배치하고 대형을 이어 갈 수 있어요."
-              : "곡장·부곡장이 안무를 만들면 여기에서 볼 수 있어요."}
-          </p>
+          <p className="fmTab__emptyTitle">아직 만든 대형이 없어요</p>
+          {!canEdit ? (
+            <p className="fmTab__emptyDesc">곡장·부곡장이 대형을 만들면 여기에서 볼 수 있어요.</p>
+          ) : null}
         </div>
       ) : (
-        <ul className="fmTab__list">
+        <ul className="fmTab__grid">
           {list.map((item) => (
-            <li key={item._id}>
+            <li key={item._id} className="fmCard">
               <button
                 type="button"
-                className="fmTab__item"
+                className="fmCard__open"
                 onClick={() => nav(`/club/team/${teamId}/formation/${item._id}`)}
               >
-                <span className="fmTab__itemText">
-                  <strong className="fmTab__itemTitle">{item.title}</strong>
-                  <span className="fmTab__itemMeta">
-                    인원 {item.dancerCount} · 대형 {item.formationCount}
-                    {item.updatedAt ? ` · ${timeAgo(item.updatedAt)}` : ""}
-                    {item.updatedByName ? ` ${item.updatedByName}` : ""}
-                  </span>
+                <span className="fmCard__icon" aria-hidden="true">
+                  <IoGridOutline />
                 </span>
-                <IoChevronForward className="fmTab__itemArrow" aria-hidden />
+                <strong className="fmCard__title">{item.title}</strong>
+                <span className="fmCard__stats">
+                  <span>인원 {item.dancerCount}</span>
+                  <span>대형 {item.formationCount}</span>
+                </span>
+                {item.updatedAt ? (
+                  <span className="fmCard__time">
+                    {timeAgo(item.updatedAt)}
+                    {item.updatedByName ? ` · ${item.updatedByName}` : ""}
+                  </span>
+                ) : null}
               </button>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="fmCard__copy"
+                  onClick={() => void handleCopy(item)}
+                  disabled={busy != null}
+                  aria-label={`${item.title} 복사`}
+                  title="대형 복사"
+                >
+                  {busy === item._id ? "…" : <IoCopyOutline aria-hidden />}
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>
       )}
+
+      {query.isPending ? null : createButton}
 
       {!query.isPending && !canEdit && query.isSuccess ? (
         <p className="fmTab__hint">보기 전용이에요. 편집 권한은 곡장·부곡장이 팀 설정에서 열 수 있어요.</p>

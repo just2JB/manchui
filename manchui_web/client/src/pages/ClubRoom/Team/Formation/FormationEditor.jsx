@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   IoArrowBack,
@@ -7,6 +7,9 @@ import {
   IoArrowUndo,
   IoGridOutline,
   IoLayersOutline,
+  IoContractOutline,
+  IoExpandOutline,
+  IoArrowForwardCircleOutline,
   IoCheckmarkDoneOutline,
   IoClose,
   IoPeopleOutline,
@@ -25,18 +28,23 @@ import FormationTimeline from "./FormationTimeline";
 import AudioBar from "./AudioBar";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
+import AddFormationMenu from "./AddFormationMenu";
+import PresetModal from "./PresetModal";
 import {
   DANCER_COLORS,
+  COUNTDOWN_OPTIONS,
   MAX_FORMATIONS,
   SNAP_STEP,
   STAGE_MAX,
   STAGE_MIN,
   TITLE_MAX,
   addDancers,
+  clampRate,
   clampToStage,
   duplicateFormation,
   formationLabel,
   formationTimes,
+  insertFormation,
   interpolatePositions,
   moveFormation,
   pickDoc,
@@ -44,6 +52,8 @@ import {
   removeFormation,
   renameFormation,
   resizeStage,
+  scaleSpacing,
+  setCurve,
   setFormationTiming,
   setPositions,
   snapValue,
@@ -63,12 +73,52 @@ function isTypingTarget(target) {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable;
 }
 
+const RATE_STORAGE_KEY = "manchui.formation.rate";
+const COUNTDOWN_STORAGE_KEY = "manchui.formation.countdown";
+/** 반복 구간의 최소 길이 */
+const MIN_LOOP_MS = 500;
+const EMPTY_LOOP = { start: null, end: null, on: false };
+/** 간격 버튼 한 번에 좁히기 · 넓히기 배율 */
+const SPACING_IN = 0.9;
+const SPACING_OUT = 1 / 0.9;
+
 function readFlipped() {
   try {
     return window.localStorage.getItem(FLIP_STORAGE_KEY) === "1";
   } catch {
     return false;
   }
+}
+
+function readRate() {
+  try {
+    const raw = window.localStorage.getItem(RATE_STORAGE_KEY);
+    return raw == null ? 1 : clampRate(raw);
+  } catch {
+    return 1;
+  }
+}
+
+/** 저장된 값이 허용 목록에 있을 때만 쓴다 */
+function readChoice(key, options, fallback) {
+  try {
+    const value = Number(window.localStorage.getItem(key));
+    return options.includes(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeChoice(key, value) {
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    // 저장 못 해도 이번 화면에서는 그대로 쓴다
+  }
+}
+
+function isLoopActive(loop, endMs) {
+  return loop.on && loop.start != null && loop.end != null && loop.start < endMs;
 }
 
 const SAVE_LABEL = {
@@ -83,6 +133,9 @@ const SAVE_LABEL = {
 const FormationEditor = () => {
   const { teamId, choreoId } = useParams();
   const nav = useNavigate();
+  const location = useLocation();
+  // 방금 만든 안무면 이름 칸을 골라 둬서 바로 이름을 쓸 수 있게
+  const focusTitleRef = useRef(Boolean(location.state?.isNew));
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
   const teamQuery = useTeamQuery(teamId);
@@ -102,14 +155,21 @@ const FormationEditor = () => {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [snap, setSnap] = useState(true);
   const [showGhost, setShowGhost] = useState(true);
+  const [showNext, setShowNext] = useState(false);
   const [flipped, setFlipped] = useState(readFlipped);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [saveState, setSaveState] = useState("saved");
   const [dragging, setDragging] = useState(false);
   const [sheet, setSheet] = useState(null); // "dancers" | "stage" | null
   const [dancerMenu, setDancerMenu] = useState(null); // { ids, x, y }
+  const [addMenu, setAddMenu] = useState(null); // + 버튼 위치 (DOMRect)
+  const [presetOpen, setPresetOpen] = useState(false);
   const [jump, setJump] = useState(null); // { from: positions, t0 }
   const [jumpProgress, setJumpProgress] = useState(1);
+  const [rate, setRate] = useState(() => readRate());
+  const [countdownSec, setCountdownSec] = useState(() => readChoice(COUNTDOWN_STORAGE_KEY, COUNTDOWN_OPTIONS, 0));
+  const [loop, setLoop] = useState(EMPTY_LOOP);
+  const [countdown, setCountdown] = useState(null); // 남은 카운트, 안 세는 중이면 null
 
   const versionRef = useRef(0);
   const savedDocRef = useRef(null);
@@ -117,7 +177,11 @@ const FormationEditor = () => {
   const failedDocRef = useRef(null);
   const dragRef = useRef(null);
   const holdBeforeRef = useRef(null);
-  const clockRef = useRef({ base: 0, at: 0 });
+  // 음원이 없을 때 재생 시계: t = base + (지금 - at) × rate
+  const clockRef = useRef({ base: 0, at: 0, rate: 1 });
+  const loopRef = useRef(EMPTY_LOOP);
+  const countdownTimerRef = useRef(null);
+  const beepCtxRef = useRef(null);
 
   /* ───────── 불러오기 ───────── */
   const load = useCallback(async () => {
@@ -136,7 +200,7 @@ const FormationEditor = () => {
       setSelectedIds(new Set());
       setLoadState("ready");
     } catch (error) {
-      setLoadError(error.response?.data?.message ?? "안무를 불러오지 못했어요.");
+      setLoadError(error.response?.data?.message ?? "대형을 불러오지 못했어요.");
       setLoadState("error");
     }
     // history.reset 은 바뀌지 않는 함수
@@ -225,7 +289,7 @@ const FormationEditor = () => {
     let cancelled = false;
     void (async () => {
       const reload = await modal(
-        "다른 사람이 이 안무를 먼저 수정했어요.\n최신 내용을 불러올까요? (지금 바꾼 내용은 사라져요)",
+        "다른 사람이 이 대형을 먼저 수정했어요.\n최신 내용을 불러올까요? (지금 바꾼 내용은 사라져요)",
         "confirm",
       );
       if (cancelled) return;
@@ -265,19 +329,47 @@ const FormationEditor = () => {
   }
 
   useEffect(() => {
+    loopRef.current = loop;
+  }, [loop]);
+
+  // 배속: 음원은 playbackRate(음높이 유지), 음원이 없으면 시계를 지금 위치에서 다시 맞춘다
+  useEffect(() => {
+    if (audio) {
+      audio.defaultPlaybackRate = rate;
+      audio.playbackRate = rate;
+      if ("preservesPitch" in audio) audio.preservesPitch = true;
+    }
+    const c = clockRef.current;
+    const now = performance.now();
+    clockRef.current = { base: c.base + (now - c.at) * c.rate, at: now, rate };
+  }, [audio, audioReady, rate]);
+
+  useEffect(() => {
     if (!playing) return undefined;
     let raf = 0;
-    const tick = () => {
-      let t;
+    const seek = (t) => {
       if (audioReady) {
-        if (audio.ended) {
-          setTimeMs(audio.currentTime * 1000);
-          setPlaying(false);
-          return;
-        }
-        t = audio.currentTime * 1000;
+        audio.currentTime = t / 1000;
+        if (audio.paused) audio.play().catch(() => setPlaying(false));
       } else {
-        t = clockRef.current.base + (performance.now() - clockRef.current.at);
+        clockRef.current = { ...clockRef.current, base: t, at: performance.now() };
+      }
+    };
+    const tick = () => {
+      const t = audioReady
+        ? audio.currentTime * 1000
+        : clockRef.current.base + (performance.now() - clockRef.current.at) * clockRef.current.rate;
+      const lp = loopRef.current;
+      if (isLoopActive(lp, endMs) && (t >= lp.end || t >= endMs || (audioReady && audio.ended))) {
+        seek(lp.start);
+        setTimeMs(lp.start);
+        raf = window.requestAnimationFrame(tick);
+        return;
+      }
+      if (audioReady && audio.ended) {
+        setTimeMs(t);
+        setPlaying(false);
+        return;
       }
       if (t >= endMs) {
         audio?.pause();
@@ -292,38 +384,157 @@ const FormationEditor = () => {
     return () => window.cancelAnimationFrame(raf);
   }, [playing, audioReady, audio, endMs]);
 
+  /* 카운트다운 */
+  const stopCountdown = useCallback(() => {
+    window.clearInterval(countdownTimerRef.current);
+    countdownTimerRef.current = null;
+    setCountdown(null);
+  }, []);
+  // 음원을 바꾸면 세던 카운트도 멈춘다
+  useEffect(() => stopCountdown, [audioAssetId, stopCountdown]);
+
+  useEffect(
+    () => () => {
+      window.clearInterval(countdownTimerRef.current);
+      beepCtxRef.current?.close?.().catch(() => {});
+    },
+    [],
+  );
+
+  const beep = useCallback((last) => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!beepCtxRef.current) beepCtxRef.current = new Ctx();
+      const ctx = beepCtxRef.current;
+      if (ctx.state === "suspended") void ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = last ? 1320 : 880;
+      const t0 = ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.18);
+    } catch {
+      // 소리를 못 내도 숫자는 보인다
+    }
+  }, []);
+
+  const startPlayback = useCallback(
+    async (start) => {
+      setTimeMs(start);
+      setDragging(false);
+      if (audioReady) {
+        try {
+          audio.currentTime = start / 1000;
+          audio.playbackRate = rate;
+          await audio.play();
+          setPlaying(true);
+        } catch {
+          await modal("음원을 재생하지 못했어요.");
+        }
+        return;
+      }
+      clockRef.current = { base: start, at: performance.now(), rate };
+      setPlaying(true);
+    },
+    [audio, audioReady, rate, modal],
+  );
+
   const togglePlay = useCallback(async () => {
     if (playing) {
       audio?.pause();
       setPlaying(false);
       return;
     }
-    const start = clampedTime >= endMs - 50 ? 0 : clampedTime;
-    setTimeMs(start);
-    setDragging(false);
-    if (audioReady) {
-      try {
-        audio.currentTime = start / 1000;
-        await audio.play();
-        setPlaying(true);
-      } catch {
-        await modal("음원을 재생하지 못했어요.");
-      }
+    if (countdownTimerRef.current) {
+      stopCountdown();
       return;
     }
-    clockRef.current = { base: start, at: performance.now() };
-    setPlaying(true);
-  }, [playing, audio, audioReady, clampedTime, endMs, modal]);
+    let start = clampedTime >= endMs - 50 ? 0 : clampedTime;
+    if (isLoopActive(loop, endMs) && (start < loop.start || start >= loop.end)) start = loop.start;
+    if (countdownSec <= 0) {
+      await startPlayback(start);
+      return;
+    }
+
+    // 카운트 뒤의 play()는 터치 직후가 아니라 iOS가 막을 수 있어, 지금 한 번 열어 둔다
+    if (audioReady) {
+      audio.muted = true;
+      audio
+        .play()
+        .then(() => audio.pause())
+        .catch(() => {})
+        .finally(() => {
+          audio.muted = false;
+        });
+    }
+    setTimeMs(start);
+    let left = countdownSec;
+    setCountdown(left);
+    beep(left === 1);
+    countdownTimerRef.current = window.setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        stopCountdown();
+        void startPlayback(start);
+        return;
+      }
+      setCountdown(left);
+      beep(left === 1);
+    }, 1000);
+  }, [playing, audio, audioReady, clampedTime, endMs, loop, countdownSec, beep, startPlayback, stopCountdown]);
 
   const handleScrub = useCallback(
     (t) => {
+      // 카운트 중에 위치를 바꾸면 카운트는 취소한다
+      if (countdownTimerRef.current) stopCountdown();
       const next = Math.min(Math.max(0, t), endMs);
       setTimeMs(next);
       if (audioReady) audio.currentTime = next / 1000;
-      if (playing && !audioReady) clockRef.current = { base: next, at: performance.now() };
+      if (playing && !audioReady) clockRef.current = { ...clockRef.current, base: next, at: performance.now() };
     },
-    [endMs, audioReady, audio, playing],
+    [endMs, audioReady, audio, playing, stopCountdown],
   );
+
+  const rewind = useCallback(() => handleScrub(0), [handleScrub]);
+
+  /* 반복 구간: 지금 위치를 시작·끝으로 찍는다 */
+  const setLoopPoint = useCallback(
+    (which) => {
+      const t = Math.round(clampedTime);
+      setLoop((prev) => {
+        let { start, end } = prev;
+        if (which === "start") {
+          start = t;
+          if (end != null && end < t + MIN_LOOP_MS) end = null;
+        } else {
+          end = t;
+          if (start != null && start > t - MIN_LOOP_MS) start = null;
+          if (end < MIN_LOOP_MS) end = null;
+        }
+        const ready = start != null && end != null;
+        const wasReady = prev.start != null && prev.end != null;
+        // 두 점이 처음 다 찍히면 바로 반복을 켠다
+        return { start, end, on: ready && (prev.on || !wasReady) };
+      });
+    },
+    [clampedTime],
+  );
+
+  const changeRate = (value) => {
+    const next = clampRate(value);
+    setRate(next);
+    writeChoice(RATE_STORAGE_KEY, next);
+  };
+  const changeCountdownSec = (value) => {
+    setCountdownSec(value);
+    writeChoice(COUNTDOWN_STORAGE_KEY, value);
+  };
 
   /** 대형 i 의 시작으로 이동 (nextDoc: 방금 바꾼 문서 기준으로 계산할 때) */
   const goToFormation = useCallback(
@@ -342,8 +553,9 @@ const FormationEditor = () => {
   const currentFormation = doc?.formations[currentIndex];
   const currentTimes = times[currentIndex];
   const previousFormation = currentIndex > 0 ? doc?.formations[currentIndex - 1] : null;
+  const nextFormation = doc?.formations[currentIndex + 1] ?? null;
   // 이동 중이거나 재생 중에는 무대를 고칠 수 없다 (대형에 멈췄을 때만)
-  const stageEditable = canEdit && !view.moving && !playing && !jump;
+  const stageEditable = canEdit && !view.moving && !playing && countdown == null && !jump;
 
   const timelinePositions = useMemo(() => {
     if (!doc || !currentFormation) return {};
@@ -352,11 +564,13 @@ const FormationEditor = () => {
       doc.formations[view.fromIndex].positions,
       currentFormation.positions,
       view.progress,
+      currentFormation.curves,
     );
   }, [doc, currentFormation, view.moving, view.fromIndex, view.progress]);
   // 카드를 눌러 건너뛸 때는 지금 보이던 자리에서 새 대형까지 스윽 움직인다
   const stagePositions = useMemo(
-    () => (jump ? interpolatePositions(jump.from, timelinePositions, jumpProgress) : timelinePositions),
+    () =>
+      jump ? interpolatePositions(jump.from, timelinePositions, jumpProgress, jump.curves) : timelinePositions,
     [jump, jumpProgress, timelinePositions],
   );
 
@@ -380,7 +594,16 @@ const FormationEditor = () => {
       const target = Math.min(Math.max(0, index), doc.formations.length - 1);
       if (target === currentIndex && !view.moving && !jump) return;
       if (!playing) {
-        setJump({ from: stagePositions, t0: performance.now() });
+        // 바로 옆 대형으로 넘어갈 때는 휜 동선을 그대로 따라간다
+        // (앞으로: 다음 대형의 곡선, 뒤로: 지금 대형의 곡선을 거꾸로 — 가운데 점이 같아 그대로 쓴다)
+        const settled = !view.moving && !jump;
+        const curves =
+          settled && target === currentIndex + 1
+            ? doc.formations[target].curves
+            : settled && target === currentIndex - 1
+              ? doc.formations[currentIndex].curves
+              : null;
+        setJump({ from: stagePositions, t0: performance.now(), curves });
         setJumpProgress(0);
       }
       goToFormation(target);
@@ -456,6 +679,45 @@ const FormationEditor = () => {
     if (drag) history.finishPreview(drag.before);
   }, [history]);
 
+  /* 동선 휘기: which "prev" = 앞 대형 → 지금, "next" = 지금 → 다음 대형 */
+  const curveDragRef = useRef(null);
+  const curveIndexOf = useCallback(
+    (which) => (which === "next" ? currentIndex + 1 : currentIndex),
+    [currentIndex],
+  );
+  const handleCurveStart = useCallback(() => {
+    curveDragRef.current = { before: doc };
+    setDragging(true);
+  }, [doc]);
+  const handleCurve = useCallback(
+    (which, dancerId, bend) => {
+      const drag = curveDragRef.current;
+      if (!drag) return;
+      history.preview(setCurve(drag.before, curveIndexOf(which), dancerId, bend));
+    },
+    [history, curveIndexOf],
+  );
+  const handleCurveEnd = useCallback(() => {
+    const drag = curveDragRef.current;
+    curveDragRef.current = null;
+    setDragging(false);
+    if (drag) history.finishPreview(drag.before);
+  }, [history]);
+  const handleCurveReset = useCallback(
+    (which, dancerId) => commit(setCurve(doc, curveIndexOf(which), dancerId, null)),
+    [commit, doc, curveIndexOf],
+  );
+
+  /** 고른 사람들 간격 좁히기·넓히기 */
+  const changeSpacing = useCallback(
+    (factor) => {
+      if (!stageEditable || visibleSelection.size < 2) return;
+      const next = scaleSpacing(doc, currentIndex, [...visibleSelection], factor);
+      if (next !== doc) commit(next);
+    },
+    [stageEditable, visibleSelection, doc, currentIndex, commit],
+  );
+
   const nudgeSelection = useCallback(
     (dx, dy) => {
       if (!stageEditable || visibleSelection.size === 0) return;
@@ -475,7 +737,7 @@ const FormationEditor = () => {
       if (!canEdit || ids.length === 0) return;
       const names = doc.dancers.filter((d) => ids.includes(d.id)).map((d) => d.name);
       const label = names.length === 1 ? `${names[0]}님을` : `${names.length}명을`;
-      const ok = await modal(`${label} 안무에서 뺄까요?\n모든 대형에서 빠져요. (되돌리기 가능)`, "confirm");
+      const ok = await modal(`${label} 인원에서 뺄까요?\n모든 대형에서 빠져요. (되돌리기 가능)`, "confirm");
       if (!ok) return;
       commit(removeDancers(doc, ids));
       setSelectedIds(new Set());
@@ -490,6 +752,18 @@ const FormationEditor = () => {
       const next = duplicateFormation(base, index);
       commit(next);
       goToFormation(index + 1, next);
+    },
+    [canEdit, formationCount, doc, commit, goToFormation],
+  );
+
+  /** 프리셋 창에서 고른 자리로 새 대형을 맨 뒤에 넣는다 */
+  const addPreset = useCallback(
+    (positions) => {
+      if (!canEdit || formationCount >= MAX_FORMATIONS || doc.dancers.length === 0) return;
+      const last = doc.formations[formationCount - 1];
+      const next = insertFormation(doc, formationCount - 1, positions, last.holdMs);
+      commit(next);
+      goToFormation(formationCount, next);
     },
     [canEdit, formationCount, doc, commit, goToFormation],
   );
@@ -592,6 +866,12 @@ const FormationEditor = () => {
         if (event.target?.closest?.("button")) return; // 버튼 누르기와 겹치지 않게
         event.preventDefault();
         void togglePlay();
+      } else if ((key === "[" || key === "]") && !mod) {
+        event.preventDefault();
+        changeSpacing(key === "[" ? SPACING_IN : SPACING_OUT);
+      } else if (key === "home" && !mod) {
+        event.preventDefault();
+        rewind();
       } else if (mod && key === "z" && !event.shiftKey) {
         event.preventDefault();
         if (canEdit) history.undo();
@@ -638,6 +918,8 @@ const FormationEditor = () => {
     view.moving,
     selectFormation,
     togglePlay,
+    rewind,
+    changeSpacing,
   ]);
 
   /* ───────── 화면 ───────── */
@@ -655,7 +937,7 @@ const FormationEditor = () => {
   if (loadState === "loading" || !doc) {
     return (
       <div className="fmEditor fmEditor--message" aria-busy="true">
-        <p>안무를 불러오는 중…</p>
+        <p>대형을 불러오는 중…</p>
       </div>
     );
   }
@@ -671,9 +953,16 @@ const FormationEditor = () => {
           <input
             key={doc.title}
             className="fmBar__title"
+            ref={(el) => {
+              if (el && focusTitleRef.current) {
+                focusTitleRef.current = false;
+                el.focus();
+                el.select();
+              }
+            }}
             defaultValue={doc.title}
             maxLength={TITLE_MAX}
-            aria-label="안무 이름"
+            aria-label="대형 이름"
             onBlur={(e) => {
               const value = e.target.value.trim();
               if (!value) e.target.value = doc.title;
@@ -741,6 +1030,15 @@ const FormationEditor = () => {
             >
               <IoLayersOutline aria-hidden /> 이전 대형
             </button>
+            <button
+              type="button"
+              className={`fmToggle${showNext ? " fmToggle--on" : ""}`}
+              aria-pressed={showNext}
+              onClick={() => setShowNext((v) => !v)}
+              title="다음 대형 위치와 지금 자리에서 갈 경로 보기"
+            >
+              <IoArrowForwardCircleOutline aria-hidden /> 다음 대형
+            </button>
             {canEdit ? (
               <>
                 <button
@@ -774,6 +1072,13 @@ const FormationEditor = () => {
                 jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
               }
               showGhost={showGhost}
+              prevCurves={jump ? null : currentFormation?.curves}
+              nextCurves={nextFormation?.curves}
+              onCurveStart={handleCurveStart}
+              onCurve={handleCurve}
+              onCurveEnd={handleCurveEnd}
+              onCurveReset={handleCurveReset}
+              nextPositions={showNext && !view.moving && !jump && nextFormation ? nextFormation.positions : null}
               flipped={flipped}
               selectedIds={visibleSelection}
               canEdit={stageEditable}
@@ -784,6 +1089,34 @@ const FormationEditor = () => {
               onDragEnd={handleDragEnd}
               onDancerMenu={canEdit ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
             />
+            {stageEditable && visibleSelection.size >= 2 ? (
+              <div className="fmSpacing" role="toolbar" aria-label="고른 사람 간격">
+                <span className="fmSpacing__label">{visibleSelection.size}명 간격</span>
+                <button
+                  type="button"
+                  className="fmSpacing__btn"
+                  onClick={() => changeSpacing(SPACING_IN)}
+                  title="간격 좁히기 ( [ )"
+                >
+                  <IoContractOutline aria-hidden /> 좁게
+                </button>
+                <button
+                  type="button"
+                  className="fmSpacing__btn"
+                  onClick={() => changeSpacing(SPACING_OUT)}
+                  title="간격 넓히기 ( ] )"
+                >
+                  <IoExpandOutline aria-hidden /> 넓게
+                </button>
+              </div>
+            ) : null}
+            {countdown != null ? (
+              <div className="fmCountdown" role="status" aria-live="assertive">
+                <span key={countdown} className="fmCountdown__num">
+                  {countdown}
+                </span>
+              </div>
+            ) : null}
           </div>
 
           <div className="fmActions">
@@ -807,16 +1140,27 @@ const FormationEditor = () => {
             assetId={doc.audioAssetId}
             audioStatus={audioInfo.status}
             playing={playing}
+            counting={countdown != null}
             onTogglePlay={() => void togglePlay()}
+            onRewind={rewind}
             timeMs={clampedTime}
             durationMs={endMs}
             onChangeAsset={(id) => commit({ ...doc, audioAssetId: id })}
+            rate={rate}
+            onRate={changeRate}
+            loop={loop}
+            onLoopPoint={setLoopPoint}
+            onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
+            onLoopClear={() => setLoop(EMPTY_LOOP)}
+            countdownSec={countdownSec}
+            onCountdownSec={changeCountdownSec}
           />
 
           <FormationTimeline
             doc={doc}
             timeMs={clampedTime}
             durationMs={endMs}
+            loop={loop}
             activeIndex={currentIndex}
             canEdit={canEdit && !playing}
             maxReached={formationCount >= MAX_FORMATIONS}
@@ -826,13 +1170,47 @@ const FormationEditor = () => {
             onDuplicate={duplicateAt}
             onDelete={(index) => void deleteAt(index)}
             onRename={(index, name) => commit(renameFormation(doc, index, name))}
-            onAdd={() => duplicateAt(formationCount - 1)}
+            onAdd={(rect) => setAddMenu(rect)}
             onHoldPreviewStart={handleHoldPreviewStart}
             onHoldPreview={handleHoldPreview}
             onHoldPreviewEnd={handleHoldPreviewEnd}
           />
         </main>
       </div>
+
+      {addMenu ? (
+        <AddFormationMenu
+          anchor={addMenu}
+          currentLabel={formationLabel(currentFormation, currentIndex)}
+          onDuplicateCurrent={() => {
+            setAddMenu(null);
+            duplicateAt(currentIndex);
+          }}
+          onDuplicateLast={() => {
+            setAddMenu(null);
+            duplicateAt(formationCount - 1);
+          }}
+          onPreset={() => {
+            setAddMenu(null);
+            setPresetOpen(true);
+          }}
+          onClose={() => setAddMenu(null)}
+        />
+      ) : null}
+
+      {presetOpen ? (
+        <PresetModal
+          doc={doc}
+          base={doc.formations[formationCount - 1]}
+          baseLabel={formationLabel(doc.formations[formationCount - 1], formationCount - 1)}
+          flipped={flipped}
+          onConfirm={(positions) => {
+            setPresetOpen(false);
+            addPreset(positions);
+          }}
+          onClose={() => setPresetOpen(false)}
+        />
+      ) : null}
 
       {dancerMenu ? (
         <DancerMenu
@@ -873,7 +1251,7 @@ const FormationEditor = () => {
                 onToggleFlipped={toggleFlipped}
                 onResize={(stage) => commit(resizeStage(doc, stage))}
                 onDelete={async () => {
-                  const ok = await modal(`'${doc.title}' 안무를 지울까요?\n지우면 되돌릴 수 없어요.`, "confirm");
+                  const ok = await modal(`'${doc.title}'을(를) 통째로 지울까요?\n모든 대형 카드가 함께 지워지고 되돌릴 수 없어요.`, "confirm");
                   if (!ok) return;
                   try {
                     await deleteChoreography(choreoId);
@@ -885,12 +1263,6 @@ const FormationEditor = () => {
                   }
                 }}
               />
-              <p className="fmSide__tips">
-                타임라인을 옆으로 밀면 대형이 시간에 따라 움직여요. 카드를 꾹 눌러 끌면 순서가 바뀌고, 꾹
-                눌렀다 떼거나 우클릭하면 복사·삭제 메뉴가 나와요. 카드 오른쪽 끝을 끌면 음원에 맞춰 길이를
-                바꿀 수 있어요. 빈 곳을 끌면 여러 명을 고르고, 두 손가락이나 휠 버튼으로 화면을 옮겨요.
-                Space로 재생해요.
-              </p>
             </>
           )}
         </EditorSheet>
@@ -970,8 +1342,8 @@ const StageSettings = ({ doc, canEdit, flipped, onToggleFlipped, onResize, onDel
       <div className="fmStageFacing" role="radiogroup" aria-label="관객 방향">
         <span className="fmStageFacing__label">관객 방향</span>
         {[
-          { value: false, label: "아래 (객석에서 보기)" },
-          { value: true, label: "위 (무대에서 보기)" },
+          { value: false, label: "아래" },
+          { value: true, label: "위" },
         ].map((option) => (
           <button
             key={String(option.value)}
@@ -987,7 +1359,7 @@ const StageSettings = ({ doc, canEdit, flipped, onToggleFlipped, onResize, onDel
       </div>
       {canEdit ? (
         <button type="button" className="fmPanel__danger" onClick={() => void onDelete()}>
-          <IoTrashOutline aria-hidden /> 안무 삭제
+          <IoTrashOutline aria-hidden /> 이 대형 전체 삭제
         </button>
       ) : null}
     </section>

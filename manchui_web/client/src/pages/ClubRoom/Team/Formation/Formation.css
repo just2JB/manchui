@@ -195,6 +195,7 @@ input.fmBar__title:focus {
 
 /* ───────── 무대 ───────── */
 .fmStageWrap {
+  position: relative;
   flex: none;
   height: 44vh;
   min-height: 260px;
@@ -273,6 +274,63 @@ input.fmBar__title:focus {
 }
 .fmStage__arrowHead {
   fill: currentColor;
+}
+.fmStage__path,
+.fmStage__nextPath {
+  fill: none;
+}
+/* 동선 가운데 원: 끌어서 휘기 */
+.fmStage__bend {
+  cursor: grab;
+  touch-action: none;
+}
+.fmStage__bend:active {
+  cursor: grabbing;
+}
+.fmStage__bendHit {
+  fill: transparent;
+}
+.fmStage__bendDot {
+  fill: var(--club-surface);
+  stroke: currentColor;
+  stroke-width: 0.025;
+  opacity: 0.75;
+  transition: r 0.12s ease;
+}
+.fmStage__bend--curved .fmStage__bendDot {
+  fill: currentColor;
+  opacity: 1;
+}
+.fmStage__bend:hover .fmStage__bendDot {
+  r: 0.1;
+  opacity: 1;
+}
+
+/* 다음 대형: 옅게 채운 점 + 동글동글한 점선 + 화살촉 */
+.fmStage__nextGhost {
+  fill: currentColor;
+  fill-opacity: 0.16;
+  stroke: currentColor;
+  stroke-width: 0.018;
+  stroke-opacity: 0.5;
+}
+.fmStage__nextPath {
+  stroke: currentColor;
+  stroke-width: 0.03;
+  stroke-linecap: round;
+  stroke-dasharray: 0.001 0.09;
+  opacity: 0.6;
+}
+.fmStage__next .fmStage__arrowHead {
+  opacity: 0.5;
+}
+.fmStage__next--selected .fmStage__nextPath,
+.fmStage__next--selected .fmStage__arrowHead {
+  opacity: 1;
+}
+.fmStage__next--selected .fmStage__nextGhost {
+  fill-opacity: 0.3;
+  stroke-opacity: 1;
 }
 
 /* 확대·축소 버튼 (무대 오른쪽 아래) */
@@ -779,92 +837,136 @@ input.fmBar__title:focus {
   display: grid;
   gap: 14px;
 }
-.fmTab__create {
+/* 대형 카드 (팀 메인 대형 탭) */
+.fmTab__grid {
   display: grid;
-  gap: 8px;
-}
-.fmTab__createRow {
-  display: flex;
-  gap: 8px;
-}
-.fmTab__createInput {
-  flex: 1;
-  min-width: 0;
-}
-.fmTab__createBtn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--club-radius-sm);
-  background: var(--club-text);
-  color: var(--club-bg);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fmTab__createBtn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.fmTab__check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--club-text-muted);
-  font-size: 0.8125rem;
-}
-.fmTab__list {
-  display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.fmTab__item {
+.fmCard {
+  position: relative;
+  min-width: 0;
+}
+.fmCard--skeleton {
+  height: 128px;
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  opacity: 0.5;
+}
+.fmCard__open {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   width: 100%;
+  height: 100%;
+  min-height: 128px;
+  box-sizing: border-box;
   padding: 14px;
   border: 1px solid var(--club-surface-2);
-  border-left: 3px solid var(--team-accent, var(--club-accent));
   border-radius: var(--club-radius);
   background: var(--club-surface);
   color: var(--club-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
-.fmTab__item:hover {
+.fmCard__open:hover {
+  border-color: var(--team-accent, var(--club-accent));
+}
+.fmCard__open:active {
+  transform: scale(0.98);
+}
+.fmCard__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--club-radius-sm);
+  background: color-mix(in srgb, var(--team-accent, var(--club-accent)) 18%, transparent);
+  color: var(--team-accent, var(--club-accent));
+  font-size: 1rem;
+}
+.fmCard__title {
+  max-width: 100%;
+  padding-right: 28px;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmCard__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fmCard__stats span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmCard__time {
+  margin-top: auto;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmCard__copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmCard__copy:hover:not(:disabled) {
   background: var(--club-hover);
+  color: var(--club-text);
 }
-.fmTab__item--skeleton {
-  height: 64px;
+.fmCard__copy:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.fmTab__itemText {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 3px;
+/* 새 대형 추가: 테두리만, + 하나 */
+.fmTab__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
 }
-.fmTab__itemTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
+.fmTab__add:hover:not(:disabled) {
+  border-color: var(--club-text-muted);
+  background: var(--club-hover);
 }
-.fmTab__itemMeta {
-  color: var(--club-text-muted);
-  font-size: 0.75rem;
-}
-.fmTab__itemArrow {
-  flex: none;
-  color: var(--club-text-muted);
+.fmTab__add:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .fmTab__empty {
   display: grid;
@@ -925,28 +1027,42 @@ input.fmBar__title:focus {
 }
 
 /* ───────── 재생 · 음원 ───────── */
+/* 시간 | 처음으로 · 재생 (가운데) | 음원 */
 .fmAudio {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 8px 10px 0;
+}
+.fmAudio__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fmAudio__spacer {
+  visibility: hidden;
 }
 .fmAudio__play {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: 0;
   border-radius: 50%;
   background: var(--club-text);
   color: var(--club-bg);
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   cursor: pointer;
 }
+/* 시간 · 음원 버튼은 재생 버튼 쪽(가운데)으로 붙인다 */
 .fmAudio__time {
-  flex: none;
+  justify-self: end;
+  min-width: 0;
+  white-space: nowrap;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
@@ -954,11 +1070,9 @@ input.fmBar__title:focus {
   color: var(--club-text-muted);
 }
 .fmAudio__pick {
-  position: relative;
-  flex: 1;
   min-width: 0;
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 .fmAudio__track {
   display: inline-flex;
@@ -986,9 +1100,11 @@ input.fmBar__title:focus {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 재생 설정 창: 재생 줄 가운데 위 */
 .fmAudio__menu {
   position: absolute;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: calc(100% + 6px);
   z-index: 5;
   width: min(300px, 86vw);
@@ -1041,6 +1157,229 @@ input.fmBar__title:focus {
   gap: 6px;
 }
 
+/* 처음으로 */
+.fmAudio__rewind {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmAudio__rewind:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmAudio__rewind:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fmAudio__play--counting {
+  background: var(--club-accent);
+  color: #fff;
+  animation: fmPulse 1s ease-in-out infinite;
+}
+@keyframes fmPulse {
+  50% {
+    transform: scale(0.92);
+  }
+}
+
+/* 트랙 버튼 옆 작은 표시: 배속 · 반복 · 카운트 */
+.fmAudio__gear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  padding-left: 7px;
+  border-left: 1px solid var(--club-border);
+  font-size: 0.95rem;
+  color: var(--club-text);
+}
+.fmAudio__track:hover .fmAudio__gear,
+.fmAudio__track[aria-expanded="true"] .fmAudio__gear {
+  color: var(--club-accent);
+}
+
+.fmAudio__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(var(--club-accent-rgb), 0.16);
+  color: var(--club-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 재생 설정 메뉴 */
+.fmAudio__section + .fmAudio__section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--club-surface-2);
+}
+.fmAudio__rowHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fmAudio__rowHead .fmAudio__menuTitle {
+  margin-bottom: 0;
+}
+.fmAudio__section > .fmAudio__rowHead {
+  margin-bottom: 6px;
+}
+
+.fmSeg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface-2);
+}
+.fmSeg__btn {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: calc(var(--club-radius-sm) - 2px);
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fmSeg__btn--on {
+  background: var(--club-surface);
+  color: var(--club-text);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* 배속: −/+ · 슬라이더 · 빠른 선택 */
+.fmRate {
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.fmRate .fmIconBtn {
+  width: 32px;
+  height: 32px;
+  font-size: 1rem;
+}
+.fmRate__slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--club-accent);
+}
+.fmRate__value {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fmSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmSwitch input {
+  accent-color: var(--club-accent);
+  margin: 0;
+}
+.fmSwitch:has(input:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fmLoopPoints {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fmLoopPoints__btn {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmLoopPoints__btn:hover {
+  background: var(--club-hover);
+}
+.fmLoopPoints__btn span {
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmLoopPoints__btn strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 재생 전 카운트다운 */
+.fmCountdown {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.fmCountdown__num {
+  color: #fff;
+  font-family: Pretendard, system-ui, sans-serif;
+  font-size: clamp(4rem, 18vw, 9rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  animation: fmCountPop 1s ease-out both;
+}
+@keyframes fmCountPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
+    transform: scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmCountdown__num,
+  .fmAudio__play--counting {
+    animation: none;
+  }
+}
+
 /* ───────── 타임라인 ───────── */
 .fmTl {
   position: relative;
@@ -1063,6 +1402,21 @@ input.fmBar__title:focus {
 .fmTl__ruler {
   position: relative;
   height: 20px;
+}
+/* 반복 구간 (눈금 줄 위) */
+.fmTl__loop {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-left: 2px solid rgba(var(--club-accent-rgb), 0.5);
+  border-right: 2px solid rgba(var(--club-accent-rgb), 0.5);
+  border-radius: 3px;
+  background: rgba(var(--club-accent-rgb), 0.1);
+  pointer-events: none;
+}
+.fmTl__loop--on {
+  border-color: var(--club-accent);
+  background: rgba(var(--club-accent-rgb), 0.28);
 }
 .fmTl__tick {
   position: absolute;
@@ -1087,15 +1441,6 @@ input.fmBar__title:focus {
   height: 92px;
   margin-bottom: 10px;
 }
-/* 카드 앞쪽: 앞 대형에서 이 대형으로 움직이는 구간 */
-.fmTl__arrive {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: linear-gradient(90deg, rgba(var(--club-accent-rgb), 0.18), rgba(var(--club-accent-rgb), 0));
-  pointer-events: none;
-}
 .fmTl__card {
   position: absolute;
   top: 0;
@@ -1106,8 +1451,8 @@ input.fmBar__title:focus {
   gap: 3px;
   padding: 5px;
   overflow: hidden;
-  border: 1px solid var(--club-surface-2);
-  border-radius: var(--club-radius);
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius-sm);
   background: var(--club-surface);
   color: var(--club-text);
   cursor: pointer;
@@ -1116,6 +1461,10 @@ input.fmBar__title:focus {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+/* 번갈아 살짝 다른 바탕: 이웃한 대형이 한눈에 나뉘게 */
+.fmTl__card--alt {
+  background: var(--club-surface-2);
 }
 .fmTl__card--active {
   border-color: var(--club-accent);
@@ -1361,4 +1710,400 @@ input.fmBar__title:focus {
   border-color: var(--club-text);
   background: var(--club-surface-2);
   color: var(--club-text);
+}
+
+/* 여러 명 골랐을 때: 간격 좁히기 · 넓히기 (무대 위 가운데) */
+.fmSpacing {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 3px 3px 10px;
+  border: 1px solid var(--club-border);
+  border-radius: 999px;
+  background: var(--club-surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.fmSpacing__label {
+  margin-right: 4px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmSpacing__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmSpacing__btn:hover {
+  background: var(--club-hover);
+}
+
+/* 대형 + 메뉴: 같은 크기 세 칸 (지금 대형 복제 · 마지막 대형 복제 · 프리셋) */
+.fmAddMenu {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  box-sizing: border-box;
+}
+.fmAddMenu__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 4px 10px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: center;
+  cursor: pointer;
+}
+.fmAddMenu__option:hover {
+  background: var(--club-hover);
+}
+.fmAddMenu__option strong {
+  font-weight: 600;
+  word-break: keep-all;
+}
+.fmAddMenu__icon {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.fmAddMenu__sub {
+  font-size: 0.6875rem;
+  color: var(--club-text-muted);
+  word-break: keep-all;
+}
+
+/* 프리셋 창: 무대에 앞 대형 → 프리셋 동선을 겹쳐 보여 준다 */
+.fmPreset {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.fmPreset__dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  color: var(--club-text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.fmPreset__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 4px 16px;
+}
+.fmPreset__head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.fmPreset__head h2 span {
+  margin-left: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--club-text-muted);
+}
+.fmPreset__empty {
+  margin: 24px 16px;
+  color: var(--club-text-muted);
+  text-align: center;
+}
+/* 조건: 센터 */
+.fmPreset__cond {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 16px 6px;
+}
+.fmPreset__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+.fmPreset__field > span {
+  color: var(--club-text-muted);
+}
+.fmPreset__field select {
+  min-width: 140px;
+  padding: 6px 8px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-bg);
+  color: var(--club-text);
+  font: inherit;
+}
+/* 카테고리 탭 */
+.fmPreset__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-top: 1px solid var(--club-surface-2);
+}
+.fmPreset__tabs::-webkit-scrollbar {
+  display: none;
+}
+.fmPreset__tab {
+  flex: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmPreset__tab span {
+  margin-left: 2px;
+  font-size: 0.6875rem;
+  opacity: 0.7;
+}
+.fmPreset__tab:hover {
+  background: var(--club-hover);
+}
+.fmPreset__tab--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-weight: 600;
+}
+.fmPreset__optionName {
+  font-weight: 600;
+  word-break: keep-all;
+  text-align: center;
+}
+.fmPreset__optionSub {
+  font-size: 0.6875rem;
+  color: var(--club-text-muted);
+  word-break: keep-all;
+  text-align: center;
+}
+.fmPreset__stage {
+  flex: none;
+  height: min(36vh, 320px);
+  min-height: 180px;
+  margin: 0 8px;
+  border-radius: var(--club-radius-sm);
+  background: var(--club-bg);
+}
+.fmPreset__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px 4px;
+  font-size: 0.8125rem;
+}
+.fmPreset__caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--club-text-muted);
+}
+.fmPreset__caption strong {
+  color: var(--club-text);
+}
+.fmPreset__legendGhost {
+  width: 10px;
+  height: 10px;
+  border: 1px dashed currentColor;
+  border-radius: 50%;
+}
+.fmPreset__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 120px;
+  gap: 6px;
+  padding: 8px 12px;
+  overflow-y: auto;
+}
+.fmPreset__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.fmPreset__option:hover {
+  background: var(--club-hover);
+}
+.fmPreset__option--on {
+  border-color: var(--club-accent);
+  background: rgba(var(--club-accent-rgb), 0.1);
+  font-weight: 700;
+}
+.fmPreset__thumb {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+}
+.fmPreset__thumbFloor {
+  fill: var(--club-surface-2);
+}
+.fmPreset__thumbDot {
+  fill: var(--club-accent);
+}
+.fmPreset__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--club-surface-2);
+}
+
+/* 타임라인 확대·축소 (눈금 줄 오른쪽) */
+.fmTlZoom {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 1px;
+  border-radius: 999px;
+  background: var(--club-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.fmTlZoom__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.fmTlZoom__btn:hover:not(:disabled) {
+  background: var(--club-hover);
+  color: var(--club-text);
+}
+.fmTlZoom__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* 주요 동작 버튼 (프리셋 창 "이 대형 추가" 등) */
+.fmBtn--primary {
+  border-color: var(--club-accent);
+  background: var(--club-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.fmBtn--primary:hover {
+  background: var(--club-accent);
+  filter: brightness(1.08);
+}
+
+/* 프리셋 창: 가운데 내용이 길면 이 부분만 스크롤 */
+.fmPreset__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.fmPreset__body .fmPreset__grid {
+  flex: none;
+  overflow: visible;
+}
+/* 참여 인원 */
+.fmPreset__people {
+  display: grid;
+  gap: 6px;
+  padding: 6px 16px 4px;
+}
+.fmPreset__peopleHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+}
+.fmPreset__link {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--club-accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmPreset__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fmPreset__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
+  border: 1px solid var(--club-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.fmPreset__chip--on {
+  border-color: var(--chip-color, var(--club-accent));
+  background: color-mix(in srgb, var(--chip-color, var(--club-accent)) 16%, transparent);
+  color: var(--club-text);
+  opacity: 1;
+}
+.fmPreset__chipDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--club-accent));
+}
+.fmPreset__note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
 }

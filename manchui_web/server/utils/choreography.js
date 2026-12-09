@@ -69,7 +69,7 @@ function cleanStage(stage) {
  */
 function cleanChoreographyPayload(body, team) {
   const title = cleanText(body?.title, LIMITS.title);
-  if (!title) return { ok: false, message: "안무 이름을 입력해 주세요." };
+  if (!title) return { ok: false, message: "대형 이름을 입력해 주세요." };
 
   const stage = cleanStage(body?.stage);
 
@@ -125,6 +125,21 @@ function cleanChoreographyPayload(body, team) {
         y: round2(clampNumber(y, 0, stage.depth, 0)),
       };
     }
+    // 동선 휘기: 곡선 가운데 점이 직선 가운데에서 비켜 난 정도 (m)
+    const curves = {};
+    const rawCurves = raw?.curves && typeof raw.curves === "object" ? raw.curves : {};
+    const maxBend = Math.max(stage.width, stage.depth);
+    for (const dancerId of dancerIds) {
+      const c = rawCurves[dancerId];
+      if (!c) continue;
+      const dx = Number(c.dx);
+      const dy = Number(c.dy);
+      if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) continue;
+      curves[dancerId] = {
+        dx: round2(clampNumber(dx, -maxBend, maxBend, 0)),
+        dy: round2(clampNumber(dy, -maxBend, maxBend, 0)),
+      };
+    }
     formations.push({
       id,
       name: cleanText(raw?.name, LIMITS.name),
@@ -133,6 +148,7 @@ function cleanChoreographyPayload(body, team) {
         clampNumber(raw?.transitionMs, 0, LIMITS.transitionMsMax, DEFAULT_TRANSITION_MS),
       ),
       positions,
+      curves,
     });
   }
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoAdd, IoCopyOutline, IoTrashOutline } from "react-icons/io5";
+import { IoAdd, IoCopyOutline, IoRemove, IoTrashOutline } from "react-icons/io5";
 import {
   MIN_HOLD_MS,
   NAME_MAX,
@@ -20,6 +20,25 @@ import {
  * - 카드 오른쪽 끝 손잡이 끌기: 머무는 시간 조절
  */
 export const PX_PER_MS = 0.04; // 1초 = 40px
+/** 타임라인 확대·축소 범위 (1초 = 8px ~ 240px) */
+const ZOOM_MIN = 0.008;
+/** 대형 카드 사이 틈 (px) */
+const CARD_GAP = 4;
+const ZOOM_MAX = 0.24;
+const ZOOM_STEP = 1.4;
+const ZOOM_STORAGE_KEY = "manchui.formation.timelineZoom";
+const TICK_STEPS_SEC = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
+
+const clampZoom = (z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(z) || PX_PER_MS));
+
+function readTimelineZoom() {
+  try {
+    const raw = window.localStorage.getItem(ZOOM_STORAGE_KEY);
+    return raw == null ? PX_PER_MS : clampZoom(raw);
+  } catch {
+    return PX_PER_MS;
+  }
+}
 const LONG_PRESS_MS = 450;
 const MOVE_TOLERANCE_PX = 8;
 const RESIZE_STEP_MS = 50;
@@ -55,6 +74,7 @@ const FormationTimeline = ({
   doc,
   timeMs,
   durationMs,
+  loop,
   activeIndex,
   canEdit,
   maxReached,
@@ -71,6 +91,18 @@ const FormationTimeline = ({
 }) => {
   const scrollRef = useRef(null);
   const programmaticLeftRef = useRef(null);
+  const [pxPerMs, setPxPerMs] = useState(readTimelineZoom);
+  const zoomRef = useRef(pxPerMs);
+  const zoomTo = useCallback((value) => {
+    const next = clampZoom(value);
+    zoomRef.current = next;
+    setPxPerMs(next);
+    try {
+      window.localStorage.setItem(ZOOM_STORAGE_KEY, String(next));
+    } catch {
+      // 저장 못 해도 이번 화면에서는 그대로
+    }
+  }, []);
   const pressRef = useRef(null);
   const [halfWidth, setHalfWidth] = useState(0);
   const [reorder, setReorder] = useState(null); // { from, to, dx(내용 기준 이동 px) }
@@ -87,7 +119,7 @@ const FormationTimeline = ({
   }, []);
 
   const times = formationTimes(doc);
-  const contentWidth = Math.max(durationMs, 1000) * PX_PER_MS;
+  const contentWidth = Math.max(durationMs, 1000) * pxPerMs;
 
   // 앞뒤 여백 = 화면 반 폭 → 시간 0 과 끝이 가운데 선까지 온다
   useLayoutEffect(() => {
@@ -104,12 +136,12 @@ const FormationTimeline = ({
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const left = timeMs * PX_PER_MS;
+    const left = timeMs * pxPerMs;
     if (Math.abs(el.scrollLeft - left) > 1) {
       programmaticLeftRef.current = left;
       el.scrollLeft = left;
     }
-  }, [timeMs, halfWidth]);
+  }, [timeMs, halfWidth, pxPerMs]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -120,7 +152,7 @@ const FormationTimeline = ({
       return;
     }
     programmaticLeftRef.current = null;
-    onScrub(Math.max(0, el.scrollLeft / PX_PER_MS));
+    onScrub(Math.max(0, el.scrollLeft / pxPerMs));
   };
 
   // 세로 휠 → 가로 스크롤, 꾹 눌러 끄는 중에는 터치 스크롤 막기
@@ -128,20 +160,47 @@ const FormationTimeline = ({
     const el = scrollRef.current;
     if (!el) return undefined;
     const onWheel = (event) => {
-      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      // Ctrl+휠 · 트랙패드 핀치: 확대·축소 (재생 위치는 가운데에 그대로)
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        const unit = event.deltaMode === 1 ? 16 : 1;
+        zoomTo(zoomRef.current * Math.exp(-event.deltaY * unit * 0.01));
+        return;
+      }
+      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
       event.preventDefault();
       el.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : 1);
     };
+    // 두 손가락 벌리기·모으기: 확대·축소
+    let pinch = null;
+    const spread = (touches) => Math.max(1, Math.abs(touches[0].clientX - touches[1].clientX));
+    const onTouchStart = (event) => {
+      if (event.touches.length === 2) pinch = { dist: spread(event.touches), zoom: zoomRef.current };
+    };
     const onTouchMove = (event) => {
+      if (pinch && event.touches.length === 2) {
+        event.preventDefault();
+        zoomTo((pinch.zoom * spread(event.touches)) / pinch.dist);
+        return;
+      }
       if (pressRef.current?.armed) event.preventDefault();
     };
+    const onTouchEnd = (event) => {
+      if (event.touches.length < 2) pinch = null;
+    };
     el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
     el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
     return () => {
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, []);
+  }, [zoomTo]);
 
   /* ───────── 카드: 누르기 / 꾹 누르기 / 끌어서 순서 바꾸기 ───────── */
   const dropIndexAt = useCallback(
@@ -152,12 +211,12 @@ const FormationTimeline = ({
       let to = 0;
       times.forEach((t, i) => {
         if (i === from) return;
-        const center = ((t.start + t.end) / 2) * PX_PER_MS;
+        const center = ((t.start + t.end) / 2) * pxPerMs;
         if (x > center) to += 1;
       });
       return to;
     },
-    [times, halfWidth],
+    [times, halfWidth, pxPerMs],
   );
 
   const clearPress = () => {
@@ -280,7 +339,7 @@ const FormationTimeline = ({
   const handleResizeMove = (event) => {
     const r = resizeRef.current;
     if (!r) return;
-    const raw = r.startHold + (event.clientX - r.startX) / PX_PER_MS;
+    const raw = r.startHold + (event.clientX - r.startX) / pxPerMs;
     const snapped = Math.max(MIN_HOLD_MS, Math.round(raw / RESIZE_STEP_MS) * RESIZE_STEP_MS);
     onHoldPreview(r.index, snapped);
   };
@@ -292,16 +351,25 @@ const FormationTimeline = ({
   };
 
   // 눈금: 1초마다, 5초마다 시간 표시
+  // (확대 정도에 맞춰 간격을 고른다: 작은 눈금 8px, 시간 글자 56px 이상 띄우기)
   const ticks = [];
-  const totalSec = Math.ceil(contentWidth / PX_PER_MS / 1000);
-  for (let s = 0; s <= totalSec; s += 1) {
+  const pxPerSec = 1000 * pxPerMs;
+  const minorSec = TICK_STEPS_SEC.find((s) => s * pxPerSec >= 8) ?? 60;
+  const labelSec =
+    TICK_STEPS_SEC.find((s) => s * pxPerSec >= 56 && Number.isInteger(Math.round((s / minorSec) * 1e6) / 1e6)) ??
+    300;
+  const labelMs = Math.round(labelSec * 1000);
+  const tickCount = Math.floor(contentWidth / pxPerMs / (minorSec * 1000));
+  for (let i = 0; i <= tickCount; i += 1) {
+    const ms = Math.round(i * minorSec * 1000);
+    const major = ms % labelMs === 0;
     ticks.push(
       <span
-        key={s}
-        className={`fmTl__tick${s % 5 === 0 ? " fmTl__tick--major" : ""}`}
-        style={{ left: s * 1000 * PX_PER_MS }}
+        key={ms}
+        className={`fmTl__tick${major ? " fmTl__tick--major" : ""}`}
+        style={{ left: ms * pxPerMs }}
       >
-        {s % 5 === 0 ? formatTime(s * 1000).replace(/\.0$/, "") : null}
+        {major ? formatTime(ms).replace(/\.0$/, "") : null}
       </span>,
     );
   }
@@ -325,6 +393,19 @@ const FormationTimeline = ({
           style={{ width: contentWidth + halfWidth * 2, paddingLeft: halfWidth }}
         >
           <div className="fmTl__ruler" style={{ width: contentWidth }}>
+            {loop && (loop.start != null || loop.end != null) ? (
+              <div
+                className={`fmTl__loop${loop.on ? " fmTl__loop--on" : ""}`}
+                style={{
+                  left: (loop.start ?? loop.end) * pxPerMs,
+                  width:
+                    loop.start != null && loop.end != null
+                      ? Math.max(2, (loop.end - loop.start) * pxPerMs)
+                      : 2,
+                }}
+                aria-hidden="true"
+              />
+            ) : null}
             {ticks}
           </div>
           <div className="fmTl__track" style={{ width: contentWidth }}>
@@ -332,8 +413,8 @@ const FormationTimeline = ({
               <div
                 className="fmTl__slot"
                 style={{
-                  left: preview.slot.time.start * PX_PER_MS,
-                  width: Math.max(2, (preview.slot.time.end - preview.slot.time.start) * PX_PER_MS),
+                  left: preview.slot.time.start * pxPerMs,
+                  width: Math.max(2, (preview.slot.time.end - preview.slot.time.start) * pxPerMs),
                 }}
                 aria-hidden="true"
               />
@@ -344,8 +425,12 @@ const FormationTimeline = ({
               const shownIndex = placed ? placed.index : index;
               const dragging = reorder?.from === index;
               // 끄는 카드는 손가락을 따라가고, 나머지는 새 순서 자리로
-              const left = dragging ? times[index].start * PX_PER_MS + reorder.dx : t.start * PX_PER_MS;
-              const width = Math.max(2, (t.end - t.start) * PX_PER_MS);
+              // 대형 사이가 잘 보이게 양옆을 CARD_GAP 만큼 띄운다
+              const rawWidth = (t.end - t.start) * pxPerMs;
+              const gap = rawWidth > CARD_GAP * 3 ? CARD_GAP : 0;
+              const left =
+                (dragging ? times[index].start * pxPerMs + reorder.dx : t.start * pxPerMs) + gap / 2;
+              const width = Math.max(2, rawWidth - gap);
               return (
                 <React.Fragment key={formation.id}>
                   <div
@@ -356,6 +441,7 @@ const FormationTimeline = ({
                     className={[
                       "fmTl__card",
                       index === activeIndex && "fmTl__card--active",
+                      index % 2 === 1 && "fmTl__card--alt",
                       dragging && "fmTl__card--dragging",
                     ]
                       .filter(Boolean)
@@ -377,13 +463,6 @@ const FormationTimeline = ({
                       }
                     }}
                   >
-                    {shownIndex > 0 ? (
-                      <span
-                        className="fmTl__arrive"
-                        style={{ width: (t.arrive - t.start) * PX_PER_MS }}
-                        aria-hidden="true"
-                      />
-                    ) : null}
                     {width >= 56 ? (
                       <FormationThumb stage={doc.stage} dancers={doc.dancers} positions={formation.positions} />
                     ) : null}
@@ -417,10 +496,11 @@ const FormationTimeline = ({
               <button
                 type="button"
                 className="fmTl__add"
-                style={{ left: (times[times.length - 1]?.end ?? 0) * PX_PER_MS + 8 }}
-                onClick={onAdd}
+                style={{ left: (times[times.length - 1]?.end ?? 0) * pxPerMs + 8 }}
+                onClick={(e) => onAdd(e.currentTarget.getBoundingClientRect())}
                 disabled={maxReached}
-                aria-label="마지막 대형을 복사해서 대형 추가"
+                aria-haspopup="menu"
+                aria-label="대형 추가 (복제 · 프리셋)"
                 title="대형 추가"
               >
                 <IoAdd aria-hidden />
@@ -430,6 +510,28 @@ const FormationTimeline = ({
         </div>
       </div>
       <div className="fmTl__playhead" aria-hidden="true" />
+      <div className="fmTlZoom" role="group" aria-label="타임라인 확대·축소">
+        <button
+          type="button"
+          className="fmTlZoom__btn"
+          onClick={() => zoomTo(pxPerMs / ZOOM_STEP)}
+          disabled={pxPerMs <= ZOOM_MIN}
+          aria-label="타임라인 축소"
+          title="축소 (Ctrl+휠 · 두 손가락)"
+        >
+          <IoRemove aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="fmTlZoom__btn"
+          onClick={() => zoomTo(pxPerMs * ZOOM_STEP)}
+          disabled={pxPerMs >= ZOOM_MAX}
+          aria-label="타임라인 확대"
+          title="확대 (Ctrl+휠 · 두 손가락)"
+        >
+          <IoAdd aria-hidden />
+        </button>
+      </div>
 
       {menu && menuFormation
         ? createPortal(

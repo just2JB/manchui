@@ -3,7 +3,10 @@
  *
  * 문서 모양 (서버 Choreography 와 같음)
  *   { title, stage: { width, depth }, dancers: [{ id, name, color, memberId }],
- *     formations: [{ id, name, holdMs, transitionMs, positions: { [dancerId]: { x, y } } }] }
+ *     formations: [{ id, name, holdMs, transitionMs, positions: { [dancerId]: { x, y } },
+ *                    curves?: { [dancerId]: { dx, dy } } }] }
+ *   curves: 앞 대형 → 이 대형으로 오는 동선을 휘게 하는 값. 동선 가운데 점이
+ *           직선 가운데에서 (dx, dy) 만큼 비켜 있다 (없으면 직선).
  *
  * 좌표는 미터. 관객이 보는 방향 기준으로 x 는 왼쪽→오른쪽, y 는 무대 뒤→앞(관객 쪽).
  * 문서는 바꾸지 않고 항상 새 객체를 돌려준다 (되돌리기 기록에 그대로 쌓기 위해).
@@ -180,7 +183,12 @@ export function removeDancers(doc, ids) {
       for (const [id, p] of Object.entries(formation.positions)) {
         if (!drop.has(id)) positions[id] = p;
       }
-      return { ...formation, positions };
+      if (!formation.curves) return { ...formation, positions };
+      const curves = {};
+      for (const [id, c] of Object.entries(formation.curves)) {
+        if (!drop.has(id)) curves[id] = c;
+      }
+      return { ...formation, positions, curves };
     }),
   };
 }
@@ -317,13 +325,69 @@ export function stateAt(doc, t, times = formationTimes(doc)) {
   return { index: 0, moving: false, fromIndex: null, progress: 1 };
 }
 
-/** 이동 중인 위치 (부드럽게 가속·감속) */
-export function interpolatePositions(from, to, progress) {
+/* ───────── 휜 동선 (2차 베지어) ───────── */
+
+/** 이만큼보다 덜 휘면 직선으로 본다 (m) */
+export const CURVE_SNAP = 0.08;
+
+/** 동선 a→b 의 조절점. bend: 곡선 가운데 점이 직선 가운데에서 비켜 난 정도 */
+export function curveControl(a, b, bend) {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  if (!bend) return { x: mx, y: my };
+  // 베지어 가운데 점 = (a + 2c + b) / 4 → c = 가운데 + 2 × bend
+  return { x: mx + bend.dx * 2, y: my + bend.dy * 2 };
+}
+
+/** 곡선 위 t(0~1) 지점 */
+export function curvePoint(a, b, control, t) {
+  const u = 1 - t;
+  return {
+    x: u * u * a.x + 2 * u * t * control.x + t * t * b.x,
+    y: u * u * a.y + 2 * u * t * control.y + t * t * b.y,
+  };
+}
+
+/**
+ * 대형 index 로 오는 dancerId 의 동선을 휘게 한다. bend 가 null 이거나 아주 작으면 직선.
+ * 곡선 가운데 점은 무대 안에 있게 맞춘다.
+ */
+export function setCurve(doc, index, dancerId, bend) {
+  const formation = doc.formations[index];
+  const prev = doc.formations[index - 1];
+  if (!formation || !prev) return doc;
+  const a = prev.positions[dancerId];
+  const b = formation.positions[dancerId];
+  const curves = { ...(formation.curves ?? {}) };
+  if (!a || !b || !bend || Math.hypot(bend.dx, bend.dy) < CURVE_SNAP) {
+    delete curves[dancerId];
+  } else {
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const peak = clampToStage({ x: mid.x + bend.dx, y: mid.y + bend.dy }, doc.stage);
+    curves[dancerId] = {
+      dx: Math.round((peak.x - mid.x) * 100) / 100,
+      dy: Math.round((peak.y - mid.y) * 100) / 100,
+    };
+  }
+  const formations = [...doc.formations];
+  formations[index] = { ...formation, curves };
+  return { ...doc, formations };
+}
+
+/** 이동 중인 위치 (부드럽게 가속·감속). curves 가 있으면 휜 길을 따라간다 */
+export function interpolatePositions(from, to, progress, curves) {
   const p = easeInOut(progress);
   const result = {};
   for (const [id, b] of Object.entries(to)) {
     const a = from[id];
-    result[id] = a ? { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p } : b;
+    if (!a) {
+      result[id] = b;
+      continue;
+    }
+    const bend = curves?.[id];
+    result[id] = bend
+      ? curvePoint(a, b, curveControl(a, b, bend), p)
+      : { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
   }
   return result;
 }
@@ -347,4 +411,459 @@ export function formatTime(ms) {
   const min = Math.floor(total / 60);
   const sec = total - min * 60;
   return `${min}:${sec.toFixed(1).padStart(4, "0")}`;
+}
+
+/** 재생 설정 */
+export const RATE_MIN = 0.25;
+export const RATE_MAX = 2;
+export const RATE_STEP = 0.05;
+/** 빠른 선택 버튼 */
+export const RATE_PRESETS = [0.5, 0.75, 1, 1.25, 1.5];
+
+/** 배속을 허용 범위 · 0.05 단위로 맞춘다 */
+export function clampRate(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 1;
+  const stepped = Math.round(n / RATE_STEP) * RATE_STEP;
+  return Math.round(Math.min(RATE_MAX, Math.max(RATE_MIN, stepped)) * 100) / 100;
+}
+
+/** 1 → "1x", 0.85 → "0.85x" */
+export function formatRate(value) {
+  return `${Number(value.toFixed(2))}x`;
+}
+
+/** 재생 전 카운트 (초) */
+export const COUNTDOWN_OPTIONS = [0, 3, 5, 8];
+
+/* ───────── 프리셋 대형 ─────────
+ * 모양은 "칸" 단위(옆 사람과 1칸)로 만들고, 무대에 맞춰 줄이거나(최대 PRESET_GAP m) 가운데에 놓는다.
+ * y 가 클수록 관객 쪽(앞).
+ */
+
+/** 옆 사람과 이 간격보다 넓게는 벌리지 않는다 (m) */
+const PRESET_GAP = 1.2;
+/** 무대 가장자리 여백 (m) */
+const PRESET_MARGIN = 0.5;
+
+/** 한 줄 k 명의 x (가운데 0) */
+const rowOf = (k) => Array.from({ length: k }, (_, i) => i - (k - 1) / 2);
+
+/** 앞→뒤 줄 크기대로 세운다. stagger 면 같은 크기 줄은 반 칸씩 엇갈린다 */
+function rowsShape(sizes, { stagger = false, rowGap = 1 } = {}) {
+  const spots = [];
+  sizes.forEach((k, r) => {
+    const shift = stagger && r % 2 === 1 && k === sizes[0] ? 0.5 : 0;
+    rowOf(k).forEach((x) => spots.push({ x: x + shift, y: -r * rowGap }));
+  });
+  return spots;
+}
+
+/** n 을 rows 줄로, 줄마다 1명 이하 차이가 나게 나누는 모든 경우 (앞→뒤) */
+function evenSplits(n, rows) {
+  if (rows > n) return [];
+  const base = Math.floor(n / rows);
+  const extra = n - base * rows;
+  const result = [];
+  const pick = (left, acc) => {
+    if (acc.length === rows) {
+      if (left === 0) result.push(acc);
+      return;
+    }
+    for (const add of [1, 0]) {
+      if (add > left) continue;
+      pick(left - add, [...acc, base + add]);
+    }
+  };
+  pick(extra, []);
+  return result;
+}
+
+/** 앞쪽부터 1, 2, 3 … 명씩. 남는 사람은 뒷줄부터 한 명씩 더한다 (1·2·3 + 1 → 1·2·4) */
+function pyramidSizes(n) {
+  const sizes = [];
+  let total = 0;
+  for (let k = 1; total + k <= n; k += 1) {
+    sizes.push(k);
+    total += k;
+  }
+  let left = n - total;
+  for (let r = sizes.length - 1; left > 0; r = r === 0 ? sizes.length - 1 : r - 1) {
+    sizes[r] += 1;
+    left -= 1;
+  }
+  return sizes;
+}
+
+/** 마름모: 가운데에서 가까운 격자점부터 (|x|+|y| 가 작은 순, 같으면 앞·가운데 먼저) */
+function diamondShape(n) {
+  const k = Math.ceil(Math.sqrt(n)) + 1;
+  const points = [];
+  for (let i = -k; i <= k; i += 1) {
+    for (let j = -k; j <= k; j += 1) points.push({ i, j });
+  }
+  points.sort(
+    (a, b) =>
+      Math.abs(a.i) + Math.abs(a.j) - (Math.abs(b.i) + Math.abs(b.j)) || b.j - a.j || Math.abs(a.i) - Math.abs(b.i),
+  );
+  return points.slice(0, n).map(({ i, j }) => ({ x: i, y: j * 0.8 }));
+}
+
+const label = (sizes) => sizes.join("·");
+
+/**
+ * 카테고리 → 모양 → (인원수에 따라) 여러 가지.
+ * variants(n) 은 [{ key, label, spots(칸 단위) }]. 인원수에 안 맞으면 빈 배열.
+ */
+export const PRESET_CATEGORIES = [
+  {
+    id: "rows",
+    label: "줄",
+    presets: [
+      { id: "line", label: "한 줄", variants: (n) => [{ key: "1", label: "", spots: rowsShape([n]) }] },
+      {
+        id: "column",
+        label: "세로 한 줄",
+        variants: (n) => (n < 2 ? [] : [{ key: "1", label: "", spots: rowOf(n).map((y) => ({ x: 0, y: -y - (n - 1) / 2 })) }]),
+      },
+      {
+        id: "twoRows",
+        label: "두 줄",
+        variants: (n) =>
+          n < 3 ? [] : evenSplits(n, 2).map((s) => ({ key: label(s), label: `앞 ${s[0]} · 뒤 ${s[1]}`, spots: rowsShape(s) })),
+      },
+      {
+        id: "twoRowsStagger",
+        label: "두 줄 엇갈림",
+        variants: (n) =>
+          n < 4
+            ? []
+            : evenSplits(n, 2).map((s) => ({
+                key: label(s),
+                label: `앞 ${s[0]} · 뒤 ${s[1]}`,
+                spots: rowsShape(s, { stagger: true }),
+              })),
+      },
+      {
+        id: "threeRows",
+        label: "세 줄",
+        variants: (n) =>
+          n < 5 ? [] : evenSplits(n, 3).map((s) => ({ key: label(s), label: `앞부터 ${label(s)}`, spots: rowsShape(s, { stagger: true }) })),
+      },
+    ],
+  },
+  {
+    id: "triangle",
+    label: "V · 삼각",
+    presets: [
+      {
+        id: "v",
+        label: "V자",
+        variants: (n) =>
+          n < 3 ? [] : [{ key: "1", label: "", spots: rowOf(n).map((x) => ({ x, y: -Math.abs(x) * 0.7 })) }],
+      },
+      {
+        id: "invV",
+        label: "역V자",
+        variants: (n) =>
+          n < 3 ? [] : [{ key: "1", label: "", spots: rowOf(n).map((x) => ({ x, y: Math.abs(x) * 0.7 })) }],
+      },
+      {
+        id: "pyramid",
+        label: "피라미드",
+        variants: (n) => {
+          if (n < 3) return [];
+          const s = pyramidSizes(n);
+          return [{ key: label(s), label: `앞부터 ${label(s)}`, spots: rowsShape(s) }];
+        },
+      },
+      {
+        id: "invPyramid",
+        label: "역피라미드",
+        variants: (n) => {
+          if (n < 3) return [];
+          const s = pyramidSizes(n).reverse();
+          return [{ key: label(s), label: `앞부터 ${label(s)}`, spots: rowsShape(s) }];
+        },
+      },
+    ],
+  },
+  {
+    id: "diagonal",
+    label: "사선",
+    presets: [
+      {
+        id: "diagRight",
+        label: "대각선 ↘",
+        variants: (n) => (n < 2 ? [] : [{ key: "1", label: "", spots: rowOf(n).map((t) => ({ x: t * 0.8, y: t * 0.6 })) }]),
+      },
+      {
+        id: "diagLeft",
+        label: "대각선 ↙",
+        variants: (n) => (n < 2 ? [] : [{ key: "1", label: "", spots: rowOf(n).map((t) => ({ x: -t * 0.8, y: t * 0.6 })) }]),
+      },
+      {
+        id: "zigzag",
+        label: "지그재그",
+        variants: (n) =>
+          n < 3
+            ? []
+            : [
+                { key: "a", label: "왼쪽 끝 앞", spots: rowOf(n).map((x, i) => ({ x, y: i % 2 === 0 ? 0 : -0.8 })) },
+                { key: "b", label: "왼쪽 끝 뒤", spots: rowOf(n).map((x, i) => ({ x, y: i % 2 === 0 ? -0.8 : 0 })) },
+              ],
+      },
+    ],
+  },
+  {
+    id: "round",
+    label: "원 · 곡선",
+    presets: [
+      {
+        id: "circle",
+        label: "원",
+        variants: (n) => {
+          if (n < 3) return [];
+          const r = n / (2 * Math.PI);
+          const ring = (count, offset) =>
+            Array.from({ length: count }, (_, i) => {
+              const a = Math.PI / 2 + offset + (2 * Math.PI * i) / count;
+              return { x: Math.cos(a) * Math.max(r, 0.8), y: Math.sin(a) * Math.max(r, 0.8) };
+            });
+          const list = [{ key: "ring", label: "", spots: ring(n, 0) }];
+          if (n >= 5) {
+            // 가운데 한 명 + 둘레
+            const outer = n - 1;
+            const ro = Math.max(outer / (2 * Math.PI), 1);
+            list.push({
+              key: "center",
+              label: "가운데 1명",
+              spots: [
+                { x: 0, y: 0 },
+                ...Array.from({ length: outer }, (_, i) => {
+                  const a = Math.PI / 2 + Math.PI / outer + (2 * Math.PI * i) / outer;
+                  return { x: Math.cos(a) * ro, y: Math.sin(a) * ro };
+                }),
+              ],
+            });
+          }
+          return list;
+        },
+      },
+      {
+        id: "arcBack",
+        label: "반원 (관객 감싸기)",
+        variants: (n) => {
+          if (n < 3) return [];
+          const r = Math.max((n - 1) / Math.PI, 1);
+          return [
+            {
+              key: "1",
+              label: "",
+              spots: Array.from({ length: n }, (_, i) => {
+                const a = Math.PI * (i / (n - 1));
+                return { x: -Math.cos(a) * r, y: -Math.sin(a) * r };
+              }),
+            },
+          ];
+        },
+      },
+      {
+        id: "arcFront",
+        label: "아치 (앞으로 볼록)",
+        variants: (n) => {
+          if (n < 3) return [];
+          const r = Math.max((n - 1) / Math.PI, 1);
+          return [
+            {
+              key: "1",
+              label: "",
+              spots: Array.from({ length: n }, (_, i) => {
+                const a = Math.PI * (i / (n - 1));
+                return { x: -Math.cos(a) * r, y: Math.sin(a) * r };
+              }),
+            },
+          ];
+        },
+      },
+    ],
+  },
+  {
+    id: "block",
+    label: "블록",
+    presets: [
+      {
+        id: "grid",
+        label: "바둑판",
+        variants: (n) => {
+          if (n < 4) return [];
+          const list = [];
+          const around = Math.round(Math.sqrt(n));
+          for (let cols = Math.max(2, around - 1); cols <= Math.min(n - 1, around + 1); cols += 1) {
+            const rows = Math.ceil(n / cols);
+            const sizes = Array.from({ length: rows }, (_, r) => Math.min(cols, n - r * cols));
+            list.push({ key: `${cols}`, label: `${cols}열 × ${rows}줄`, spots: rowsShape(sizes) });
+          }
+          return list;
+        },
+      },
+      {
+        id: "checker",
+        label: "체커 (엇갈림)",
+        variants: (n) => {
+          if (n < 5) return [];
+          const list = [];
+          const around = Math.round(Math.sqrt(n));
+          for (let cols = Math.max(2, around - 1); cols <= Math.min(n - 1, around + 1); cols += 1) {
+            // 줄마다 cols, cols-1 번갈아
+            const sizes = [];
+            let left = n;
+            for (let r = 0; left > 0; r += 1) {
+              const take = Math.min(r % 2 === 0 ? cols : cols - 1, left);
+              sizes.push(take);
+              left -= take;
+            }
+            list.push({ key: `${cols}`, label: `앞부터 ${label(sizes)}`, spots: rowsShape(sizes, { rowGap: 0.8 }) });
+          }
+          return list;
+        },
+      },
+      {
+        id: "diamond",
+        label: "마름모",
+        variants: (n) => (n < 4 ? [] : [{ key: "1", label: "", spots: diamondShape(n) }]),
+      },
+    ],
+  },
+];
+
+/** 칸 단위 모양을 무대 가운데에, 무대에 들어가게 놓는다 */
+function fitToStage(shape, stage) {
+  if (shape.length === 0) return [];
+  const xs = shape.map((p) => p.x);
+  const ys = shape.map((p) => p.y);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const room = { w: Math.max(0.5, stage.width - PRESET_MARGIN * 2), h: Math.max(0.5, stage.depth - PRESET_MARGIN * 2) };
+  const scale = Math.min(PRESET_GAP, maxX > minX ? room.w / (maxX - minX) : PRESET_GAP, maxY > minY ? room.h / (maxY - minY) : PRESET_GAP);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  return shape.map((p) =>
+    clampToStage(
+      {
+        x: Math.round((stage.width / 2 + (p.x - cx) * scale) * 100) / 100,
+        y: Math.round((stage.depth / 2 + (p.y - cy) * scale) * 100) / 100,
+      },
+      stage,
+    ),
+  );
+}
+
+/** n 명에게 맞는 프리셋을 카테고리별로: [{ id, label, items: [{ key, presetLabel, label, spots(m) }] }] */
+export function presetCatalog(n, stage) {
+  if (n <= 0) return [];
+  return PRESET_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: category.label,
+    items: category.presets.flatMap((preset) =>
+      preset.variants(n).map((variant) => ({
+        key: `${preset.id}:${variant.key}`,
+        presetLabel: preset.label,
+        label: variant.label,
+        spots: fitToStage(variant.spots, stage),
+      })),
+    ),
+  })).filter((category) => category.items.length > 0);
+}
+
+/** 센터 자리: 가운데에 가깝고, 같으면 앞쪽 */
+function centerSeatIndex(spots, stage) {
+  const maxY = Math.max(...spots.map((p) => p.y));
+  let best = 0;
+  let bestScore = Infinity;
+  spots.forEach((p, i) => {
+    const score = Math.abs(p.x - stage.width / 2) + (maxY - p.y) * 0.6;
+    if (score < bestScore - 1e-6) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/**
+ * 자리(spots)에 사람을 앉힌다.
+ * - centerId 가 있으면 그 사람을 센터 자리(가운데·앞)에
+ * - 나머지는 동선이 덜 엉키게, 기준 대형에서 왼쪽에 있던 사람을 왼쪽 자리에 (같으면 뒤→앞)
+ */
+export function assignSpots(spots, dancers, stage, reference = {}, centerId = null) {
+  const seats = [...spots];
+  const result = {};
+  let people = dancers.map((d, i) => ({ id: d.id, p: reference[d.id] ?? { x: i, y: 0 } }));
+  if (centerId && people.some((person) => person.id === centerId) && seats.length > 0) {
+    const [seat] = seats.splice(centerSeatIndex(seats, stage), 1);
+    result[centerId] = seat;
+    people = people.filter((person) => person.id !== centerId);
+  }
+  const order = (a, b) => a.x - b.x || a.y - b.y;
+  people.sort((a, b) => order(a.p, b.p));
+  seats.sort(order);
+  people.forEach((person, i) => {
+    if (seats[i]) result[person.id] = seats[i];
+  });
+  return result;
+}
+
+/** index 뒤에 새 대형(positions)을 넣는다 */
+export function insertFormation(doc, index, positions, holdMs) {
+  if (doc.formations.length >= MAX_FORMATIONS) return doc;
+  const formation = { ...createFormation("", positions) };
+  if (holdMs != null) formation.holdMs = holdMs;
+  const formations = [...doc.formations];
+  formations.splice(index + 1, 0, formation);
+  return { ...doc, formations };
+}
+
+/* ───────── 간격 (여러 명 골랐을 때) ───────── */
+
+/**
+ * 고른 사람들의 간격을 가운데를 기준으로 factor 배 한다.
+ * 넓힐 때 무대 밖으로 나가게 되면 가능한 만큼만 넓힌다. 너무 모이면 더 줄이지 않는다.
+ */
+export function scaleSpacing(doc, index, ids, factor) {
+  const formation = doc.formations[index];
+  if (!formation) return doc;
+  const points = ids.map((id) => [id, formation.positions[id]]).filter(([, p]) => p);
+  if (points.length < 2) return doc;
+  const c = {
+    x: points.reduce((s, [, p]) => s + p.x, 0) / points.length,
+    y: points.reduce((s, [, p]) => s + p.y, 0) / points.length,
+  };
+  const spread = Math.max(...points.map(([, p]) => Math.hypot(p.x - c.x, p.y - c.y)));
+  if (factor < 1 && spread * factor < 0.15) return doc;
+  let f = factor;
+  if (f > 1) {
+    const { width, depth } = doc.stage;
+    for (const [, p] of points) {
+      const dx = p.x - c.x;
+      const dy = p.y - c.y;
+      if (dx > 0) f = Math.min(f, (width - c.x) / dx);
+      if (dx < 0) f = Math.min(f, -c.x / dx);
+      if (dy > 0) f = Math.min(f, (depth - c.y) / dy);
+      if (dy < 0) f = Math.min(f, -c.y / dy);
+    }
+    if (f <= 1.001) return doc;
+  }
+  const moves = Object.fromEntries(
+    points.map(([id, p]) => [
+      id,
+      {
+        x: Math.round((c.x + (p.x - c.x) * f) * 100) / 100,
+        y: Math.round((c.y + (p.y - c.y) * f) * 100) / 100,
+      },
+    ]),
+  );
+  return setPositions(doc, index, moves);
 }

@@ -103,7 +103,7 @@ const DancerPanel = ({
                     className="fmPanel__remove"
                     onClick={() => onRemove([dancer.id])}
                     aria-label={`${dancer.name} 빼기`}
-                    title="안무에서 빼기"
+                    title="인원에서 빼기"
                   >
                     <IoTrashOutline aria-hidden />
                   </button>

@@ -81,7 +81,7 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove }) => 
           onRemove();
         }}
       >
-        <IoTrashOutline aria-hidden /> 안무에서 빼기
+        <IoTrashOutline aria-hidden /> 인원에서 빼기
       </button>
     </div>,
     document.body,

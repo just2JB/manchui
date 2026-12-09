@@ -1,7 +1,7 @@
 # 만취 웹 (manchui)
 
 한양대학교 ERICA 댄스동아리 **만취**의 공식 웹 서비스입니다.
-동아리를 소개하는 공개 사이트, 부원용 **어시스턴트(동아리방)**, 임원진용 **관리자 페이지**, 정기공연 **조명 큐시트**를 하나의 저장소에서 운영합니다.
+동아리를 소개하는 공개 사이트, 부원용 **어시스턴트(동아리방)**, 임원진용 **관리자 페이지**를 하나의 저장소에서 운영합니다.
 
 ---
 
@@ -40,16 +40,13 @@
 | 설정 | 사이트 설정 |
 | **아카이브** | 행사별로 그때 쓴 공지를 묶어 보관합니다. 다음 임원진이 "작년 MT 공지는 어떻게 했지?" 할 때 찾아보는 용도입니다. 분류 → 행사 묶음 → 기수별 기록 → 날짜 타임라인 순서로 들어가며, **그래프 보기**에서는 기록·갈래(공연진·곡장 등)·항목·태그·`[[위키링크]]`를 옵시디언처럼 연결해 보여 줍니다. |
 
-### 1-4. 조명 큐시트 (`/lighting`)
-정기공연 팀별로 곡마다 조명 큐를 입력합니다. 암전 표시, 시트(CSV) 다운로드를 지원합니다.
-
 ---
 
 ## 2. 기술 스택과 구조
 
 | 영역 | 사용 기술 |
 | --- | --- |
-| 프론트엔드 | React 19, Vite 7, React Router 7, TanStack Query, Axios, d3-force(아카이브 그래프), GSAP·motion·three(메인 연출) |
+| 프론트엔드 | React 19, Vite 7, React Router 7, TanStack Query, Axios, d3-force(아카이브 그래프), motion·ogl(메인 연출), Swiper(가입 신청서) |
 | 백엔드 | Node.js, Express 5, Mongoose 8 (MongoDB) |
 | 인증 | JWT 액세스·리프레시 토큰(리프레시 회전), 카카오 OAuth, 이메일 인증(Resend 또는 SMTP) |
 | 배포 | 프론트: Vercel (`manchui_web/vercel.json`) · 서버: _(호스팅 서비스 적어 주세요)_ |
@@ -60,7 +57,7 @@ manchui/
 └─ manchui_web/
    ├─ client/                 React 앱
    │  └─ src/
-   │     ├─ pages/            화면 (MainPage, Join, ClubRoom, Admin, Lighting …)
+   │     ├─ pages/            화면 (MainPage, Join, ClubRoom, Admin …)
    │     ├─ components/       공용 컴포넌트
    │     ├─ api/              apiClient(토큰 갱신 포함), tokenStorage
    │     ├─ queries/ hooks/   TanStack Query 훅, 공용 훅
@@ -68,7 +65,7 @@ manchui/
    └─ server/                 Express API
       ├─ index.js             앱 진입점, /api/* 라우터 등록
       ├─ routes/              auth · reservation · join · team · practice · recommendations
-      │                       lottery · poll · archive · lighting
+      │                       lottery · poll · archive · assets
       ├─ models/              Mongoose 스키마
       ├─ middleware/          requireExecutive 등 권한 확인
       ├─ utils/
@@ -158,7 +155,7 @@ node --test "src/**/*.test.mjs"     # 순수 로직 테스트 (아카이브 등)
 | `chore` | 빌드·의존성·설정, 잡일 |
 | `data` | 데이터 이전·시드 스크립트 |
 
-범위 예시: `archive`, `reservation`, `team`, `admin`, `club`, `main`, `lighting`, `auth`, `server`
+범위 예시: `archive`, `reservation`, `team`, `admin`, `club`, `main`, `auth`, `server`
 
 ```
 feat(archive): 그래프 보기에 갈래(공연진·곡장) 노드 추가
@@ -206,7 +203,7 @@ style(admin): 설정 페이지 여백 정리
 - 2026-10-29 이후 커밋 중 표시가 빠진 것도 있습니다: `0bba2e9` · `4ae57fa` · `b26ae2a` · `26ceda3` · `707a0b7` · `74600d3` · `3f2ef65` (2026-11-20), `337fb86` (2026-11-21), `826be09` (2026-11-23). 같은 시기 작업이라 AI 공동 작성으로 봅니다.
 - 앞으로는 커밋의 `Co-Authored-By` 줄과 PR 양식의 **AI 사용** 항목으로 기록합니다.
 
-**AI 시기에 만든 주요 기능**: 어시스턴트 PC 화면과 새 디자인 룩, 연습실 예약 개편·결산, 정기공연 조명 큐시트(`/lighting`), 아카이브 그래프 보기·갈래, 이 README와 PR 양식
+**AI 시기에 만든 주요 기능**: 어시스턴트 PC 화면과 새 디자인 룩, 연습실 예약 개편·결산, 정기공연 조명 큐시트(`/lighting`, 2026-12 제거), 아카이브 그래프 보기·갈래, 이 README와 PR 양식
 
 ---
 

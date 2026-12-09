@@ -708,6 +708,10 @@ const JoinForm = () => {
         nav("/join");
       }
     } catch (error) {
+      alert(
+        error.response?.data?.message ??
+          "가입 신청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
     } finally {
       setIsSubmitting(false);
     }

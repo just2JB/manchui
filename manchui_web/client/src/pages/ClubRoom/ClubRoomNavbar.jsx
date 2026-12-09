@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./ClubRoomNavbar.css";
 import { IoPersonOutline, IoArrowBackOutline } from "react-icons/io5";
+import UserAvatar from "../../components/UserAvatar/UserAvatar";
 import { ClubNavIcon } from "./ClubNavIcons";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAuth } from "../../context/AuthContext";
@@ -208,7 +209,11 @@ const ClubRoomNavbar = () => {
               onClick={() => nav("/club/mypage")}
             >
               <span className="ClubRoomSideNav__avatar" aria-hidden>
-                <IoPersonOutline />
+                {user.avatarVersion ? (
+                  <UserAvatar user={user} size={34} className="ClubRoomSideNav__avatarImg" />
+                ) : (
+                  <IoPersonOutline />
+                )}
               </span>
               <span className="ClubRoomSideNav__userText">
                 <span className="ClubRoomSideNav__userName">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useId, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Mypage.css";
 import "./EditProfile.css";
@@ -8,13 +8,77 @@ import apiClient from "../../../api/apiClient";
 import { startKakaoLink } from "../../../api/auth";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { useAuth } from "../../../context/AuthContext";
+import { useQueryClient } from "@tanstack/react-query";
+import { deleteAvatar, uploadAvatar } from "../../../api/avatarApi";
+import { clubKeys } from "../../../queries/clubQueryKeys";
+import AvatarCropper from "../../../components/UserAvatar/AvatarCropper";
 
 const EditProfile = () => {
-  const { user, logout, verifySession } = useAuth();
+  const { user, setUser, logout, verifySession } = useAuth();
   const manchuiModal = useManchuiModal();
   const nav = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [kakaoLinkLoading, setKakaoLinkLoading] = useState(false);
+  const queryClient = useQueryClient();
+  // 팀 화면에 저장해 둔 멤버 사진 버전도 새로 받게
+  const refreshTeamsAfterAvatarChange = () =>
+    queryClient.invalidateQueries({ queryKey: [...clubKeys.all, "team"] });
+  const avatarInputId = useId();
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const hasAvatar = Boolean(user?.avatarVersion);
+
+  /** 고른 사진 → 위치 조정 창 → 저장 */
+  const [cropFile, setCropFile] = useState(null);
+
+  const handleAvatarSelect = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // 같은 사진을 다시 골라도 동작하게
+    if (!file || avatarBusy) return;
+    setCropFile(file);
+  };
+
+  const closeCropper = useCallback(() => setCropFile(null), []);
+
+  const handleCropError = useCallback(
+    async (error) => {
+      setCropFile(null);
+      await manchuiModal(error?.message ?? "사진을 열지 못했어요.");
+    },
+    [manchuiModal],
+  );
+
+  const handleCropConfirm = async (blob) => {
+    if (avatarBusy) return;
+    setAvatarBusy(true);
+    try {
+      const avatarVersion = await uploadAvatar(blob);
+      setUser((prev) => (prev ? { ...prev, avatarVersion } : prev));
+      void refreshTeamsAfterAvatarChange();
+      setCropFile(null);
+    } catch (error) {
+      // 창은 열어 둔 채로 알려서 다시 저장해 볼 수 있게
+      await manchuiModal(
+        error.response?.data?.message ?? error.message ?? "사진을 올리지 못했어요.",
+      );
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleAvatarDelete = async () => {
+    if (avatarBusy) return;
+    if (!(await manchuiModal("프로필 사진을 지울까요?", "confirm"))) return;
+    setAvatarBusy(true);
+    try {
+      await deleteAvatar();
+      setUser((prev) => (prev ? { ...prev, avatarVersion: null } : prev));
+      void refreshTeamsAfterAvatarChange();
+    } catch (error) {
+      await manchuiModal(error.response?.data?.message ?? "사진을 지우지 못했어요.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   const isKakaoLinked = Boolean(user?.kakaoId);
   const canLinkKakao =
@@ -102,13 +166,67 @@ const EditProfile = () => {
 
       <h1 className="mypageHub__pageTitle">내 정보 수정</h1>
 
-      <MypageProfileCard user={user} isKakaoLinked={isKakaoLinked} />
+      <MypageProfileCard
+        user={user}
+        isKakaoLinked={isKakaoLinked}
+        avatarInputId={avatarInputId}
+        avatarBusy={avatarBusy}
+      />
+      <input
+        id={avatarInputId}
+        type="file"
+        accept="image/*"
+        className="editProfile__avatarInput"
+        onChange={handleAvatarSelect}
+        disabled={avatarBusy}
+      />
+      {cropFile ? (
+        <AvatarCropper
+          file={cropFile}
+          busy={avatarBusy}
+          onCancel={closeCropper}
+          onConfirm={(blob) => void handleCropConfirm(blob)}
+          onError={handleCropError}
+        />
+      ) : null}
 
       <section className="mypageHub__section" aria-label="계정 정보">
         <div className="mypageHub__sectionTitle mypageHub__sectionTitle--ko">
           계정
         </div>
         <ul className="mypageHub__menuList">
+          <li className="mypageHub__menuItem">
+            <label
+              htmlFor={avatarInputId}
+              className={`mypageHub__menuRow editProfile__avatarRow${avatarBusy ? " is-busy" : ""}`}
+            >
+              <span className="editProfile__label">프로필 사진</span>
+              <span className="editProfile__value editProfile__value--action">
+                {avatarBusy ? "올리는 중…" : hasAvatar ? "바꾸기" : "추가하기"}
+              </span>
+              <MdOutlineKeyboardArrowRight
+                className="mypageHub__menuRowArrow"
+                aria-hidden
+              />
+            </label>
+          </li>
+          {hasAvatar ? (
+            <li className="mypageHub__menuItem">
+              <button
+                type="button"
+                className="mypageHub__menuRow"
+                onClick={() => void handleAvatarDelete()}
+                disabled={avatarBusy}
+              >
+                <span className="editProfile__label">사진 삭제</span>
+                <span className="editProfile__value">기본 이미지로</span>
+                <MdOutlineKeyboardArrowRight
+                  className="mypageHub__menuRowArrow"
+                  aria-hidden
+                />
+              </button>
+            </li>
+          ) : null}
           <li className="mypageHub__menuItem">
             <button
               type="button"

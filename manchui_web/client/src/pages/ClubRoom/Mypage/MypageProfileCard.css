@@ -133,8 +133,46 @@
 .profileCard__top {
   display: flex;
   align-items: flex-start;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 12px;
   min-height: 18px;
+}
+
+/* 프로필 사진: 명함 왼쪽 위 */
+.profileCard__avatar.userAvatar {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.profileCard__avatarEdit {
+  position: relative;
+  display: inline-flex;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.profileCard__avatarEdit:focus-within {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+.profileCard__avatarEdit.is-busy {
+  cursor: progress;
+  opacity: 0.55;
+}
+.profileCard__avatarBadge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0e0e0e;
+  font-size: 14px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 /* 카카오 연동: 아이콘 없이 연한 글씨 */

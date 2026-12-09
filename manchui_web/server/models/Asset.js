@@ -8,12 +8,16 @@ const mongoose = require("mongoose");
  */
 const assetSchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ["audio"], required: true },
-    scope: { type: String, enum: ["team"], required: true },
+    /** audio: 팀 음원, image: 프로필 사진 */
+    kind: { type: String, enum: ["audio", "image"], required: true },
+    /** team: 팀 파일(teamId 필수), user: 본인 파일(uploadedBy 가 주인) */
+    scope: { type: String, enum: ["team", "user"], required: true },
     teamId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Team",
-      required: true,
+      required: function requireTeamId() {
+        return this.scope === "team";
+      },
       index: true,
     },
     objectKey: { type: String, required: true, unique: true },

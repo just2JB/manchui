@@ -16,6 +16,7 @@ const {
 } = require("../utils/tokens");
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
+const { deleteUserAvatars } = require("../utils/avatarFiles");
 
 /** 본인이 마이페이지에서 고칠 수 있는 항목만 */
 const SELF_EDITABLE_FIELDS = new Set(["username", "Identification", "password"]);
@@ -217,6 +218,7 @@ router.delete("/delete/:userId", requireAuth, async (req, res) => {
       return res.status(404).json({ message: "계정을 찾을 수 없습니다." });
     }
     await revokeAllRefreshTokens(req.userId);
+    await deleteUserAvatars(req.userId).catch((err) => console.error("avatar cleanup:", err?.name));
     res.json({ message: "계정을 성공적으로 삭제되었습니다." });
   } catch (error) {
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
@@ -320,6 +322,7 @@ router.post("/delete/:id", requireAuth, async (req, res) => {
       return res.status(404).json({ message: "계정을 찾을 수 없습니다." });
     }
     await revokeAllRefreshTokens(userId);
+    await deleteUserAvatars(userId).catch((err) => console.error("avatar cleanup:", err?.name));
     clearAuthCookies(res);
     res.json({ message: "계정이 삭제되었습니다." });
   } catch (error) {
@@ -423,6 +426,7 @@ router.delete("/admin/members/:id", requireExecutive, async (req, res) => {
 
     await User.findByIdAndDelete(targetId);
     await revokeAllRefreshTokens(targetId);
+    await deleteUserAvatars(targetId).catch((err) => console.error("avatar cleanup:", err?.name));
     res.json({ message: "회원이 삭제되었습니다." });
   } catch (error) {
     res.status(500).json({ message: "삭제에 실패했습니다." });

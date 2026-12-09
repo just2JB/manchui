@@ -80,19 +80,33 @@ async function createUploadUrl({ key, contentType, contentLength, expiresIn = 30
   });
 }
 
-/** 재생·다운로드용 GET 주소 */
-async function createDownloadUrl({ key, fileName, contentType, expiresIn = 3600 }) {
+/**
+ * 재생·다운로드용 GET 주소.
+ * signingDate 를 같은 값으로 주면 그동안 주소가 똑같이 나와 브라우저가 파일을 저장해 두고 쓴다.
+ */
+async function createDownloadUrl({
+  key,
+  fileName,
+  contentType,
+  cacheControl,
+  expiresIn = 3600,
+  signingDate,
+}) {
   const command = new GetObjectCommand({
     Bucket: getBucket(),
     Key: key,
     ResponseContentType: contentType,
+    ...(cacheControl ? { ResponseCacheControl: cacheControl } : {}),
     ...(fileName
       ? {
           ResponseContentDisposition: `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`,
         }
       : {}),
   });
-  return getSignedUrl(getClient(), command, { expiresIn });
+  return getSignedUrl(getClient(), command, {
+    expiresIn,
+    ...(signingDate ? { signingDate } : {}),
+  });
 }
 
 /** 없으면 null */

@@ -1,4 +1,6 @@
 import React, { useRef } from "react";
+import { IoCameraOutline } from "react-icons/io5";
+import UserAvatar from "../../../components/UserAvatar/UserAvatar";
 import "./MypageProfileCard.css";
 
 /**
@@ -6,8 +8,9 @@ import "./MypageProfileCard.css";
  * 반짝임: 주기적으로 지나가는 빛 띠 + 손가락/마우스 위치를 따라가는 하이라이트·홀로그램 + 살짝 기울기.
  * 움직임 줄이기 설정이면 기울기·애니메이션 없음 (CSS 에서도 끔).
  * onOpen 이 없으면 눌러서 이동하지 않는 카드(div)로 그린다 (내 정보 수정 화면 상단).
+ * avatarInputId 를 주면 사진을 눌러 그 파일 선택 칸을 연다 (사진 바꾸기).
  */
-export default function MypageProfileCard({ user, isKakaoLinked, onOpen }) {
+export default function MypageProfileCard({ user, isKakaoLinked, onOpen, avatarInputId, avatarBusy = false }) {
   const cardRef = useRef(null);
 
   const setPointer = (event) => {
@@ -56,6 +59,21 @@ export default function MypageProfileCard({ user, isKakaoLinked, onOpen }) {
       <span className="profileCard__watermark" aria-hidden="true" />
 
       <span className="profileCard__top">
+        {avatarInputId && !clickable ? (
+          <label
+            htmlFor={avatarInputId}
+            className={`profileCard__avatarEdit${avatarBusy ? " is-busy" : ""}`}
+            aria-label="프로필 사진 바꾸기"
+            onPointerMove={(e) => e.stopPropagation()}
+          >
+            <UserAvatar user={user} size={56} className="profileCard__avatar" fallback="icon" />
+            <span className="profileCard__avatarBadge" aria-hidden="true">
+              <IoCameraOutline />
+            </span>
+          </label>
+        ) : (
+          <UserAvatar user={user} size={56} className="profileCard__avatar" fallback="icon" />
+        )}
         {isKakaoLinked ? <span className="profileCard__kakao">kakao 연동</span> : null}
       </span>
 

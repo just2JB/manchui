@@ -1212,6 +1212,20 @@ function mapSelection(doc, index, ids, fn) {
   return setPositions(doc, index, moves);
 }
 
+/**
+ * 프리셋 간격 조절: 자리들을 가운데 기준으로 factor 배 (1 = 그대로).
+ * 넓힐 때는 무대 범위 안에 남는 만큼만, 자리는 무대 모양 안으로.
+ */
+export function spreadSpots(spots, factor, stage) {
+  if (spots.length < 2 || factor === 1) return spots;
+  const c = {
+    x: spots.reduce((sum, p) => sum + p.x, 0) / spots.length,
+    y: spots.reduce((sum, p) => sum + p.y, 0) / spots.length,
+  };
+  const f = Math.max(0.05, factor > 1 ? Math.min(factor, maxScaleFactor(stage, spots, c)) : factor);
+  return spots.map((p) => clampToStage({ x: c.x + (p.x - c.x) * f, y: c.y + (p.y - c.y) * f }, stage));
+}
+
 /** 확장 슬라이더: 가운데 기준 배율 (1 = 그대로). 무대 밖으로 나가기 전까지만 벌어진다 */
 export function scaleSelection(doc, index, ids, factor) {
   const sel = selectionPoints(doc, index, ids);

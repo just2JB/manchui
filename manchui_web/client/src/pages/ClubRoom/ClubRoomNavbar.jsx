@@ -168,7 +168,17 @@ const ClubRoomNavbar = () => {
               aria-disabled={item.limited || undefined}
             >
               <span className="ClubRoomBottomNav__iconWrap" aria-hidden="true">
-                <ClubNavIcon name={item.icon} active={item.active} className="ClubRoomBottomNav__icon" />
+                {item.icon === "mypage" && user?.avatarVersion ? (
+                  // 내 사진이 있으면 '마이' 탭은 사진으로 (선택되면 고리)
+                  <UserAvatar
+                    user={user}
+                    size={22}
+                    fallback="icon"
+                    className={`ClubRoomBottomNav__avatar${item.active ? " is-active" : ""}`}
+                  />
+                ) : (
+                  <ClubNavIcon name={item.icon} active={item.active} className="ClubRoomBottomNav__icon" />
+                )}
               </span>
               <span className="ClubRoomBottomNav__label">{item.label}</span>
             </button>

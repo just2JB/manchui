@@ -146,6 +146,17 @@ body[data-club-theme="light"] .ClubRoomBottomNav {
   flex-shrink: 0;
 }
 
+/* '마이' 탭의 내 사진: 아이콘과 같은 크기, 선택되면 글자색 고리 */
+.ClubRoomBottomNav__avatar.userAvatar {
+  box-shadow: 0 0 0 1px rgba(var(--club-ink-rgb, 255, 255, 255), 0.18);
+  transition: box-shadow 0.2s ease;
+}
+.ClubRoomBottomNav__avatar.userAvatar.is-active {
+  box-shadow:
+    0 0 0 1.5px var(--nav-pill),
+    0 0 0 3px currentColor;
+}
+
 /* 선택되지 않은 탭은 라벨을 숨김 */
 .ClubRoomBottomNav__label {
   display: none;

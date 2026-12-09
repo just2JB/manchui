@@ -406,6 +406,15 @@ router.post("/:id/scrap", requireAuth, async (req, res) => {
   }
 });
 
+function isHttpUrl(value) {
+  try {
+    const u = new URL(String(value));
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 router.post("/", requireAuth, async (req, res) => {
   try {
     const { title, videoUrl, body = "", tagLine, tags: tagsBody } = req.body;
@@ -426,6 +435,9 @@ router.post("/", requireAuth, async (req, res) => {
       tags = parseHashtagString(tagLine ?? "");
     }
     const url = String(videoUrl).trim();
+    if (!isHttpUrl(url)) {
+      return res.status(400).json({ message: "영상 링크는 http(s) 주소여야 합니다." });
+    }
     let thumbnailUrl = null;
     try {
       thumbnailUrl = await fetchOpenGraphImage(url);
@@ -466,6 +478,9 @@ router.patch("/:id", requireAuth, async (req, res) => {
     if (title !== undefined) rec.title = String(title).trim();
     if (videoUrl !== undefined) {
       const v = String(videoUrl).trim();
+      if (!isHttpUrl(v)) {
+        return res.status(400).json({ message: "영상 링크는 http(s) 주소여야 합니다." });
+      }
       rec.videoUrl = v;
       try {
         rec.thumbnailUrl = (await fetchOpenGraphImage(v)) || null;

@@ -5,18 +5,32 @@ const Practice = require("../models/Practice");
 const User = require("../models/User");
 const { resolvePracticeMembers, ensureLeaderInPractice } = require("../utils/practiceMembers");
 const { getTeamLeaderIds } = require("../utils/teamRoles");
+const requireAuth = require("../middleware/requireAuth");
+
+function isTeamMember(team, userId) {
+  if (!team || !userId) return false;
+  return (team.members || []).some((member) => String(member) === String(userId));
+}
+
+async function assertPracticeTeamMember(practice, userId) {
+  const team = await Team.findById(practice.teamId).select("members");
+  return isTeamMember(team, userId);
+}
 const {
   applyScheduleHoldbacks,
   releaseScheduleHoldbacks,
 } = require("../utils/practiceScheduleHold");
 
-router.post("/create", async (req, res) => {
+router.post("/create", requireAuth, async (req, res) => {
   try {
     const { teamId, date, time, members, memberByHour, place, guestNames, pollId } =
       req.body;
     const team = await Team.findById(teamId);
     if (!team) {
       return res.status(404).json({ message: "존재하지 않는 팀입니다." });
+    }
+    if (!isTeamMember(team, req.userId)) {
+      return res.status(403).json({ message: "팀원만 연습을 만들 수 있습니다." });
     }
 
     let resolved = resolvePracticeMembers({ members, memberByHour });
@@ -48,12 +62,15 @@ router.post("/create", async (req, res) => {
     res.status(501).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
-router.post("/edit", async (req, res) => {
+router.post("/edit", requireAuth, async (req, res) => {
   try {
     const { practiceId, time, members, memberByHour, place } = req.body;
     const practice = await Practice.findById(practiceId);
     if (!practice) {
       return res.status(404).json({ message: "연습을 찾을 수 없습니다." });
+    }
+    if (!(await assertPracticeTeamMember(practice, req.userId))) {
+      return res.status(403).json({ message: "팀원만 연습을 고칠 수 있습니다." });
     }
 
     const { members: resolvedMembers, memberByHour: resolvedMemberByHour } =
@@ -74,7 +91,7 @@ router.post("/edit", async (req, res) => {
     res.status(501).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
-router.get("/teamPractice/:teamId", async (req, res) => {
+router.get("/teamPractice/:teamId", requireAuth, async (req, res) => {
   try {
     const practices = await Practice.find();
     const team = await Team.findById(req.params.teamId);
@@ -121,12 +138,12 @@ router.get("/share/:teamId", async (req, res) => {
   }
 });
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", requireAuth, async (req, res) => {
   try {
     const practice = await Practice.findById(req.params.id);
     const memberDetails = await User.find({
       _id: { $in: practice.members },
-    });
+    }).select("username Identification position");
     practice.members = memberDetails;
     res.json({ practice: practice });
   } catch (error) {
@@ -212,11 +229,14 @@ router.get("/today/:userId", async (req, res) => {
   }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireAuth, async (req, res) => {
   try {
     const practice = await Practice.findById(req.params.id);
     if (!practice) {
       return res.status(404).json({ message: "없는 연습 입니다." });
+    }
+    if (!(await assertPracticeTeamMember(practice, req.userId))) {
+      return res.status(403).json({ message: "팀원만 연습을 지울 수 있습니다." });
     }
 
     await releaseScheduleHoldbacks(practice);

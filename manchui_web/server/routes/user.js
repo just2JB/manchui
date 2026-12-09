@@ -15,6 +15,14 @@ const {
   buildAuthResponse,
 } = require("../utils/tokens");
 const requireExecutive = require("../middleware/requireExecutive");
+const requireAuth = require("../middleware/requireAuth");
+
+/** 본인이 마이페이지에서 고칠 수 있는 항목만 */
+const SELF_EDITABLE_FIELDS = new Set(["username", "Identification", "password"]);
+
+function asString(value) {
+  return typeof value === "string" ? value : "";
+}
 const kakaoAuthRouter = require("./kakaoAuth");
 const emailVerificationRouter = require("./emailVerification");
 const {
@@ -33,13 +41,15 @@ async function sendAuthSuccess(res, user) {
 
 router.post("/signup", async (req, res) => {
   try {
-    const {
-      username,
-      email,
-      password,
-      Identification,
-      emailVerificationToken,
-    } = req.body;
+    const username = asString(req.body?.username).trim();
+    const email = asString(req.body?.email);
+    const password = asString(req.body?.password);
+    const Identification = asString(req.body?.Identification).trim();
+    const emailVerificationToken = asString(req.body?.emailVerificationToken);
+
+    if (!username || !password || !Identification) {
+      return res.status(400).json({ message: "입력값을 확인해 주세요." });
+    }
 
     if (!emailVerificationToken) {
       return res.status(400).json({ message: "이메일 인증이 필요합니다." });
@@ -88,7 +98,14 @@ router.post("/signup", async (req, res) => {
 
 router.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    // 문자열만 받는다: {"$ne": null} 같은 객체로 조회 조건을 바꾸는 것을 막음
+    const email = asString(req.body?.email);
+    const password = asString(req.body?.password);
+    if (!email || !password) {
+      return res
+        .status(401)
+        .json({ message: "이메일 또는 비밀번호가 올바르지 않습니다." });
+    }
     const user = await User.findOne({ email }).select("+password");
     if (!user) {
       return res
@@ -190,13 +207,16 @@ router.post("/logout", async (req, res) => {
   }
 });
 
-router.delete("/delete/:userId", async (req, res) => {
+router.delete("/delete/:userId", requireAuth, async (req, res) => {
   try {
-    const user = await User.findByIdAndDelete(req.params.userId);
+    if (String(req.params.userId) !== String(req.userId)) {
+      return res.status(403).json({ message: "본인 계정만 삭제할 수 있습니다." });
+    }
+    const user = await User.findByIdAndDelete(req.userId);
     if (!user) {
       return res.status(404).json({ message: "계정을 찾을 수 없습니다." });
     }
-    await revokeAllRefreshTokens(req.params.userId);
+    await revokeAllRefreshTokens(req.userId);
     res.json({ message: "계정을 성공적으로 삭제되었습니다." });
   } catch (error) {
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
@@ -227,11 +247,15 @@ router.post("/verify-token", async (req, res) => {
   }
 });
 
-router.post("/edit/:data", async (req, res) => {
+router.post("/edit/:data", requireAuth, async (req, res) => {
   try {
-    const { userId, formData } = req.body;
     const dataName = req.params.data;
-    const user = await User.findById(userId).select("+password");
+    if (!SELF_EDITABLE_FIELDS.has(dataName)) {
+      return res.status(400).json({ message: "수정할 수 없는 항목입니다." });
+    }
+    const formData =
+      req.body?.formData && typeof req.body.formData === "object" ? req.body.formData : {};
+    const user = await User.findById(req.userId).select("+password");
     if (!user) {
       return res.status(404).json({ message: "계정을 찾을 수 없습니다." });
     }
@@ -241,10 +265,13 @@ router.post("/edit/:data", async (req, res) => {
           message: "카카오 전용 계정은 비밀번호를 변경할 수 없습니다.",
         });
       }
-      const changePassword = formData.changePassword;
-      const checkPassword = formData.checkPassword;
+      const changePassword = asString(formData.changePassword);
+      const checkPassword = asString(formData.checkPassword);
+      if (!changePassword) {
+        return res.status(400).json({ message: "새 비밀번호를 입력해 주세요." });
+      }
       const isValidPassword = await bcrypt.compare(
-        formData.password,
+        asString(formData.password),
         user.password,
       );
 
@@ -263,15 +290,18 @@ router.post("/edit/:data", async (req, res) => {
       return;
     }
 
+    const nextValue = asString(formData[dataName]).trim();
+    if (!nextValue || nextValue.length > 50) {
+      return res.status(400).json({ message: "입력값을 확인해 주세요." });
+    }
     if (dataName === "Identification") {
-      const Identification = formData.Identification;
-      const existingIdentification = await User.findOne({ Identification });
-      if (existingIdentification) {
+      const existingIdentification = await User.findOne({ Identification: nextValue });
+      if (existingIdentification && String(existingIdentification._id) !== String(user._id)) {
         return res.status(401).json({ message: "중복되는 아이디 입니다." });
       }
     }
 
-    user[dataName] = formData[dataName];
+    user[dataName] = nextValue;
     await user.save();
     res.status(201).json({ message: "수정되었습니다" });
   } catch (error) {
@@ -279,9 +309,12 @@ router.post("/edit/:data", async (req, res) => {
   }
 });
 
-router.post("/delete/:id", async (req, res) => {
+router.post("/delete/:id", requireAuth, async (req, res) => {
   try {
-    const userId = req.params.id;
+    if (String(req.params.id) !== String(req.userId)) {
+      return res.status(403).json({ message: "본인 계정만 삭제할 수 있습니다." });
+    }
+    const userId = req.userId;
     const user = await User.findByIdAndDelete(userId);
     if (!user) {
       return res.status(404).json({ message: "계정을 찾을 수 없습니다." });

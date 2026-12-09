@@ -42,7 +42,7 @@ function signEmailVerificationToken(email) {
 }
 
 function verifyEmailVerificationToken(token) {
-  const decoded = jwt.verify(token, getVerificationSecret());
+  const decoded = jwt.verify(token, getVerificationSecret(), { algorithms: ["HS256"] });
   if (decoded.purpose !== "email_verified" || !decoded.email) {
     throw new Error("Invalid verification token");
   }

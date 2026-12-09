@@ -3,6 +3,7 @@ const router = express.Router();
 const Join = require("../models/Join");
 const User = require("../models/User");
 const Setting = require("../models/Setting");
+const requireExecutive = require("../middleware/requireExecutive");
 
 router.get("/config", async (req, res) => {
   try {
@@ -28,14 +29,8 @@ router.get("/config", async (req, res) => {
   }
 });
 
-router.put("/config", async (req, res) => {
+router.put("/config", requireExecutive, async (req, res) => {
   try {
-    const userId = req.body.userId;
-    if (!userId) return res.status(401).json({ message: "권한이 없습니다." });
-    const user = await User.findById(userId);
-    if (!user || user.position !== "임원진") {
-      return res.status(401).json({ message: "권한이 없습니다." });
-    }
     let setting = await Setting.findOne();
     if (!setting) {
       setting = await Setting.create({ joinForm: 0, currentGeneration: 1 });
@@ -110,14 +105,14 @@ router.post("/apply", async (req, res) => {
     } = req.body;
 
     const join = new Join({
-      name,
-      major,
-      academicState,
-      college,
+      name: String(name ?? "").slice(0, 50),
+      major: String(major ?? "").slice(0, 100),
+      academicState: String(academicState ?? "").slice(0, 50),
+      college: String(college ?? "").slice(0, 100),
       grade: Number(grade),
       studentId: Number(studentId),
-      contact,
-      wish,
+      contact: String(contact ?? "").slice(0, 50),
+      wish: String(wish ?? "").slice(0, 2000),
       generation: currentGen,
     });
     await join.save();
@@ -127,12 +122,9 @@ router.post("/apply", async (req, res) => {
   }
 });
 
-router.get("/:userId", async (req, res) => {
+// :userId 는 예전 클라이언트 호환용 경로일 뿐, 권한은 토큰으로 확인한다
+router.get("/:userId", requireExecutive, async (req, res) => {
   try {
-    const user = await User.findById(req.params.userId);
-    if (user.position !== "임원진") {
-      return res.status(401).json({ message: "권한이 없습니다." });
-    }
     const join = await Join.find();
     res.json({
       joinData: join,
@@ -183,14 +175,8 @@ router.get("/check/:studentId", async (req, res) => {
   }
 });
 
-router.patch("/:id", async (req, res) => {
+router.patch("/:id", requireExecutive, async (req, res) => {
   try {
-    const userId = req.body.userId;
-    if (!userId) return res.status(401).json({ message: "권한이 없습니다." });
-    const admin = await User.findById(userId);
-    if (!admin || admin.position !== "임원진") {
-      return res.status(401).json({ message: "권한이 없습니다." });
-    }
     const validStatus = ["신청", "입금확인", "톡방초대완료"];
     const status = req.body.status;
     if (!validStatus.includes(status)) {
@@ -210,7 +196,7 @@ router.patch("/:id", async (req, res) => {
   }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireExecutive, async (req, res) => {
   try {
     const join = await Join.findByIdAndDelete(req.params.id);
     if (!join) {

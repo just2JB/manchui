@@ -28,12 +28,23 @@ function getKakaoRedirectUri() {
 
 const router = express.Router();
 
+/** 로그인 뒤 돌아갈 경로: 같은 사이트 안의 경로만 (https://site.com@evil.com 같은 리디렉션 방지) */
+function safeFromPath(raw, fallback = "/club") {
+  if (typeof raw !== "string") return fallback;
+  const value = raw.trim();
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+    return fallback;
+  }
+  if (value.length > 300 || /[\u0000-\u001f\\]/.test(value)) return fallback;
+  return value;
+}
+
 function signOAuthState({ fromPath, purpose = "kakao_oauth", userId }) {
   return jwt.sign(
     {
       purpose,
       nonce: crypto.randomBytes(16).toString("hex"),
-      from: fromPath || "/club",
+      from: safeFromPath(fromPath),
       ...(userId ? { userId: String(userId) } : {}),
     },
     getSignupSecret(),
@@ -54,7 +65,7 @@ function buildKakaoAuthorizeUrl(state) {
 }
 
 function verifyOAuthState(state) {
-  const decoded = jwt.verify(state, getSignupSecret());
+  const decoded = jwt.verify(state, getSignupSecret(), { algorithms: ["HS256"] });
   const purpose = decoded.purpose || "kakao_oauth";
   if (!["kakao_oauth", "kakao_link"].includes(purpose)) {
     throw new Error("Invalid OAuth purpose");
@@ -108,8 +119,10 @@ async function resolveKakaoOAuthLogin(kakaoId, email) {
     user = await findUserByKakaoId(normalizedKakaoId);
     if (user) return user;
 
-    // 카카오 OAuth 이메일과 일치하는 기존 연동 계정으로 로그인
-    return emailUser;
+    // 이메일이 같아도 이미 다른 카카오 계정과 연동된 계정에는 로그인시키지 않는다
+    throw new Error(
+      "이 이메일의 계정은 다른 카카오 계정과 연동되어 있습니다. 연동한 카카오 계정으로 로그인해 주세요.",
+    );
   }
 
   user = await findUserByKakaoId(normalizedKakaoId);
@@ -140,7 +153,7 @@ function signKakaoSignupToken({ kakaoId, email, nickname }) {
 }
 
 function verifyKakaoSignupToken(token) {
-  const decoded = jwt.verify(token, getSignupSecret());
+  const decoded = jwt.verify(token, getSignupSecret(), { algorithms: ["HS256"] });
   if (decoded.purpose !== "kakao_signup") {
     throw new Error("Invalid signup token");
   }
@@ -160,7 +173,7 @@ function signKakaoLoginTicket(userId) {
 }
 
 function verifyKakaoLoginTicket(ticket) {
-  const decoded = jwt.verify(ticket, getSignupSecret());
+  const decoded = jwt.verify(ticket, getSignupSecret(), { algorithms: ["HS256"] });
   if (decoded.purpose !== "kakao_login_ticket" || !decoded.userId) {
     throw new Error("Invalid login ticket");
   }
@@ -423,10 +436,15 @@ router.get("/kakao/callback", async (req, res) => {
     const tokenData = await exchangeKakaoCode(code);
     const profile = await fetchKakaoProfile(tokenData.access_token);
     const kakaoId = String(profile.id);
-    const email = profile.kakao_account?.email?.trim() || "";
+    // 카카오가 인증했다고 알려 준 이메일만 계정 연결에 쓴다
+    const kakaoAccount = profile.kakao_account || {};
+    const email =
+      kakaoAccount.is_email_valid && kakaoAccount.is_email_verified
+        ? kakaoAccount.email?.trim() || ""
+        : "";
     const nickname = extractKakaoNickname(profile);
 
-    const fromPath = statePayload.from || "/club";
+    const fromPath = safeFromPath(statePayload.from);
 
     if (statePayload.purpose === "kakao_link") {
       const user = await User.findById(statePayload.userId);
@@ -551,9 +569,7 @@ router.post("/kakao/complete-signup", async (req, res) => {
         setAuthCookies(res, accessToken, refreshToken);
         return res.json(buildAuthResponse(linkedUser, accessToken, refreshToken));
       } catch (linkErr) {
-        const owner =
-          (await findUserByKakaoId(kakaoId)) ||
-          (existingEmail.kakaoId ? existingEmail : null);
+        const owner = await findUserByKakaoId(kakaoId);
         if (owner) {
           const { accessToken, refreshToken } = await issueTokenPair(owner);
           setAuthCookies(res, accessToken, refreshToken);

@@ -7,6 +7,7 @@ export function safeInternalPath(raw, fallback = "/club") {
   } catch {
     return fallback;
   }
-  if (!s.startsWith("/") || s.startsWith("//")) return fallback;
+  // "/\evil.com" 도 브라우저는 "//evil.com"(다른 사이트)으로 해석한다
+  if (!s.startsWith("/") || s.startsWith("//") || s.includes("\\")) return fallback;
   return s || fallback;
 }

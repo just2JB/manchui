@@ -1,45 +1,16 @@
-import React, { useLayoutEffect, useMemo, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { IoLinkOutline } from "react-icons/io5";
 import {
   CLUB_ROOM_ADDRESS,
-  CLUB_ROOM_KAKAO_ROUGHMAP,
+  CLUB_ROOM_COORDS,
+  CLUB_ROOM_PLACE_NAME,
   getKakaoMapLinkUrl,
   getNaverMapLinkUrl,
 } from "../../constants/clubRoomLocation";
+import { loadKakaoMaps } from "../../utils/kakaoMapsLoader";
 import kakaoMapBasic from "../../assets/kakao/kakaomap_basic.png";
 import naverMapIcon from "../../assets/naver/navermap_icon.png";
 import "./ClubRoomMapEmbed.css";
-
-function waitForRoughmapLander(timeoutMs = 8000) {
-  return new Promise((resolve, reject) => {
-    const started = Date.now();
-    const check = () => {
-      if (window.daum?.roughmap?.Lander) {
-        resolve();
-        return;
-      }
-      if (Date.now() - started >= timeoutMs) {
-        reject(new Error("Kakao RoughMap loader timeout"));
-        return;
-      }
-      setTimeout(check, 50);
-    };
-    check();
-  });
-}
-
-function renderRoughmap(containerEl, frameEl, { timestamp, key, height }) {
-  if (!containerEl || !window.daum?.roughmap?.Lander) return;
-
-  const mapWidth = Math.max(280, Math.floor(frameEl?.offsetWidth || 640));
-  containerEl.innerHTML = "";
-  new window.daum.roughmap.Lander({
-    timestamp: String(timestamp),
-    key: String(key),
-    mapWidth: String(mapWidth),
-    mapHeight: String(height),
-  }).render();
-}
 
 async function copyAddress(text) {
   if (navigator.clipboard?.writeText) {
@@ -60,13 +31,8 @@ async function copyAddress(text) {
 }
 
 const ClubRoomMapEmbed = ({ height = 360, className = "" }) => {
-  const { timestamp, key } = CLUB_ROOM_KAKAO_ROUGHMAP;
-  const containerId = useMemo(
-    () => `daumRoughmapContainer${timestamp}`,
-    [timestamp],
-  );
-  const frameRef = useRef(null);
   const containerRef = useRef(null);
+  const [mapState, setMapState] = useState("loading"); // loading | ready | error
   const rootClass = ["clubRoomMapEmbed", className].filter(Boolean).join(" ");
 
   const handleCopyAddress = async () => {
@@ -77,43 +43,39 @@ const ClubRoomMapEmbed = ({ height = 360, className = "" }) => {
     }
   };
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     let cancelled = false;
     let resizeObserver;
-    let retryTimer;
 
-    const mountMap = (attempt = 0) => {
-      if (cancelled) return;
-      const frameWidth = frameRef.current?.offsetWidth ?? 0;
-      if (frameWidth === 0 && attempt < 12) {
-        retryTimer = setTimeout(() => mountMap(attempt + 1), 80);
-        return;
-      }
-      renderRoughmap(containerRef.current, frameRef.current, {
-        timestamp,
-        key,
-        height,
-      });
-    };
+    loadKakaoMaps()
+      .then((maps) => {
+        const el = containerRef.current;
+        if (cancelled || !el) return;
+        const position = new maps.LatLng(CLUB_ROOM_COORDS.lat, CLUB_ROOM_COORDS.lng);
+        const map = new maps.Map(el, { center: position, level: 3 });
+        const marker = new maps.Marker({ position, title: CLUB_ROOM_PLACE_NAME });
+        marker.setMap(map);
+        map.addControl(new maps.ZoomControl(), maps.ControlPosition.RIGHT);
 
-    waitForRoughmapLander()
-      .then(() => {
-        if (cancelled) return;
-        requestAnimationFrame(() => mountMap());
+        // 모달 안에서 열리면 처음 크기가 0일 수 있어, 크기가 바뀔 때마다 다시 맞춘다.
+        if (typeof ResizeObserver !== "undefined") {
+          resizeObserver = new ResizeObserver(() => {
+            map.relayout();
+            map.setCenter(position);
+          });
+          resizeObserver.observe(el);
+        }
+        setMapState("ready");
       })
-      .catch(() => {});
-
-    if (typeof ResizeObserver !== "undefined" && frameRef.current) {
-      resizeObserver = new ResizeObserver(() => mountMap());
-      resizeObserver.observe(frameRef.current);
-    }
+      .catch(() => {
+        if (!cancelled) setMapState("error");
+      });
 
     return () => {
       cancelled = true;
-      if (retryTimer) clearTimeout(retryTimer);
       resizeObserver?.disconnect();
     };
-  }, [timestamp, key, height]);
+  }, []);
 
   return (
     <div className={rootClass}>
@@ -129,15 +91,20 @@ const ClubRoomMapEmbed = ({ height = 360, className = "" }) => {
         </button>
       </div>
       <div
-        ref={frameRef}
         className="clubRoomMapEmbed__frameWrap"
         style={{ height, minHeight: height }}
       >
         <div
           ref={containerRef}
-          id={containerId}
-          className="root_daum_roughmap root_daum_roughmap_landing clubRoomMapEmbed__kakao"
+          className="clubRoomMapEmbed__kakao"
+          role="img"
+          aria-label={`${CLUB_ROOM_PLACE_NAME} 위치 지도`}
         />
+        {mapState === "error" && (
+          <p className="clubRoomMapEmbed__fallback">
+            지도를 불러오지 못했어요. 아래 링크로 위치를 확인해 주세요.
+          </p>
+        )}
       </div>
       <div className="clubRoomMapEmbed__links">
         <a

@@ -20,6 +20,7 @@ import {
 } from "./Poll/pollUtils";
 import ClubHomeCalendar from "./Home/ClubHomeCalendar";
 import ClubHomePracticeCarousel from "./Home/ClubHomePracticeCarousel";
+import ClubHomeRecentPlays from "./Home/ClubHomeRecentPlays";
 import "./Home/ClubHomeLayout.css";
 import "./Home/ClubHomeDark.css";
 import {
@@ -223,7 +224,9 @@ const ClubRoom = () => {
       </div>
 
       <aside className="dHome__side">
-        <section className="dCard" aria-labelledby="dtodo-title">
+        <ClubHomeRecentPlays userId={user?._id ? String(user._id) : null} />
+
+        <section className="dCard dCard--pair" aria-labelledby="dtodo-title">
           <h2 id="dtodo-title" className="dCard__title">
             할 일 {pendingPolls.length > 0 && <span className="dBadge">{pendingPolls.length}</span>}
           </h2>

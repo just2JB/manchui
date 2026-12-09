@@ -1,8 +1,14 @@
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoCopyOutline, IoCreateOutline, IoPlay } from "react-icons/io5";
-import { createChoreography, fetchChoreography, fetchTeamChoreographies } from "../../../../api/choreographyApi";
+import { IoAdd, IoCopyOutline, IoCreateOutline, IoPlay, IoTrashOutline } from "react-icons/io5";
+import {
+  createChoreography,
+  deleteChoreography,
+  fetchChoreography,
+  fetchTeamChoreographies,
+} from "../../../../api/choreographyApi";
+import StageMenu from "./StageMenu";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
@@ -33,12 +39,20 @@ function timeAgo(value) {
   return new Date(t).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
 }
 
+/** 꾹 누르기로 메뉴를 여는 시간 · 손가락이 이만큼 움직이면 취소 (px) */
+const LONG_PRESS_MS = 480;
+const LONG_PRESS_SLOP = 8;
+
 /** 팀 메인 '대형' 탭: 안무 목록 + 새로 만들기 (대형 = 안무 하나) */
 const TeamFormationTab = ({ teamId, members }) => {
   const nav = useNavigate();
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(null); // "create" | 복사 중인 안무 id
+  const [busy, setBusy] = useState(null); // "create" | 복사·삭제 중인 안무 id
+  const [cardMenu, setCardMenu] = useState(null); // { item, x, y } 우클릭 · 꾹 누르기
+  const pressRef = useRef(null); // { timer, x, y }
+  const suppressClickRef = useRef(false); // 꾹 눌러 메뉴를 연 뒤 따라오는 클릭은 무시
+  const closeCardMenu = useCallback(() => setCardMenu(null), []);
 
   const query = useQuery({
     queryKey: clubKeys.teamChoreographies(teamId),
@@ -84,17 +98,80 @@ const TeamFormationTab = ({ teamId, members }) => {
     }
   };
 
-  const createButton = canEdit ? (
-    <button
-      type="button"
-      className="fmTab__add"
-      onClick={() => void handleCreate()}
-      disabled={busy != null}
-      aria-label="새 대형 추가"
-      title="새 대형 추가"
-    >
-      {busy === "create" ? "…" : "+"}
-    </button>
+  const handleDelete = async (item) => {
+    if (busy) return;
+    const ok = await modal(`'${item.title}'을(를) 지울까요?
+모든 대형 카드가 함께 지워지고 되돌릴 수 없어요.`, "confirm");
+    if (!ok) return;
+    setBusy(item._id);
+    try {
+      await deleteChoreography(item._id);
+      await queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "대형을 지우지 못했어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /* 카드 우클릭 · 꾹 누르기 → 메뉴 */
+  const cancelPress = () => {
+    if (pressRef.current) window.clearTimeout(pressRef.current.timer);
+    pressRef.current = null;
+  };
+  const pressHandlers = (item) => ({
+    onPointerDown: (e) => {
+      if (e.pointerType === "mouse") return; // 마우스는 우클릭으로
+      cancelPress();
+      const { clientX: x, clientY: y } = e;
+      pressRef.current = {
+        x,
+        y,
+        timer: window.setTimeout(() => {
+          pressRef.current = null;
+          suppressClickRef.current = true;
+          navigator.vibrate?.(10);
+          setCardMenu({ item, x, y });
+        }, LONG_PRESS_MS),
+      };
+    },
+    onPointerMove: (e) => {
+      const p = pressRef.current;
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > LONG_PRESS_SLOP) cancelPress();
+    },
+    onPointerUp: cancelPress,
+    onPointerCancel: cancelPress,
+    onPointerLeave: cancelPress,
+    onContextMenu: (e) => {
+      e.preventDefault();
+      cancelPress();
+      setCardMenu({ item, x: e.clientX, y: e.clientY });
+    },
+    onClickCapture: (e) => {
+      if (!suppressClickRef.current) return;
+      suppressClickRef.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  });
+
+  const creating = busy === "create";
+  // 목록 맨 끝 칸: 카드와 같은 크기의 점선 칸
+  const createTile = canEdit ? (
+    <li className="fmCard">
+      <button
+        type="button"
+        className="fmCard__add"
+        onClick={() => void handleCreate()}
+        disabled={busy != null}
+        aria-label="새 대형 추가"
+      >
+        <span className="fmCard__addIcon" aria-hidden="true">
+          {creating ? "…" : <IoAdd />}
+        </span>
+        <span className="fmCard__addText">{creating ? "만드는 중" : "새 대형"}</span>
+      </button>
+    </li>
   ) : null;
 
   return (
@@ -115,14 +192,24 @@ const TeamFormationTab = ({ teamId, members }) => {
       ) : list.length === 0 ? (
         <div className="fmTab__empty">
           <p className="fmTab__emptyTitle">아직 만든 대형이 없어요</p>
-          {!canEdit ? (
+          {canEdit ? (
+            <button
+              type="button"
+              className="fmTab__create"
+              onClick={() => void handleCreate()}
+              disabled={busy != null}
+            >
+              <IoAdd aria-hidden />
+              {creating ? "만드는 중…" : "첫 대형 만들기"}
+            </button>
+          ) : (
             <p className="fmTab__emptyDesc">곡장·부곡장이 대형을 만들면 여기에서 볼 수 있어요.</p>
-          ) : null}
+          )}
         </div>
       ) : (
         <ul className="fmTab__grid">
           {list.map((item) => (
-            <li key={item._id} className="fmCard">
+            <li key={item._id} className="fmCard" {...pressHandlers(item)}>
               <button
                 type="button"
                 className="fmCard__open"
@@ -169,10 +256,51 @@ const TeamFormationTab = ({ teamId, members }) => {
               ) : null}
             </li>
           ))}
+          {createTile}
         </ul>
       )}
 
-      {query.isPending ? null : createButton}
+      {cardMenu ? (
+        <StageMenu
+          x={cardMenu.x}
+          y={cardMenu.y}
+          label={`${cardMenu.item.title} 메뉴`}
+          onClose={closeCardMenu}
+          items={[
+            {
+              key: "play",
+              icon: <IoPlay aria-hidden />,
+              label: "재생",
+              onClick: () => nav(`/club/team/${teamId}/formation/${cardMenu.item._id}`),
+            },
+            ...(canEdit
+              ? [
+                  {
+                    key: "edit",
+                    icon: <IoCreateOutline aria-hidden />,
+                    label: "편집",
+                    onClick: () => nav(`/club/team/${teamId}/formation/${cardMenu.item._id}?mode=edit`),
+                  },
+                  {
+                    key: "copy",
+                    icon: <IoCopyOutline aria-hidden />,
+                    label: "복사",
+                    disabled: busy != null,
+                    onClick: () => void handleCopy(cardMenu.item),
+                  },
+                  {
+                    key: "delete",
+                    icon: <IoTrashOutline aria-hidden />,
+                    label: "삭제",
+                    danger: true,
+                    disabled: busy != null,
+                    onClick: () => void handleDelete(cardMenu.item),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ) : null}
 
       {!query.isPending && !canEdit && query.isSuccess ? (
         <p className="fmTab__hint">보기 전용이에요. 편집 권한은 곡장·부곡장이 팀 설정에서 열 수 있어요.</p>

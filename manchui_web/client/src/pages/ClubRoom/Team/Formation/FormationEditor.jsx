@@ -116,6 +116,8 @@ import EditorSheet from "./EditorSheet";
 import FocusOverlay from "./FocusOverlay";
 import BeatDock from "./BeatDock";
 import useEditorShortcuts from "./useEditorShortcuts";
+import { forgetRecentPlay, recordRecentPlay } from "./recentPlays";
+import { useAuth } from "../../../../context/AuthContext";
 import "./Formation.css";
 
 const AUTOSAVE_DELAY_MS = 1000;
@@ -147,6 +149,8 @@ const FormationEditor = () => {
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
   const teamQuery = useTeamQuery(teamId);
+  const { user } = useAuth();
+  const userId = user?._id ? String(user._id) : null;
   const members = useMemo(
     () => (Array.isArray(teamQuery.data?.members) ? teamQuery.data.members : []),
     [teamQuery.data],
@@ -271,6 +275,9 @@ const FormationEditor = () => {
     } catch (error) {
       setLoadError(error.response?.data?.message ?? "대형을 불러오지 못했어요.");
       setLoadState("error");
+      // 지워졌거나 볼 수 없게 된 안무는 홈 '최근 재생'에서도 뺀다
+      const status = error.response?.status;
+      if (status === 404 || status === 403 || error.message === "wrong team") forgetRecentPlay(userId, choreoId);
     }
     // history.reset 은 바뀌지 않는 함수
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -279,6 +286,15 @@ const FormationEditor = () => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 재생을 시작하면 홈 '최근 재생한 안무'에 올린다
+  const recentTitle = history.doc?.title ?? "";
+  const teamName = teamQuery.data?.name ?? "";
+  const teamColor = teamQuery.data?.teamColor ?? null;
+  useEffect(() => {
+    if (!playing || !recentTitle) return;
+    recordRecentPlay(userId, { id: choreoId, teamId, title: recentTitle, teamName, teamColor });
+  }, [playing, userId, choreoId, teamId, recentTitle, teamName, teamColor]);
 
   /* ───────── 저장 ───────── */
   const saveNow = useCallback(

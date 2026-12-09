@@ -65,13 +65,13 @@
   user-select: none;
 }
 .teamTile__bigText {
-  font-family: "Bebas Neue", "Black Han Sans", "pretendard", sans-serif;
+  font-family: "Bebas Neue", "Black Han Sans", "Pretendard Variable", sans-serif;
   font-size: 168px;
   letter-spacing: 0.01em;
   fill: #fff; /* 모양만 쓰이고 화면엔 윤곽선만 남음 */
 }
 .teamTile__bigText--ko {
-  font-family: "Black Han Sans", "pretendard", sans-serif;
+  font-family: "Black Han Sans", "Pretendard Variable", sans-serif;
   font-size: 118px;
   letter-spacing: -0.02em;
 }

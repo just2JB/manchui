@@ -133,3 +133,9 @@
     padding-bottom: 0;
   }
 }
+
+/* 주소로 바로 들어왔을 때 페이지 코드를 받는 짧은 순간 (App.jsx routeFallback) */
+.routeFallback {
+  min-height: 100vh;
+  background-color: var(--background-dark);
+}

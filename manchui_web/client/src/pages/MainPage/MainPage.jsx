@@ -1,9 +1,10 @@
-﻿import React, { useState, useLayoutEffect } from "react";
+﻿import React, { useState, useLayoutEffect, lazy, Suspense } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { scrollWindowTopAfterNav } from "../../utils/navScroll";
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "motion/react";
 import "./MainPage.css";
-import DarkVeil from "../../components/DarkVeil/DarkVeil";
+// WebGL 배경(ogl 포함)은 장식이라 본문이 뜬 뒤에 따로 받는다
+const DarkVeil = lazy(() => import("../../components/DarkVeil/DarkVeil"));
 import ActivityIllustration from "./ActivityIllustration";
 
 const SESSION_ITEMS = [
@@ -162,14 +163,18 @@ const MainPage = () => {
     <MotionConfig reducedMotion={calmMotion ? "always" : "user"}>
     <div className={`main-page ${calmMotion ? "main-page--calm" : ""}`}>
       <div className="main-page-bg" aria-hidden="true">
-        {!calmMotion && <DarkVeil
-          hueShift={245}
-          noiseIntensity={0.28}
-          scanlineIntensity={1}
-          speed={0.35}
-          scanlineFrequency={1}
-          warpAmount={1.2}
-        />}
+        {!calmMotion && (
+          <Suspense fallback={null}>
+            <DarkVeil
+              hueShift={245}
+              noiseIntensity={0.28}
+              scanlineIntensity={1}
+              speed={0.35}
+              scanlineFrequency={1}
+              warpAmount={1.2}
+            />
+          </Suspense>
+        )}
       </div>
       <section className="copy copy--header">
         <motion.div className="copy-header" initial={calmMotion ? false : { opacity: 0, y: 16 }}

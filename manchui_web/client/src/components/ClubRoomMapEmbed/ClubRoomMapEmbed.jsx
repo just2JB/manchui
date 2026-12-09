@@ -3,6 +3,7 @@ import { IoLinkOutline } from "react-icons/io5";
 import {
   CLUB_ROOM_ADDRESS,
   CLUB_ROOM_COORDS,
+  CLUB_ROOM_KAKAO_WCONG,
   CLUB_ROOM_PLACE_NAME,
   getKakaoMapLinkUrl,
   getNaverMapLinkUrl,
@@ -51,11 +52,29 @@ const ClubRoomMapEmbed = ({ height = 360, className = "" }) => {
       .then((maps) => {
         const el = containerRef.current;
         if (cancelled || !el) return;
-        const position = new maps.LatLng(CLUB_ROOM_COORDS.lat, CLUB_ROOM_COORDS.lng);
+        let position = new maps.LatLng(CLUB_ROOM_COORDS.lat, CLUB_ROOM_COORDS.lng);
         const map = new maps.Map(el, { center: position, level: 3 });
         const marker = new maps.Marker({ position, title: CLUB_ROOM_PLACE_NAME });
         marker.setMap(map);
         map.addControl(new maps.ZoomControl(), maps.ControlPosition.RIGHT);
+
+        // 카카오맵 장소 좌표(WCONGNAMUL)를 SDK 로 정확히 변환해 마커를 옮긴다.
+        if (maps.services?.Geocoder) {
+          new maps.services.Geocoder().transCoord(
+            CLUB_ROOM_KAKAO_WCONG.x,
+            CLUB_ROOM_KAKAO_WCONG.y,
+            (result, status) => {
+              if (cancelled || status !== maps.services.Status.OK || !result?.[0]) return;
+              position = new maps.LatLng(Number(result[0].y), Number(result[0].x));
+              marker.setPosition(position);
+              map.setCenter(position);
+            },
+            {
+              input_coord: maps.services.Coords.WCONGNAMUL,
+              output_coord: maps.services.Coords.WGS84,
+            },
+          );
+        }
 
         // 모달 안에서 열리면 처음 크기가 0일 수 있어, 크기가 바뀔 때마다 다시 맞춘다.
         if (typeof ResizeObserver !== "undefined") {

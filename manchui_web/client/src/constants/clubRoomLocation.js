@@ -4,14 +4,11 @@ export const CLUB_ROOM_PLACE_NAME = "만취 동아리방";
 export const CLUB_ROOM_ADDRESS =
   "경기도 안산시 상록구 한양대학로55 한양대학교 ERICA캠퍼스 학생복지관 422호";
 
-/** 한양대 ERICA 학생복지관(102) 대략 좌표 */
-export const CLUB_ROOM_COORDS = { lat: 37.2974, lng: 126.8358 };
-
-/** 카카오맵 지도 퍼가기 (map.kakao.com 약도 만들기) */
-export const CLUB_ROOM_KAKAO_ROUGHMAP = {
-  timestamp: "1780948562049",
-  key: "p7u6qr89ndq",
-};
+/**
+ * 한양대 ERICA 학생복지관 좌표 (WGS84).
+ * 카카오맵 장소(itemId 17564653)의 좌표를 변환한 값.
+ */
+export const CLUB_ROOM_COORDS = { lat: 37.300897, lng: 126.832256 };
 
 /** 카카오맵 공유 링크 */
 export const CLUB_ROOM_KAKAO_MAP_URL =

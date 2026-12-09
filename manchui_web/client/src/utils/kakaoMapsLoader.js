@@ -32,7 +32,8 @@ export function loadKakaoMaps() {
 
   loadPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = `${SDK_URL}?appkey=${encodeURIComponent(appKey)}&autoload=false`;
+    // services: 좌표 변환(Geocoder.transCoord)용
+    script.src = `${SDK_URL}?appkey=${encodeURIComponent(appKey)}&libraries=services&autoload=false`;
     script.async = true;
     script.onload = () => {
       if (!window.kakao?.maps?.load) {

@@ -169,7 +169,7 @@ export function stageShape(stage) {
         return { x, width: w, depth: t.depth };
       })()
     : null;
-  const floorRect = { x0: -left, y0: -back, x1: width + right, y1: depth + front };
+  const floorRect = { x0: 0 - left, y0: 0 - back, x1: width + right, y1: depth + front };
   const hasFloor = front + back + left + right > 0;
   const bounds = { ...floorRect, y1: Math.max(floorRect.y1, depth + (thrust?.depth ?? 0)) };
   return {
@@ -671,6 +671,42 @@ export function beatIndexAt(timeMs, bpm, offsetMs) {
 
 export function beatTime(index, bpm, offsetMs) {
   return offsetMs + index * beatLengthMs(bpm);
+}
+
+/**
+ * 탭으로 박자 재기. taps: 1박부터 박마다 누른 시각(ms), 첫 탭이 1박.
+ * knownBpm 이 있으면 위치(첫 박)만, 없으면 4번째 탭부터 BPM 도 잰다.
+ * @returns {{ bpm: number, offsetMs: number } | null} 아직 탭이 모자라거나 BPM 이 범위 밖이면 null
+ */
+export function tapTempo(taps, knownBpm) {
+  const knownLength = knownBpm ? beatLengthMs(knownBpm) : null;
+  if (taps.length < (knownLength ? 2 : 4)) return null;
+  let bpm = knownBpm;
+  let length = knownLength;
+  if (!length) {
+    // 탭 번호 j 와 시각의 직선 기울기 = 박 간격
+    const n = taps.length;
+    const meanJ = (n - 1) / 2;
+    const meanT = taps.reduce((a, b) => a + b, 0) / n;
+    let num = 0;
+    let den = 0;
+    taps.forEach((tt, j) => {
+      num += (j - meanJ) * (tt - meanT);
+      den += (j - meanJ) ** 2;
+    });
+    bpm = cleanBpm(Math.round((60000 / (num / den)) * 10) / 10);
+    if (!bpm) return null;
+    length = beatLengthMs(bpm);
+  }
+  // 탭마다 박 번호를 붙여 평균 위치를 구하고, 8박씩 당겨 맨 앞의 1박으로
+  let sum = 0;
+  taps.forEach((tt) => {
+    const index = Math.round((tt - taps[0]) / length);
+    sum += tt - index * length;
+  });
+  const first = sum / taps.length;
+  const bar = 8 * length;
+  return { bpm, offsetMs: Math.round(first - Math.floor(first / bar) * bar) };
 }
 
 /** 박 번호 → { eight: 몇 번째 8카운트(1부터), beat: 1~8 } */

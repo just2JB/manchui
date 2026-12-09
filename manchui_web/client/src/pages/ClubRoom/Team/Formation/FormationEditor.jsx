@@ -8,8 +8,6 @@ import {
   IoGridOutline,
   IoLayersOutline,
   IoCreateOutline,
-  IoChevronBack,
-  IoChevronForward,
   IoBrushOutline,
   IoClipboardOutline,
   IoTimeOutline,
@@ -20,11 +18,8 @@ import {
   IoPlayCircleOutline,
   IoArrowForwardCircleOutline,
   IoCheckmarkDoneOutline,
-  IoClose,
   IoPeopleOutline,
   IoResizeOutline,
-  IoTrashOutline,
-  IoPulseOutline,
   IoDownloadOutline,
   IoEyeOutline,
   IoAnalyticsOutline,
@@ -56,7 +51,6 @@ import StageMenu, { MarkIcon } from "./StageMenu";
 import AddFormationMenu from "./AddFormationMenu";
 import PresetModal from "./PresetModal";
 import {
-  DANCER_COLORS,
   COUNTDOWN_OPTIONS,
   COUNT_5678,
   countInLength,
@@ -66,10 +60,9 @@ import {
   beatTime,
   cleanBpm,
   countOf,
+  tapTempo,
   MAX_FORMATIONS,
   SNAP_STEP,
-  STAGE_MAX,
-  STAGE_MIN,
   TITLE_MAX,
   addDancers,
   clampRate,
@@ -93,8 +86,6 @@ import {
   setMarks,
   MARK_COLORS,
   MARK_MAX,
-  EXTRA_MAX,
-  FLOOR_SIDES,
   scaleSpacing,
   setCurve,
   setFormationTiming,
@@ -105,79 +96,34 @@ import {
   totalDurationMs,
   updateDancers,
 } from "./formationModel";
+import {
+  FLIP_STORAGE_KEY,
+  RATE_STORAGE_KEY,
+  COUNTDOWN_STORAGE_KEY,
+  METRONOME_STORAGE_KEY,
+  MUSIC_OFF_STORAGE_KEY,
+  BEAT_STORAGE_KEY,
+  VOLUME_STORAGE_KEY,
+  COUNT_IN_BEATS_STORAGE_KEY,
+  CLICK_VOLUME_STORAGE_KEY,
+  readChoice,
+  readFlipped,
+  readRate,
+  readUnit,
+  writeChoice,
+} from "./editorStorage";
+import EditorSheet from "./EditorSheet";
+import FocusOverlay from "./FocusOverlay";
+import BeatDock from "./BeatDock";
+import useEditorShortcuts from "./useEditorShortcuts";
 import "./Formation.css";
 
 const AUTOSAVE_DELAY_MS = 1000;
 /** 대형 카드를 눌러 옮겨 갈 때 움직이는 시간 */
 const JUMP_ANIM_MS = 350;
-const FLIP_STORAGE_KEY = "manchui.formation.flipped";
-
-function isTypingTarget(target) {
-  const tag = target?.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable;
-}
-
-const RATE_STORAGE_KEY = "manchui.formation.rate";
-const COUNTDOWN_STORAGE_KEY = "manchui.formation.countdown";
-const METRONOME_STORAGE_KEY = "manchui.formation.metronome";
-const MUSIC_OFF_STORAGE_KEY = "manchui.formation.musicOff";
-const BEAT_STORAGE_KEY = "manchui.formation.beat";
-const VOLUME_STORAGE_KEY = "manchui.formation.volume";
-const COUNT_IN_BEATS_STORAGE_KEY = "manchui.formation.countInBeats";
-const CLICK_VOLUME_STORAGE_KEY = "manchui.formation.clickVolume";
-
-/** 0~1 값 (볼륨) */
-function readUnit(key, fallback) {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (raw == null) return fallback;
-    const n = Number(raw);
-    return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
-  } catch {
-    return fallback;
-  }
-}
 /** 반복 구간의 최소 길이 */
 const MIN_LOOP_MS = 500;
 const EMPTY_LOOP = { start: null, end: null, on: false };
-/** 간격 버튼 한 번에 좁히기 · 넓히기 배율 */
-const SPACING_IN = 0.9;
-const SPACING_OUT = 1 / 0.9;
-
-function readFlipped() {
-  try {
-    return window.localStorage.getItem(FLIP_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function readRate() {
-  try {
-    const raw = window.localStorage.getItem(RATE_STORAGE_KEY);
-    return raw == null ? 1 : clampRate(raw);
-  } catch {
-    return 1;
-  }
-}
-
-/** 저장된 값이 허용 목록에 있을 때만 쓴다 */
-function readChoice(key, options, fallback) {
-  try {
-    const value = Number(window.localStorage.getItem(key));
-    return options.includes(value) ? value : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeChoice(key, value) {
-  try {
-    window.localStorage.setItem(key, String(value));
-  } catch {
-    // 저장 못 해도 이번 화면에서는 그대로 쓴다
-  }
-}
 
 function isLoopActive(loop, endMs) {
   return loop.on && loop.start != null && loop.end != null && loop.start < endMs;
@@ -905,35 +851,9 @@ const FormationEditor = () => {
     }
     taps.push(t);
     setTapCount(taps.length);
-    if (taps.length < (knownLength ? 2 : 4)) return;
-
-    let bpm = doc.bpm;
-    let length = knownLength;
-    if (!length) {
-      // 탭 번호 j 와 시각의 직선 기울기 = 박 간격
-      const n = taps.length;
-      const meanJ = (n - 1) / 2;
-      const meanT = taps.reduce((a, b) => a + b, 0) / n;
-      let num = 0;
-      let den = 0;
-      taps.forEach((tt, j) => {
-        num += (j - meanJ) * (tt - meanT);
-        den += (j - meanJ) ** 2;
-      });
-      bpm = cleanBpm(Math.round((60000 / (num / den)) * 10) / 10);
-      if (!bpm) return;
-      length = beatLengthMs(bpm);
-    }
-    // 첫 탭 = 1박. 탭마다 박 번호를 붙여 평균 위치를 구하고, 8박씩 당겨 맨 앞의 1박으로
-    let sum = 0;
-    taps.forEach((tt) => {
-      const index = Math.round((tt - taps[0]) / length);
-      sum += tt - index * length;
-    });
-    const first = sum / taps.length;
-    const bar = 8 * length;
-    const offset = Math.round(first - Math.floor(first / bar) * bar);
-    const next = { ...doc, bpm, beatOffsetMs: offset };
+    const tempo = tapTempo(taps, doc.bpm);
+    if (!tempo) return;
+    const next = { ...doc, bpm: tempo.bpm, beatOffsetMs: tempo.offsetMs };
     if (tapSessionRef.current) history.preview(next);
     else {
       tapSessionRef.current = true;
@@ -1049,34 +969,13 @@ const FormationEditor = () => {
     : null;
   // 무대 오른쪽 위: 박자 카운트 버튼(켜짐 상태 표시) + 켜져 있으면 지금 카운트
   const beatDisplay = doc ? (
-    <div className="fmBeatDock">
-      {beatNow ? (
-        <div className="fmBeat" aria-label={`${beatNow.eight}번째 8카운트 ${beatNow.beat}박`}>
-          <span className="fmBeat__eight">{beatNow.eight}</span>
-          <span className="fmBeat__dots" aria-hidden="true">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-              <i
-                key={n}
-                className={
-                  n === beatNow.beat ? "fmBeat__dot fmBeat__dot--on" : n < beatNow.beat ? "fmBeat__dot fmBeat__dot--past" : "fmBeat__dot"
-                }
-              />
-            ))}
-          </span>
-          <span className="fmBeat__num">{beatNow.beat}</span>
-        </div>
-      ) : null}
-      <button
-        type="button"
-        className={`fmBeatDock__btn${beatEnabled ? " fmBeatDock__btn--on" : ""}`}
-        onClick={() => setBeatModalOpen(true)}
-        aria-label={`박자 카운트 ${beatEnabled ? "켜짐" : "꺼짐"} · 설정`}
-        title={beatEnabled && doc.bpm ? `박자 카운트 · ${doc.bpm} BPM` : "박자 카운트"}
-      >
-        <IoPulseOutline aria-hidden />
-        {beatEnabled && (metronome || musicOff) && doc.bpm ? <span className="fmBeatDock__dot" aria-hidden="true" /> : null}
-      </button>
-    </div>
+    <BeatDock
+      now={beatNow}
+      enabled={beatEnabled}
+      bpm={doc.bpm}
+      marked={beatEnabled && (metronome || musicOff)}
+      onOpen={() => setBeatModalOpen(true)}
+    />
   ) : null;
 
   const handleDragStart = useCallback(
@@ -1377,106 +1276,34 @@ const FormationEditor = () => {
   };
 
   /* ───────── 단축키 ───────── */
-  useEffect(() => {
-    if (!doc) return undefined;
-    const onKeyDown = (event) => {
-      if (isTypingTarget(event.target)) return;
-      const mod = event.ctrlKey || event.metaKey;
-      // 한글 자판이면 key 가 'ㅋ' 처럼 나오므로 글자 단축키는 자판 위치(code)로 본다
-      const key = event.code?.startsWith("Key") ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
-      if (key === " " && !mod) {
-        if (event.target?.closest?.("button")) return; // 버튼 누르기와 겹치지 않게
-        event.preventDefault();
-        void togglePlay();
-      } else if ((key === "[" || key === "]") && !mod) {
-        event.preventDefault();
-        changeSpacing(key === "[" ? SPACING_IN : SPACING_OUT);
-      } else if (key === "t" && !mod) {
-        tapBeatRef.current();
-      } else if (key === "home" && !mod) {
-        event.preventDefault();
-        rewind();
-      } else if (mod && key === "z" && !event.shiftKey) {
-        event.preventDefault();
-        if (editMode) history.undo();
-      } else if (mod && (key === "y" || (key === "z" && event.shiftKey))) {
-        event.preventDefault();
-        if (editMode) history.redo();
-      } else if (mod && key === "c" && visibleSelection.size > 0 && stageEditable) {
-        event.preventDefault();
-        copyPositions();
-      } else if (mod && key === "v" && posClipboard && stageEditable) {
-        event.preventDefault();
-        pastePositions();
-      } else if (mod && key === "a") {
-        event.preventDefault();
-        setSelectedIds(new Set(doc.dancers.map((d) => d.id)));
-      } else if (key === "escape" && markMode) {
-        if (selectedMarkId) setSelectedMarkId(null);
-        else setMarkMode(false);
-      } else if (key.startsWith("arrow") && markMode && selectedMarkId) {
-        // 고른 마킹을 화살표로 옮기기 (Shift = 크게)
-        event.preventDefault();
-        const mark = (doc.stage.marks ?? []).find((m) => m.id === selectedMarkId);
-        if (mark) {
-          const step = event.shiftKey ? SNAP_STEP : 0.1;
-          const sign = flipped ? -1 : 1;
-          const dx = (key === "arrowleft" ? -step : key === "arrowright" ? step : 0) * sign;
-          const dy = (key === "arrowup" ? -step : key === "arrowdown" ? step : 0) * sign;
-          commit(updateMark(doc, mark.id, { x: mark.x + dx, y: mark.y + dy }));
-        }
-      } else if ((key === "delete" || key === "backspace") && markMode && selectedMarkId) {
-        event.preventDefault();
-        commit(removeMark(doc, selectedMarkId));
-        setSelectedMarkId(null);
-      } else if (key === "escape") {
-        if (stageFocus && visibleSelection.size === 0) setStageFocus(false);
-        else setSelectedIds(new Set());
-      } else if ((key === "delete" || key === "backspace") && visibleSelection.size > 0) {
-        event.preventDefault();
-        void removeSelected([...visibleSelection]);
-      } else if (key.startsWith("arrow")) {
-        if (visibleSelection.size > 0 && stageEditable) {
-          event.preventDefault();
-          const step = event.shiftKey ? SNAP_STEP : 0.1;
-          // 관객 방향을 뒤집어 보고 있으면 화살표도 화면 방향에 맞춘다
-          const sign = flipped ? -1 : 1;
-          const dx = (key === "arrowleft" ? -step : key === "arrowright" ? step : 0) * sign;
-          const dy = (key === "arrowup" ? -step : key === "arrowdown" ? step : 0) * sign;
-          nudgeSelection(dx, dy);
-        } else if (key === "arrowleft" || key === "arrowright") {
-          // 아무도 안 골랐으면 좌우 화살표로 대형 넘기기 (이동 중이면 앞뒤 대형으로)
-          event.preventDefault();
-          if (key === "arrowleft") selectFormation(currentIndex - 1);
-          else selectFormation(view.moving ? currentIndex : currentIndex + 1);
-        }
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
+  useEditorShortcuts({
     doc,
     editMode,
     history,
-    visibleSelection,
-    removeSelected,
-    nudgeSelection,
-    stageFocus,
+    commit,
+    selection: visibleSelection,
+    stageEditable,
+    hasClipboard: Boolean(posClipboard),
+    flipped,
     markMode,
     selectedMarkId,
-    commit,
+    stageFocus,
+    currentIndex,
+    moving: view.moving,
+    setSelectedIds,
+    setSelectedMarkId,
+    setMarkMode,
+    setStageFocus,
+    togglePlay,
+    changeSpacing,
+    tapBeat: () => tapBeatRef.current(),
+    rewind,
     copyPositions,
     pastePositions,
-    posClipboard,
-    stageEditable,
-    flipped,
-    currentIndex,
-    view.moving,
+    removeSelected,
+    nudgeSelection,
     selectFormation,
-    togglePlay,
-    rewind,
-    changeSpacing,
-  ]);
+  });
 
   /* ───────── 화면 ───────── */
   if (loadState === "error") {
@@ -1506,69 +1333,21 @@ const FormationEditor = () => {
       ? Math.max(0, Math.ceil((times[currentIndex].end - clampedTime) / 1000))
       : null;
   const focusOverlay = stageFocus ? (
-    <>
-      <div className={`fmFocusName${view.moving ? " fmFocusName--moving" : ""}`} aria-live="polite">
-        <span className="fmFocusName__idx">
-          {currentIndex + 1}
-          <small> / {formationCount}</small>
-        </span>
-        <strong key={view.moving ? "moving" : currentIndex} className="fmFocusName__text">
-          {view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex)}
-        </strong>
-        {secondsToNext != null ? (
-          <span className="fmFocusName__left" title="다음 대형으로 움직이기까지">
-            {secondsToNext}초
-          </span>
-        ) : null}
-      </div>
-      <div className="fmFocusPlay" role="group" aria-label="재생 조절">
-        <div className="fmFocusPlay__buttons">
-          <button
-            type="button"
-            className="fmFocusPlay__btn"
-            onClick={() => selectFormation(currentIndex - 1)}
-            disabled={currentIndex === 0 && !view.moving}
-            aria-label="이전 대형"
-            title="이전 대형"
-          >
-            <IoChevronBack aria-hidden />
-          </button>
-          <button
-            type="button"
-            className="fmFocusPlay__btn fmFocusPlay__btn--main"
-            onClick={() => void togglePlay()}
-            aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
-            title="재생 · 일시정지 (Space)"
-          >
-            {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
-          </button>
-          <button
-            type="button"
-            className="fmFocusPlay__btn"
-            onClick={() => selectFormation(view.moving ? currentIndex : currentIndex + 1)}
-            disabled={currentIndex >= formationCount - 1}
-            aria-label="다음 대형"
-            title="다음 대형"
-          >
-            <IoChevronForward aria-hidden />
-          </button>
-          <span className="fmFocusPlay__time">
-            {formatTime(clampedTime)}
-            <small> / {formatTime(endMs)}</small>
-          </span>
-        </div>
-        <input
-          type="range"
-          className="fmFocusPlay__seek"
-          min={0}
-          max={Math.max(1, endMs)}
-          step={10}
-          value={clampedTime}
-          onChange={(e) => handleScrub(Number(e.target.value))}
-          aria-label="재생 위치"
-        />
-      </div>
-    </>
+    <FocusOverlay
+      index={currentIndex}
+      count={formationCount}
+      label={formationLabel(currentFormation, currentIndex)}
+      moving={view.moving}
+      secondsToNext={secondsToNext}
+      playing={playing}
+      counting={countdown != null}
+      timeMs={clampedTime}
+      endMs={endMs}
+      onPrev={() => selectFormation(currentIndex - 1)}
+      onNext={() => selectFormation(view.moving ? currentIndex : currentIndex + 1)}
+      onTogglePlay={() => void togglePlay()}
+      onScrub={handleScrub}
+    />
   ) : null;
 
   /* ───────── 재생 모드: 무대를 크게, 재생 설정은 펼쳐 두고 ───────── */
@@ -2210,30 +1989,6 @@ const FormationEditor = () => {
           )}
         </EditorSheet>
       ) : null}
-    </div>
-  );
-};
-
-/** 인원·무대 설정 시트: 모바일은 아래에서, 넓은 화면은 오른쪽에서 열린다 */
-const EditorSheet = ({ title, onClose, side, children }) => {
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape" && !isTypingTarget(e.target)) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div className={`fmSheet${side === "right" ? " fmSheet--right" : ""}`} role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="fmSheet__panel" role="dialog" aria-label={title}>
-        <div className="fmSheet__head">
-          <h2 className="fmSheet__title">{title}</h2>
-          <button type="button" className="fmIconBtn" onClick={onClose} aria-label="닫기">
-            <IoClose aria-hidden />
-          </button>
-        </div>
-        <div className="fmSheet__body">{children}</div>
-      </div>
     </div>
   );
 };

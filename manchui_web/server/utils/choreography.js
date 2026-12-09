@@ -119,9 +119,9 @@ function cleanMarks(marks, bounds) {
 /** 사람이 갈 수 있는 범위: 무대 아래 공간(앞·뒤·좌·우) · 돌출 무대까지 감싼 사각형. 무대 왼쪽 뒤 모서리가 (0, 0) */
 function stageBounds(stage) {
   return {
-    x0: -(stage.left || 0),
+    x0: 0 - (stage.left || 0),
     x1: stage.width + (stage.right || 0),
-    y0: -(stage.back || 0),
+    y0: 0 - (stage.back || 0),
     y1: stage.depth + Math.max(stage.front || 0, stage.thrust?.depth || 0),
   };
 }

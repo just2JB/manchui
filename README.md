@@ -48,6 +48,7 @@
 | --- | --- |
 | 프론트엔드 | React 19, Vite 7, React Router 7, TanStack Query, Axios, d3-force(아카이브 그래프), motion·ogl(메인 연출), Swiper(가입 신청서) |
 | 백엔드 | Node.js, Express 5, Mongoose 8 (MongoDB) |
+| 저장소 | MongoDB Atlas (데이터), Cloudflare R2 (파일, `@aws-sdk/client-s3`) |
 | 인증 | JWT 액세스·리프레시 토큰(리프레시 회전), 카카오 OAuth, 이메일 인증(Resend 또는 SMTP) |
 | 배포 | 프론트: Vercel (`manchui_web/vercel.json`) · 서버: _(호스팅 서비스 적어 주세요)_ |
 
@@ -71,6 +72,49 @@ manchui/
       ├─ utils/
       └─ scripts/             1회용 데이터 이전·시드 스크립트
 ```
+
+### 2-1. 데이터는 어디에 저장하나
+
+**정리 원칙:** 글자·숫자로 된 데이터는 MongoDB에, 파일(바이트)은 Cloudflare R2에 둡니다. MongoDB에는 파일 자체를 넣지 않고 R2의 파일 위치(`objectKey`)와 정보만 남깁니다.
+
+| 저장소 | 넣는 것 | 넣지 않는 것 |
+| --- | --- | --- |
+| **MongoDB** (Atlas) | 회원·팀·연습·예약·투표 같은 서비스 데이터, R2 파일의 정보(`Asset`) | 파일 바이트(base64 포함), 만료되는 서명 URL |
+| **Cloudflare R2** (비공개 버킷) | 사용자가 올리는 파일: 지금은 팀 음원 | 사이트 로고·OG 이미지 같은 고정 파일 (→ `client/public`, Vercel이 배포) |
+| **외부 링크** | 추천곡의 영상 주소·미리보기 이미지 주소 (MongoDB에 주소만) | 외부 파일을 R2로 복사하지 않음 |
+
+#### Cloudflare R2
+
+| 파일 | 경로 규칙 | 제한 |
+| --- | --- | --- |
+| 팀 음원 | `teams/{teamId}/audio/{무작위 UUID}.{확장자}` | mp3·m4a·aac·wav·ogg·flac, 파일당 50MB, 팀당 100개 |
+
+- 버킷은 공개하지 않습니다. 브라우저는 서버가 발급한 **서명 URL**로만 올리고(PUT) 받습니다(GET, 1시간 유효).
+- 업로드가 끝나면 서버가 파일 앞부분을 읽어 실제 음원인지 확인한 뒤 `ready`로 바꿉니다.
+- 팀을 지우면 그 팀의 R2 파일도 같이 지웁니다 (`server/utils/teamAssets.js`).
+- 새 종류의 파일(예: 팀 사진)을 받게 되면 `{범위}/{id}/{종류}/` 규칙으로 경로를 나누고, `Asset`의 `kind`·`scope`에 값을 추가합니다.
+
+#### MongoDB 컬렉션
+
+| 분류 | 컬렉션 (모델) | 내용 |
+| --- | --- | --- |
+| 회원·인증 | `users` (User) | 회원 정보, 직책, 예약 한도, 추천곡 좋아요·스크랩. 비밀번호는 해시만 |
+| | `refreshtokens` (RefreshToken) | 리프레시 토큰 (회전·폐기용) |
+| | `emailverifications` (EmailVerification) | 이메일 인증 코드 해시 (만료되면 삭제) |
+| 가입 | `joins` (Join) | 가입 신청서 (이름, 학번, 연락처 등 개인정보) |
+| 팀·연습 | `teams` (Team) | 팀 이름·색·소개, 곡장·부곡장, 멤버 |
+| | `practices` (Practice) | 팀 연습 일정 |
+| | `teampolls` (TeamPoll) | 일정 종합(가능한 시간 투표). 게스트 비밀번호는 해시만 |
+| | `schedules` (Schedule) | 멤버 개인 일정 (날짜별 가능 시간) |
+| | `assets` (Asset) | R2에 올린 파일 정보: 경로, 원래 이름, 크기, 올린 사람, 상태 |
+| 동아리방 | `reservations` (Reservation) | 동아리방 예약 |
+| | `songrecommendations` (SongRecommendation) | 추천곡 (영상 주소, 미리보기 주소) |
+| 운영 | `settings` (Setting) | 사이트 설정: 가입 신청 열림, 현재 기수, 회장, 예약 기본 한도, 동아리방 규칙, 장소 요금 |
+| | `archiveevents` (ArchiveEvent) | 임원진 아카이브: 행사와 그때 쓴 공지 |
+| | `lotteryconfigs` (LotteryConfig) | 상품 추첨 설정과 결과 |
+
+- 개인정보(`users`, `joins`)가 있는 컬렉션은 백업 파일도 저장소·PR에 올리지 않습니다.
+- 컬렉션을 지우거나 구조를 바꿀 때는 먼저 백업합니다 (예: `server/scripts/dropUnusedData.js --backup <폴더>`).
 
 ---
 

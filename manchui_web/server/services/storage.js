@@ -18,9 +18,17 @@ const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 let client = null;
 
+/** "https://<id>.r2.cloudflarestorage.com" 처럼 주소째 넣어도 계정 ID만 쓴다 */
+function normalizeAccountId(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .split(/[./]/)[0];
+}
+
 function readConfig() {
   return {
-    accountId: (process.env.R2_ACCOUNT_ID || "").trim(),
+    accountId: normalizeAccountId(process.env.R2_ACCOUNT_ID),
     accessKeyId: (process.env.R2_ACCESS_KEY_ID || "").trim(),
     secretAccessKey: (process.env.R2_SECRET_ACCESS_KEY || "").trim(),
     bucket: (process.env.R2_BUCKET || "").trim(),

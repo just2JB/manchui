@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { IoClose, IoPulseOutline, IoRepeat, IoSpeedometerOutline, IoStopwatchOutline } from "react-icons/io5";
 import {
   COUNTDOWN_OPTIONS,
+  countInLabel,
   RATE_MAX,
   RATE_MIN,
   RATE_PRESETS,
@@ -58,7 +59,7 @@ const PlaybackSettings = ({
         <OptionTile
           icon={IoStopwatchOutline}
           label="시작 카운트"
-          value={countdownSec > 0 ? `${countdownSec}${unit}` : "끔"}
+          value={countInLabel(countdownSec, unit)}
           active={countdownSec > 0}
           open={detail === "count"}
           onClick={() => toggle("count")}
@@ -174,7 +175,7 @@ const PlaybackSettings = ({
                 className={`fmChip fmChip--grow${countdownSec === value ? " fmChip--on" : ""}`}
                 onClick={() => onCountdownSec(value)}
               >
-                {value === 0 ? "끔" : `${value}${unit}`}
+                {countInLabel(value, unit)}
               </button>
             ))}
           </div>

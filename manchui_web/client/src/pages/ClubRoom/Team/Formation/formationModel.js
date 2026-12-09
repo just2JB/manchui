@@ -624,8 +624,27 @@ export function formatRate(value) {
   return `${Number(value.toFixed(2))}x`;
 }
 
-/** 재생 전 카운트: 박자(BPM)가 있으면 박 수, 없으면 초 */
-export const COUNTDOWN_OPTIONS = [0, 4, 8];
+/** 재생 전 카운트: 박자(BPM)가 있으면 박 수, 없으면 초.
+ * COUNT_5678 은 "5, 6, 7, 8" 하고 바로 시작 (4번 세되 5부터 부른다) */
+export const COUNT_5678 = 5678;
+export const COUNTDOWN_OPTIONS = [0, 4, 8, COUNT_5678];
+
+/** 카운트 몇 번 세는지 */
+export function countInLength(option) {
+  return option === COUNT_5678 ? 4 : Math.max(0, Number(option) || 0);
+}
+
+/** k 번째(0부터) 카운트에 보여 줄 숫자. 일반은 남은 수(4·3·2·1), 5678 은 5·6·7·8 */
+export function countInNumber(option, k) {
+  const n = countInLength(option);
+  return option === COUNT_5678 ? 5 + k : n - k;
+}
+
+/** 설정 칸 · 칩에 쓸 이름 */
+export function countInLabel(option, unit) {
+  if (!option) return "끔";
+  return option === COUNT_5678 ? "5·6·7·8" : `${option}${unit}`;
+}
 
 /* ───────── 박자 (8카운트) ─────────
  * bpm: 분당 박 수, beatOffsetMs: 1카운트의 1박이 나오는 시각.

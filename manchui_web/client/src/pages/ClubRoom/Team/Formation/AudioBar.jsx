@@ -15,7 +15,7 @@ import {
 import { fetchTeamAudios, uploadTeamAudio } from "../../../../api/assetsApi";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
-import { formatRate, formatTime } from "./formationModel";
+import { countInLabel, formatRate, formatTime } from "./formationModel";
 import PlaybackSettings from "./PlaybackSettings";
 import VolumeControl from "./VolumeControl";
 import { OptionCard, OptionSheet } from "./OptionTiles";
@@ -154,9 +154,12 @@ const AudioBar = ({
             </span>
           ) : null}
           {countdownSec > 0 ? (
-            <span className="fmAudio__chip" aria-label={`${countdownSec}${beat?.enabled && beat?.bpm && beat?.countInBeats ? "박" : "초"} 카운트`}>
+            <span
+              className="fmAudio__chip"
+              aria-label={`${countInLabel(countdownSec, beat?.enabled && beat?.bpm && beat?.countInBeats ? "박" : "초")} 카운트`}
+            >
               <IoStopwatchOutline aria-hidden />
-              {countdownSec}
+              {countInLabel(countdownSec, "")}
             </span>
           ) : null}
           {/* 눌러서 배속·반복·카운트를 바꿀 수 있다는 표시 */}

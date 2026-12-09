@@ -58,6 +58,9 @@ import PresetModal from "./PresetModal";
 import {
   DANCER_COLORS,
   COUNTDOWN_OPTIONS,
+  COUNT_5678,
+  countInLength,
+  countInNumber,
   beatIndexAt,
   beatLengthMs,
   beatTime,
@@ -527,7 +530,8 @@ const FormationEditor = () => {
           const index = beatIndexAt(t, b.bpm, b.offsetMs);
           if (index !== ci.last && index >= ci.first) {
             ci.last = index;
-            setCountdown(countOf(index).beat);
+            // 5·6·7·8 이면 박 위치와 상관없이 5부터, 아니면 8카운트 안의 박 번호
+            setCountdown(ci.fixed ? countInNumber(ci.option, index - ci.first + ci.skip) : countOf(index).beat);
             beep(index >= ci.go ? "go" : "count");
           }
         }
@@ -650,14 +654,17 @@ const FormationEditor = () => {
       const snapped = beatTime(index, bpm, offsetMs);
       if (snapped < endMs) start = snapped;
       else index = beatIndexAt(start, bpm, offsetMs);
-      let first = index - countdownSec;
+      let first = index - countInLength(countdownSec);
       while (first < index && beatTime(first, bpm, offsetMs) < 0) first += 1;
       if (first >= index) {
         // 앞에 셀 박이 없다 (곡 맨 앞): 그냥 시작
         await startPlayback(start);
         return;
       }
-      countInRef.current = { until: start, first, go: index - 1, last: null };
+      // 5·6·7·8: 곡 맨 앞이라 박이 모자라면 뒤쪽 숫자(7·8 등)만 센다
+      const fixed = countdownSec === COUNT_5678;
+      const skip = 4 - (index - first);
+      countInRef.current = { until: start, first, go: index - 1, last: null, option: countdownSec, fixed, skip };
       // 첫 카운트 박을 넘어가는 순간을 잡도록 살짝 앞에서 출발
       await startPlayback(Math.max(0, beatTime(first, bpm, offsetMs) - 40));
       return;
@@ -674,18 +681,19 @@ const FormationEditor = () => {
         });
     }
     setTimeMs(start);
-    let left = countdownSec;
-    setCountdown(left);
-    beep(left === 1 ? "go" : "count");
+    const total = countInLength(countdownSec);
+    let k = 0;
+    setCountdown(countInNumber(countdownSec, k));
+    beep(total - k === 1 ? "go" : "count");
     countdownTimerRef.current = window.setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
+      k += 1;
+      if (k >= total) {
         stopCountdown();
         void startPlayback(start);
         return;
       }
-      setCountdown(left);
-      beep(left === 1 ? "go" : "count");
+      setCountdown(countInNumber(countdownSec, k));
+      beep(total - k === 1 ? "go" : "count");
     }, 1000);
   }, [playing, audio, audioReady, clampedTime, endMs, loop, countdownSec, beep, startPlayback, stopCountdown, doc, beatEnabled, countInBeats]);
 
@@ -1504,7 +1512,7 @@ const FormationEditor = () => {
           {currentIndex + 1}
           <small> / {formationCount}</small>
         </span>
-        <strong className="fmFocusName__text">
+        <strong key={view.moving ? "moving" : currentIndex} className="fmFocusName__text">
           {view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex)}
         </strong>
         {secondsToNext != null ? (
@@ -1679,6 +1687,16 @@ const FormationEditor = () => {
               onDrag={() => {}}
               onDragEnd={() => {}}
             />
+            {/* 지금 대형 이름: 무대 왼쪽 아래에 겹쳐서 (칸을 따로 차지하지 않게) */}
+            {!stageFocus ? (
+              <div className={`fmPlayer__name${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
+                <span className="fmPlayer__nameIdx">
+                  {currentIndex + 1}
+                  <small> / {formationCount}</small>
+                </span>
+                <strong key={nowLabel} className="fmPlayer__nameText">{nowLabel}</strong>
+              </div>
+            ) : null}
             {focusOverlay}
             {beatDisplay}
             {countdown != null ? (
@@ -1690,14 +1708,6 @@ const FormationEditor = () => {
             ) : null}
           </div>
 
-          {/* 지금 대형 이름 (재생바 바로 위, 크게) */}
-          <div className={`fmPlayer__name${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
-            <span className="fmPlayer__nameIdx">
-              {currentIndex + 1}
-              <small> / {formationCount}</small>
-            </span>
-            <strong className="fmPlayer__nameText">{nowLabel}</strong>
-          </div>
 
           <FormationTimeline
             doc={doc}

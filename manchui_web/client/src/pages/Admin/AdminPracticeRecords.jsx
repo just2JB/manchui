@@ -7,7 +7,7 @@ import {
 import apiClient from "../../api/apiClient";
 import { authRequestConfig } from "../../api/tokenStorage";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
-import { downloadCsv } from "../Lighting/lightingSheet";
+import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];

@@ -39,7 +39,6 @@ const recommendationRouter = require("./routes/recommendation");
 const lotteryRouter = require("./routes/lottery");
 const pollRouter = require("./routes/poll");
 const archiveRouter = require("./routes/archive");
-const lightingRouter = require("./routes/lighting");
 const assetsRouter = require("./routes/assets");
 
 app.use(
@@ -68,7 +67,6 @@ app.use("/api/recommendations", recommendationRouter);
 app.use("/api/lottery", lotteryRouter);
 app.use("/api/poll", pollRouter);
 app.use("/api/archive", archiveRouter);
-app.use("/api/lighting", lightingRouter);
 app.use("/api/assets", assetsRouter);
 
 app.get("/", (req, res) => {

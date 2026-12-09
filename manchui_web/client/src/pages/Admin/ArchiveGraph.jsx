@@ -353,7 +353,7 @@ const ArchiveGraph = React.forwardRef(function ArchiveGraph(
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       const fontPx = 11 / Math.max(1, Math.sqrt(t.k) * 0.9);
-      ctx.font = `500 ${fontPx}px Pretendard, system-ui, sans-serif`;
+      ctx.font = `500 ${fontPx}px "Pretendard Variable", system-ui, sans-serif`;
       ctx.lineJoin = "round";
       for (const n of s.nodes) {
         if (!Number.isFinite(n.x) || (visible && !visible.has(n.id))) continue;

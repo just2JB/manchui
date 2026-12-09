@@ -157,7 +157,7 @@
 }
 
 .keyword-band-word-hover {
-  font-family: "Moderniz", "pretendard", sans-serif;
+  font-family: "Moderniz", "Pretendard Variable", sans-serif;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1542,7 +1542,7 @@
 @media (prefers-reduced-motion: reduce) {
   .main-page *, .main-page *::before, .main-page *::after { animation: none !important; transition: none !important; }
 }
-.activity-art__label { fill: #ff9999; font: 600 13px "pretendard", sans-serif; letter-spacing: 2px; }
+.activity-art__label { fill: #ff9999; font: 600 13px "Pretendard Variable", sans-serif; letter-spacing: 2px; }
 .activity-art__arms { transform-box: fill-box; transform-origin: center; }
 .activity-art--challenge .activity-art__arms { animation: activity-arm-step 1.15s ease-in-out infinite alternate; }
 @keyframes activity-arm-step { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }

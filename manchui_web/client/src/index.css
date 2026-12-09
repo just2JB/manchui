@@ -7,15 +7,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-@font-face {
-  font-family: "pretendard";
-  src: url("./assets/fonts/PretendardVariable.ttf") format("truetype");
-}
+/* 본문 폰트 Pretendard: src/main.jsx 에서 글자 범위별로 나뉜 woff2 를 불러온다 (필요한 조각만 받음) */
 
 /* MODERNIZ: 100% Free, 개인/상업용 사용 가능 (Eko Bimantara, dafont) */
 @font-face {
   font-family: "Moderniz";
   src: url("./assets/fonts/Moderniz.otf") format("opentype");
+  font-display: swap;
 }
 
 html {
@@ -24,7 +22,7 @@ html {
 }
 
 body {
-  font-family: "pretendard";
+  font-family: "Pretendard Variable";
   background-color: var(--background-dark);
   overflow-x: hidden;
   width: 100%;

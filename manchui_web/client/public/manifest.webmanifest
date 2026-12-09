@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "만취 MANCHUI",
+  "short_name": "만취",
+  "description": "한양대학교 ERICA 댄스동아리 만취 · 동아리방 예약, 팀 연습, 일정 맞추기",
+  "lang": "ko",
+  "start_url": "/club",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,8 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import React, { useCallback, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { IoSettingsOutline, IoShareOutline } from "react-icons/io5";
-import apiClient from "../../../api/apiClient";
-import { fetchTeamPolls } from "../../../api/pollApi";
+import { clubKeys } from "../../../queries/clubQueryKeys";
+import {
+  useTeamPollsQuery,
+  useTeamPracticesQuery,
+  useTeamQuery,
+} from "../../../queries/useClubQueries";
 import { useAuth } from "../../../context/AuthContext";
 import ClubPageSkeleton from "../ClubPageSkeleton";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
@@ -23,121 +28,68 @@ const MEMBER_AVATAR_COUNT = 6;
 
 const TeamDetail = () => {
   const { teamId } = useParams();
-  const location = useLocation();
   const nav = useNavigate();
   const { user } = useAuth();
   const modal = useManchuiModal();
-  const [team, setTeam] = useState(null);
-  const [practices, setPractices] = useState([]);
-  const [polls, setPolls] = useState([]);
-  const [pollsLoading, setPollsLoading] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const queryClient = useQueryClient();
   const [editingPractice, setEditingPractice] = useState(null);
-  /** 이미 불러온 팀이면 다시 들어와도 자리표시 없이 조용히 새로고침 */
-  const loadedTeamIdRef = useRef(null);
 
-  const loadTeam = useCallback(async () => {
-    if (!teamId) {
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-    const silent = loadedTeamIdRef.current === teamId;
-    if (!silent) setLoading(true);
-    setNotFound(false);
-    try {
-      const res = await apiClient.get(`/api/team/${teamId}`, {
-        withCredentials: true,
-      });
-      const nextTeam = res.data?.team ?? null;
-      setTeam(nextTeam);
-      if (!nextTeam) {
-        setNotFound(true);
-        setPractices([]);
-        setPolls([]);
-        return;
-      }
+  // 팀 정보가 먼저 오면 바로 그리고, 연습·투표는 같이 받되 각자 도착하는 대로 채운다
+  const teamQuery = useTeamQuery(teamId);
+  const team = teamQuery.data ?? null;
+  const practicesQuery = useTeamPracticesQuery(teamId, { enabled: Boolean(team) });
+  const pollsQuery = useTeamPollsQuery(teamId, { enabled: Boolean(team) });
+  const practices = practicesQuery.data ?? [];
+  const polls = pollsQuery.data ?? [];
+  const loading = teamQuery.isPending;
+  const notFound = teamQuery.isSuccess && !team;
 
-      if (!silent) setPollsLoading(true);
-      const [practiceResult, pollsResult] = await Promise.allSettled([
-        apiClient.get(`/api/practice/teamPractice/${teamId}`, {
-          withCredentials: true,
-        }),
-        fetchTeamPolls(teamId),
-      ]);
+  const handlePollChanged = useCallback(
+    (nextPoll) => {
+      queryClient.setQueryData(clubKeys.teamPolls(teamId), (prev = []) =>
+        prev.map((item) => (item._id === nextPoll._id ? nextPoll : item)),
+      );
+    },
+    [queryClient, teamId],
+  );
 
-      if (practiceResult.status === "fulfilled") {
-        setPractices(
-          Array.isArray(practiceResult.value.data?.teamPractice)
-            ? practiceResult.value.data.teamPractice
-            : [],
-        );
-      } else {
-        console.error(practiceResult.reason);
-        setPractices([]);
-      }
-
-      if (pollsResult.status === "fulfilled") {
-        setPolls(pollsResult.value);
-      } else {
-        console.error(pollsResult.reason);
-        setPolls([]);
-      }
-      setPollsLoading(false);
-      loadedTeamIdRef.current = teamId;
-    } catch (error) {
-      console.error(error);
-      if (error.response?.status === 404) {
-        setNotFound(true);
-        loadedTeamIdRef.current = null;
-        setTeam(null);
-      } else if (!silent) {
-        setTeam(null);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [teamId]);
-
-  useEffect(() => {
-    void loadTeam();
-  }, [loadTeam, location.key]);
-
-
-
-  const handlePollChanged = useCallback((nextPoll) => {
-    setPolls((prev) =>
-      prev.map((item) => (item._id === nextPoll._id ? nextPoll : item)),
-    );
-  }, []);
-
-  const handlePollDeleted = useCallback((pollId) => {
-    setPolls((prev) => prev.filter((item) => item._id !== pollId));
-  }, []);
+  const handlePollDeleted = useCallback(
+    (pollId) => {
+      queryClient.setQueryData(clubKeys.teamPolls(teamId), (prev = []) =>
+        prev.filter((item) => item._id !== pollId),
+      );
+    },
+    [queryClient, teamId],
+  );
 
   const handlePracticeClick = useCallback((practice) => {
     if (!practice) return;
     setEditingPractice(practice);
   }, []);
 
-  const handlePracticeSaved = useCallback((updatedPractice) => {
-    if (!updatedPractice?._id) return;
-    setPractices((prev) =>
-      prev.map((item) =>
-        String(item._id) === String(updatedPractice._id)
-          ? { ...item, ...updatedPractice }
-          : item,
-      ),
-    );
-  }, []);
+  const handlePracticeSaved = useCallback(
+    (updatedPractice) => {
+      if (!updatedPractice?._id) return;
+      queryClient.setQueryData(clubKeys.teamPractices(teamId), (prev = []) =>
+        prev.map((item) =>
+          String(item._id) === String(updatedPractice._id)
+            ? { ...item, ...updatedPractice }
+            : item,
+        ),
+      );
+    },
+    [queryClient, teamId],
+  );
 
-  const handlePracticeDeleted = useCallback((practiceId) => {
-    if (!practiceId) return;
-    setPractices((prev) =>
-      prev.filter((item) => String(item._id) !== String(practiceId)),
-    );
-  }, []);
+  const handlePracticeDeleted = useCallback(
+    (practiceId) => {
+      if (!practiceId) return;
+      queryClient.setQueryData(clubKeys.teamPractices(teamId), (prev = []) =>
+        prev.filter((item) => String(item._id) !== String(practiceId)),
+      );
+    },
+    [queryClient, teamId],
+  );
 
   if (loading) {
     return (
@@ -275,7 +227,7 @@ const TeamDetail = () => {
         team={team}
         teamId={teamId}
         polls={polls}
-        loading={pollsLoading}
+        loading={pollsQuery.isPending}
         isLeader={isLeader}
         currentUserId={user?._id}
         onPollChanged={handlePollChanged}

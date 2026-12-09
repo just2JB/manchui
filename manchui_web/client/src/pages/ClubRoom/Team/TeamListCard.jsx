@@ -11,7 +11,7 @@ import "./TeamListCard.css";
  * 앞쪽 이름은 흰색.
  */
 /** meta: 위쪽 작은 줄을 직접 줄 때 (관리자 화면 등) */
-const TeamListCard = ({ team, isLeader, isActive, onClick, meta: metaOverride, className = "", ariaLabel }) => {
+const TeamListCard = ({ team, isLeader, isActive, onClick, onPrefetch, meta: metaOverride, className = "", ariaLabel }) => {
   const { ref, handlers } = useShineCard();
   const color = toVisibleTeamColor(team.teamColor);
   const memberCount = Array.isArray(team.members) ? team.members.length : 0;
@@ -60,6 +60,8 @@ const TeamListCard = ({ team, isLeader, isActive, onClick, meta: metaOverride, c
       type="button"
       className={`teamTile${className ? ` ${className}` : ""}`}
       onClick={onClick}
+      onPointerEnter={onPrefetch}
+      onFocus={onPrefetch}
       style={{ "--team": color }}
       aria-label={ariaLabel ?? `${name} 팀 열기`}
       {...handlers}

@@ -84,3 +84,27 @@ export async function fetchRecommendationsPage({
   };
 }
 
+
+/** 팀 상세. 없는 팀이면 null */
+/** 팀 한 개: { team, memberSchedules }. 없는 팀이면 null */
+export async function fetchTeamDetail(teamId) {
+  try {
+    const res = await apiClient.get(`/api/team/${teamId}`);
+    const team = res.data?.team ?? null;
+    if (!team) return null;
+    return {
+      team,
+      memberSchedules: Array.isArray(res.data?.memberSchedules)
+        ? res.data.memberSchedules
+        : [],
+    };
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function fetchTeamPractices(teamId) {
+  const res = await apiClient.get(`/api/practice/teamPractice/${teamId}`);
+  return Array.isArray(res.data?.teamPractice) ? res.data.teamPractice : [];
+}

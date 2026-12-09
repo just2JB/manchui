@@ -13,10 +13,12 @@ import {
   fetchMyReservations,
   fetchPracticesForTeams,
   fetchRecommendationsPage,
+  fetchTeamDetail,
+  fetchTeamPractices,
   fetchUserTeams,
 } from "./clubFetchers";
 import { clubKeys, teamIdsKey } from "./clubQueryKeys";
-import { fetchMyOpenPolls } from "../api/pollApi";
+import { fetchMyOpenPolls, fetchTeamPolls } from "../api/pollApi";
 const RECOMMEND_PAGE_SIZE = 16;
 
 export function useInvalidateClubReservations(userId) {
@@ -58,6 +60,8 @@ export function useInvalidateClubTeams(userId) {
     void queryClient.invalidateQueries({
       queryKey: [...clubKeys.all, "practices", userId],
     });
+    // 팀 상세·연습·투표 화면 캐시도 새로 받게
+    void queryClient.invalidateQueries({ queryKey: [...clubKeys.all, "team"] });
   }, [queryClient, userId]);
 }
 
@@ -168,4 +172,71 @@ export function isClubInitialLoading(query) {
 
 export function emptyReservationsMine() {
   return { reservations: [], quota: { ...DEFAULT_RESERVATION_QUOTA } };
+}
+
+/* ───────── 팀 한 개 (상세·설정·참여·연습 만들기 화면이 같이 씀) ───────── */
+
+/** 팀원이 같이 고치는 데이터라 짧게: 10초 지나 다시 들어오면 캐시를 보여 주며 뒤에서 새로 받는다 */
+const TEAM_STALE_TIME_MS = 10_000;
+
+const selectTeam = (detail) => detail?.team ?? null;
+
+/** 팀 정보만 (없는 팀이면 data === null) */
+export function useTeamQuery(teamId) {
+  return useQuery({
+    queryKey: clubKeys.team(teamId),
+    queryFn: () => fetchTeamDetail(teamId),
+    staleTime: TEAM_STALE_TIME_MS,
+    enabled: Boolean(teamId),
+    select: selectTeam,
+  });
+}
+
+/** 팀 정보 + 멤버 일정 { team, memberSchedules } (같은 캐시를 씀) */
+export function useTeamDetailQuery(teamId) {
+  return useQuery({
+    queryKey: clubKeys.team(teamId),
+    queryFn: () => fetchTeamDetail(teamId),
+    staleTime: TEAM_STALE_TIME_MS,
+    enabled: Boolean(teamId),
+  });
+}
+
+export function useTeamPracticesQuery(teamId, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: clubKeys.teamPractices(teamId),
+    queryFn: () => fetchTeamPractices(teamId),
+    staleTime: TEAM_STALE_TIME_MS,
+    enabled: Boolean(teamId) && enabled,
+  });
+}
+
+export function useTeamPollsQuery(teamId, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: clubKeys.teamPolls(teamId),
+    queryFn: () => fetchTeamPolls(teamId),
+    staleTime: TEAM_STALE_TIME_MS,
+    enabled: Boolean(teamId) && enabled,
+  });
+}
+
+/** 팀 카드에 손가락·마우스가 닿을 때 미리 받아 두기 */
+export function usePrefetchTeam() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (teamId) => {
+      if (!teamId) return;
+      void queryClient.prefetchQuery({
+        queryKey: clubKeys.team(teamId),
+        queryFn: () => fetchTeamDetail(teamId),
+        staleTime: TEAM_STALE_TIME_MS,
+      });
+      void queryClient.prefetchQuery({
+        queryKey: clubKeys.teamPractices(teamId),
+        queryFn: () => fetchTeamPractices(teamId),
+        staleTime: TEAM_STALE_TIME_MS,
+      });
+    },
+    [queryClient],
+  );
 }

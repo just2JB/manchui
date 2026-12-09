@@ -5,6 +5,7 @@ import { useAuth } from "../../../context/AuthContext";
 import {
   isClubInitialLoading,
   useUserTeamsQuery,
+  usePrefetchTeam,
 } from "../../../queries/useClubQueries";
 import TeamListCard from "./TeamListCard";
 import TeamListSkeleton from "./TeamListSkeleton";
@@ -14,6 +15,7 @@ import "./Team.css";
 const TeamList = () => {
   const { user } = useAuth();
   const nav = useNavigate();
+  const prefetchTeam = usePrefetchTeam();
   const userId = user?._id;
 
   const teamsQuery = useUserTeamsQuery(userId);
@@ -73,6 +75,7 @@ const TeamList = () => {
                   isLeader={isTeamLeader(team, user?._id)}
                   isActive={activeTeamIds.includes(id)}
                   onClick={() => nav(`/club/team/${team._id}`)}
+                  onPrefetch={() => prefetchTeam(id)}
                 />
               );
             })}

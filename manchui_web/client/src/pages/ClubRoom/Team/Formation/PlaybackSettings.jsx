@@ -1,0 +1,188 @@
+import React, { useState } from "react";
+import { IoClose, IoPulseOutline, IoRepeat, IoSpeedometerOutline, IoStopwatchOutline } from "react-icons/io5";
+import {
+  COUNTDOWN_OPTIONS,
+  countInLabel,
+  RATE_MAX,
+  RATE_MIN,
+  RATE_PRESETS,
+  RATE_STEP,
+  formatRate,
+  formatTime,
+} from "./formationModel";
+import { OptionCard, OptionTile, OptionTiles } from "./OptionTiles";
+
+/**
+ * '재생 옵션' 카드: 배속 · 구간 반복 · 재생 전 카운트 · 박자 카운트.
+ * 타일을 누르면 카드 아래에 그 설정이 펼쳐진다 (한 번에 하나). 박자 카운트는 모달을 연다.
+ * beat: { enabled, bpm, countInBeats, onCountInBeats, onOpen, ... }
+ */
+const PlaybackSettings = ({
+  rate,
+  onRate,
+  loop,
+  onLoopPoint,
+  onLoopToggle,
+  onLoopClear,
+  countdownSec,
+  onCountdownSec,
+  beat,
+}) => {
+  const [detail, setDetail] = useState(null); // "rate" | "loop" | "count" | null
+  const bpm = beat?.bpm ?? null;
+  // 박자 기능을 켜고 '박자로 세기'를 고르면 박, 아니면 초
+  const canBeatCount = Boolean(beat?.enabled && bpm);
+  const unit = canBeatCount && beat.countInBeats ? "박" : "초";
+  const loopReady = loop.start != null && loop.end != null;
+  const loopOn = loop.on && loopReady;
+  const toggle = (key) => setDetail((d) => (d === key ? null : key));
+
+  return (
+    <OptionCard title="재생 옵션">
+      <OptionTiles>
+        <OptionTile
+          icon={IoSpeedometerOutline}
+          label="배속"
+          value={formatRate(rate)}
+          active={rate !== 1}
+          open={detail === "rate"}
+          onClick={() => toggle("rate")}
+        />
+        <OptionTile
+          icon={IoRepeat}
+          label="구간 반복"
+          value={loopOn ? "켜짐" : loopReady ? "꺼짐" : "설정"}
+          active={loopOn}
+          open={detail === "loop"}
+          onClick={() => toggle("loop")}
+        />
+        <OptionTile
+          icon={IoStopwatchOutline}
+          label="시작 카운트"
+          value={countInLabel(countdownSec, unit)}
+          active={countdownSec > 0}
+          open={detail === "count"}
+          onClick={() => toggle("count")}
+        />
+        {beat ? (
+          <OptionTile
+            icon={IoPulseOutline}
+            label="박자 카운트"
+            value={beat.enabled ? (bpm ? `${bpm}` : "켜짐") : "꺼짐"}
+            active={beat.enabled}
+            onClick={beat.onOpen}
+          />
+        ) : null}
+      </OptionTiles>
+
+      {detail === "rate" ? (
+        <div className="fmOptDetail">
+          <div className="fmOptDetail__head">
+            <span>배속</span>
+            <strong>{formatRate(rate)}</strong>
+          </div>
+          <input
+            type="range"
+            className="fmRate__slider"
+            min={RATE_MIN}
+            max={RATE_MAX}
+            step={RATE_STEP}
+            value={rate}
+            onChange={(e) => onRate(e.target.value)}
+            aria-label="배속"
+            aria-valuetext={formatRate(rate)}
+          />
+          <div className="fmChips">
+            {RATE_PRESETS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`fmChip${rate === value ? " fmChip--on" : ""}`}
+                onClick={() => onRate(value)}
+              >
+                {formatRate(value)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {detail === "loop" ? (
+        <div className="fmOptDetail">
+          <div className="fmOptDetail__head">
+            <span>구간 반복</span>
+            <label className={`fmPill${loopOn ? " fmPill--on" : ""}${loopReady ? "" : " fmPill--disabled"}`}>
+              <input
+                type="checkbox"
+                role="switch"
+                className="fmPill__input"
+                checked={loopOn}
+                disabled={!loopReady}
+                onChange={(e) => onLoopToggle(e.target.checked)}
+                aria-label="구간 반복"
+              />
+              <span className="fmPill__track" aria-hidden="true">
+                <span className="fmPill__thumb" />
+              </span>
+            </label>
+          </div>
+          <div className="fmLoopPoints">
+            <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("start")}>
+              <span>시작</span>
+              <strong>{loop.start != null ? formatTime(loop.start) : "—"}</strong>
+            </button>
+            <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("end")}>
+              <span>끝</span>
+              <strong>{loop.end != null ? formatTime(loop.end) : "—"}</strong>
+            </button>
+            {loop.start != null || loop.end != null ? (
+              <button type="button" className="fmIconBtn" onClick={onLoopClear} aria-label="반복 구간 지우기" title="지우기">
+                <IoClose aria-hidden />
+              </button>
+            ) : null}
+          </div>
+          <p className="fmOptDetail__hint">원하는 위치에 두고 시작 · 끝을 누르면 지금 위치로 찍혀요.</p>
+        </div>
+      ) : null}
+
+      {detail === "count" ? (
+        <div className="fmOptDetail">
+          <div className="fmOptDetail__head">
+            <span>재생 전 카운트</span>
+            {canBeatCount ? (
+              <label className={`fmPill${beat.countInBeats ? " fmPill--on" : ""}`}>
+                <span className="fmPill__text">박자로 세기</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="fmPill__input"
+                  checked={beat.countInBeats}
+                  onChange={(e) => beat.onCountInBeats(e.target.checked)}
+                />
+                <span className="fmPill__track" aria-hidden="true">
+                  <span className="fmPill__thumb" />
+                </span>
+              </label>
+            ) : null}
+          </div>
+          <div className="fmChips" role="radiogroup" aria-label="재생 전 카운트">
+            {COUNTDOWN_OPTIONS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={countdownSec === value}
+                className={`fmChip fmChip--grow${countdownSec === value ? " fmChip--on" : ""}`}
+                onClick={() => onCountdownSec(value)}
+              >
+                {countInLabel(value, unit)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </OptionCard>
+  );
+};
+
+export default PlaybackSettings;

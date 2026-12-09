@@ -81,6 +81,10 @@ const router = createBrowserRouter([
                 lazy: page(() => import("./pages/ClubRoom/Team/TeamPracticeCreate")),
               },
               { path: "team/:teamId/poll/new", lazy: page(() => import("./pages/ClubRoom/Poll/PollCreate")) },
+              {
+                path: "team/:teamId/formation/:choreoId",
+                lazy: page(() => import("./pages/ClubRoom/Team/Formation/FormationEditor")),
+              },
               { path: "team/new", lazy: page(() => import("./pages/ClubRoom/Team/TeamCreate")) },
               { path: "team/:teamId/settings", lazy: page(() => import("./pages/ClubRoom/Team/TeamSettings")) },
               { path: "team/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamDetail")) },

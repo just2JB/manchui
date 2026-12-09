@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { IoAdd, IoPeopleOutline } from "react-icons/io5";
+import { IoAdd, IoPeopleOutline, IoPlay } from "react-icons/io5";
 import { useAuth } from "../../../context/AuthContext";
 import {
   isClubInitialLoading,
@@ -69,14 +69,26 @@ const TeamList = () => {
             {teams.map((team) => {
               const id = String(team._id);
               return (
-                <TeamListCard
-                  key={id}
-                  team={team}
-                  isLeader={isTeamLeader(team, user?._id)}
-                  isActive={activeTeamIds.includes(id)}
-                  onClick={() => nav(`/club/team/${team._id}`)}
-                  onPrefetch={() => prefetchTeam(id)}
-                />
+                <div key={id} className="teamTileWrap">
+                  <TeamListCard
+                    team={team}
+                    isLeader={isTeamLeader(team, user?._id)}
+                    isActive={activeTeamIds.includes(id)}
+                    onClick={() => nav(`/club/team/${team._id}`)}
+                    onPrefetch={() => prefetchTeam(id)}
+                  />
+                  {/* 카드 안에 버튼을 넣을 수 없어서 겹쳐 둔다: 팀의 대형 목록(카드를 누르면 재생 모드)으로 */}
+                  <button
+                    type="button"
+                    className="teamTile__formation"
+                    onClick={() => nav(`/club/team/${team._id}?tab=formation`)}
+                    onPointerEnter={() => prefetchTeam(id)}
+                    aria-label={`${team.name ?? "팀"} 대형 재생`}
+                  >
+                    <IoPlay aria-hidden />
+                    대형
+                  </button>
+                </div>
               );
             })}
           </div>

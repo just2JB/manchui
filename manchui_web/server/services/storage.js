@@ -84,6 +84,12 @@ async function createUploadUrl({ key, contentType, contentLength, expiresIn = 30
  * 재생·다운로드용 GET 주소.
  * signingDate 를 같은 값으로 주면 그동안 주소가 똑같이 나와 브라우저가 파일을 저장해 두고 쓴다.
  */
+/** Content-Disposition 의 filename="" 에 넣을 영문 대체 이름 */
+function asciiFileName(name) {
+  const safe = String(name).replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return safe.trim() || "audio";
+}
+
 async function createDownloadUrl({
   key,
   fileName,
@@ -91,6 +97,7 @@ async function createDownloadUrl({
   cacheControl,
   expiresIn = 3600,
   signingDate,
+  disposition = "inline",
 }) {
   const command = new GetObjectCommand({
     Bucket: getBucket(),
@@ -99,7 +106,8 @@ async function createDownloadUrl({
     ...(cacheControl ? { ResponseCacheControl: cacheControl } : {}),
     ...(fileName
       ? {
-          ResponseContentDisposition: `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+          // filename 은 한글을 못 쓰는 브라우저용 대체 이름, filename* 이 진짜 이름
+          ResponseContentDisposition: `${disposition}; filename="${asciiFileName(fileName)}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
         }
       : {}),
   });

@@ -1,0 +1,58 @@
+const mongoose = require("mongoose");
+
+/**
+ * 팀 안무(대형). 무대 위 댄서 배치를 대형(장면) 단위로 저장한다.
+ *
+ * 좌표는 미터 단위, 관객이 보는 방향 기준:
+ *   x: 무대 왼쪽 끝 0 → 오른쪽 끝 stage.width
+ *   y: 무대 뒤(업스테이지) 0 → 앞(관객 쪽) stage.depth
+ *
+ * dancers/formations 는 라우트에서 모양을 검사·정리한 뒤 통째로 저장한다.
+ *   dancer:    { id, name, color, memberId|null }
+ *   formation: { id, name, holdMs, transitionMs, positions: { [dancerId]: { x, y } } }
+ *
+ * version: 저장할 때마다 1 씩 올린다. 클라이언트가 가진 version 이 다르면
+ * 다른 사람이 먼저 저장한 것이므로 덮어쓰지 않는다.
+ */
+const choreographySchema = new mongoose.Schema(
+  {
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+      index: true,
+    },
+    title: { type: String, required: true, maxlength: 60 },
+    stage: {
+      width: { type: Number, default: 10 },
+      depth: { type: Number, default: 8 },
+      /** 무대 아래 공간: 무대 앞 바닥 깊이 (m, 0 이면 없음) */
+      front: { type: Number, default: 0 },
+      /** 무대 아래 공간: 뒤 · 왼쪽 · 오른쪽 (m) */
+      back: { type: Number, default: 0 },
+      left: { type: Number, default: 0 },
+      right: { type: Number, default: 0 },
+      /** 돌출 무대 { width, depth, offset } 또는 null */
+      thrust: { type: mongoose.Schema.Types.Mixed, default: null },
+      /** 바닥 마킹 [{ id, x, y, shape, color }] */
+      marks: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    },
+    dancers: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    formations: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    /** 2단계에서 연결할 팀 음원 (Asset) */
+    audioAssetId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Asset",
+      default: null,
+    },
+    /** 음악 박자: 분당 박 수 (없으면 null) · 첫 박(1카운트의 1) 위치 ms */
+    bpm: { type: Number, default: null },
+    beatOffsetMs: { type: Number, default: 0 },
+    version: { type: Number, default: 1 },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true, minimize: false },
+);
+
+module.exports = mongoose.model("Choreography", choreographySchema);

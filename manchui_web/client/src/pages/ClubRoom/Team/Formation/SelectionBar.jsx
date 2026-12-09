@@ -1,0 +1,245 @@
+import React, { useEffect, useState } from "react";
+import {
+  IoClipboardOutline,
+  IoCopyOutline,
+  IoExpandOutline,
+  IoPersonOutline,
+  IoRefreshOutline,
+  IoSwapHorizontalOutline,
+  IoSwapVerticalOutline,
+} from "react-icons/io5";
+import { flipSelection, rotateSelection, scaleSelection } from "./formationModel";
+
+const TOOLS = {
+  scale: { neutral: 100, min: 30, max: 250, step: 5 },
+  // 회전은 '칸' 단위: 1칸 = 시계 방향 다음 댄서 자리. 끄는 중엔 사이 값, 놓으면 가까운 칸으로
+  rotate: { neutral: 0, step: 0.05 },
+};
+
+/**
+ * 사람을 고르면 무대 아래쪽에 떠 있는 메뉴.
+ * - 늘 있는 것: 위치 복사 · 붙여넣기 · 댄서 설정
+ * - 두 명 이상: 확장(슬라이더) · 회전(대형 자리를 따라 돌기: 슬라이더 + 한 칸씩) · 좌우 / 앞뒤 뒤집기
+ *
+ * 슬라이더는 열었을 때의 대형을 기준으로 값을 바로 적용한다.
+ * 한 번 끌기 = 되돌리기 한 칸. 다른 곳에서 문서가 바뀌면(되돌리기 등) 슬라이더는 닫힌다.
+ */
+const SelectionBar = ({
+  doc,
+  index,
+  ids,
+  canPaste,
+  onCopy,
+  onPaste,
+  onOpenDancer,
+  onPreview,
+  onFinish,
+  onCommit,
+  onAnimate,
+}) => {
+  const multi = ids.length >= 2;
+  // { kind, value, base, last, gestureStart, key }
+  const [tool, setTool] = useState(null);
+  // 위치 복사 · 붙여넣기 했다는 짧은 안내
+  const [notice, setNotice] = useState(null);
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(null), 1800);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const selectionKey = `${index}:${ids.join(",")}`;
+
+  // 대형 · 선택이 바뀌었거나 다른 곳에서 문서가 바뀌면 슬라이더를 닫는다
+  if (tool && (tool.key !== selectionKey || tool.last !== doc || !multi)) {
+    setTool(null);
+  }
+  const active = tool && tool.key === selectionKey && tool.last === doc && multi ? tool : null;
+
+  const toggleTool = (kind) =>
+    setTool(
+      active?.kind === kind
+        ? null
+        : { kind, value: TOOLS[kind].neutral, base: doc, last: doc, gestureStart: null, key: selectionKey },
+    );
+
+  const count = ids.length;
+  const apply = (base, kind, value) =>
+    kind === "scale" ? scaleSelection(base, index, ids, value / 100) : rotateSelection(base, index, ids, value);
+  // 회전 값은 -n ~ n 칸 안에서 돈다 (n칸 = 한 바퀴 = 제자리)
+  const wrapSteps = (v) => {
+    let w = v;
+    while (w > count) w -= 2 * count;
+    while (w < -count) w += 2 * count;
+    return w;
+  };
+
+  const handleSlide = (raw) => {
+    if (!active) return;
+    const value = Number(raw);
+    const next = apply(active.base, active.kind, value);
+    onPreview(next);
+    setTool({ ...active, value, last: next, gestureStart: active.gestureStart ?? doc });
+  };
+  const finishSlide = () => {
+    if (!active?.gestureStart) return;
+    if (active.kind === "rotate") {
+      // 놓으면 가장 가까운 칸(댄서 자리)에 딱 맞춘다
+      const value = Math.round(active.value);
+      const next = apply(active.base, "rotate", value);
+      onAnimate?.();
+      onPreview(next);
+      onFinish(active.gestureStart);
+      setTool({ ...active, value, last: next, gestureStart: null });
+      return;
+    }
+    onFinish(active.gestureStart);
+    setTool({ ...active, gestureStart: null });
+  };
+  /** 회전 한 칸: 시계(+1) / 반시계(-1) */
+  const rotateStep = (delta) => {
+    if (!active) return;
+    const value = wrapSteps(Math.round(active.value) + delta);
+    const next = apply(active.base, "rotate", value);
+    onAnimate?.();
+    onCommit(next);
+    setTool({ ...active, value, last: next, gestureStart: null });
+  };
+
+  const spec = active
+    ? active.kind === "scale"
+      ? TOOLS.scale
+      : { ...TOOLS.rotate, min: -count, max: count }
+    : null;
+  const rounded = active ? Math.round(active.value) : 0;
+  const label = active
+    ? active.kind === "scale"
+      ? `${active.value}%`
+      : rounded === 0
+        ? "제자리"
+        : `${rounded > 0 ? "시계" : "반시계"} ${Math.abs(rounded)}칸`
+    : "";
+
+  return (
+    <div className={`fmSelBar${multi ? "" : " fmSelBar--single"}`} role="toolbar" aria-label={`고른 ${ids.length}명 메뉴`}>
+      {notice ? (
+        <div className="fmSelBar__notice" role="status">
+          {notice}
+        </div>
+      ) : null}
+      {active ? (
+        <div className="fmSelBar__slider">
+          {active.kind === "rotate" ? (
+            <button
+              type="button"
+              className="fmSelBar__step"
+              onClick={() => rotateStep(-1)}
+              aria-label="반시계 방향으로 한 칸"
+              title="반시계 한 칸: 모두 앞 사람 자리로"
+            >
+              <IoRefreshOutline aria-hidden className="fmSelBar__ccw" />
+            </button>
+          ) : (
+            <span className="fmSelBar__sliderName">확장</span>
+          )}
+          <input
+            type="range"
+            className="fmSelBar__range"
+            min={spec.min}
+            max={spec.max}
+            step={spec.step}
+            value={active.value}
+            onChange={(e) => handleSlide(e.target.value)}
+            onPointerUp={finishSlide}
+            onKeyUp={finishSlide}
+            onBlur={finishSlide}
+            aria-label={active.kind === "scale" ? "확장 배율" : "회전 칸 수"}
+          />
+          <span className="fmSelBar__value">{label}</span>
+          {active.kind === "rotate" ? (
+            <button
+              type="button"
+              className="fmSelBar__step"
+              onClick={() => rotateStep(1)}
+              aria-label="시계 방향으로 한 칸"
+              title="시계 한 칸: 모두 다음 사람 자리로"
+            >
+              <IoRefreshOutline aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="fmSelBar__row">
+        <span className="fmSelBar__count">{ids.length}명</span>
+        {multi ? (
+          <>
+            <BarButton icon={<IoExpandOutline />} label="확장" on={active?.kind === "scale"} onClick={() => toggleTool("scale")} />
+            <BarButton icon={<IoRefreshOutline />} label="회전" on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
+            <BarButton
+              icon={<IoSwapHorizontalOutline />}
+              label="좌우 뒤집기"
+              onClick={() => {
+                onAnimate?.();
+                onCommit(flipSelection(doc, index, ids, true));
+              }}
+            />
+            <BarButton
+              icon={<IoSwapVerticalOutline />}
+              label="앞뒤 뒤집기"
+              onClick={() => {
+                onAnimate?.();
+                onCommit(flipSelection(doc, index, ids, false));
+              }}
+            />
+            <span className="fmSelBar__sep" aria-hidden />
+          </>
+        ) : null}
+        <div className="fmSelBar__group" role="group" aria-label="위치">
+          <span className="fmSelBar__groupName" aria-hidden>
+            위치
+          </span>
+          <BarButton
+            icon={<IoCopyOutline />}
+            label="위치 복사"
+            onClick={() => {
+              onCopy();
+              setNotice(`${ids.length}명 위치 복사 · 다른 대형에서 붙여넣기`);
+            }}
+          />
+          <BarButton
+            icon={<IoClipboardOutline />}
+            label="위치 붙여넣기"
+            disabled={!canPaste}
+            onClick={() => {
+              onPaste();
+              setNotice("복사한 위치로 옮겼어요");
+            }}
+          />
+        </div>
+        <BarButton
+          icon={<IoPersonOutline />}
+          label="댄서 설정"
+          onClick={(e) => onOpenDancer(e.currentTarget.getBoundingClientRect())}
+        />
+      </div>
+    </div>
+  );
+};
+
+const BarButton = ({ icon, label, on, disabled, onClick }) => (
+  <button
+    type="button"
+    className={`fmSelBar__btn${on ? " fmSelBar__btn--on" : ""}`}
+    onClick={onClick}
+    disabled={disabled}
+    aria-pressed={on ?? undefined}
+    title={label}
+  >
+    <span className="fmSelBar__icon" aria-hidden>
+      {icon}
+    </span>
+    <span className="fmSelBar__label">{label}</span>
+  </button>
+);
+
+export default SelectionBar;

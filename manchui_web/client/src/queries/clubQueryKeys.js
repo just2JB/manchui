@@ -11,6 +11,8 @@ export const clubKeys = {
   team: (teamId) => [...clubKeys.all, "team", String(teamId)],
   teamPractices: (teamId) => [...clubKeys.team(teamId), "practices"],
   teamPolls: (teamId) => [...clubKeys.team(teamId), "polls"],
+  /** 팀 안무 목록 · 편집 권한 */
+  teamChoreographies: (teamId) => [...clubKeys.team(teamId), "choreographies"],
   openPolls: (userId) => [...clubKeys.all, "openPolls", userId],
   reservationsAll: () => [...clubKeys.all, "reservations", "all"],
   reservationsMine: (userId) => [...clubKeys.all, "reservations", "mine", userId],

@@ -41,6 +41,17 @@ export async function fetchAudioUrl(assetId) {
   return data.url;
 }
 
+/** 음원 파일 내려받기: 저장용 주소를 받아 바로 연다 (첨부 파일로 와서 페이지는 그대로) */
+export async function downloadAudio(assetId) {
+  const { data } = await apiClient.get(`/api/assets/${assetId}/url`, { params: { download: 1 } });
+  const link = document.createElement("a");
+  link.href = data.url;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
 export async function renameTeamAudio(assetId, title) {
   const { data } = await apiClient.patch(`/api/assets/${assetId}`, { title });
   return data.asset;

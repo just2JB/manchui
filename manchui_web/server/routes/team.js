@@ -8,7 +8,7 @@ const Setting = require("../models/Setting");
 const TeamPoll = require("../models/TeamPoll");
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
-const { deleteTeamAssets } = require("../utils/teamAssets");
+const { deleteTeamAssets, deleteTeamChoreographies } = require("../utils/teamAssets");
 const { avatarVersionOf } = require("../utils/avatarFiles");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
@@ -348,6 +348,7 @@ router.delete("/admin/:teamId", requireExecutive, async (req, res) => {
 
     await removeTeamPracticesKeepingPlaceRecords(team);
     await TeamPoll.deleteMany({ teamId: String(team._id) });
+    await deleteTeamChoreographies(team._id);
     await deleteTeamAssets(team._id);
     await Team.findByIdAndDelete(team._id);
 
@@ -393,6 +394,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     }
     await removeTeamPracticesKeepingPlaceRecords(team);
     await TeamPoll.deleteMany({ teamId: String(team._id) });
+    await deleteTeamChoreographies(team._id);
     await deleteTeamAssets(team._id);
     await Team.findByIdAndDelete(req.params.id);
     res.json({ message: "팀이 삭제되었습니다." });
@@ -489,6 +491,7 @@ router.post("/quit", requireAuth, async (req, res) => {
     } else {
       await Team.findByIdAndDelete(teamId);
       await TeamPoll.deleteMany({ teamId: String(teamId) });
+      await deleteTeamChoreographies(teamId);
       await deleteTeamAssets(teamId);
       console.log("팀 인원 0명으로 팀 삭제");
       return res.status(201).json({ message: "탈퇴되었습니다" });

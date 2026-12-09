@@ -1,4 +1,5 @@
 const Asset = require("../models/Asset");
+const Choreography = require("../models/Choreography");
 const storage = require("../services/storage");
 
 /**
@@ -24,4 +25,10 @@ async function deleteTeamAssets(teamId) {
   return assets.length;
 }
 
-module.exports = { deleteTeamAssets };
+/** 팀을 지울 때 팀 안무(대형)도 지운다 */
+async function deleteTeamChoreographies(teamId) {
+  const result = await Choreography.deleteMany({ teamId });
+  return result.deletedCount ?? 0;
+}
+
+module.exports = { deleteTeamAssets, deleteTeamChoreographies };

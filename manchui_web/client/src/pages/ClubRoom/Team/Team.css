@@ -3470,6 +3470,7 @@ body .teamPage .teamPage__emptyBtn:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   font-size: 1.5rem;
@@ -3974,4 +3975,72 @@ body[data-club-theme="light"] .practiceManual__input {
     border-radius: 0;
     box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.22);
   }
+}
+
+/* ───────── 팀 메인 상단 탭 (홈 · 대형) ───────── */
+/* 팀 이름 옆: 연습 · 대형 전환 */
+.teamTabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin-right: auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+}
+.teamTabs__tab {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.teamTabs__tab:hover {
+  color: var(--club-text);
+}
+.teamTabs__tab--active {
+  background: var(--club-surface);
+  color: var(--club-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.teamTabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* 팀 설정: 대형 편집 권한 */
+.teamPolicy {
+  display: grid;
+  gap: 8px;
+}
+.teamPolicy__option {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.teamPolicy__option span {
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.teamPolicy__option--active {
+  border-color: var(--club-text);
+  background: var(--club-surface-2);
+}
+.teamPolicy__option:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

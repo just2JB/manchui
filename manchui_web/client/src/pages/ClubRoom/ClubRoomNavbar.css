@@ -351,6 +351,11 @@ body[data-club-theme] .ClubRoomBottomNav__item--active,
     background: linear-gradient(145deg, var(--box-2, #2c2c2c) 0%, var(--club-surface-2, #151515) 100%);
     color: var(--text-gray, var(--club-text-muted, #e0e0e0));
     font-size: 18px;
+    overflow: hidden;
+  }
+
+  .ClubRoomSideNav__avatarImg.userAvatar {
+    background: transparent;
   }
 
   .ClubRoomSideNav__userText {

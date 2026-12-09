@@ -9,9 +9,10 @@ const TeamPoll = require("../models/TeamPoll");
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
 const { deleteTeamAssets } = require("../utils/teamAssets");
+const { avatarVersionOf } = require("../utils/avatarFiles");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
-const PUBLIC_MEMBER_FIELDS = "username Identification position";
+const PUBLIC_MEMBER_FIELDS = "username Identification position avatarKey";
 
 function isTeamMember(team, userId) {
   if (!team || !userId) return false;
@@ -706,7 +707,10 @@ router.get("/:teamId", requireAuth, async (req, res) => {
       PUBLIC_MEMBER_FIELDS,
     );
     const teamPayload = team.toObject();
-    teamPayload.members = memberDetails;
+    teamPayload.members = memberDetails.map((member) => {
+      const { avatarKey, ...rest } = member.toObject();
+      return { ...rest, avatarVersion: avatarVersionOf(avatarKey) };
+    });
     res.json({ team: teamPayload, memberSchedules });
   } catch (error) {
     res.status(500).json({ message: "서버 오류가 발생했습니다." });

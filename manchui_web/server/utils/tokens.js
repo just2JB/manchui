@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const RefreshToken = require("../models/RefreshToken");
+const { avatarVersionOf } = require("./avatarFiles");
 
 const ACCESS_TOKEN_EXPIRY = "15m";
 const REFRESH_TOKEN_MS = 30 * 24 * 60 * 60 * 1000;
@@ -126,6 +127,9 @@ function sanitizeUser(user) {
   delete obj.schedule;
   delete obj.recommendationLikes;
   delete obj.recommendationScraps;
+  // 사진은 R2 경로 대신 버전만 (주소는 /api/avatar/{id}/{버전})
+  obj.avatarVersion = avatarVersionOf(obj.avatarKey);
+  delete obj.avatarKey;
   return obj;
 }
 

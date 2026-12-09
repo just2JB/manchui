@@ -31,6 +31,7 @@ function toSnapshot(user) {
     position: user.position,
     authProvider: user.authProvider,
     kakaoId: user.kakaoId ? true : null, // 연동 여부만
+    avatarVersion: user.avatarVersion ?? null,
   };
 }
 

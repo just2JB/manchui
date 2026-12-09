@@ -39,3 +39,19 @@
   font-size: 0.75rem;
   color: var(--club-text-muted);
 }
+
+/* 프로필 사진 고르기: 칸은 숨기고 명함 사진·'프로필 사진' 줄(label)로 연다 */
+.editProfile__avatarInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.editProfile__avatarRow {
+  cursor: pointer;
+}
+.editProfile__avatarRow.is-busy {
+  cursor: progress;
+  opacity: 0.6;
+}

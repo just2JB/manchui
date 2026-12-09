@@ -3564,6 +3564,12 @@ body .teamPage .teamPage__emptyBtn:hover:not(:disabled) {
   font-weight: 700;
   line-height: 1;
 }
+.teamHead__avatar {
+  overflow: hidden;
+}
+.teamHead__avatarImg.userAvatar {
+  background: transparent;
+}
 .teamHead__avatar:first-child {
   margin-left: 0;
 }

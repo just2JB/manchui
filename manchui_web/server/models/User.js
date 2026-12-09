@@ -44,6 +44,11 @@ const userSchema = new mongoose.Schema({
     min: 0,
     max: 99,
   },
+  /** 프로필 사진의 R2 경로 (users/{id}/avatar/{버전}.webp). 없으면 null */
+  avatarKey: {
+    type: String,
+    default: null,
+  },
   recommendationLikes: [
     { type: mongoose.Schema.Types.ObjectId, ref: "SongRecommendation" },
   ],

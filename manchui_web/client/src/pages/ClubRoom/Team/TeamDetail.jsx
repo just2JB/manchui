@@ -22,6 +22,7 @@ import {
   shareTeamInvite,
 } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
+import UserAvatar from "../../../components/UserAvatar/UserAvatar";
 import "./Team.css";
 
 const MEMBER_AVATAR_COUNT = 6;
@@ -186,7 +187,11 @@ const TeamDetail = () => {
           <span className="teamHead__avatars" aria-hidden="true">
             {members.slice(0, MEMBER_AVATAR_COUNT).map((member) => (
               <span key={String(member?._id ?? member)} className="teamHead__avatar">
-                {getMemberDisplayName(member).trim().charAt(0) || "?"}
+                <UserAvatar
+                  user={{ ...member, username: getMemberDisplayName(member) }}
+                  size={30}
+                  className="teamHead__avatarImg"
+                />
               </span>
             ))}
             {members.length > MEMBER_AVATAR_COUNT ? (

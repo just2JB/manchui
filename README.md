@@ -80,7 +80,7 @@ manchui/
 | 저장소 | 넣는 것 | 넣지 않는 것 |
 | --- | --- | --- |
 | **MongoDB** (Atlas) | 회원·팀·연습·예약·투표 같은 서비스 데이터, R2 파일의 정보(`Asset`) | 파일 바이트(base64 포함), 만료되는 서명 URL |
-| **Cloudflare R2** (비공개 버킷) | 사용자가 올리는 파일: 지금은 팀 음원 | 사이트 로고·OG 이미지 같은 고정 파일 (→ `client/public`, Vercel이 배포) |
+| **Cloudflare R2** (비공개 버킷) | 사용자가 올리는 파일: 팀 음원, 프로필 사진 | 사이트 로고·OG 이미지 같은 고정 파일 (→ `client/public`, Vercel이 배포) |
 | **외부 링크** | 추천곡의 영상 주소·미리보기 이미지 주소 (MongoDB에 주소만) | 외부 파일을 R2로 복사하지 않음 |
 
 #### Cloudflare R2
@@ -88,17 +88,19 @@ manchui/
 | 파일 | 경로 규칙 | 제한 |
 | --- | --- | --- |
 | 팀 음원 | `teams/{teamId}/audio/{무작위 UUID}.{확장자}` | mp3·m4a·aac·wav·ogg·flac, 파일당 50MB, 팀당 100개 |
+| 프로필 사진 | `users/{userId}/avatar/{무작위 UUID}.webp` (안 되는 브라우저는 `.jpg`) | 브라우저에서 256px 정사각형으로 줄여 올림, 200KB 이하, 한 명당 한 장 |
 
 - 버킷은 공개하지 않습니다. 브라우저는 서버가 발급한 **서명 URL**로만 올리고(PUT) 받습니다(GET, 1시간 유효).
 - 업로드가 끝나면 서버가 파일 앞부분을 읽어 실제 음원인지 확인한 뒤 `ready`로 바꿉니다.
 - 팀을 지우면 그 팀의 R2 파일도 같이 지웁니다 (`server/utils/teamAssets.js`).
+- 프로필 사진은 `/api/avatar/{userId}/{버전}` 주소로 보여 줍니다. 서버가 6시간 동안 같은 서명 URL로 넘겨줘서 브라우저가 사진을 저장해 두고 씁니다. 사진을 바꾸면 버전이 바뀌고 옛 사진은 바로 지웁니다. 탈퇴하면 사진도 지웁니다 (`server/utils/avatarFiles.js`).
 - 새 종류의 파일(예: 팀 사진)을 받게 되면 `{범위}/{id}/{종류}/` 규칙으로 경로를 나누고, `Asset`의 `kind`·`scope`에 값을 추가합니다.
 
 #### MongoDB 컬렉션
 
 | 분류 | 컬렉션 (모델) | 내용 |
 | --- | --- | --- |
-| 회원·인증 | `users` (User) | 회원 정보, 직책, 예약 한도, 추천곡 좋아요·스크랩. 비밀번호는 해시만 |
+| 회원·인증 | `users` (User) | 회원 정보, 직책, 예약 한도, 추천곡 좋아요·스크랩, 프로필 사진 경로(`avatarKey`). 비밀번호는 해시만 |
 | | `refreshtokens` (RefreshToken) | 리프레시 토큰 (회전·폐기용) |
 | | `emailverifications` (EmailVerification) | 이메일 인증 코드 해시 (만료되면 삭제) |
 | 가입 | `joins` (Join) | 가입 신청서 (이름, 학번, 연락처 등 개인정보) |
@@ -106,7 +108,7 @@ manchui/
 | | `practices` (Practice) | 팀 연습 일정 |
 | | `teampolls` (TeamPoll) | 일정 종합(가능한 시간 투표). 게스트 비밀번호는 해시만 |
 | | `schedules` (Schedule) | 멤버 개인 일정 (날짜별 가능 시간) |
-| | `assets` (Asset) | R2에 올린 파일 정보: 경로, 원래 이름, 크기, 올린 사람, 상태 |
+| | `assets` (Asset) | R2에 올린 파일 정보(팀 음원·프로필 사진): 경로, 원래 이름, 크기, 올린 사람, 상태 |
 | 동아리방 | `reservations` (Reservation) | 동아리방 예약 |
 | | `songrecommendations` (SongRecommendation) | 추천곡 (영상 주소, 미리보기 주소) |
 | 운영 | `settings` (Setting) | 사이트 설정: 가입 신청 열림, 현재 기수, 회장, 예약 기본 한도, 동아리방 규칙, 장소 요금 |

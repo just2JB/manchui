@@ -123,6 +123,8 @@ import "./Formation.css";
 const AUTOSAVE_DELAY_MS = 1000;
 /** 대형 카드를 눌러 옮겨 갈 때 움직이는 시간 */
 const JUMP_ANIM_MS = 350;
+/** 메트로놈 소리를 이만큼 앞까지 미리 예약한다 (ms, 음원 시간) */
+const METRONOME_LOOKAHEAD_MS = 120;
 /** 반복 구간의 최소 길이 */
 const MIN_LOOP_MS = 500;
 const EMPTY_LOOP = { start: null, end: null, on: false };
@@ -243,6 +245,8 @@ const FormationEditor = () => {
   const loopRef = useRef(EMPTY_LOOP);
   const countdownTimerRef = useRef(null);
   const beepCtxRef = useRef(null);
+  /** 미리 예약해 둔 메트로놈 소리 (멈추거나 위치를 옮기면 끊는다) */
+  const pendingClicksRef = useRef([]);
   // 재생 중 메트로놈: rAF 안에서 읽는 박자 값과 마지막으로 친 박
   const beatRef = useRef({ bpm: null, offsetMs: 0, on: false, musicOff: false });
   // 탭으로 첫 박 맞추기: 이번에 두드린 시각들, 이번 묶음의 첫 기록 여부
@@ -430,20 +434,25 @@ const FormationEditor = () => {
   }, [audio, audioReady, rate]);
 
   /** 짧은 소리: count 카운트 · go 마지막 카운트 · tick 박 · accent 8카운트의 1박 */
-  const beep = useCallback((kind = "count") => {
+  /** 소리 한 번. at: 소리 장치 시각(초)에 맞춰 미리 예약 (없으면 지금). 예약한 소리는 멈출 때 끊는다 */
+  const beep = useCallback((kind = "count", at = null) => {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       const level = clickVolumeRef.current;
       if (!Ctx || level <= 0) return;
       if (!beepCtxRef.current) beepCtxRef.current = new Ctx();
       const ctx = beepCtxRef.current;
-      if (ctx.state === "suspended") void ctx.resume();
+      if (ctx.state !== "running") {
+        // 다시 켠 뒤·백그라운드에서 돌아온 뒤 잠든 장치: 깨우기만 하고 이번 소리는 건너뛴다 (늦게 몰아서 나지 않게)
+        void ctx.resume().catch(() => {});
+        return;
+      }
       const click = kind === "tick" || kind === "accent";
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = click ? "triangle" : "sine";
       osc.frequency.value = { count: 880, go: 1320, tick: 1000, accent: 1700 }[kind] ?? 880;
-      const t0 = ctx.currentTime;
+      const t0 = Math.max(ctx.currentTime, at ?? 0);
       const length = click ? 0.06 : 0.16;
       gain.gain.setValueAtTime(0.0001, t0);
       gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, (kind === "tick" ? 0.32 : 0.45) * level), t0 + 0.005);
@@ -451,6 +460,14 @@ const FormationEditor = () => {
       osc.connect(gain).connect(ctx.destination);
       osc.start(t0);
       osc.stop(t0 + length + 0.02);
+      if (at != null) {
+        const pending = pendingClicksRef.current;
+        pending.push(osc);
+        osc.onended = () => {
+          const i = pending.indexOf(osc);
+          if (i >= 0) pending.splice(i, 1);
+        };
+      }
     } catch {
       // 소리를 못 내도 숫자는 보인다
     }
@@ -469,7 +486,35 @@ const FormationEditor = () => {
   useEffect(() => {
     if (!playing) return undefined;
     let raf = 0;
+    // 예약해 둔 소리 끊기 + 박 위치 다시 맞추기 (위치 이동 · 반복 · 멈춤)
+    const dropClicks = () => {
+      for (const osc of pendingClicksRef.current.splice(0)) {
+        try {
+          osc.stop();
+        } catch {
+          // 이미 끝남
+        }
+      }
+      lastBeatRef.current = null;
+    };
+    // 모바일은 audio.currentTime 이 듬성듬성 바뀌어서, 바뀐 순간부터 흐른 시간으로 메운다 (최대 250ms)
+    const smooth = { raw: null, at: 0 };
+    const musicTime = () => {
+      if (!audioReady) {
+        return clockRef.current.base + (performance.now() - clockRef.current.at) * clockRef.current.rate;
+      }
+      const now = performance.now();
+      const rawMs = audio.currentTime * 1000;
+      if (rawMs !== smooth.raw || audio.paused) {
+        smooth.raw = rawMs;
+        smooth.at = now;
+        return rawMs;
+      }
+      return rawMs + Math.min(250, (now - smooth.at) * (audio.playbackRate || 1));
+    };
     const seek = (t) => {
+      dropClicks();
+      smooth.raw = null;
       if (audioReady) {
         audio.currentTime = t / 1000;
         if (audio.paused) audio.play().catch(() => setPlaying(false));
@@ -477,10 +522,18 @@ const FormationEditor = () => {
         clockRef.current = { ...clockRef.current, base: t, at: performance.now() };
       }
     };
+    // 백그라운드에서 돌아오면: 잠든 소리 장치 깨우고, 밀린 박을 몰아서 치지 않게 박 위치를 다시 잡는다
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const ctx = beepCtxRef.current;
+      if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
+      dropClicks();
+      smooth.raw = null;
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
     const tick = () => {
-      const t = audioReady
-        ? audio.currentTime * 1000
-        : clockRef.current.base + (performance.now() - clockRef.current.at) * clockRef.current.rate;
+      const t = musicTime();
       // 박자 카운트 중: 실제 재생 시각으로 박을 센다
       const b = beatRef.current;
       const ci = countInRef.current;
@@ -498,16 +551,22 @@ const FormationEditor = () => {
           }
         }
       }
-      // 메트로놈: 박이 한 칸 넘어갈 때만 친다 (위치를 건너뛰면 소리 없이 따라감)
+      // 메트로놈: 곧 올 박(LOOKAHEAD 안)을 소리 장치 시계에 미리 예약한다 → 화면 갱신 간격과 상관없이 박에 딱 맞게.
+      // 위치를 건너뛰면(앞뒤로 1박 넘게) 소리 없이 따라간다
+      const ctx = beepCtxRef.current;
       if (b.bpm) {
-        const index = beatIndexAt(t, b.bpm, b.offsetMs);
-        const last = lastBeatRef.current;
-        if (index !== last) {
-          if (b.on && !countInRef.current && last != null && index === last + 1 && index >= 0) {
-            beep(countOf(index).beat === 1 ? "accent" : "tick");
+        const now = beatIndexAt(t, b.bpm, b.offsetMs);
+        let last = lastBeatRef.current;
+        if (last == null || now > last + 1 || now < last - 1) last = now;
+        const rate = audioReady ? audio.playbackRate || 1 : clockRef.current.rate;
+        while (beatTime(last + 1, b.bpm, b.offsetMs) <= t + METRONOME_LOOKAHEAD_MS * rate) {
+          last += 1;
+          if (b.on && !countInRef.current && last >= 0 && ctx?.state === "running") {
+            const ahead = (beatTime(last, b.bpm, b.offsetMs) - t) / rate / 1000;
+            beep(countOf(last).beat === 1 ? "accent" : "tick", ctx.currentTime + Math.max(0, ahead));
           }
-          lastBeatRef.current = index;
         }
+        lastBeatRef.current = last;
       }
       const lp = loopRef.current;
       if (isLoopActive(lp, endMs) && (t >= lp.end || t >= endMs || (audioReady && audio.ended))) {
@@ -531,7 +590,12 @@ const FormationEditor = () => {
       raf = window.requestAnimationFrame(tick);
     };
     raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onVisible);
+      dropClicks();
+    };
   }, [playing, audioReady, audio, endMs, beep]);
 
   /* 카운트다운 */
@@ -596,7 +660,11 @@ const FormationEditor = () => {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx && !beepCtxRef.current) beepCtxRef.current = new Ctx();
-      if (beepCtxRef.current?.state === "suspended") void beepCtxRef.current.resume();
+      const ctx = beepCtxRef.current;
+      // 다시 켠 뒤 첫 재생: 장치가 깨어난 다음 시작해야 첫 박부터 맞는다 (오래 걸리면 기다리지 않음)
+      if (ctx && ctx.state !== "running") {
+        await Promise.race([ctx.resume(), new Promise((r) => window.setTimeout(r, 300))]);
+      }
     } catch {
       // 소리 없이도 재생은 된다
     }

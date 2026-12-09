@@ -12,6 +12,7 @@ import {
   IoChevronForward,
   IoBrushOutline,
   IoClipboardOutline,
+  IoTimeOutline,
   IoPause,
   IoPlay,
   IoPlaySkipBack,
@@ -49,6 +50,7 @@ import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
 import SelectionBar from "./SelectionBar";
 import StageSettings from "./StageSettings";
+import BackupPanel from "./BackupPanel";
 import MarkBar from "./MarkBar";
 import StageMenu, { MarkIcon } from "./StageMenu";
 import AddFormationMenu from "./AddFormationMenu";
@@ -1835,6 +1837,17 @@ const FormationEditor = () => {
             </button>
           </div>
         ) : null}
+        {canEdit ? (
+          <button
+            type="button"
+            className="fmIconBtn"
+            onClick={() => setSheet("backups")}
+            aria-label="백업 · 되돌리기"
+            title="백업 · 되돌리기"
+          >
+            <IoTimeOutline aria-hidden />
+          </button>
+        ) : null}
       </header>
 
       <div className="fmBody">
@@ -2116,10 +2129,36 @@ const FormationEditor = () => {
 
       {sheet ? (
         <EditorSheet
-          title={sheet === "dancers" ? "인원" : "무대"}
+          title={sheet === "dancers" ? "인원" : sheet === "backups" ? "백업 · 되돌리기" : "무대"}
+          side={sheet === "backups" ? "right" : "left"}
           onClose={() => setSheet(null)}
         >
-          {sheet === "dancers" ? (
+          {sheet === "backups" ? (
+            <BackupPanel
+              choreoId={choreoId}
+              canEdit={canEdit}
+              modal={modal}
+              flushSave={async () => {
+                // 저장이 진행 중이면 끝날 때까지 잠깐 기다린 뒤 남은 변경을 마저 보낸다
+                for (let i = 0; i < 50 && savingRef.current; i += 1) {
+                  await new Promise((resolve) => window.setTimeout(resolve, 100));
+                }
+                if (savingRef.current) return false;
+                return saveNow(latestRef.current.doc);
+              }}
+              getVersion={() => versionRef.current}
+              onRestored={(choreo) => {
+                const restored = pickDoc(choreo);
+                versionRef.current = choreo.version;
+                savedDocRef.current = restored;
+                history.reset(restored);
+                setSaveState("saved");
+                setSelectedIds(new Set());
+                setTimeMs((t) => Math.min(t, totalDurationMs(restored)));
+                void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+              }}
+            />
+          ) : sheet === "dancers" ? (
             <DancerPanel
               doc={doc}
               members={members}
@@ -2166,7 +2205,7 @@ const FormationEditor = () => {
 };
 
 /** 인원·무대 설정 시트: 모바일은 아래에서, 넓은 화면은 오른쪽에서 열린다 */
-const EditorSheet = ({ title, onClose, children }) => {
+const EditorSheet = ({ title, onClose, side, children }) => {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape" && !isTypingTarget(e.target)) onClose();
@@ -2175,7 +2214,7 @@ const EditorSheet = ({ title, onClose, children }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fmSheet" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`fmSheet${side === "right" ? " fmSheet--right" : ""}`} role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="fmSheet__panel" role="dialog" aria-label={title}>
         <div className="fmSheet__head">
           <h2 className="fmSheet__title">{title}</h2>

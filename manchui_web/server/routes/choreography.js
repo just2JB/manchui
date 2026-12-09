@@ -7,6 +7,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Choreography = require("../models/Choreography");
+const ChoreographyBackup = require("../models/ChoreographyBackup");
 const Team = require("../models/Team");
 const Asset = require("../models/Asset");
 const User = require("../models/User");
@@ -23,6 +24,69 @@ const {
 const router = express.Router();
 
 const MAX_CHOREOGRAPHIES_PER_TEAM = 100;
+
+/* 백업: 저장할 때 10분에 한 번 자동, 최근 30개 보관. 직접 저장은 안무당 50개까지 */
+const AUTO_BACKUP_INTERVAL_MS = 10 * 60 * 1000;
+const AUTO_BACKUP_KEEP = 30;
+const MANUAL_BACKUP_MAX = 50;
+const BACKUP_LABEL_MAX = 40;
+
+function snapshotOf(doc) {
+  return {
+    title: doc.title,
+    stage: doc.stage,
+    dancers: doc.dancers,
+    formations: doc.formations,
+    audioAssetId: doc.audioAssetId ? String(doc.audioAssetId) : null,
+    bpm: doc.bpm ?? null,
+    beatOffsetMs: doc.beatOffsetMs ?? 0,
+  };
+}
+
+/** 자동 백업 하나 남기고 오래된 자동 백업은 정리 */
+async function writeAutoBackup(choreo, userId, label = "") {
+  await ChoreographyBackup.create({
+    choreographyId: choreo._id,
+    teamId: choreo.teamId,
+    kind: "auto",
+    label,
+    version: choreo.version,
+    snapshot: snapshotOf(choreo),
+    createdBy: userId,
+  });
+  const stale = await ChoreographyBackup.find({ choreographyId: choreo._id, kind: "auto" })
+    .sort({ createdAt: -1 })
+    .skip(AUTO_BACKUP_KEEP)
+    .select("_id")
+    .lean();
+  if (stale.length > 0) {
+    await ChoreographyBackup.deleteMany({ _id: { $in: stale.map((b) => b._id) } });
+  }
+}
+
+/** 마지막 자동 백업이 10분보다 오래됐으면 (바뀌기 전) 지금 모습을 남긴다 */
+async function maybeAutoBackup(choreo, userId) {
+  const last = await ChoreographyBackup.findOne({ choreographyId: choreo._id, kind: "auto" })
+    .sort({ createdAt: -1 })
+    .select("createdAt")
+    .lean();
+  if (last && Date.now() - new Date(last.createdAt).getTime() < AUTO_BACKUP_INTERVAL_MS) return;
+  await writeAutoBackup(choreo, userId);
+}
+
+function serializeBackup(b, names) {
+  const snap = b.snapshot || {};
+  return {
+    _id: String(b._id),
+    kind: b.kind,
+    label: b.label || "",
+    createdAt: b.createdAt,
+    createdByName: names.get(String(b.createdBy)) || "",
+    title: snap.title || "",
+    dancerCount: Array.isArray(snap.dancers) ? snap.dancers.length : 0,
+    formationCount: Array.isArray(snap.formations) ? snap.formations.length : 0,
+  };
+}
 
 function isValidId(id) {
   return mongoose.Types.ObjectId.isValid(String(id ?? ""));
@@ -231,6 +295,12 @@ router.put("/:id", requireAuth, async (req, res) => {
         latestVersion: choreo.version,
       });
     }
+    // 백업이 실패해도 저장은 된 것이므로 응답은 그대로
+    try {
+      await maybeAutoBackup(choreo, req.userId);
+    } catch (backupErr) {
+      console.error(backupErr);
+    }
     res.json({ version: updated.version, updatedAt: updated.updatedAt });
   } catch (err) {
     console.error(err);
@@ -248,10 +318,126 @@ router.delete("/:id", requireAuth, async (req, res) => {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
     await Choreography.deleteOne({ _id: choreo._id });
+    await ChoreographyBackup.deleteMany({ choreographyId: choreo._id });
     res.json({ message: "삭제했어요." });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "삭제하지 못했어요." });
+  }
+});
+
+/* ───────── 백업 목록 ───────── */
+router.get("/:id/backups", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const backups = await ChoreographyBackup.find({ choreographyId: loaded.choreo._id })
+      .sort({ createdAt: -1 })
+      .select("kind label createdAt createdBy snapshot.title snapshot.dancers.id snapshot.formations.id")
+      .lean();
+    const names = await userNameMap(backups.map((b) => b.createdBy));
+    res.json({ backups: backups.map((b) => serializeBackup(b, names)) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "백업 목록을 불러오지 못했어요." });
+  }
+});
+
+/* ───────── 지금 버전 저장 (이름 붙여 보관) ───────── */
+router.post("/:id/backups", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo, team } = loaded;
+    if (!canEditChoreography(team, req.userId)) {
+      return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
+    }
+    const count = await ChoreographyBackup.countDocuments({ choreographyId: choreo._id, kind: "manual" });
+    if (count >= MANUAL_BACKUP_MAX) {
+      return res
+        .status(400)
+        .json({ message: `저장한 버전은 ${MANUAL_BACKUP_MAX}개까지예요. 안 쓰는 버전을 지워 주세요.` });
+    }
+    const label = String(req.body?.label ?? "").trim().slice(0, BACKUP_LABEL_MAX);
+    const backup = await ChoreographyBackup.create({
+      choreographyId: choreo._id,
+      teamId: choreo.teamId,
+      kind: "manual",
+      label,
+      version: choreo.version,
+      snapshot: snapshotOf(choreo),
+      createdBy: req.userId,
+    });
+    const names = await userNameMap([req.userId]);
+    res.status(201).json({ backup: serializeBackup(backup.toObject(), names) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "버전을 저장하지 못했어요." });
+  }
+});
+
+/* ───────── 저장한 버전 지우기 ───────── */
+router.delete("/:id/backups/:backupId", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo, team } = loaded;
+    if (!canEditChoreography(team, req.userId)) {
+      return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
+    }
+    if (!isValidId(req.params.backupId)) return res.status(404).json({ message: "백업을 찾을 수 없어요." });
+    await ChoreographyBackup.deleteOne({ _id: req.params.backupId, choreographyId: choreo._id });
+    res.json({ message: "지웠어요." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "지우지 못했어요." });
+  }
+});
+
+/* ───────── 이 시점으로 되돌리기 (지금 모습은 자동 백업으로 남긴다) ───────── */
+router.post("/:id/backups/:backupId/restore", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo, team } = loaded;
+    if (!canEditChoreography(team, req.userId)) {
+      return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
+    }
+    if (!isValidId(req.params.backupId)) return res.status(404).json({ message: "백업을 찾을 수 없어요." });
+    const backup = await ChoreographyBackup.findOne({
+      _id: req.params.backupId,
+      choreographyId: choreo._id,
+    }).lean();
+    if (!backup) return res.status(404).json({ message: "백업을 찾을 수 없어요." });
+
+    const baseVersion = Number(req.body?.version);
+    if (!Number.isInteger(baseVersion)) return res.status(400).json({ message: "버전 정보가 없어요." });
+    // 버전이 이미 어긋났으면 '되돌리기 전' 백업도 남기지 않는다
+    if (choreo.version !== baseVersion) {
+      return res.status(409).json({ message: "다른 사람이 먼저 수정했어요.", latestVersion: choreo.version });
+    }
+
+    // 예전 데이터라도 지금 규칙으로 한 번 더 정리해서 넣는다
+    const cleaned = cleanChoreographyPayload(backup.snapshot, team);
+    if (!cleaned.ok) return res.status(400).json({ message: "이 백업은 되돌릴 수 없어요." });
+    const audioAssetId = await resolveAudioAssetId(backup.snapshot?.audioAssetId, team);
+
+    await writeAutoBackup(choreo, req.userId, "되돌리기 전");
+    const updated = await Choreography.findOneAndUpdate(
+      { _id: choreo._id, version: baseVersion },
+      {
+        $set: { ...cleaned.value, audioAssetId, updatedBy: req.userId },
+        $inc: { version: 1 },
+      },
+      { new: true },
+    );
+    if (!updated) {
+      return res.status(409).json({ message: "다른 사람이 먼저 수정했어요.", latestVersion: choreo.version });
+    }
+    res.json({ choreography: serializeFull(updated) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "되돌리지 못했어요." });
   }
 });
 

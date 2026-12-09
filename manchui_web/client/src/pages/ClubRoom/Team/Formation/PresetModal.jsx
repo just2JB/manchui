@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
 import FormationStage from "./FormationStage";
-import { assignSpots, presetCatalog } from "./formationModel";
+import { assignSpots, presetCatalog, sidePositions } from "./formationModel";
 
 const NO_SELECTION = new Set();
 const noop = () => {};
@@ -28,7 +28,7 @@ function PresetThumb({ spots, stage }) {
 
 /**
  * 프리셋 고르기 창.
- * - 참여 인원: 고른 사람만 프리셋 자리로, 빠진 사람은 앞 대형 자리에 그대로
+ * - 참여 인원: 고른 사람만 프리셋 자리로, 빠진 사람은 무대 양쪽 끝으로
  * - 카테고리별로 묶고, 참여 인원수에 맞는 여러 가지 배치를 보여 준다
  * - 센터: 고른 댄서를 가운데·앞 자리에 (무대에서 댄서를 눌러도 된다)
  * - 앞 대형(base)에서 가는 동선을 무대에 겹쳐 비교
@@ -37,7 +37,12 @@ function PresetThumb({ spots, stage }) {
 const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
   const [joinedIds, setJoinedIds] = useState(() => new Set(doc.dancers.map((d) => d.id)));
   const joined = useMemo(() => doc.dancers.filter((d) => joinedIds.has(d.id)), [doc.dancers, joinedIds]);
-  const catalog = useMemo(() => presetCatalog(joined.length, doc.stage), [joined.length, doc.stage]);
+  const left = useMemo(() => doc.dancers.filter((d) => !joinedIds.has(d.id)), [doc.dancers, joinedIds]);
+  const withSides = left.length > 0 && joined.length > 0;
+  const catalog = useMemo(
+    () => presetCatalog(joined.length, doc.stage, { withSides }),
+    [joined.length, doc.stage, withSides],
+  );
   const [categoryId, setCategoryId] = useState(catalog[0]?.id ?? null);
   const [itemKey, setItemKey] = useState(catalog[0]?.items[0]?.key ?? null);
   const [centerId, setCenterId] = useState(null);
@@ -70,8 +75,12 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
 
   const positions = useMemo(() => {
     if (!item) return base.positions;
-    return { ...base.positions, ...assignSpots(item.spots, joined, doc.stage, base.positions, activeCenterId) };
-  }, [item, joined, doc.stage, base.positions, activeCenterId]);
+    return {
+      ...base.positions,
+      ...sidePositions(left, doc.stage, base.positions),
+      ...assignSpots(item.spots, joined, doc.stage, base.positions, activeCenterId),
+    };
+  }, [item, joined, left, doc.stage, base.positions, activeCenterId]);
   const selected = useMemo(() => (activeCenterId ? new Set([activeCenterId]) : NO_SELECTION), [activeCenterId]);
   const itemTitle = item ? [item.presetLabel, item.label].filter(Boolean).join(" · ") : "";
   const nameOf = (dancer) => dancer.name || `댄서 ${doc.dancers.indexOf(dancer) + 1}`;
@@ -156,7 +165,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
                 })}
               </div>
               {!allJoined && joined.length > 0 ? (
-                <p className="fmPreset__note">빠진 사람은 {baseLabel} 자리에 그대로 있어요.</p>
+                <p className="fmPreset__note">빠진 사람은 무대 양쪽 끝으로 가요.</p>
               ) : null}
             </div>
 

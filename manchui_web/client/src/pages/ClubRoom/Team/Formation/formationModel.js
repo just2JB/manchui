@@ -737,8 +737,11 @@ export const PRESET_CATEGORIES = [
   },
 ];
 
-/** 칸 단위 모양을 무대 가운데에, 무대에 들어가게 놓는다 */
-function fitToStage(shape, stage) {
+/** 양쪽 끝에 빠진 사람을 세울 때, 프리셋은 이만큼 안쪽에만 놓는다 (m) */
+export const SIDE_LANE = 1.2;
+
+/** 칸 단위 모양을 무대 가운데에, 무대에 들어가게 놓는다. padX: 좌우 여백 */
+function fitToStage(shape, stage, padX = PRESET_MARGIN) {
   if (shape.length === 0) return [];
   const xs = shape.map((p) => p.x);
   const ys = shape.map((p) => p.y);
@@ -746,7 +749,7 @@ function fitToStage(shape, stage) {
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
   const maxY = Math.max(...ys);
-  const room = { w: Math.max(0.5, stage.width - PRESET_MARGIN * 2), h: Math.max(0.5, stage.depth - PRESET_MARGIN * 2) };
+  const room = { w: Math.max(0.5, stage.width - padX * 2), h: Math.max(0.5, stage.depth - PRESET_MARGIN * 2) };
   const scale = Math.min(PRESET_GAP, maxX > minX ? room.w / (maxX - minX) : PRESET_GAP, maxY > minY ? room.h / (maxY - minY) : PRESET_GAP);
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
@@ -761,8 +764,12 @@ function fitToStage(shape, stage) {
   );
 }
 
-/** n 명에게 맞는 프리셋을 카테고리별로: [{ id, label, items: [{ key, presetLabel, label, spots(m) }] }] */
-export function presetCatalog(n, stage) {
+/**
+ * n 명에게 맞는 프리셋을 카테고리별로: [{ id, label, items: [{ key, presetLabel, label, spots(m) }] }]
+ * withSides: 양쪽 끝에 빠진 사람이 서면 프리셋은 그 안쪽에만 놓는다
+ */
+export function presetCatalog(n, stage, { withSides = false } = {}) {
+  const padX = withSides ? Math.min(SIDE_LANE + PRESET_MARGIN, stage.width / 3) : PRESET_MARGIN;
   if (n <= 0) return [];
   return PRESET_CATEGORIES.map((category) => ({
     id: category.id,
@@ -772,10 +779,41 @@ export function presetCatalog(n, stage) {
         key: `${preset.id}:${variant.key}`,
         presetLabel: preset.label,
         label: variant.label,
-        spots: fitToStage(variant.spots, stage),
+        spots: fitToStage(variant.spots, stage, padX),
       })),
     ),
   })).filter((category) => category.items.length > 0);
+}
+
+/**
+ * 프리셋에서 빠진 사람을 무대 양쪽 끝에 세운다.
+ * 원래 왼쪽에 있던 사람부터 왼쪽 끝, 나머지는 오른쪽 끝 (각 줄은 원래 앞뒤 순서대로).
+ */
+export function sidePositions(dancers, stage, reference = {}) {
+  if (dancers.length === 0) return {};
+  const people = dancers
+    .map((d, i) => ({ id: d.id, p: reference[d.id] ?? { x: i, y: 0 } }))
+    .sort((a, b) => a.p.x - b.p.x || a.p.y - b.p.y);
+  const leftCount = Math.ceil(people.length / 2);
+  const edge = Math.min(0.5, stage.width / 6);
+  const groups = [
+    { list: people.slice(0, leftCount), x: edge },
+    { list: people.slice(leftCount), x: stage.width - edge },
+  ];
+  const result = {};
+  for (const { list, x } of groups) {
+    const ordered = [...list].sort((a, b) => a.p.y - b.p.y);
+    const k = ordered.length;
+    const step = k > 1 ? Math.min(1, (stage.depth - 1) / (k - 1)) : 0;
+    const top = stage.depth / 2 - (step * (k - 1)) / 2;
+    ordered.forEach((person, i) => {
+      result[person.id] = clampToStage(
+        { x: Math.round(x * 100) / 100, y: Math.round((top + step * i) * 100) / 100 },
+        stage,
+      );
+    });
+  }
+  return result;
 }
 
 /** 센터 자리: 가운데에 가깝고, 같으면 앞쪽 */

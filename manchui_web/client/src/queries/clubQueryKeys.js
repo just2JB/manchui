@@ -7,6 +7,10 @@ export const clubKeys = {
     userId,
     teamIdsKey,
   ],
+  /** 팀 한 개: 상세·연습·투표. ["club","team",id] 로 한 번에 무효화 */
+  team: (teamId) => [...clubKeys.all, "team", String(teamId)],
+  teamPractices: (teamId) => [...clubKeys.team(teamId), "practices"],
+  teamPolls: (teamId) => [...clubKeys.team(teamId), "polls"],
   openPolls: (userId) => [...clubKeys.all, "openPolls", userId],
   reservationsAll: () => [...clubKeys.all, "reservations", "all"],
   reservationsMine: (userId) => [...clubKeys.all, "reservations", "mine", userId],

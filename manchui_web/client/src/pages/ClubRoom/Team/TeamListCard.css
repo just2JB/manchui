@@ -119,3 +119,46 @@
     transition: none;
   }
 }
+
+/* 로딩 타일 — 실제 타일과 같은 크기, 글자 자리만 흐르는 빛 */
+.teamTile.teamTile--skeleton {
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.04);
+  box-shadow: none;
+  cursor: default;
+  transform: none;
+}
+.teamTile__sk {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--club-ink-rgb, 255, 255, 255), 0.06) 0%,
+    rgba(var(--club-ink-rgb, 255, 255, 255), 0.12) 50%,
+    rgba(var(--club-ink-rgb, 255, 255, 255), 0.06) 100%
+  );
+  background-size: 200% 100%;
+  animation: teamTileSkShimmer 1.2s ease-in-out infinite;
+}
+/* .teamTile__meta — 0.75rem */
+.teamTile__sk--meta {
+  width: 7.5rem;
+  height: 0.9rem;
+}
+/* .teamTile__name — 1.625rem / line-height 1.15 */
+.teamTile__sk--name {
+  width: min(55%, 12rem);
+  height: calc(1.625rem * 1.15);
+}
+@keyframes teamTileSkShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teamTile__sk {
+    animation: none;
+  }
+}

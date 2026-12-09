@@ -1,11 +1,16 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { IoEllipsisHorizontal } from "react-icons/io5";
 import { useNavigate, useParams } from "react-router-dom";
 import apiClient from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
 import ClubPageSkeleton from "../ClubPageSkeleton";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
-import { useInvalidateClubTeams } from "../../../queries/useClubQueries";
+import { clubKeys } from "../../../queries/clubQueryKeys";
+import {
+  useInvalidateClubTeams,
+  useTeamQuery,
+} from "../../../queries/useClubQueries";
 import {
   getMemberDisplayName,
   isCoTeamLeader,
@@ -30,10 +35,13 @@ const TeamSettings = () => {
   const modal = useManchuiModal();
   const invalidateTeams = useInvalidateClubTeams(user?._id);
 
-  const [team, setTeam] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [forbidden, setForbidden] = useState(false);
+  const queryClient = useQueryClient();
+  const teamQuery = useTeamQuery(teamId);
+  const fetchedTeam = teamQuery.data ?? null;
+  const forbidden = Boolean(fetchedTeam) && !isTeamMember(fetchedTeam, user?._id);
+  const team = forbidden ? null : fetchedTeam;
+  const loading = Boolean(teamId) && teamQuery.isPending;
+  const notFound = !teamId || (teamQuery.isSuccess && !fetchedTeam);
 
   const [name, setName] = useState("");
   const [comment, setComment] = useState("");
@@ -46,48 +54,22 @@ const TeamSettings = () => {
   const [deletingTeam, setDeletingTeam] = useState(false);
   const [quitting, setQuitting] = useState(false);
 
-  const loadTeam = useCallback(async () => {
-    if (!teamId) {
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setNotFound(false);
-    setForbidden(false);
-    try {
-      const res = await apiClient.get(`/api/team/${teamId}`, {
-        withCredentials: true,
-      });
-      const nextTeam = res.data?.team ?? null;
-      if (!nextTeam) {
-        setNotFound(true);
-        setTeam(null);
-        return;
-      }
-      if (!isTeamMember(nextTeam, user?._id)) {
-        setForbidden(true);
-        setTeam(null);
-        return;
-      }
-      setTeam(nextTeam);
-      setName(nextTeam.name ?? "");
-      setTeamColor(nextTeam.teamColor || "#E87070");
-      setComment(
-        isDefaultComment(nextTeam.comment) ? "" : String(nextTeam.comment),
-      );
-    } catch (error) {
-      console.error(error);
-      if (error.response?.status === 404) setNotFound(true);
-      setTeam(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [teamId, user?._id]);
+  // 서버 값이 실제로 바뀔 때만 입력칸을 다시 채운다 (뒤에서 새로 받아도 쓰던 글은 그대로)
+  const teamFormKey = team
+    ? [team._id, team.name, team.comment, team.teamColor].join("|")
+    : "";
+  const [syncedFormKey, setSyncedFormKey] = useState("");
+  if (team && teamFormKey !== syncedFormKey) {
+    setSyncedFormKey(teamFormKey);
+    setName(team.name ?? "");
+    setTeamColor(team.teamColor || "#E87070");
+    setComment(isDefaultComment(team.comment) ? "" : String(team.comment));
+  }
 
-  useEffect(() => {
-    void loadTeam();
-  }, [loadTeam]);
+  const loadTeam = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: clubKeys.team(teamId) }),
+    [queryClient, teamId],
+  );
 
   const leader = isTeamLeader(team, user?._id);
   const mainLeader = isMainTeamLeader(team, user?._id);
@@ -220,6 +202,7 @@ const TeamSettings = () => {
     try {
       await apiClient.delete(`/api/team/${teamId}`, { withCredentials: true });
       await modal("팀이 삭제되었습니다.");
+      invalidateTeams();
       nav("/club/team", { replace: true });
     } catch (error) {
       await modal(error.response?.data?.message ?? "팀 삭제에 실패했습니다.");
@@ -238,6 +221,7 @@ const TeamSettings = () => {
         { withCredentials: true },
       );
       await modal("탈퇴되었습니다.");
+      invalidateTeams();
       nav("/club/team", { replace: true });
     } catch (error) {
       await modal(error.response?.data?.message ?? "탈퇴에 실패했습니다.");

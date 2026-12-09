@@ -8,13 +8,59 @@ import {
 } from "react";
 import { fetchSessionUser, isKakaoAuthCallbackPath } from "../api/auth";
 import { setAuthFailureHandler, serverUrl } from "../api/apiClient";
-import { clearAccessToken } from "../api/tokenStorage";
+import {
+  clearAccessToken,
+  decodeJwtPayload,
+  getAccessToken,
+} from "../api/tokenStorage";
 
 const AuthContext = createContext(null);
 
+/**
+ * 재방문 때 "확인 중…" 없이 바로 화면을 띄우려고, 화면에 필요한 사용자 정보만 저장해 둔다.
+ * 저장된 정보는 지금 토큰의 사용자와 같을 때만 쓰고, 서버 확인은 뒤에서 한다.
+ * 확인에 실패하면 로그아웃 상태로 바뀌어 로그인 화면으로 간다. 권한은 서버가 매번 다시 확인한다.
+ */
+const SNAPSHOT_KEY = "manchui.sessionUser.v1";
+
+function toSnapshot(user) {
+  return {
+    _id: user._id,
+    username: user.username,
+    Identification: user.Identification,
+    position: user.position,
+    authProvider: user.authProvider,
+    kakaoId: user.kakaoId ? true : null, // 연동 여부만
+  };
+}
+
+function readSnapshot() {
+  try {
+    const token = getAccessToken();
+    if (!token) return null;
+    const payload = decodeJwtPayload(token);
+    const snap = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "null");
+    if (!snap?._id || !payload?.userId) return null;
+    return String(snap._id) === String(payload.userId) ? snap : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [sessionReady, setSessionReady] = useState(false);
+  const [snapshot] = useState(readSnapshot);
+  const [user, setUser] = useState(snapshot);
+  /** 저장된 사용자가 있으면 바로 화면을 띄운다 (확인은 아래 verifySession 이 뒤에서) */
+  const [sessionReady, setSessionReady] = useState(Boolean(snapshot));
+
+  useEffect(() => {
+    try {
+      if (user?._id) localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(toSnapshot(user)));
+      else localStorage.removeItem(SNAPSHOT_KEY);
+    } catch {
+      /* 저장 공간이 없으면 저장 없이 동작 */
+    }
+  }, [user]);
 
   const verifySession = useCallback(async () => {
     if (!serverUrl) {

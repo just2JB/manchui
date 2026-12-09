@@ -4,8 +4,13 @@ import apiClient from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
 import ClubPageSkeleton from "../ClubPageSkeleton";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
-import { useInvalidateClubTeams } from "../../../queries/useClubQueries";
-import { fetchPoll, fetchTeamPolls } from "../../../api/pollApi";
+import {
+  useInvalidateClubTeams,
+  useTeamDetailQuery,
+  useTeamPollsQuery,
+  useTeamPracticesQuery,
+} from "../../../queries/useClubQueries";
+import { fetchPoll } from "../../../api/pollApi";
 import TeamPracticeAvailabilityGrid from "./TeamPracticeAvailabilityGrid";
 import {
   formatPollDatesSummary,
@@ -28,6 +33,7 @@ import { toVisibleTeamColor } from "./teamColorPresets";
 import "./Team.css";
 
 const NO_DATES = [];
+const NO_ITEMS = [];
 
 /** '선택한 연습' 안의 직접 입력 폼: 날짜 · 시작 · 끝(시 숫자) → 목록에 추가 */
 function ManualEntryForm({ onAdd }) {
@@ -152,77 +158,43 @@ const TeamPracticeCreate = () => {
   );
   const dateMode = queryDateKeys.length > 0;
 
-  const [team, setTeam] = useState(null);
-  const [memberSchedules, setMemberSchedules] = useState([]);
-  const [practices, setPractices] = useState([]);
+  const detailQuery = useTeamDetailQuery(teamId);
+  const fetchedTeam = detailQuery.data?.team ?? null;
+  const forbidden =
+    !teamId ||
+    detailQuery.isError ||
+    (detailQuery.isSuccess && !isTeamLeader(fetchedTeam, user?._id));
+  const team = forbidden ? null : fetchedTeam;
+  const memberSchedules = detailQuery.data?.memberSchedules ?? NO_ITEMS;
+
+  // 기존 연습·일정 종합은 못 불러와도 페이지는 쓸 수 있게 둔다
+  const practicesQuery = useTeamPracticesQuery(teamId, { enabled: Boolean(team) });
+  const pollsQuery = useTeamPollsQuery(teamId, { enabled: Boolean(team) });
+  const practices = practicesQuery.data ?? NO_ITEMS;
   /** 이 팀의 모든 일정 종합 (진행 중 먼저) */
-  const [teamPolls, setTeamPolls] = useState([]);
+  const teamPolls = useMemo(() => {
+    const polls = Array.isArray(pollsQuery.data) ? pollsQuery.data : [];
+    return [
+      ...polls.filter(isPollActive),
+      ...polls.filter((item) => !isPollActive(item)),
+    ];
+  }, [pollsQuery.data]);
+  const loading =
+    Boolean(teamId) &&
+    (detailQuery.isPending ||
+      (Boolean(team) && (practicesQuery.isPending || pollsQuery.isPending)));
+
   /** 고른 일정 종합 id. null = 아직 안 정함 → 전체 선택 */
-  const [selectedPollIds, setSelectedPollIds] = useState(null);
+  const [pickedPollIds, setSelectedPollIds] = useState(null);
+  const selectedPollIds = useMemo(
+    () => pickedPollIds ?? teamPolls.map((item) => item._id),
+    [pickedPollIds, teamPolls],
+  );
   /** 응답까지 불러온 일정 종합 { id: poll | false(실패) } */
   const [pollCache, setPollCache] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [forbidden, setForbidden] = useState(false);
   const [selectedEntries, setSelectedEntries] = useState([]);
   const [manualEntries, setManualEntries] = useState([]);
   const [submitting, setSubmitting] = useState(false);
-
-  const loadTeam = useCallback(async () => {
-    if (!teamId) {
-      setForbidden(true);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await apiClient.get(`/api/team/${teamId}`, {
-        withCredentials: true,
-      });
-      const nextTeam = res.data?.team ?? null;
-      if (!nextTeam || !isTeamLeader(nextTeam, user?._id)) {
-        setForbidden(true);
-        setTeam(null);
-        return;
-      }
-      setTeam(nextTeam);
-      setMemberSchedules(
-        Array.isArray(res.data?.memberSchedules) ? res.data.memberSchedules : [],
-      );
-      const [practiceResult, pollsResult] = await Promise.allSettled([
-        apiClient.get(`/api/practice/teamPractice/${teamId}`, {
-          withCredentials: true,
-        }),
-        fetchTeamPolls(teamId),
-      ]);
-      const polls =
-        pollsResult.status === "fulfilled"
-          ? [
-              ...pollsResult.value.filter(isPollActive),
-              ...pollsResult.value.filter((item) => !isPollActive(item)),
-            ]
-          : [];
-      setTeamPolls(polls);
-      setSelectedPollIds((prev) => prev ?? polls.map((item) => item._id));
-      // 기존 연습 목록은 못 불러와도 페이지는 쓸 수 있게 둔다
-      setPractices(
-        practiceResult.status === "fulfilled" &&
-          Array.isArray(practiceResult.value.data?.teamPractice)
-          ? practiceResult.value.data.teamPractice
-          : [],
-      );
-      setForbidden(false);
-    } catch (error) {
-      console.error(error);
-      setForbidden(true);
-      setTeam(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [teamId, user?._id]);
-
-  useEffect(() => {
-    void loadTeam();
-  }, [loadTeam]);
 
   // 고른 일정 종합 중 아직 응답을 안 불러온 것만 가져온다
   const activePollIds = useMemo(
@@ -276,7 +248,7 @@ const TeamPracticeCreate = () => {
 
   const togglePoll = (id) => {
     setSelectedPollIds((prev) => {
-      const list = prev ?? [];
+      const list = prev ?? selectedPollIds;
       return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
     });
   };

@@ -1,11 +1,15 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { IoMailOpenOutline } from "react-icons/io5";
 import apiClient from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
 import ClubPageSkeleton from "../ClubPageSkeleton";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
-import { useInvalidateClubTeams } from "../../../queries/useClubQueries";
+import {
+  useInvalidateClubTeams,
+  useTeamPracticesQuery,
+  useTeamQuery,
+} from "../../../queries/useClubQueries";
 import { getMemberDisplayName, isDefaultComment, isTeamMember } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
 import {
@@ -38,57 +42,14 @@ const TeamJoin = () => {
   const modal = useManchuiModal();
   const invalidateTeams = useInvalidateClubTeams(user?._id);
 
-  const [team, setTeam] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const teamQuery = useTeamQuery(teamId);
+  const team = teamQuery.data ?? null;
+  const loading = Boolean(teamId) && teamQuery.isPending;
+  const notFound = !teamId || (teamQuery.isSuccess && !team);
   const [joining, setJoining] = useState(false);
-  const [practices, setPractices] = useState([]);
-
-  const loadTeam = useCallback(async () => {
-    if (!teamId) {
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setNotFound(false);
-    try {
-      const res = await apiClient.get(`/api/team/${teamId}`, {
-        withCredentials: true,
-      });
-      const nextTeam = res.data?.team ?? null;
-      setTeam(nextTeam);
-      if (!nextTeam) {
-        setNotFound(true);
-        return;
-      }
-      // 연습 목록은 못 불러와도 초대장은 보여준다
-      try {
-        const practiceRes = await apiClient.get(
-          `/api/practice/teamPractice/${teamId}`,
-          { withCredentials: true },
-        );
-        setPractices(
-          Array.isArray(practiceRes.data?.teamPractice)
-            ? practiceRes.data.teamPractice
-            : [],
-        );
-      } catch (practiceError) {
-        console.error(practiceError);
-        setPractices([]);
-      }
-    } catch (error) {
-      console.error(error);
-      if (error.response?.status === 404) setNotFound(true);
-      setTeam(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [teamId]);
-
-  useEffect(() => {
-    void loadTeam();
-  }, [loadTeam]);
+  // 연습 목록은 못 불러와도 초대장은 보여준다
+  const practicesQuery = useTeamPracticesQuery(teamId, { enabled: Boolean(team) });
+  const practices = practicesQuery.data ?? [];
 
   const handleJoin = async () => {
     if (!user?._id || joining || !teamId) return;

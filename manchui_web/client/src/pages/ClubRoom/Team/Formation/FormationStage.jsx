@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IoAdd, IoRemove, IoScanOutline } from "react-icons/io5";
 import { DANCER_RADIUS } from "./formationModel";
 
@@ -62,6 +62,26 @@ function trimSegment(from, to, r) {
   return { x1: from.x + ux * r, y1: from.y + uy * r, x2: to.x - ux * r, y2: to.y - uy * r };
 }
 
+/** 점 색이 밝으면 진한 숫자, 어두우면 흰 숫자 */
+function numberInk(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ""));
+  if (!m) return "#141414";
+  const n = parseInt(m[1], 16);
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.6 ? "rgba(20, 20, 20, 0.88)" : "#ffffff";
+}
+
+/** 선 끝(x2,y2)에 붙이는 작은 화살촉 */
+function arrowHead({ x1, y1, x2, y2 }, size = 0.16) {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const ux = (x2 - x1) / len;
+  const uy = (y2 - y1) / len;
+  const bx = x2 - ux * size;
+  const by = y2 - uy * size;
+  const half = size * 0.55;
+  return `${x2},${y2} ${bx - uy * half},${by + ux * half} ${bx + uy * half},${by - ux * half}`;
+}
+
 const FormationStage = ({
   stage,
   dancers,
@@ -82,7 +102,6 @@ const FormationStage = ({
   const gestureRef = useRef(null);
   const touchesRef = useRef(new Map());
   const [marquee, setMarquee] = useState(null);
-  const arrowId = `fmArrow${useId().replace(/:/g, "")}`;
 
   const { width, depth } = stage;
   // 관객 쪽 여백은 관객이 있는 쪽(아래, 뒤집으면 위)에 둔다
@@ -410,13 +429,13 @@ const FormationStage = ({
   }
 
   // 이전 대형 → 지금 대형 이동. 고른 사람은 항상 강조, 나머지는 '이전 대형'을 켰을 때만 흐리게
-  const paths = previousPositions
+  const paths =
+    previousPositions && showGhost
     ? dancers
         .map((dancer) => {
           const from = previousPositions[dancer.id];
           if (!from) return null;
           const selected = selectedIds.has(dancer.id);
-          if (!selected && !showGhost) return null;
           const to = positionOf(dancer.id);
           return { id: dancer.id, from, to, selected, color: dancer.color };
         })
@@ -438,19 +457,6 @@ const FormationStage = ({
         role="application"
         aria-label={`무대 ${width}m × ${depth}m`}
       >
-        <defs>
-          <marker
-            id={arrowId}
-            viewBox="0 0 10 10"
-            refX="7"
-            refY="5"
-            markerWidth="3.2"
-            markerHeight="3.2"
-            orient="auto-start-reverse"
-          >
-            <path d="M0 0 L10 5 L0 10 z" className="fmStage__arrowHead" />
-          </marker>
-        </defs>
         {/* 화면 이동 후에도 빈 곳 어디든 누를 수 있게 넉넉히 깐다 */}
         <rect
           x={base.x - base.w * 10}
@@ -477,19 +483,18 @@ const FormationStage = ({
         </g>
 
         <g pointerEvents="none">
-          {paths.map(({ id, from: rawFrom, to: rawTo, selected }) => {
+          {paths.map(({ id, from: rawFrom, to: rawTo, selected, color }) => {
             const from = toView(rawFrom);
             const to = toView(rawTo);
             const seg = trimSegment(from, to, DANCER_RADIUS + 0.06);
             return (
-              <g key={id} className={selected ? "fmStage__move fmStage__move--selected" : "fmStage__move"}>
-                {seg ? (
-                  <line
-                    {...seg}
-                    className="fmStage__path"
-                    markerEnd={selected ? `url(#${arrowId})` : undefined}
-                  />
-                ) : null}
+              <g
+                key={id}
+                className={selected ? "fmStage__move fmStage__move--selected" : "fmStage__move"}
+                style={{ color }}
+              >
+                {seg ? <line {...seg} className="fmStage__path" /> : null}
+                {seg && selected ? <polygon points={arrowHead(seg)} className="fmStage__arrowHead" /> : null}
                 <circle cx={from.x} cy={from.y} r={DANCER_RADIUS * 0.75} className="fmStage__ghost" />
               </g>
             );
@@ -519,9 +524,15 @@ const FormationStage = ({
               onContextMenu={(e) => handleDancerContextMenu(e, dancer.id)}
             >
               <circle r={DANCER_RADIUS * 1.6} className="fmDancer__hit" />
-              {selected ? <circle r={DANCER_RADIUS + 0.12} className="fmDancer__ring" /> : null}
+              {selected ? <circle r={DANCER_RADIUS + 0.07} className="fmDancer__ring" /> : null}
               <circle r={DANCER_RADIUS} fill={dancer.color} className="fmDancer__dot" />
-              <text className="fmDancer__num" dy="0.1">
+              <circle r={DANCER_RADIUS - 0.035} className="fmDancer__shine" />
+              <text
+                className="fmDancer__num"
+                fill={numberInk(dancer.color)}
+                fontSize={index + 1 >= 10 ? 0.25 : 0.3}
+                dominantBaseline="central"
+              >
                 {index + 1}
               </text>
               <text className="fmDancer__name" y={DANCER_RADIUS + 0.34}>

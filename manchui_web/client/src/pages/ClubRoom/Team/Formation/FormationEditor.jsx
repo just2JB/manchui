@@ -11,7 +11,6 @@ import {
   IoClose,
   IoPeopleOutline,
   IoResizeOutline,
-  IoSwapVertical,
   IoTrashOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
@@ -735,15 +734,6 @@ const FormationEditor = () => {
             </span>
             <button
               type="button"
-              className={`fmToggle${flipped ? " fmToggle--on" : ""}`}
-              aria-pressed={flipped}
-              onClick={toggleFlipped}
-              title="관객을 위쪽에 두고 보기 (무대에서 객석을 보는 방향)"
-            >
-              <IoSwapVertical aria-hidden /> 관객 {flipped ? "위" : "아래"}
-            </button>
-            <button
-              type="button"
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
               aria-pressed={showGhost}
               onClick={() => setShowGhost((v) => !v)}
@@ -760,7 +750,7 @@ const FormationEditor = () => {
                   onClick={() => setSnap((v) => !v)}
                   title={`${SNAP_STEP}m 간격에 맞추기`}
                 >
-                  <IoGridOutline aria-hidden /> 스냅
+                  <IoGridOutline aria-hidden /> 칸에 맞추기
                 </button>
                 <button
                   type="button"
@@ -783,7 +773,7 @@ const FormationEditor = () => {
               previousPositions={
                 jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
               }
-              showGhost={showGhost || Boolean(jump)}
+              showGhost={showGhost}
               flipped={flipped}
               selectedIds={visibleSelection}
               canEdit={stageEditable}
@@ -806,11 +796,9 @@ const FormationEditor = () => {
               <IoPeopleOutline aria-hidden /> 인원 {doc.dancers.length}
               {canEdit ? <span className="fmActions__plus">+ 추가</span> : null}
             </button>
-            {canEdit ? (
-              <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
-                <IoResizeOutline aria-hidden /> 무대 설정
-              </button>
-            ) : null}
+            <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
+              <IoResizeOutline aria-hidden /> 무대 설정
+            </button>
           </div>
 
           <AudioBar
@@ -880,6 +868,9 @@ const FormationEditor = () => {
             <>
               <StageSettings
                 doc={doc}
+                canEdit={canEdit}
+                flipped={flipped}
+                onToggleFlipped={toggleFlipped}
                 onResize={(stage) => commit(resizeStage(doc, stage))}
                 onDelete={async () => {
                   const ok = await modal(`'${doc.title}' 안무를 지울까요?\n지우면 되돌릴 수 없어요.`, "confirm");
@@ -933,7 +924,7 @@ const EditorSheet = ({ title, onClose, children }) => {
 };
 
 /** 무대 크기 · 안무 삭제 */
-const StageSettings = ({ doc, onResize, onDelete }) => {
+const StageSettings = ({ doc, canEdit, flipped, onToggleFlipped, onResize, onDelete }) => {
   const apply = (field, raw) => {
     const value = Math.round(Number(raw) * 2) / 2;
     if (!Number.isFinite(value) || value === doc.stage[field]) return;
@@ -944,6 +935,7 @@ const StageSettings = ({ doc, onResize, onDelete }) => {
       <h2 id="fm-panel-stage" className="fmPanel__title">
         무대
       </h2>
+      {canEdit ? (
       <div className="fmStageSize" key={`${doc.stage.width}x${doc.stage.depth}`}>
         <label className="fmStageSize__field">
           <span>가로(m)</span>
@@ -970,9 +962,34 @@ const StageSettings = ({ doc, onResize, onDelete }) => {
           />
         </label>
       </div>
-      <button type="button" className="fmPanel__danger" onClick={() => void onDelete()}>
-        <IoTrashOutline aria-hidden /> 안무 삭제
-      </button>
+      ) : (
+        <p className="fmPanel__hint">
+          무대 {doc.stage.width}m × {doc.stage.depth}m
+        </p>
+      )}
+      <div className="fmStageFacing" role="radiogroup" aria-label="관객 방향">
+        <span className="fmStageFacing__label">관객 방향</span>
+        {[
+          { value: false, label: "아래 (객석에서 보기)" },
+          { value: true, label: "위 (무대에서 보기)" },
+        ].map((option) => (
+          <button
+            key={String(option.value)}
+            type="button"
+            role="radio"
+            aria-checked={flipped === option.value}
+            className={`fmStageFacing__option${flipped === option.value ? " fmStageFacing__option--on" : ""}`}
+            onClick={() => flipped !== option.value && onToggleFlipped()}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {canEdit ? (
+        <button type="button" className="fmPanel__danger" onClick={() => void onDelete()}>
+          <IoTrashOutline aria-hidden /> 안무 삭제
+        </button>
+      ) : null}
     </section>
   );
 };

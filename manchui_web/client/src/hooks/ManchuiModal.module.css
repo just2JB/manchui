@@ -1,29 +1,6 @@
-/* 동아리방 Reservation 등과 같은 다크 테마 모달 */
-
-.header { display: none; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-:global(body[data-club-theme]) .header { display: flex; }
-.title { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
-.close { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); cursor: pointer; }
-.close svg { width: 24px; height: 24px; }
-
-:global(body[data-club-theme]) .modal {
-  max-width: min(420px, calc(100vw - 2rem));
-  padding: 28px;
-  border: 1px solid var(--club-border);
-  border-radius: var(--club-radius);
-  background: var(--club-surface);
-  box-shadow: var(--club-overlay-shadow);
-}
-:global(body[data-club-theme]) .message { color: var(--club-text-muted); margin-bottom: 28px; line-height: 1.65; }
-:global(body[data-club-theme]) .buttonGroup { flex-wrap: nowrap; }
-:global(body[data-club-theme]) .button {
-  flex: 1; min-height: 44px; border-radius: var(--club-radius-sm); font-weight: 600; letter-spacing: 0;
-  box-shadow: none; filter: none;
-}
-:global(body[data-club-theme]) :is(.confirmBtn, .checkBtn) { background: var(--club-primary); color: var(--club-on-primary); }
-:global(body[data-club-theme]) :is(.confirmBtn, .checkBtn):hover { background: var(--club-primary-hover); }
-:global(body[data-club-theme]) .cancelBtn { background: var(--club-surface-2); color: var(--club-text); border-color: transparent; }
-:global(body[data-club-theme]) :is(.cancelBtn, .close):hover { background: var(--club-hover); }
+/* 안내·확인 모달 — 동아리방 디자인 하나로 통일.
+   동아리방·관리자 화면은 팔레트(clubPalette.css) 색을 따라 다크·라이트가 바뀌고,
+   그 밖(공개 사이트, 관리자 권한 확인 중)은 괄호 안 다크 값으로 그린다. */
 
 .overlay {
   position: fixed;
@@ -38,90 +15,101 @@
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   font-family: "Pretendard Variable", system-ui, sans-serif;
-  color: var(--text-primary);
+  color: var(--club-text, #f4f5f7);
 }
 
 .modal {
   width: 100%;
-  max-width: min(400px, calc(100vw - 2rem));
-  padding: 1.35rem 1.25rem 1.2rem;
-  border-radius: 16px;
-  background: linear-gradient(
-    165deg,
-    var(--box-1) 0%,
-    #181818 45%,
-    var(--background-dark) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 24px 48px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(179, 0, 0, 0.12);
+  max-width: min(420px, calc(100vw - 2rem));
+  padding: 28px;
+  border: 1px solid var(--club-border, #454b55);
+  border-radius: var(--club-radius, 8px);
+  background: var(--club-surface, #18191c);
+  box-shadow: var(--club-overlay-shadow, none);
   animation: modalIn 0.22s ease-out;
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--club-text, #f4f5f7);
+}
+.close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text, #f4f5f7);
+  cursor: pointer;
+}
+.close svg {
+  width: 24px;
+  height: 24px;
+}
+
 .message {
-  margin: 0 0 1.25rem;
+  margin: 0 0 28px;
   font-size: 0.95rem;
   font-weight: 500;
-  line-height: 1.55;
-  color: var(--text-gray);
+  line-height: 1.65;
+  color: var(--club-text-muted, #a9b0bc);
   white-space: pre-line;
   word-break: break-word;
 }
 
 .buttonGroup {
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
-  justify-content: flex-end;
 }
 
 .button {
-  min-height: 46px;
+  flex: 1;
+  min-height: 44px;
   padding: 0 1.15rem;
-  border-radius: 10px;
+  border: none;
+  border-radius: var(--club-radius-sm, 6px);
   font: inherit;
   font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: 600;
   cursor: pointer;
   transition:
     transform 0.15s ease,
-    filter 0.2s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
+    background-color 0.15s ease;
 }
-
 .button:active {
   transform: scale(0.98);
 }
 
-.cancelBtn {
-  background: var(--box-2);
-  color: var(--text-gray);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.cancelBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: var(--text-primary);
-}
-
 .confirmBtn,
 .checkBtn {
-  border: none;
-  color: var(--text-primary);
-  background: linear-gradient(135deg, var(--brand-red) 0%, #8a0000 100%);
-  box-shadow: 0 4px 18px rgba(179, 0, 0, 0.4);
+  background: var(--club-primary, #f4f5f7);
+  color: var(--club-on-primary, #181b20);
 }
-
 .confirmBtn:hover,
 .checkBtn:hover {
-  filter: brightness(1.06);
-  box-shadow: 0 6px 22px rgba(179, 0, 0, 0.48);
+  background: var(--club-primary-hover, #ffffff);
+}
+
+.cancelBtn {
+  background: var(--club-surface-2, #292d33);
+  color: var(--club-text, #f4f5f7);
+}
+.cancelBtn:hover,
+.close:hover {
+  background: var(--club-hover, #30353d);
 }
 
 @keyframes modalIn {
@@ -135,13 +123,14 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .modal {
+    animation: none;
+  }
+}
+
 @media screen and (max-width: 380px) {
   .buttonGroup {
     flex-direction: column;
-  }
-
-  .button {
-    width: 100%;
-    justify-content: center;
   }
 }

@@ -7,8 +7,7 @@ import {
   formationLabel,
   formationTimes,
   formatTime,
-  moveFormation,
-} from "./formationModel";
+  moveFormation, stageFloor } from "./formationModel";
 
 /**
  * 대형 타임라인 (가로 스크롤).
@@ -46,14 +45,19 @@ const RESIZE_STEP_MS = 50;
 const EDGE_SCROLL_PX = 48;
 const EDGE_SCROLL_STEP = 14;
 
-const FormationThumb = ({ stage, dancers, positions }) => (
+const FormationThumb = ({ stage, dancers, positions }) => {
+  const floor = stageFloor(stage);
+  return (
   <svg
     className="fmTl__thumb"
-    viewBox={`0 0 ${stage.width} ${stage.depth}`}
+    viewBox={floor.viewBox}
     preserveAspectRatio="xMidYMid meet"
     aria-hidden="true"
   >
-    <rect x={0} y={0} width={stage.width} height={stage.depth} className="fmTl__thumbFloor" />
+    {floor.front ? (
+      <rect x={floor.front.x} y={floor.front.y} width={floor.front.w} height={floor.front.h} className="fmThumbFront" />
+    ) : null}
+    <polygon points={floor.outline} className="fmTl__thumbFloor" />
     {dancers.map((dancer) => {
       const p = positions[dancer.id];
       if (!p) return null;
@@ -68,7 +72,8 @@ const FormationThumb = ({ stage, dancers, positions }) => (
       );
     })}
   </svg>
-);
+  );
+};
 
 const FormationTimeline = ({
   doc,

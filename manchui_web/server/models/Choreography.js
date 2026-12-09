@@ -26,6 +26,16 @@ const choreographySchema = new mongoose.Schema(
     stage: {
       width: { type: Number, default: 10 },
       depth: { type: Number, default: 8 },
+      /** 무대 아래 공간: 무대 앞 바닥 깊이 (m, 0 이면 없음) */
+      front: { type: Number, default: 0 },
+      /** 무대 아래 공간: 뒤 · 왼쪽 · 오른쪽 (m) */
+      back: { type: Number, default: 0 },
+      left: { type: Number, default: 0 },
+      right: { type: Number, default: 0 },
+      /** 돌출 무대 { width, depth, offset } 또는 null */
+      thrust: { type: mongoose.Schema.Types.Mixed, default: null },
+      /** 바닥 마킹 [{ id, x, y, shape, color }] */
+      marks: { type: [mongoose.Schema.Types.Mixed], default: [] },
     },
     dancers: { type: [mongoose.Schema.Types.Mixed], default: [] },
     formations: { type: [mongoose.Schema.Types.Mixed], default: [] },

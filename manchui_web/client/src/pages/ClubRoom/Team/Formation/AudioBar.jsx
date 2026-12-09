@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IoClose,
   IoCloudUploadOutline,
+  IoDownloadOutline,
   IoMusicalNotes,
   IoOptionsOutline,
   IoPause,
@@ -17,6 +18,7 @@ import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { formatRate, formatTime } from "./formationModel";
 import PlaybackSettings from "./PlaybackSettings";
 import VolumeControl from "./VolumeControl";
+import { OptionCard, OptionSheet } from "./OptionTiles";
 
 const audioListKey = (teamId) => [...clubKeys.team(teamId), "audios"];
 
@@ -48,10 +50,11 @@ const AudioBar = ({
   beat,
   volume,
   onVolume,
+  onDownload,
 }) => {
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(null); // 열려 있으면 버튼 위치 (DOMRect)
   const [uploading, setUploading] = useState(null); // 0~1
   const fileRef = useRef(null);
   const boxRef = useRef(null);
@@ -67,19 +70,7 @@ const AudioBar = ({
   const current = assets.find((a) => a._id === assetId);
   const currentLabel = current ? current.title || current.originalName : assetId ? "음원" : null;
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => {
-      if (!boxRef.current?.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(null), []);
 
   const handleFile = async (event) => {
     const file = event.target.files?.[0];
@@ -144,8 +135,11 @@ const AudioBar = ({
         <button
           type="button"
           className={`fmAudio__track${assetId ? " fmAudio__track--on" : ""}`}
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setOpen((v) => (v ? null : rect));
+          }}
+          aria-expanded={Boolean(open)}
           title="재생 설정 (음원 · 배속 · 반복 구간 · 카운트다운)"
           aria-label="재생 설정 열기"
         >
@@ -172,7 +166,7 @@ const AudioBar = ({
         </button>
 
         {open ? (
-          <div className="fmAudio__menu" role="dialog" aria-label="재생 설정">
+          <OptionSheet title="재생 설정" onClose={close} anchor={open}>
             <PlaybackSettings
               rate={rate}
               onRate={onRate}
@@ -185,8 +179,7 @@ const AudioBar = ({
               beat={beat}
             />
 
-            <section className="fmAudio__section">
-              <p className="fmAudio__menuTitle">음원</p>
+            <OptionCard title="음원" className="fmAudioCard">
               {listQuery.isPending ? (
                 <p className="fmAudio__menuHint">불러오는 중…</p>
               ) : assets.length === 0 ? (
@@ -194,7 +187,7 @@ const AudioBar = ({
               ) : (
                 <ul className="fmAudio__list">
                   {assets.map((asset) => (
-                    <li key={asset._id}>
+                    <li key={asset._id} className="fmAudio__row">
                       <button
                         type="button"
                         className={`fmAudio__item${asset._id === assetId ? " fmAudio__item--active" : ""}`}
@@ -203,6 +196,17 @@ const AudioBar = ({
                       >
                         {asset.title || asset.originalName}
                       </button>
+                      {onDownload ? (
+                        <button
+                          type="button"
+                          className="fmIconBtn fmAudio__download"
+                          onClick={() => onDownload(asset._id)}
+                          aria-label={`${asset.title || asset.originalName} 내려받기`}
+                          title="내려받기"
+                        >
+                          <IoDownloadOutline aria-hidden />
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -236,8 +240,8 @@ const AudioBar = ({
                   />
                 </div>
               ) : null}
-            </section>
-          </div>
+            </OptionCard>
+          </OptionSheet>
         ) : null}
       </div>
     </div>

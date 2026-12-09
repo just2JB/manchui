@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { IoAdd, IoRemove, IoScanOutline } from "react-icons/io5";
-import { DANCER_RADIUS, curveControl, curvePoint } from "./formationModel";
+import { IoAdd, IoContractOutline, IoRemove, IoScanOutline } from "react-icons/io5";
+import { MarkGlyph } from "./MarkBar";
+import { DANCER_RADIUS, curveControl, curvePoint, stageOutline, stageShape } from "./formationModel";
 
 /**
  * 무대 (SVG, 단위 m). 관객은 아래쪽.
@@ -123,33 +124,53 @@ const FormationStage = ({
   flipped = false,
   selectedIds,
   canEdit,
+  tween = false,
+  focused = false,
+  onToggleFocus,
   multiSelectMode,
   onSelectionChange,
   onDragStart,
   onDrag,
   onDragEnd,
   onDancerMenu,
+  onStageMenu,
+  marks = [],
+  markMode = false,
+  selectedMarkId = null,
+  onMarkAdd,
+  onMarkSelect,
+  onMarkMove,
 }) => {
   const svgRef = useRef(null);
+  const markDragRef = useRef(null);
   const gestureRef = useRef(null);
   const touchesRef = useRef(new Map());
   const [marquee, setMarquee] = useState(null);
 
   const { width, depth } = stage;
+  // 무대 아래 공간(앞·뒤·좌·우) · 돌출 무대까지 감싼 범위. 무대 왼쪽 뒤가 (0, 0)이라 음수일 수 있다
+  const shape = stageShape(stage);
+  const bounds = shape.bounds;
+  const spanX = bounds.x1 - bounds.x0;
+  const spanY = bounds.y1 - bounds.y0;
   // 관객 쪽 여백은 관객이 있는 쪽(아래, 뒤집으면 위)에 둔다
   const base = {
-    x: -PAD,
-    y: flipped ? -AUDIENCE_GAP : -PAD,
-    w: width + PAD * 2,
-    h: depth + PAD + AUDIENCE_GAP,
+    x: bounds.x0 - PAD,
+    y: bounds.y0 - (flipped ? AUDIENCE_GAP : PAD),
+    w: spanX + PAD * 2,
+    h: spanY + PAD + AUDIENCE_GAP,
   };
+  const flipX = bounds.x0 + bounds.x1;
+  const flipY = bounds.y0 + bounds.y1;
   /** 저장 좌표 ↔ 화면 좌표 (뒤집기는 자기 자신이 역함수) */
-  const toView = (p) => (flipped ? { x: width - p.x, y: depth - p.y } : p);
+  const toView = (p) => (flipped ? { x: flipX - p.x, y: flipY - p.y } : p);
+  /** 저장 좌표 사각형 → 화면 사각형 */
+  const rectView = (x, y, w, h) => (flipped ? { x: flipX - x - w, y: flipY - y - h, w, h } : { x, y, w, h });
   const baseCenter = { x: base.x + base.w / 2, y: base.y + base.h / 2 };
 
   // 보이는 영역: 가운데 좌표 + 배율. 무대 크기가 바뀌면 처음 화면으로
   const [view, setView] = useState({ cx: baseCenter.x, cy: baseCenter.y, zoom: 1 });
-  const layoutKey = `${width}x${depth}${flipped ? "f" : ""}`;
+  const layoutKey = `${bounds.x0},${bounds.y0},${bounds.x1},${bounds.y1}${flipped ? "f" : ""}`;
   const [viewKey, setViewKey] = useState(layoutKey);
   if (viewKey !== layoutKey) {
     setViewKey(layoutKey);
@@ -356,13 +377,32 @@ const FormationStage = ({
   const handleBackgroundPointerDown = (event) => {
     if (event.button !== 0) return;
     const svg = svgRef.current;
+    if (markMode) {
+      // 마킹 편집: 빈 곳 누르기 = 마킹 추가 (고른 마킹이 있으면 먼저 고르기만 푼다)
+      onMarkAdd?.(toView(toStagePoint(svg, event.clientX, event.clientY)));
+      return;
+    }
     gestureRef.current = {
       kind: "marquee",
       additive: isAdditive(event),
       startPoint: toStagePoint(svg, event.clientX, event.clientY),
       startClient: { x: event.clientX, y: event.clientY },
       moved: false,
+      longPressed: false,
+      pressTimer: null,
     };
+    const gesture = gestureRef.current;
+    // 빈 무대 꾹 누르기: 무대 메뉴
+    if (onStageMenu) {
+      const { clientX, clientY } = event;
+      gesture.pressTimer = window.setTimeout(() => {
+        if (gestureRef.current !== gesture || gesture.moved) return;
+        gesture.longPressed = true;
+        setMarquee(null);
+        navigator.vibrate?.(12);
+        onStageMenu(toView(toStagePoint(svg, clientX, clientY)), clientX, clientY);
+      }, LONG_PRESS_MS);
+    }
     svg.setPointerCapture(event.pointerId);
   };
 
@@ -462,7 +502,7 @@ const FormationStage = ({
     }
 
     setMarquee(null);
-    if (cancelled) return;
+    if (cancelled || gesture.longPressed) return;
     if (!gesture.moved) {
       if (!gesture.additive) onSelectionChange(new Set());
       return;
@@ -478,17 +518,56 @@ const FormationStage = ({
     onSelectionChange(next);
   };
 
+  // 격자는 본무대에만 (1m 간격)
   const gridLines = [];
   for (let x = 1; x < width; x += 1) {
-    gridLines.push(
-      <line key={`gx${x}`} x1={x} y1={0} x2={x} y2={depth} className="fmStage__grid" />,
-    );
+    const a = toView({ x, y: 0 });
+    const b = toView({ x, y: depth });
+    gridLines.push(<line key={`gx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
   }
   for (let y = 1; y < depth; y += 1) {
-    gridLines.push(
-      <line key={`gy${y}`} x1={0} y1={y} x2={width} y2={y} className="fmStage__grid" />,
-    );
+    const a = toView({ x: 0, y });
+    const b = toView({ x: width, y });
+    gridLines.push(<line key={`gy${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
   }
+  // 무대 바닥: 본무대 + 돌출 무대를 한 덩어리로 (사이에 선이 안 생기게)
+  const t = shape.thrust;
+  // 돌출 무대 격자: 본무대와 같은 1m 칸에 맞춘다
+  if (t) {
+    for (let x = Math.floor(t.x) + 1; x < t.x + t.width; x += 1) {
+      const a = toView({ x, y: depth });
+      const b = toView({ x, y: depth + t.depth });
+      gridLines.push(<line key={`tx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
+    }
+    for (let y = Math.floor(depth) + 1; y < depth + t.depth; y += 1) {
+      const a = toView({ x: t.x, y });
+      const b = toView({ x: t.x + t.width, y });
+      gridLines.push(<line key={`ty${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
+    }
+  }
+  const outline = stageOutline(shape)
+    .map(toView)
+    .map((p) => `${p.x},${p.y}`)
+    .join(" ");
+  const f = shape.floor;
+  const frontRect = f ? rectView(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0) : null;
+  // "무대 아래" 글씨: 가장 넓은 쪽 바닥 띠 가운데
+  const floorLabel = (() => {
+    if (!f) return null;
+    // 돌출 무대가 앞쪽 가운데를 가리면 앞쪽 글씨는 왼쪽 빈 곳으로 비킨다
+    const frontX = t ? (f.x0 + t.x) / 2 : width / 2;
+    const bands = [
+      { size: shape.front, p: { x: frontX, y: depth + shape.front / 2 } },
+      { size: shape.back, p: { x: width / 2, y: -shape.back / 2 } },
+      { size: shape.left, p: { x: -shape.left / 2, y: depth / 2 }, vertical: true },
+      { size: shape.right, p: { x: width + shape.right / 2, y: depth / 2 }, vertical: true },
+    ].sort((a, b) => b.size - a.size);
+    const band = bands[0];
+    if (band.size < 0.6) return null;
+    return { ...toView(band.p), vertical: band.vertical };
+  })();
+  const centerA = toView({ x: width / 2, y: 0 });
+  const centerB = toView({ x: width / 2, y: depth });
 
   // 이전 대형 → 지금 대형 이동. 고른 사람은 항상 강조, 나머지는 '이전 대형'을 켰을 때만 흐리게
   const paths =
@@ -550,7 +629,7 @@ const FormationStage = ({
     <div className="fmStageView">
       <svg
         ref={svgRef}
-        className="fmStage"
+        className={`fmStage${tween ? " fmStage--tween" : ""}${markMode ? " fmStage--marking" : ""}`}
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
         onPointerDownCapture={handlePointerDownCapture}
@@ -569,21 +648,90 @@ const FormationStage = ({
           height={base.h * 21}
           className="fmStage__hit"
           onPointerDown={handleBackgroundPointerDown}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            if (!onStageMenu || markMode) return;
+            onStageMenu(toView(toStagePoint(svgRef.current, e.clientX, e.clientY)), e.clientX, e.clientY);
+          }}
         />
-        <rect x={0} y={0} width={width} height={depth} className="fmStage__floor" pointerEvents="none" />
+        {frontRect ? (
+          <g pointerEvents="none">
+            <rect x={frontRect.x} y={frontRect.y} width={frontRect.w} height={frontRect.h} className="fmStage__front" />
+            {floorLabel ? (
+              <text
+                x={floorLabel.x}
+                y={floorLabel.y}
+                className="fmStage__frontLabel"
+                textAnchor="middle"
+                dominantBaseline="central"
+                transform={floorLabel.vertical ? `rotate(-90 ${floorLabel.x} ${floorLabel.y})` : undefined}
+              >
+                무대 아래
+              </text>
+            ) : null}
+          </g>
+        ) : null}
+        <polygon points={outline} className="fmStage__floor" pointerEvents="none" />
         <g pointerEvents="none">
           {gridLines}
-          <line x1={width / 2} y1={0} x2={width / 2} y2={depth} className="fmStage__center" />
+          <line x1={centerA.x} y1={centerA.y} x2={centerB.x} y2={centerB.y} className="fmStage__center" />
           <text
-            x={width / 2}
-            y={flipped ? -AUDIENCE_GAP * 0.62 : depth + AUDIENCE_GAP * 0.62}
+            x={toView({ x: width / 2, y: 0 }).x}
+            y={flipped ? bounds.y0 - AUDIENCE_GAP * 0.62 : bounds.y1 + AUDIENCE_GAP * 0.62}
             className="fmStage__audience"
           >
             관객
           </text>
-          <text x={0} y={flipped ? depth + PAD * 0.65 : -PAD * 0.35} className="fmStage__size">
-            {width}m × {depth}m
+          <text x={bounds.x0} y={flipped ? bounds.y1 + PAD * 0.65 : bounds.y0 - PAD * 0.35} className="fmStage__size">
+            {width}m × {depth}m{t ? ` · 돌출 ${t.width}×${t.depth}m` : ""}
           </text>
+        </g>
+
+        {/* 바닥 마킹: 무대 위 · 사람 아래 */}
+        <g className="fmMarks" pointerEvents={markMode ? undefined : "none"}>
+          {marks.map((mark) => {
+            const p = toView(mark);
+            const selected = markMode && mark.id === selectedMarkId;
+            return (
+              <g
+                key={mark.id}
+                transform={`translate(${p.x} ${p.y}) rotate(${(mark.rot || 0) + (flipped ? 180 : 0)})`}
+                className={`fmMark${selected ? " fmMark--selected" : ""}`}
+                onPointerDown={(e) => {
+                  if (!markMode || e.button !== 0) return;
+                  e.stopPropagation();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  markDragRef.current = { id: mark.id, pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+                  onMarkSelect?.(mark.id);
+                }}
+                onPointerMove={(e) => {
+                  const drag = markDragRef.current;
+                  if (!drag || drag.pointerId !== e.pointerId) return;
+                  if (!drag.moved) {
+                    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_THRESHOLD_PX) return;
+                    drag.moved = true;
+                    onMarkMove?.(mark.id, null, "start");
+                  }
+                  onMarkMove?.(mark.id, toView(toStagePoint(svgRef.current, e.clientX, e.clientY)), "move");
+                }}
+                onPointerUp={(e) => {
+                  const drag = markDragRef.current;
+                  if (!drag || drag.pointerId !== e.pointerId) return;
+                  markDragRef.current = null;
+                  if (drag.moved) onMarkMove?.(mark.id, null, "end");
+                }}
+                onPointerCancel={() => {
+                  const drag = markDragRef.current;
+                  markDragRef.current = null;
+                  if (drag?.moved) onMarkMove?.(drag.id, null, "end");
+                }}
+              >
+                {markMode ? <circle r={0.32} className="fmMark__hit" /> : null}
+                {selected ? <circle r={0.3} className="fmMark__ring" /> : null}
+                <MarkGlyph shape={mark.shape} color={mark.color} />
+              </g>
+            );
+          })}
         </g>
 
         <g pointerEvents="none">
@@ -663,7 +811,7 @@ const FormationStage = ({
           return (
             <g
               key={dancer.id}
-              transform={`translate(${p.x} ${p.y})`}
+              style={{ transform: `translate(${p.x}px, ${p.y}px)` }}
               className={`fmDancer${selected ? " fmDancer--selected" : ""}${canEdit ? " fmDancer--draggable" : ""}`}
               onPointerDown={(e) => handleDancerPointerDown(e, dancer.id)}
               onContextMenu={(e) => handleDancerContextMenu(e, dancer.id)}
@@ -698,8 +846,18 @@ const FormationStage = ({
         <button type="button" className="fmZoom__btn" onClick={() => zoomByButton(1.25)} aria-label="확대">
           <IoAdd aria-hidden />
         </button>
-        <button type="button" className="fmZoom__btn" onClick={resetView} aria-label="무대 전체 보기" title="무대 전체 보기">
-          <IoScanOutline aria-hidden />
+        <button
+          type="button"
+          className={`fmZoom__btn${focused ? " fmZoom__btn--on" : ""}`}
+          onClick={() => {
+            resetView();
+            onToggleFocus?.();
+          }}
+          aria-label={focused ? "원래 화면으로" : "무대 전체 보기"}
+          aria-pressed={onToggleFocus ? focused : undefined}
+          title={focused ? "원래 화면으로 (Esc)" : "무대 전체 보기: 재생 바 · 옵션을 숨기고 크게"}
+        >
+          {focused ? <IoContractOutline aria-hidden /> : <IoScanOutline aria-hidden />}
         </button>
       </div>
     </div>

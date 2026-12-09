@@ -5,6 +5,8 @@
 const { isTeamLeader } = require("./teamRoles");
 
 const LIMITS = {
+  stageExtraMax: 10,
+  marks: 60,
   bpmMin: 30,
   bpmMax: 300,
   beatOffsetMsMax: 3600000,
@@ -60,10 +62,67 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
+/**
+ * 무대: 본무대 + 무대 아래 공간(front · back · left · right, 무대 둘레 바닥) + 돌출 무대(thrust).
+ * 사람 위치는 이 모양을 감싼 사각형(stageBounds) 안으로만 자른다.
+ */
 function cleanStage(stage) {
+  const width = round2(clampNumber(stage?.width, LIMITS.stageMin, LIMITS.stageMax, DEFAULT_STAGE.width));
+  const depth = round2(clampNumber(stage?.depth, LIMITS.stageMin, LIMITS.stageMax, DEFAULT_STAGE.depth));
+  const side = (v) => round2(clampNumber(v, 0, LIMITS.stageExtraMax, 0));
+  const front = side(stage?.front);
+  const back = side(stage?.back);
+  const left = side(stage?.left);
+  const right = side(stage?.right);
+  const t = stage?.thrust;
+  const thrust =
+    t && Number(t.depth) > 0
+      ? {
+          width: round2(clampNumber(t.width, 0.5, width, Math.min(2, width))),
+          depth: round2(clampNumber(t.depth, 0.5, LIMITS.stageExtraMax, 1)),
+          offset: round2(clampNumber(t.offset, -width / 2, width / 2, 0)),
+        }
+      : null;
+  const base = { width, depth, front, back, left, right, thrust };
+  return { ...base, marks: cleanMarks(stage?.marks, stageBounds(base)) };
+}
+
+const MARK_SHAPES = new Set(["t", "x", "plus", "line", "dot"]);
+const MARK_ID_RE = /^[a-z0-9_-]{1,40}$/i;
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
+
+/** 무대 마킹: { id, x, y, shape, color } 최대 LIMITS.marks 개 */
+function cleanMarks(marks, bounds) {
+  if (!Array.isArray(marks)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const m of marks) {
+    if (out.length >= LIMITS.marks) break;
+    const id = String(m?.id ?? "");
+    if (!MARK_ID_RE.test(id) || seen.has(id)) continue;
+    const x = Number(m.x);
+    const y = Number(m.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      x: round2(clampNumber(x, bounds.x0, bounds.x1, 0)),
+      y: round2(clampNumber(y, bounds.y0, bounds.y1, 0)),
+      shape: MARK_SHAPES.has(m.shape) ? m.shape : "t",
+      color: HEX_COLOR_RE.test(String(m.color ?? "")) ? String(m.color).toLowerCase() : "#facc15",
+      rot: ((Math.round(Number(m.rot) || 0) % 360) + 360) % 360,
+    });
+  }
+  return out;
+}
+
+/** 사람이 갈 수 있는 범위: 무대 아래 공간(앞·뒤·좌·우) · 돌출 무대까지 감싼 사각형. 무대 왼쪽 뒤 모서리가 (0, 0) */
+function stageBounds(stage) {
   return {
-    width: round2(clampNumber(stage?.width, LIMITS.stageMin, LIMITS.stageMax, DEFAULT_STAGE.width)),
-    depth: round2(clampNumber(stage?.depth, LIMITS.stageMin, LIMITS.stageMax, DEFAULT_STAGE.depth)),
+    x0: -(stage.left || 0),
+    x1: stage.width + (stage.right || 0),
+    y0: -(stage.back || 0),
+    y1: stage.depth + Math.max(stage.front || 0, stage.thrust?.depth || 0),
   };
 }
 
@@ -75,6 +134,7 @@ function cleanChoreographyPayload(body, team) {
   if (!title) return { ok: false, message: "대형 이름을 입력해 주세요." };
 
   const stage = cleanStage(body?.stage);
+  const bounds = stageBounds(stage);
 
   const rawDancers = Array.isArray(body?.dancers) ? body.dancers : [];
   if (rawDancers.length > LIMITS.dancers) {
@@ -124,14 +184,14 @@ function cleanChoreographyPayload(body, team) {
       const y = Number(p.y);
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       positions[dancerId] = {
-        x: round2(clampNumber(x, 0, stage.width, 0)),
-        y: round2(clampNumber(y, 0, stage.depth, 0)),
+        x: round2(clampNumber(x, bounds.x0, bounds.x1, 0)),
+        y: round2(clampNumber(y, bounds.y0, bounds.y1, 0)),
       };
     }
     // 동선 휘기: 곡선 가운데 점이 직선 가운데에서 비켜 난 정도 (m)
     const curves = {};
     const rawCurves = raw?.curves && typeof raw.curves === "object" ? raw.curves : {};
-    const maxBend = Math.max(stage.width, stage.depth);
+    const maxBend = Math.max(bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);
     for (const dancerId of dancerIds) {
       const c = rawCurves[dancerId];
       if (!c) continue;
@@ -152,6 +212,8 @@ function cleanChoreographyPayload(body, team) {
       ),
       positions,
       curves,
+      // 센터를 직접 정했으면 그 댄서 id (아니면 자동)
+      centerId: dancerIds.has(String(raw?.centerId ?? "")) ? String(raw.centerId) : null,
     });
   }
 

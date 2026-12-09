@@ -8,13 +8,15 @@ import {
   IoGridOutline,
   IoLayersOutline,
   IoCreateOutline,
+  IoChevronBack,
+  IoChevronForward,
+  IoBrushOutline,
+  IoClipboardOutline,
   IoPause,
   IoPlay,
   IoPlaySkipBack,
   IoOptionsOutline,
   IoPlayCircleOutline,
-  IoContractOutline,
-  IoExpandOutline,
   IoArrowForwardCircleOutline,
   IoCheckmarkDoneOutline,
   IoClose,
@@ -22,12 +24,17 @@ import {
   IoResizeOutline,
   IoTrashOutline,
   IoPulseOutline,
+  IoDownloadOutline,
+  IoEyeOutline,
+  IoAnalyticsOutline,
+  IoSwapVerticalOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
-import { fetchAudioUrl } from "../../../../api/assetsApi";
+import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
 import { detectBeat } from "./beatDetect";
 import BeatModal from "./BeatModal";
 import VolumeControl from "./VolumeControl";
+import { OptionCard, OptionSheet, OptionTile, OptionTiles } from "./OptionTiles";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useTeamQuery } from "../../../../queries/useClubQueries";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
@@ -40,6 +47,10 @@ import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
+import SelectionBar from "./SelectionBar";
+import StageSettings from "./StageSettings";
+import MarkBar from "./MarkBar";
+import StageMenu, { MarkIcon } from "./StageMenu";
 import AddFormationMenu from "./AddFormationMenu";
 import PresetModal from "./PresetModal";
 import {
@@ -70,11 +81,21 @@ import {
   removeFormation,
   renameFormation,
   resizeStage,
+  setFormationCenter,
+  addMark,
+  updateMark,
+  removeMark,
+  setMarks,
+  MARK_COLORS,
+  MARK_MAX,
+  EXTRA_MAX,
+  FLOOR_SIDES,
   scaleSpacing,
   setCurve,
   setFormationTiming,
   setPositions,
   snapValue,
+  stageShape,
   stateAt,
   totalDurationMs,
   updateDancers,
@@ -191,6 +212,7 @@ const FormationEditor = () => {
   const mode = searchParams.get("mode") === "edit" ? "edit" : "play";
   const editMode = canEdit && mode === "edit";
   const [playerMenuOpen, setPlayerMenuOpen] = useState(false);
+  const closePlayerMenu = useCallback(() => setPlayerMenuOpen(false), []);
   const [timeMs, setTimeMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -205,6 +227,23 @@ const FormationEditor = () => {
   const [dragging, setDragging] = useState(false);
   const [sheet, setSheet] = useState(null); // "dancers" | "stage" | null
   const [dancerMenu, setDancerMenu] = useState(null); // { ids, x, y }
+  const [stageMenu, setStageMenu] = useState(null); // { point, x, y } 빈 무대 꾹 누르기
+  // 무대 마킹 편집: 빈 곳 누르면 추가, 끌어서 옮기기, 눌러서 고르기
+  const [markMode, setMarkMode] = useState(false);
+  const [markTool, setMarkTool] = useState({ shape: "t", color: MARK_COLORS[0] });
+  const [selectedMarkId, setSelectedMarkId] = useState(null);
+  const markDragRef = useRef(null);
+  const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
+  const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
+  const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
+  // 뒤집기 · 회전 · 붙여넣기처럼 한 번에 자리가 바뀔 때 잠깐 부드럽게 옮겨 보인다
+  const [tween, setTween] = useState(0);
+  useEffect(() => {
+    if (!tween) return undefined;
+    const timer = setTimeout(() => setTween(0), 420);
+    return () => clearTimeout(timer);
+  }, [tween]);
+  const animateNext = useCallback(() => setTween((n) => n + 1), []);
   const [addMenu, setAddMenu] = useState(null); // + 버튼 위치 (DOMRect)
   const [presetOpen, setPresetOpen] = useState(false);
   const [jump, setJump] = useState(null); // { from: positions, t0 }
@@ -224,6 +263,17 @@ const FormationEditor = () => {
   // 재생 전 카운트를 박자로 셀지 (박자 기능을 켰을 때만). 기본은 초
   const [countInBeats, setCountInBeats] = useState(() => readChoice(COUNT_IN_BEATS_STORAGE_KEY, [0, 1], 0) === 1);
   const closeBeatModal = useCallback(() => setBeatModalOpen(false), []);
+  const handleDownloadAudio = useCallback(
+    async (assetId) => {
+      if (!assetId) return;
+      try {
+        await downloadAudio(assetId);
+      } catch (error) {
+        await modal(error.response?.data?.message ?? "음원을 내려받지 못했어요.");
+      }
+    },
+    [modal],
+  );
   const [volume, setVolume] = useState(() => readUnit(VOLUME_STORAGE_KEY, 1));
   const [clickVolume, setClickVolume] = useState(() => readUnit(CLICK_VOLUME_STORAGE_KEY, 0.7));
 
@@ -1049,12 +1099,14 @@ const FormationEditor = () => {
       const maxX = Math.max(...starts.map((p) => p.x));
       const minY = Math.min(...starts.map((p) => p.y));
       const maxY = Math.max(...starts.map((p) => p.y));
-      moveX = Math.min(stage.width - maxX, Math.max(-minX, moveX));
-      moveY = Math.min(stage.depth - maxY, Math.max(-minY, moveY));
+      const b = stageShape(stage).bounds;
+      moveX = Math.min(b.x1 - maxX, Math.max(b.x0 - minX, moveX));
+      moveY = Math.min(b.y1 - maxY, Math.max(b.y0 - minY, moveY));
       const moves = {};
       for (const id of ids) {
         const p = drag.start[id];
-        if (p) moves[id] = { x: p.x + moveX, y: p.y + moveY };
+        // 무대 아래·돌출 무대처럼 네모가 아닌 곳은 각자 가장 가까운 바닥으로
+        if (p) moves[id] = clampToStage({ x: p.x + moveX, y: p.y + moveY }, stage);
       }
       history.preview(setPositions(drag.before, currentIndex, moves));
     },
@@ -1107,6 +1159,25 @@ const FormationEditor = () => {
     [stageEditable, visibleSelection, doc, currentIndex, commit],
   );
 
+  /** 고른 사람들 위치 복사 → 다른 대형에서 같은 사람들에게 붙여넣기 */
+  const copyPositions = useCallback(() => {
+    if (visibleSelection.size === 0) return;
+    const positions = doc.formations[currentIndex].positions;
+    const copied = Object.fromEntries(
+      [...visibleSelection].filter((id) => positions[id]).map((id) => [id, { ...positions[id] }]),
+    );
+    if (Object.keys(copied).length > 0) setPosClipboard(copied);
+  }, [doc, currentIndex, visibleSelection]);
+  const pastePositions = useCallback(() => {
+    if (!stageEditable || !posClipboard) return;
+    const alive = new Set(doc.dancers.map((d) => d.id));
+    const moves = Object.fromEntries(Object.entries(posClipboard).filter(([id]) => alive.has(id)));
+    if (Object.keys(moves).length === 0) return;
+    animateNext();
+    commit(setPositions(doc, currentIndex, moves));
+    setSelectedIds(new Set(Object.keys(moves)));
+  }, [stageEditable, posClipboard, doc, currentIndex, commit, animateNext]);
+
   const nudgeSelection = useCallback(
     (dx, dy) => {
       if (!stageEditable || visibleSelection.size === 0) return;
@@ -1144,6 +1215,57 @@ const FormationEditor = () => {
     },
     [editMode, formationCount, doc, commit, goToFormation],
   );
+
+  const marks = doc?.stage?.marks ?? [];
+  const selectedMark = markMode ? marks.find((m) => m.id === selectedMarkId) ?? null : null;
+  const handleMarkAdd = useCallback(
+    (point) => {
+      if (!editMode) return;
+      if (selectedMarkId) {
+        setSelectedMarkId(null);
+        return;
+      }
+      const p = snap ? { x: snapValue(point.x), y: snapValue(point.y) } : point;
+      const { doc: next } = addMark(doc, p, markTool.shape, markTool.color);
+      if (next !== doc) commit(next);
+    },
+    [editMode, selectedMarkId, snap, doc, markTool, commit],
+  );
+  const handleMarkMove = useCallback(
+    (id, point, phase) => {
+      if (phase === "start") {
+        markDragRef.current = { before: doc };
+        return;
+      }
+      const drag = markDragRef.current;
+      if (!drag) return;
+      if (phase === "end") {
+        markDragRef.current = null;
+        history.finishPreview(drag.before);
+        return;
+      }
+      const p = snap ? { x: snapValue(point.x), y: snapValue(point.y) } : point;
+      history.preview(updateMark(drag.before, id, { x: p.x, y: p.y }));
+    },
+    [doc, snap, history],
+  );
+  const changeMarkTool = useCallback(
+    (patch) => {
+      setMarkTool((t) => ({ ...t, ...patch }));
+      if (selectedMarkId) commit(updateMark(doc, selectedMarkId, patch));
+    },
+    [selectedMarkId, doc, commit],
+  );
+  const startMarking = useCallback(() => {
+    setSheet(null);
+    setSelectedIds(new Set());
+    setSelectedMarkId(null);
+    setMarkMode(true);
+  }, []);
+  const stopMarking = useCallback(() => {
+    setMarkMode(false);
+    setSelectedMarkId(null);
+  }, []);
 
   /** 프리셋 창에서 고른 자리로 새 대형을 맨 뒤에 넣는다 */
   const addPreset = useCallback(
@@ -1250,7 +1372,8 @@ const FormationEditor = () => {
     const onKeyDown = (event) => {
       if (isTypingTarget(event.target)) return;
       const mod = event.ctrlKey || event.metaKey;
-      const key = event.key.toLowerCase();
+      // 한글 자판이면 key 가 'ㅋ' 처럼 나오므로 글자 단축키는 자판 위치(code)로 본다
+      const key = event.code?.startsWith("Key") ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
       if (key === " " && !mod) {
         if (event.target?.closest?.("button")) return; // 버튼 누르기와 겹치지 않게
         event.preventDefault();
@@ -1269,11 +1392,36 @@ const FormationEditor = () => {
       } else if (mod && (key === "y" || (key === "z" && event.shiftKey))) {
         event.preventDefault();
         if (editMode) history.redo();
+      } else if (mod && key === "c" && visibleSelection.size > 0 && stageEditable) {
+        event.preventDefault();
+        copyPositions();
+      } else if (mod && key === "v" && posClipboard && stageEditable) {
+        event.preventDefault();
+        pastePositions();
       } else if (mod && key === "a") {
         event.preventDefault();
         setSelectedIds(new Set(doc.dancers.map((d) => d.id)));
+      } else if (key === "escape" && markMode) {
+        if (selectedMarkId) setSelectedMarkId(null);
+        else setMarkMode(false);
+      } else if (key.startsWith("arrow") && markMode && selectedMarkId) {
+        // 고른 마킹을 화살표로 옮기기 (Shift = 크게)
+        event.preventDefault();
+        const mark = (doc.stage.marks ?? []).find((m) => m.id === selectedMarkId);
+        if (mark) {
+          const step = event.shiftKey ? SNAP_STEP : 0.1;
+          const sign = flipped ? -1 : 1;
+          const dx = (key === "arrowleft" ? -step : key === "arrowright" ? step : 0) * sign;
+          const dy = (key === "arrowup" ? -step : key === "arrowdown" ? step : 0) * sign;
+          commit(updateMark(doc, mark.id, { x: mark.x + dx, y: mark.y + dy }));
+        }
+      } else if ((key === "delete" || key === "backspace") && markMode && selectedMarkId) {
+        event.preventDefault();
+        commit(removeMark(doc, selectedMarkId));
+        setSelectedMarkId(null);
       } else if (key === "escape") {
-        setSelectedIds(new Set());
+        if (stageFocus && visibleSelection.size === 0) setStageFocus(false);
+        else setSelectedIds(new Set());
       } else if ((key === "delete" || key === "backspace") && visibleSelection.size > 0) {
         event.preventDefault();
         void removeSelected([...visibleSelection]);
@@ -1303,6 +1451,13 @@ const FormationEditor = () => {
     visibleSelection,
     removeSelected,
     nudgeSelection,
+    stageFocus,
+    markMode,
+    selectedMarkId,
+    commit,
+    copyPositions,
+    pastePositions,
+    posClipboard,
     stageEditable,
     flipped,
     currentIndex,
@@ -1334,33 +1489,140 @@ const FormationEditor = () => {
   }
 
 
+  /* 무대 전체 보기: 대형 이름(위) · 재생 조절(아래)을 무대 위에 띄운다 */
+  // 다음 대형으로 움직이기 시작할 때까지 남은 시간 (초, 올림). 이동 중이거나 마지막 대형이면 없음
+  const secondsToNext =
+    stageFocus && !view.moving && currentIndex < formationCount - 1 && times[currentIndex]
+      ? Math.max(0, Math.ceil((times[currentIndex].end - clampedTime) / 1000))
+      : null;
+  const focusOverlay = stageFocus ? (
+    <>
+      <div className={`fmFocusName${view.moving ? " fmFocusName--moving" : ""}`} aria-live="polite">
+        <span className="fmFocusName__idx">
+          {currentIndex + 1}
+          <small> / {formationCount}</small>
+        </span>
+        <strong className="fmFocusName__text">
+          {view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex)}
+        </strong>
+        {secondsToNext != null ? (
+          <span className="fmFocusName__left" title="다음 대형으로 움직이기까지">
+            {secondsToNext}초
+          </span>
+        ) : null}
+      </div>
+      <div className="fmFocusPlay" role="group" aria-label="재생 조절">
+        <div className="fmFocusPlay__buttons">
+          <button
+            type="button"
+            className="fmFocusPlay__btn"
+            onClick={() => selectFormation(currentIndex - 1)}
+            disabled={currentIndex === 0 && !view.moving}
+            aria-label="이전 대형"
+            title="이전 대형"
+          >
+            <IoChevronBack aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="fmFocusPlay__btn fmFocusPlay__btn--main"
+            onClick={() => void togglePlay()}
+            aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
+            title="재생 · 일시정지 (Space)"
+          >
+            {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
+          </button>
+          <button
+            type="button"
+            className="fmFocusPlay__btn"
+            onClick={() => selectFormation(view.moving ? currentIndex : currentIndex + 1)}
+            disabled={currentIndex >= formationCount - 1}
+            aria-label="다음 대형"
+            title="다음 대형"
+          >
+            <IoChevronForward aria-hidden />
+          </button>
+          <span className="fmFocusPlay__time">
+            {formatTime(clampedTime)}
+            <small> / {formatTime(endMs)}</small>
+          </span>
+        </div>
+        <input
+          type="range"
+          className="fmFocusPlay__seek"
+          min={0}
+          max={Math.max(1, endMs)}
+          step={10}
+          value={clampedTime}
+          onChange={(e) => handleScrub(Number(e.target.value))}
+          aria-label="재생 위치"
+        />
+      </div>
+    </>
+  ) : null;
+
   /* ───────── 재생 모드: 무대를 크게, 재생 설정은 펼쳐 두고 ───────── */
   if (!editMode) {
     const nowLabel = view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex);
-    // 보기 설정: 좁은 화면은 위쪽 메뉴, 넓은 화면은 오른쪽 패널에 펼쳐 둠
-    const viewOptions = (
+    // 설정 카드: 모바일은 아래에서 올라오는 시트, PC 는 오른쪽 패널에 펼쳐 둔다
+    const playerCards = (
       <>
-        <label className="fmPlayer__row">
-          <span>다음 대형 보기</span>
-          <input type="checkbox" checked={showNext} onChange={(e) => setShowNext(e.target.checked)} />
-        </label>
-        <label className="fmPlayer__row">
-          <span>이동 경로 보기</span>
-          <input type="checkbox" checked={showGhost} onChange={(e) => setShowGhost(e.target.checked)} />
-        </label>
-        <label className="fmPlayer__row">
-          <span>무대에서 보기 (관객 위)</span>
-          <input type="checkbox" checked={flipped} onChange={toggleFlipped} />
-        </label>
-        {canEdit ? (
-          <button type="button" className="fmMenu__item fmPlayer__edit" onClick={() => switchMode("edit")}>
-            <IoCreateOutline aria-hidden /> 편집 모드로
-          </button>
+        <OptionCard title="보기 옵션">
+          <OptionTiles>
+            <OptionTile
+              icon={IoEyeOutline}
+              label="다음 대형"
+              active={showNext}
+              pressed={showNext}
+              onClick={() => setShowNext((v) => !v)}
+            />
+            <OptionTile
+              icon={IoAnalyticsOutline}
+              label="이동 경로"
+              active={showGhost}
+              pressed={showGhost}
+              onClick={() => setShowGhost((v) => !v)}
+            />
+            <OptionTile
+              icon={IoSwapVerticalOutline}
+              label="무대에서 보기"
+              active={flipped}
+              pressed={flipped}
+              onClick={toggleFlipped}
+            />
+          </OptionTiles>
+        </OptionCard>
+        <PlaybackSettings
+          rate={rate}
+          onRate={changeRate}
+          loop={loop}
+          onLoopPoint={setLoopPoint}
+          onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
+          onLoopClear={() => setLoop(EMPTY_LOOP)}
+          countdownSec={countdownSec}
+          onCountdownSec={changeCountdownSec}
+          beat={beatProps}
+        />
+        {doc.audioAssetId || canEdit ? (
+          <OptionCard title="더 보기">
+            <OptionTiles>
+              {doc.audioAssetId ? (
+                <OptionTile
+                  icon={IoDownloadOutline}
+                  label="음원 받기"
+                  onClick={() => void handleDownloadAudio(doc.audioAssetId)}
+                />
+              ) : null}
+              {canEdit ? (
+                <OptionTile icon={IoCreateOutline} label="편집 모드" onClick={() => switchMode("edit")} />
+              ) : null}
+            </OptionTiles>
+          </OptionCard>
         ) : null}
       </>
     );
     return (
-      <div className="fmEditor fmPlayer">
+      <div className={`fmEditor fmPlayer${stageFocus ? " fmEditor--focus" : ""}`}>
         {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
         <header className="fmBar">
           <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
@@ -1377,18 +1639,15 @@ const FormationEditor = () => {
               className="fmIconBtn"
               onClick={() => setPlayerMenuOpen((v) => !v)}
               aria-expanded={playerMenuOpen}
-              aria-label="보기 설정"
-              title="보기 설정"
+              aria-label="설정"
+              title="설정"
             >
               <IoOptionsOutline aria-hidden />
             </button>
             {playerMenuOpen ? (
-              <>
-                <div className="fmPlayer__scrim" onPointerDown={() => setPlayerMenuOpen(false)} aria-hidden="true" />
-                <div className="fmMenu fmPlayer__menu" role="dialog" aria-label="보기 설정">
-                  {viewOptions}
-                </div>
-              </>
+              <OptionSheet title="설정" onClose={closePlayerMenu}>
+                {playerCards}
+              </OptionSheet>
             ) : null}
           </div>
         </header>
@@ -1396,6 +1655,9 @@ const FormationEditor = () => {
         <main className="fmPlayer__main">
           <div className="fmStageWrap fmPlayer__stage">
             <FormationStage
+              focused={stageFocus}
+              onToggleFocus={toggleStageFocus}
+              marks={marks}
               stage={doc.stage}
               dancers={doc.dancers}
               positions={stagePositions}
@@ -1415,6 +1677,7 @@ const FormationEditor = () => {
               onDrag={() => {}}
               onDragEnd={() => {}}
             />
+            {focusOverlay}
             {beatDisplay}
             {countdown != null ? (
               <div className="fmCountdown" role="status" aria-live="assertive">
@@ -1486,22 +1749,8 @@ const FormationEditor = () => {
             <p className="fmPlayer__audioNote">연결된 음원이 없어 대형만 재생해요.</p>
           ) : null}
 
-          <section className="fmPlayer__settings" aria-label="재생 설정">
-            <section className="fmAudio__section fmPlayer__view" aria-label="보기 설정">
-              <p className="fmAudio__menuTitle">보기</p>
-              {viewOptions}
-            </section>
-            <PlaybackSettings
-              rate={rate}
-              onRate={changeRate}
-              loop={loop}
-              onLoopPoint={setLoopPoint}
-              onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
-              onLoopClear={() => setLoop(EMPTY_LOOP)}
-              countdownSec={countdownSec}
-              onCountdownSec={changeCountdownSec}
-              beat={beatProps}
-            />
+          <section className="fmPlayer__settings" aria-label="설정">
+            {playerCards}
           </section>
         </main>
       </div>
@@ -1509,7 +1758,7 @@ const FormationEditor = () => {
   }
 
   return (
-    <div className="fmEditor">
+    <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}`}>
       {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
       <header className="fmBar">
         <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
@@ -1639,6 +1888,9 @@ const FormationEditor = () => {
 
           <div className="fmStageWrap">
             <FormationStage
+              focused={stageFocus}
+              onToggleFocus={toggleStageFocus}
+              marks={marks}
               stage={doc.stage}
               dancers={doc.dancers}
               positions={stagePositions}
@@ -1656,34 +1908,56 @@ const FormationEditor = () => {
               flipped={flipped}
               selectedIds={visibleSelection}
               canEdit={stageEditable}
+              tween={tween > 0 && !playing && !dragging}
               multiSelectMode={multiSelectMode}
               onSelectionChange={setSelectedIds}
               onDragStart={handleDragStart}
               onDrag={handleDrag}
               onDragEnd={handleDragEnd}
-              onDancerMenu={editMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
+              onDancerMenu={editMode && !markMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
+              onStageMenu={editMode && !markMode ? (point, x, y) => setStageMenu({ point, x, y }) : undefined}
+              markMode={editMode && markMode}
+              selectedMarkId={selectedMarkId}
+              onMarkAdd={handleMarkAdd}
+              onMarkSelect={setSelectedMarkId}
+              onMarkMove={handleMarkMove}
             />
-            {stageEditable && visibleSelection.size >= 2 ? (
-              <div className="fmSpacing" role="toolbar" aria-label="고른 사람 간격">
-                <span className="fmSpacing__label">{visibleSelection.size}명 간격</span>
-                <button
-                  type="button"
-                  className="fmSpacing__btn"
-                  onClick={() => changeSpacing(SPACING_IN)}
-                  title="간격 좁히기 ( [ )"
-                >
-                  <IoContractOutline aria-hidden /> 좁게
-                </button>
-                <button
-                  type="button"
-                  className="fmSpacing__btn"
-                  onClick={() => changeSpacing(SPACING_OUT)}
-                  title="간격 넓히기 ( ] )"
-                >
-                  <IoExpandOutline aria-hidden /> 넓게
-                </button>
-              </div>
+            {editMode && markMode ? (
+              <MarkBar
+                tool={markTool}
+                selected={selectedMark}
+                count={marks.length}
+                max={MARK_MAX}
+                onShape={(shape) => changeMarkTool({ shape })}
+                onColor={(color) => changeMarkTool({ color })}
+                onRotate={(delta) =>
+                  selectedMark && commit(updateMark(doc, selectedMark.id, { rot: (selectedMark.rot || 0) + delta }))
+                }
+                onRemove={() => {
+                  commit(removeMark(doc, selectedMarkId));
+                  setSelectedMarkId(null);
+                }}
+                onDone={stopMarking}
+              />
             ) : null}
+            {stageEditable && !markMode && visibleSelection.size >= 1 && !playing && !dragging ? (
+              <SelectionBar
+                doc={doc}
+                index={currentIndex}
+                ids={[...visibleSelection]}
+                canPaste={Boolean(posClipboard)}
+                onCopy={copyPositions}
+                onPaste={pastePositions}
+                onOpenDancer={(rect) =>
+                  setDancerMenu({ ids: [...visibleSelection], x: rect.left + rect.width / 2, y: rect.top })
+                }
+                onPreview={history.preview}
+                onFinish={history.finishPreview}
+                onCommit={commit}
+                onAnimate={animateNext}
+              />
+            ) : null}
+            {focusOverlay}
             {beatDisplay}
             {countdown != null ? (
               <div className="fmCountdown" role="status" aria-live="assertive">
@@ -1694,45 +1968,49 @@ const FormationEditor = () => {
             ) : null}
           </div>
 
-          <div className="fmActions">
-            <button
-              type="button"
-              className="fmActions__btn"
-              onClick={() => setSheet("dancers")}
-              title={editMode ? "인원 추가 · 이름 · 색" : "인원 보기"}
-            >
-              <IoPeopleOutline aria-hidden /> 인원 {doc.dancers.length}
-              {editMode ? <span className="fmActions__plus">+ 추가</span> : null}
-            </button>
-            <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
-              <IoResizeOutline aria-hidden /> 무대 설정
-            </button>
-          </div>
+          {/* 무대 아래 조작 구역: 검은 무대 위에 떠 있는 반투명 패널 */}
+          <div className="fmDeck">
+            <div className="fmActions">
+              <button
+                type="button"
+                className="fmActions__btn"
+                onClick={() => setSheet("dancers")}
+                title={editMode ? "인원 추가 · 이름 · 색" : "인원 보기"}
+              >
+                <IoPeopleOutline aria-hidden /> 인원 {doc.dancers.length}
+                {editMode ? <span className="fmActions__plus">+ 추가</span> : null}
+              </button>
+              <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
+                <IoResizeOutline aria-hidden /> 무대 설정
+              </button>
+            </div>
 
-          <AudioBar
-            teamId={teamId}
-            canEdit={editMode}
-            assetId={doc.audioAssetId}
-            audioStatus={audioInfo.status}
-            playing={playing}
-            counting={countdown != null}
-            onTogglePlay={() => void togglePlay()}
-            onRewind={rewind}
-            timeMs={clampedTime}
-            durationMs={endMs}
-            onChangeAsset={(id) => commit({ ...doc, audioAssetId: id })}
-            rate={rate}
-            onRate={changeRate}
-            loop={loop}
-            onLoopPoint={setLoopPoint}
-            onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
-            onLoopClear={() => setLoop(EMPTY_LOOP)}
-            countdownSec={countdownSec}
-            onCountdownSec={changeCountdownSec}
-            beat={beatProps}
-            volume={volume}
-            onVolume={changeVolume}
-          />
+            <AudioBar
+              teamId={teamId}
+              canEdit={editMode}
+              assetId={doc.audioAssetId}
+              audioStatus={audioInfo.status}
+              playing={playing}
+              counting={countdown != null}
+              onTogglePlay={() => void togglePlay()}
+              onRewind={rewind}
+              timeMs={clampedTime}
+              durationMs={endMs}
+              onChangeAsset={(id) => commit({ ...doc, audioAssetId: id })}
+              rate={rate}
+              onRate={changeRate}
+              loop={loop}
+              onLoopPoint={setLoopPoint}
+              onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
+              onLoopClear={() => setLoop(EMPTY_LOOP)}
+              countdownSec={countdownSec}
+              onCountdownSec={changeCountdownSec}
+              beat={beatProps}
+              volume={volume}
+              onVolume={changeVolume}
+              onDownload={(id) => void handleDownloadAudio(id)}
+            />
+          </div>
 
           <FormationTimeline
             doc={doc}
@@ -1790,6 +2068,40 @@ const FormationEditor = () => {
         />
       ) : null}
 
+      {stageMenu ? (
+        <StageMenu
+          x={stageMenu.x}
+          y={stageMenu.y}
+          onClose={() => setStageMenu(null)}
+          items={[
+            {
+              key: "mark",
+              icon: <MarkIcon shape={markTool.shape} color={markTool.color} />,
+              label: "여기에 마킹",
+              disabled: marks.length >= MARK_MAX,
+              onClick: () => {
+                const p = snap
+                  ? { x: snapValue(stageMenu.point.x), y: snapValue(stageMenu.point.y) }
+                  : stageMenu.point;
+                commit(addMark(doc, p, markTool.shape, markTool.color).doc);
+              },
+            },
+            { key: "marks", icon: <IoBrushOutline aria-hidden />, label: "마킹 편집", onClick: startMarking },
+            ...(posClipboard
+              ? [{ key: "paste", icon: <IoClipboardOutline aria-hidden />, label: "위치 붙여넣기", onClick: pastePositions }]
+              : []),
+            {
+              key: "all",
+              icon: <IoCheckmarkDoneOutline aria-hidden />,
+              label: "모두 선택",
+              disabled: doc.dancers.length === 0,
+              onClick: () => setSelectedIds(new Set(doc.dancers.map((d) => d.id))),
+            },
+            { key: "stage", icon: <IoResizeOutline aria-hidden />, label: "무대 설정", onClick: () => setSheet("stage") },
+          ]}
+        />
+      ) : null}
+
       {dancerMenu ? (
         <DancerMenu
           dancers={doc.dancers.filter((d) => dancerMenu.ids.includes(d.id))}
@@ -1814,6 +2126,8 @@ const FormationEditor = () => {
               selectedIds={visibleSelection}
               canEdit={editMode}
               onSelectDancer={handleSelectDancer}
+              onSelectIds={(ids) => setSelectedIds(new Set(ids))}
+              onSetCenter={(index, id) => commit(setFormationCenter(doc, index, id))}
               onRename={(id, name) => commit(updateDancers(doc, [id], { name }))}
               onColor={(ids, color) => commit(updateDancers(doc, ids, { color }))}
               onRemove={(ids) => void removeSelected(ids)}
@@ -1828,6 +2142,8 @@ const FormationEditor = () => {
                 flipped={flipped}
                 onToggleFlipped={toggleFlipped}
                 onResize={(stage) => commit(resizeStage(doc, stage))}
+                onStartMarking={startMarking}
+                onClearMarks={() => commit(setMarks(doc, []))}
                 onDelete={async () => {
                   const ok = await modal(`'${doc.title}'을(를) 통째로 지울까요?\n모든 대형 카드가 함께 지워지고 되돌릴 수 없어요.`, "confirm");
                   if (!ok) return;
@@ -1870,77 +2186,6 @@ const EditorSheet = ({ title, onClose, children }) => {
         <div className="fmSheet__body">{children}</div>
       </div>
     </div>
-  );
-};
-
-/** 무대 크기 · 안무 삭제 */
-const StageSettings = ({ doc, canEdit, flipped, onToggleFlipped, onResize, onDelete }) => {
-  const apply = (field, raw) => {
-    const value = Math.round(Number(raw) * 2) / 2;
-    if (!Number.isFinite(value) || value === doc.stage[field]) return;
-    onResize({ ...doc.stage, [field]: value });
-  };
-  return (
-    <section className="fmPanel" aria-labelledby="fm-panel-stage">
-      <h2 id="fm-panel-stage" className="fmPanel__title">
-        무대
-      </h2>
-      {canEdit ? (
-      <div className="fmStageSize" key={`${doc.stage.width}x${doc.stage.depth}`}>
-        <label className="fmStageSize__field">
-          <span>가로(m)</span>
-          <input
-            type="number"
-            min={STAGE_MIN}
-            max={STAGE_MAX}
-            step={0.5}
-            defaultValue={doc.stage.width}
-            onBlur={(e) => apply("width", e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          />
-        </label>
-        <label className="fmStageSize__field">
-          <span>세로(m)</span>
-          <input
-            type="number"
-            min={STAGE_MIN}
-            max={STAGE_MAX}
-            step={0.5}
-            defaultValue={doc.stage.depth}
-            onBlur={(e) => apply("depth", e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          />
-        </label>
-      </div>
-      ) : (
-        <p className="fmPanel__hint">
-          무대 {doc.stage.width}m × {doc.stage.depth}m
-        </p>
-      )}
-      <div className="fmStageFacing" role="radiogroup" aria-label="관객 방향">
-        <span className="fmStageFacing__label">관객 방향</span>
-        {[
-          { value: false, label: "아래" },
-          { value: true, label: "위" },
-        ].map((option) => (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={flipped === option.value}
-            className={`fmStageFacing__option${flipped === option.value ? " fmStageFacing__option--on" : ""}`}
-            onClick={() => flipped !== option.value && onToggleFlipped()}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      {canEdit ? (
-        <button type="button" className="fmPanel__danger" onClick={() => void onDelete()}>
-          <IoTrashOutline aria-hidden /> 이 대형 전체 삭제
-        </button>
-      ) : null}
-    </section>
   );
 };
 

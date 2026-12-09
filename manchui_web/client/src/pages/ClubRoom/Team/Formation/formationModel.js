@@ -46,11 +46,203 @@ export function makeId(prefix) {
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-export function clampToStage(point, stage) {
+/* ───────── 무대 모양 ─────────
+ * 좌표는 본무대 왼쪽 뒤 모서리가 (0, 0), 관객 쪽이 y 가 큰 쪽.
+ *  - front · back · left · right: 무대 아래 공간 — 무대 둘레 바닥 (m, 0 이면 없음). 좌표가 음수일 수 있다
+ *  - thrust: 돌출 무대 — 무대 앞 가장자리에서 관객 쪽으로 튀어나온 부분 { width, depth, offset(가운데 기준 좌우 m) }
+ * 사람은 본무대 · 무대 아래 공간 · 돌출 무대를 합친 모양 안에만 둘 수 있다.
+ */
+export const EXTRA_MAX = 10;
+export const FLOOR_SIDES = ["front", "back", "left", "right"];
+
+const clampN = (v, min, max) => Math.min(max, Math.max(min, v));
+const half = (v) => Math.round(Number(v) * 2) / 2;
+
+export function normalizeStage(stage = {}) {
+  const width = clampN(Number(stage.width) || DEFAULT_STAGE.width, STAGE_MIN, STAGE_MAX);
+  const depth = clampN(Number(stage.depth) || DEFAULT_STAGE.depth, STAGE_MIN, STAGE_MAX);
+  const side = (v) => clampN(half(v) || 0, 0, EXTRA_MAX);
+  const t = stage.thrust;
+  const thrust =
+    t && Number(t.depth) > 0
+      ? {
+          width: clampN(half(t.width) || 2, 0.5, width),
+          depth: clampN(half(t.depth), 0.5, EXTRA_MAX),
+          offset: clampN(half(t.offset) || 0, -width / 2, width / 2),
+        }
+      : null;
   return {
-    x: round2(Math.min(stage.width, Math.max(0, point.x))),
-    y: round2(Math.min(stage.depth, Math.max(0, point.y))),
+    width,
+    depth,
+    front: side(stage.front),
+    back: side(stage.back),
+    left: side(stage.left),
+    right: side(stage.right),
+    thrust,
+    marks: normalizeMarks(stage.marks, { width, depth, ...stage }),
   };
+}
+
+/* ───────── 무대 마킹 (바닥 테이프) ─────────
+ * { id, x, y, shape, color } · 좌표는 사람 위치와 같은 무대 좌표
+ */
+export const MARK_MAX = 60;
+export const MARK_SHAPES = [
+  { value: "t", label: "T자" },
+  { value: "x", label: "X자" },
+  { value: "plus", label: "+자" },
+  { value: "line", label: "가로선" },
+  { value: "dot", label: "점" },
+];
+export const MARK_COLORS = ["#facc15", "#f5f5f5", "#ef4444", "#3b82f6", "#22c55e", "#ec4899"];
+const MARK_SHAPE_SET = new Set(MARK_SHAPES.map((s) => s.value));
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+function normalizeMarks(marks, stage) {
+  if (!Array.isArray(marks)) return [];
+  const b = stageShape(stage).bounds;
+  const seen = new Set();
+  const out = [];
+  for (const m of marks) {
+    if (out.length >= MARK_MAX) break;
+    const id = String(m?.id ?? "");
+    if (!id || seen.has(id)) continue;
+    const x = Number(m.x);
+    const y = Number(m.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      x: round2(clampN(x, b.x0, b.x1)),
+      y: round2(clampN(y, b.y0, b.y1)),
+      shape: MARK_SHAPE_SET.has(m.shape) ? m.shape : "t",
+      color: HEX_RE.test(String(m.color ?? "")) ? String(m.color).toLowerCase() : MARK_COLORS[0],
+      rot: (((Math.round(Number(m.rot) || 0) % 360) + 360) % 360),
+    });
+  }
+  return out;
+}
+
+/** 마킹 목록을 통째로 바꾼다 (자리는 무대 범위 안으로) */
+export function setMarks(doc, marks) {
+  return { ...doc, stage: { ...doc.stage, marks: normalizeMarks(marks, doc.stage) } };
+}
+
+export function addMark(doc, point, shape, color) {
+  const marks = doc.stage.marks ?? [];
+  if (marks.length >= MARK_MAX) return { doc, id: null };
+  const id = makeId("m");
+  return { doc: setMarks(doc, [...marks, { id, x: point.x, y: point.y, shape, color }]), id };
+}
+
+export function updateMark(doc, id, patch) {
+  return setMarks(
+    doc,
+    (doc.stage.marks ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m)),
+  );
+}
+
+export function removeMark(doc, id) {
+  return setMarks(
+    doc,
+    (doc.stage.marks ?? []).filter((m) => m.id !== id),
+  );
+}
+
+/**
+ * 그리기 · 자리 계산용 모양
+ *  floor: 무대 아래 공간을 포함한 바닥 사각형 (없으면 null)
+ *  bounds: 사람이 갈 수 있는 전체를 감싼 사각형 { x0, y0, x1, y1 }
+ */
+export function stageShape(stage) {
+  const { width, depth } = stage;
+  const side = (v) => Math.max(0, Number(v) || 0);
+  const front = side(stage.front);
+  const back = side(stage.back);
+  const left = side(stage.left);
+  const right = side(stage.right);
+  const t = stage.thrust && stage.thrust.depth > 0 ? stage.thrust : null;
+  const thrust = t
+    ? (() => {
+        const w = Math.min(width, t.width);
+        const x = clampN(width / 2 + (t.offset || 0) - w / 2, 0, width - w);
+        return { x, width: w, depth: t.depth };
+      })()
+    : null;
+  const floorRect = { x0: -left, y0: -back, x1: width + right, y1: depth + front };
+  const hasFloor = front + back + left + right > 0;
+  const bounds = { ...floorRect, y1: Math.max(floorRect.y1, depth + (thrust?.depth ?? 0)) };
+  return {
+    width,
+    depth,
+    front,
+    back,
+    left,
+    right,
+    thrust,
+    floor: hasFloor ? floorRect : null,
+    bounds,
+  };
+}
+
+/** 본무대 + 돌출 무대 윤곽 점들 (저장 좌표) */
+export function stageOutline(shape) {
+  const { width, depth, thrust: t } = shape;
+  return t
+    ? [
+        { x: 0, y: 0 },
+        { x: width, y: 0 },
+        { x: width, y: depth },
+        { x: t.x + t.width, y: depth },
+        { x: t.x + t.width, y: depth + t.depth },
+        { x: t.x, y: depth + t.depth },
+        { x: t.x, y: depth },
+        { x: 0, y: depth },
+      ]
+    : [
+        { x: 0, y: 0 },
+        { x: width, y: 0 },
+        { x: width, y: depth },
+        { x: 0, y: depth },
+      ];
+}
+
+/** 작은 미리보기용: viewBox · 바닥 윤곽 점 문자열 · 무대 아래 사각형 */
+export function stageFloor(stage) {
+  const shape = stageShape(stage);
+  const b = shape.bounds;
+  const f = shape.floor;
+  return {
+    viewBox: `${b.x0} ${b.y0} ${b.x1 - b.x0} ${b.y1 - b.y0}`,
+    outline: stageOutline(shape)
+      .map((p) => `${p.x},${p.y}`)
+      .join(" "),
+    front: f ? { x: f.x0, y: f.y0, w: f.x1 - f.x0, h: f.y1 - f.y0 } : null,
+  };
+}
+
+/** 무대 모양 밖이면 가장 가까운 안쪽으로 */
+export function clampToStage(point, stage) {
+  const shape = stageShape(stage);
+  const b = shape.bounds;
+  let x = clampN(point.x, b.x0, b.x1);
+  let y = clampN(point.y, b.y0, b.y1);
+  // 무대 아래 공간(없으면 본무대) 사각형
+  const r = shape.floor ?? { x0: 0, y0: 0, x1: shape.width, y1: shape.depth };
+  const t = shape.thrust;
+  const inRect = x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+  const inThrust = t && x >= t.x && x <= t.x + t.width && y >= shape.depth && y <= shape.depth + t.depth;
+  if (!inRect && !inThrust) {
+    // 바닥 사각형 안으로 당기기 vs 돌출 무대 안으로 옮기기 중 가까운 쪽
+    let best = { x: clampN(x, r.x0, r.x1), y: clampN(y, r.y0, r.y1) };
+    if (t) {
+      const c = { x: clampN(x, t.x, t.x + t.width), y: clampN(y, shape.depth, shape.depth + t.depth) };
+      if (Math.hypot(c.x - x, c.y - y) < Math.hypot(best.x - x, best.y - y)) best = c;
+    }
+    x = best.x;
+    y = best.y;
+  }
+  return { x: round2(x), y: round2(y) };
 }
 
 export function snapValue(value, step = SNAP_STEP) {
@@ -128,7 +320,7 @@ export function pickDoc(choreo) {
     audioAssetId: choreo.audioAssetId ?? null,
     bpm: cleanBpm(choreo.bpm),
     beatOffsetMs: Math.max(0, Math.round(Number(choreo.beatOffsetMs) || 0)),
-    stage: { ...DEFAULT_STAGE, ...(choreo.stage || {}) },
+    stage: normalizeStage({ ...DEFAULT_STAGE, ...(choreo.stage || {}) }),
     dancers: Array.isArray(choreo.dancers) ? choreo.dancers : [],
     formations:
       Array.isArray(choreo.formations) && choreo.formations.length > 0
@@ -216,12 +408,9 @@ export function setPositions(doc, formationIndex, moves) {
   return { ...doc, formations };
 }
 
-/** 무대 크기 변경: 무대 밖으로 나간 사람은 안쪽으로 */
+/** 무대 크기 · 모양 변경: 무대 밖으로 나간 사람은 안쪽으로 */
 export function resizeStage(doc, stage) {
-  const next = {
-    width: Math.min(STAGE_MAX, Math.max(STAGE_MIN, Number(stage.width) || DEFAULT_STAGE.width)),
-    depth: Math.min(STAGE_MAX, Math.max(STAGE_MIN, Number(stage.depth) || DEFAULT_STAGE.depth)),
-  };
+  const next = normalizeStage(stage);
   return {
     ...doc,
     stage: next,
@@ -917,15 +1106,7 @@ export function scaleSpacing(doc, index, ids, factor) {
   if (factor < 1 && spread * factor < 0.15) return doc;
   let f = factor;
   if (f > 1) {
-    const { width, depth } = doc.stage;
-    for (const [, p] of points) {
-      const dx = p.x - c.x;
-      const dy = p.y - c.y;
-      if (dx > 0) f = Math.min(f, (width - c.x) / dx);
-      if (dx < 0) f = Math.min(f, -c.x / dx);
-      if (dy > 0) f = Math.min(f, (depth - c.y) / dy);
-      if (dy < 0) f = Math.min(f, -c.y / dy);
-    }
+    f = Math.min(f, maxScaleFactor(doc.stage, points.map(([, p]) => p), c));
     if (f <= 1.001) return doc;
   }
   const moves = Object.fromEntries(
@@ -938,4 +1119,127 @@ export function scaleSpacing(doc, index, ids, factor) {
     ]),
   );
   return setPositions(doc, index, moves);
+}
+
+/* ───────── 고른 사람들 한꺼번에 바꾸기 (확장 · 회전 · 뒤집기) ───────── */
+
+function selectionPoints(doc, index, ids) {
+  const formation = doc.formations[index];
+  if (!formation) return null;
+  const points = ids.map((id) => [id, formation.positions[id]]).filter(([, p]) => p);
+  if (points.length === 0) return null;
+  const c = {
+    x: points.reduce((sum, [, p]) => sum + p.x, 0) / points.length,
+    y: points.reduce((sum, [, p]) => sum + p.y, 0) / points.length,
+  };
+  return { points, c };
+}
+
+/** 가운데 c 기준으로 이만큼까지 벌려도 모두 무대(바닥 포함) 범위 안에 남는 배율 */
+function maxScaleFactor(stage, points, c) {
+  const b = stageShape(stage).bounds;
+  let f = Infinity;
+  for (const p of points) {
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    if (dx > 0) f = Math.min(f, (b.x1 - c.x) / dx);
+    if (dx < 0) f = Math.min(f, (b.x0 - c.x) / dx);
+    if (dy > 0) f = Math.min(f, (b.y1 - c.y) / dy);
+    if (dy < 0) f = Math.min(f, (b.y0 - c.y) / dy);
+  }
+  return f;
+}
+
+function mapSelection(doc, index, ids, fn) {
+  const sel = selectionPoints(doc, index, ids);
+  if (!sel) return doc;
+  const moves = Object.fromEntries(sel.points.map(([id, p]) => [id, fn(p, sel.c)]));
+  return setPositions(doc, index, moves);
+}
+
+/** 확장 슬라이더: 가운데 기준 배율 (1 = 그대로). 무대 밖으로 나가기 전까지만 벌어진다 */
+export function scaleSelection(doc, index, ids, factor) {
+  const sel = selectionPoints(doc, index, ids);
+  if (!sel || sel.points.length < 2) return doc;
+  const f = Math.max(0.05, Math.min(factor, maxScaleFactor(doc.stage, sel.points.map(([, p]) => p), sel.c)));
+  return mapSelection(doc, index, ids, (p, c) => ({ x: c.x + (p.x - c.x) * f, y: c.y + (p.y - c.y) * f }));
+}
+
+/**
+ * 회전: 대형(자리)은 그대로 두고 댄서가 자리를 따라 돈다.
+ * 자리는 가운데를 기준으로 시계 방향 순서. steps = 1 이면 모두 시계 방향 다음 사람 자리로,
+ * 1.5 처럼 사이 값이면 두 자리 사이 선 위 (슬라이더 끄는 중).
+ */
+export function rotateSelection(doc, index, ids, steps) {
+  const sel = selectionPoints(doc, index, ids);
+  if (!sel || sel.points.length < 2) return doc;
+  const { c } = sel;
+  // 화면 y 가 아래로 커지므로 atan2 가 커지는 쪽이 시계 방향 (관객 방향 뒤집기는 180° 회전이라 방향 그대로)
+  const ring = [...sel.points].sort(
+    ([idA, a], [idB, b]) =>
+      Math.atan2(a.y - c.y, a.x - c.x) - Math.atan2(b.y - c.y, b.x - c.x) || (idA < idB ? -1 : 1),
+  );
+  const n = ring.length;
+  const spot = (k) => ring[((k % n) + n) % n][1];
+  const moves = {};
+  ring.forEach(([id], i) => {
+    const t = i + steps;
+    const k = Math.floor(t);
+    const frac = t - k;
+    const a = spot(k);
+    const b = spot(k + 1);
+    moves[id] = { x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac };
+  });
+  return setPositions(doc, index, moves);
+}
+
+/** 뒤집기: horizontal = 좌우, 아니면 앞뒤 */
+export function flipSelection(doc, index, ids, horizontal) {
+  return mapSelection(doc, index, ids, (p, c) =>
+    horizontal ? { x: 2 * c.x - p.x, y: p.y } : { x: p.x, y: 2 * c.y - p.y },
+  );
+}
+
+/**
+ * 센터 시간: 대형마다 '센터' 한 명을 정해 그 대형이 머무는 시간을 더한다.
+ * 센터 = 무대 가운데 세로선에 가장 가까운 사람들(0.5m 안) 중 가장 앞(관객 쪽)
+ * @returns {{ byId: Record<string, number>, totalMs: number }}
+ */
+export function autoCenterId(doc, formation) {
+  const mid = doc.stage.width / 2;
+  const pts = doc.dancers.map((d) => [d.id, formation.positions[d.id]]).filter(([, p]) => p);
+  if (pts.length === 0) return null;
+  const nearest = Math.min(...pts.map(([, p]) => Math.abs(p.x - mid)));
+  return pts
+    .filter(([, p]) => Math.abs(p.x - mid) <= nearest + 0.5)
+    .sort((a, b) => b[1].y - a[1].y || Math.abs(a[1].x - mid) - Math.abs(b[1].x - mid))[0][0];
+}
+
+/** 그 대형의 센터: 직접 정한 사람(아직 인원에 있으면) → 아니면 자동 */
+export function centerIdOf(doc, formation) {
+  const set = formation.centerId;
+  if (set && doc.dancers.some((d) => d.id === set)) return set;
+  return autoCenterId(doc, formation);
+}
+
+/** 대형 index 의 센터를 직접 정한다 (null = 자동) */
+export function setFormationCenter(doc, index, dancerId) {
+  return {
+    ...doc,
+    formations: doc.formations.map((f, i) => (i === index ? { ...f, centerId: dancerId || null } : f)),
+  };
+}
+
+export function centerStats(doc) {
+  const times = formationTimes(doc);
+  const byId = {};
+  let totalMs = 0;
+  const perFormation = doc.formations.map((formation, i) => {
+    const ms = times[i] ? times[i].end - times[i].start : 0;
+    totalMs += ms;
+    const id = centerIdOf(doc, formation);
+    if (id && ms > 0) byId[id] = (byId[id] ?? 0) + ms;
+    return { id, ms, manual: Boolean(formation.centerId && id === formation.centerId), autoId: autoCenterId(doc, formation) };
+  });
+  return { byId, totalMs, perFormation };
 }

@@ -12,6 +12,7 @@ const Team = require("../models/Team");
 const requireAuth = require("../middleware/requireAuth");
 const requireExecutive = require("../middleware/requireExecutive");
 const { isTeamLeader } = require("../utils/teamRoles");
+const path = require("path");
 const storage = require("../services/storage");
 const {
   MAX_AUDIO_BYTES,
@@ -24,6 +25,18 @@ const {
 } = require("../utils/audioFiles");
 
 const router = express.Router();
+
+/** 다운로드 주소는 바로 쓰므로 짧게 */
+const DOWNLOAD_URL_TTL_SECONDS = 300;
+
+/** 내려받을 파일 이름: 음원 제목(파일 이름에 못 쓰는 글자는 _) + 원래 확장자 */
+function downloadFileName(asset) {
+  const original = String(asset.originalName || "audio");
+  const ext = path.extname(original);
+  const title = String(asset.title || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim().slice(0, 100);
+  if (!title) return original;
+  return ext && !title.toLowerCase().endsWith(ext.toLowerCase()) ? `${title}${ext}` : title;
+}
 
 const UPLOAD_URL_TTL_SECONDS = 5 * 60;
 const PLAY_URL_TTL_SECONDS = 60 * 60; // 재생 중 앞뒤로 이동해도 끊기지 않게 넉넉히
@@ -246,13 +259,17 @@ router.get("/:id/url", requireAuth, async (req, res) => {
     const team = await loadTeamForMember(req, res, asset.teamId);
     if (!team) return;
 
+    // ?download=1: 저장용 (첨부 파일로, 이름은 음원 이름 + 원래 확장자)
+    const download = req.query.download === "1";
+    const expiresIn = download ? DOWNLOAD_URL_TTL_SECONDS : PLAY_URL_TTL_SECONDS;
     const url = await storage.createDownloadUrl({
       key: asset.objectKey,
-      fileName: asset.originalName,
+      fileName: download ? downloadFileName(asset) : asset.originalName,
       contentType: asset.mimeType,
-      expiresIn: PLAY_URL_TTL_SECONDS,
+      expiresIn,
+      disposition: download ? "attachment" : "inline",
     });
-    res.json({ url, expiresIn: PLAY_URL_TTL_SECONDS });
+    res.json({ url, expiresIn });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "재생 주소를 만들지 못했어요." });

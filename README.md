@@ -46,7 +46,7 @@
 
 | 영역 | 사용 기술 |
 | --- | --- |
-| 프론트엔드 | React 19, Vite 7, React Router 7, TanStack Query, Axios, d3-force(아카이브 그래프), GSAP·motion·three(메인 연출) |
+| 프론트엔드 | React 19, Vite 7, React Router 7, TanStack Query, Axios, d3-force(아카이브 그래프), motion·ogl(메인 연출), Swiper(가입 신청서) |
 | 백엔드 | Node.js, Express 5, Mongoose 8 (MongoDB) |
 | 인증 | JWT 액세스·리프레시 토큰(리프레시 회전), 카카오 OAuth, 이메일 인증(Resend 또는 SMTP) |
 | 배포 | 프론트: Vercel (`manchui_web/vercel.json`) · 서버: _(호스팅 서비스 적어 주세요)_ |

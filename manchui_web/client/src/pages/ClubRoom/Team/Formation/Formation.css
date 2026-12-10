@@ -6132,3 +6132,26 @@ textarea.fmNote:focus {
 .fmNote--read {
   border-color: transparent;
 }
+
+/* 내보내기 */
+.fmExport__opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.fmExport__btn {
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--team-accent, #ff655c);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmExport__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

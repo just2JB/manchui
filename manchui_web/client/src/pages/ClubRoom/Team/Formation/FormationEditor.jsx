@@ -24,6 +24,7 @@ import {
   IoEyeOutline,
   IoAnalyticsOutline,
   IoSwapVerticalOutline,
+  IoShareOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
 import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
@@ -41,6 +42,7 @@ import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
 import FormationTimeline from "./FormationTimeline";
 import FormationNote from "./FormationNote";
+import ExportSheet from "./ExportSheet";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
 import DancerPanel from "./DancerPanel";
@@ -196,6 +198,7 @@ const FormationEditor = () => {
   const [dragging, setDragging] = useState(false);
   const [sheet, setSheet] = useState(null); // "dancers" | "stage" | null
   const [dancerMenu, setDancerMenu] = useState(null); // { ids, x, y }
+  const [exportOpen, setExportOpen] = useState(false);
   const [stageMenu, setStageMenu] = useState(null); // { point, x, y } 빈 무대 꾹 누르기
   // 무대 마킹 편집: 빈 곳 누르면 추가, 끌어서 옮기기, 눌러서 고르기
   const [markMode, setMarkMode] = useState(false);
@@ -1688,6 +1691,7 @@ const FormationEditor = () => {
     return (
       <div className={`fmEditor fmPlayer${stageFocus ? " fmEditor--focus" : ""}`}>
         {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
+        {exportOpen ? <ExportSheet doc={doc} modal={modal} onClose={() => setExportOpen(false)} /> : null}
         <header className="fmBar">
           <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
             <IoArrowBack aria-hidden />
@@ -1697,6 +1701,15 @@ const FormationEditor = () => {
             <IoPlay aria-hidden />
             재생 모드
           </span>
+          <button
+            type="button"
+            className="fmIconBtn"
+            onClick={() => setExportOpen(true)}
+            aria-label="내보내기"
+            title="내보내기"
+          >
+            <IoShareOutline aria-hidden />
+          </button>
           <div className="fmPlayer__menuWrap">
             <button
               type="button"
@@ -1903,6 +1916,15 @@ const FormationEditor = () => {
             </button>
           </div>
         ) : null}
+        <button
+          type="button"
+          className="fmIconBtn"
+          onClick={() => setExportOpen(true)}
+          aria-label="내보내기"
+          title="내보내기"
+        >
+          <IoShareOutline aria-hidden />
+        </button>
         {canEdit ? (
           <button
             type="button"
@@ -2199,6 +2221,7 @@ const FormationEditor = () => {
         />
       ) : null}
 
+      {exportOpen ? <ExportSheet doc={doc} modal={modal} onClose={() => setExportOpen(false)} /> : null}
       {sheet ? (
         <EditorSheet
           title={sheet === "dancers" ? "인원" : sheet === "backups" ? "백업 · 되돌리기" : "무대"}

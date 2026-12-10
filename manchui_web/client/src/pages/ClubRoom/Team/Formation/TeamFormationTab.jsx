@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoAdd, IoCopyOutline, IoCreateOutline, IoPlay, IoTrashOutline } from "react-icons/io5";
+import { IoAdd, IoCopyOutline, IoCreateOutline, IoDocumentAttachOutline, IoPlay, IoTrashOutline } from "react-icons/io5";
 import {
   createChoreography,
   deleteChoreography,
@@ -13,6 +13,7 @@ import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import { TITLE_MAX, createInitialDoc, pickDoc } from "./formationModel";
+import { parseShareFile } from "./formationShare";
 
 /** 겹치지 않는 이름: "새 대형", "새 대형 2", … */
 function uniqueTitle(base, list) {
@@ -78,6 +79,40 @@ const TeamFormationTab = ({ teamId, members }) => {
       setBusy(null);
     }
   };
+
+  // 다른 팀에서 내보낸 데이터 파일로 새 안무 만들기
+  const fileRef = useRef(null);
+  const handleImport = async (file) => {
+    if (!file || busy) return;
+    setBusy("import");
+    try {
+      const source = parseShareFile(await file.text());
+      const created = await createChoreography(teamId, {
+        ...source,
+        title: uniqueTitle(source.title.slice(0, TITLE_MAX), list),
+      });
+      void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+      nav(`/club/team/${teamId}/formation/${created._id}?mode=edit`);
+    } catch (error) {
+      await modal(error.response?.data?.message ?? error.message ?? "파일을 가져오지 못했어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const fileInput = canEdit ? (
+    <input
+      ref={fileRef}
+      type="file"
+      accept=".json,application/json"
+      hidden
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        void handleImport(file);
+      }}
+    />
+  ) : null;
+  const importing = busy === "import";
 
   // 안무 통째로 복사 (인원 · 대형 · 동선 · 음원 연결까지)
   const handleCopy = async (item) => {
@@ -173,9 +208,26 @@ const TeamFormationTab = ({ teamId, members }) => {
       </button>
     </li>
   ) : null;
+  const importTile = canEdit ? (
+    <li className="fmCard">
+      <button
+        type="button"
+        className="fmCard__add"
+        onClick={() => fileRef.current?.click()}
+        disabled={busy != null}
+        aria-label="파일 가져오기"
+      >
+        <span className="fmCard__addIcon" aria-hidden="true">
+          {importing ? "…" : <IoDocumentAttachOutline />}
+        </span>
+        <span className="fmCard__addText">{importing ? "가져오는 중" : "파일 가져오기"}</span>
+      </button>
+    </li>
+  ) : null;
 
   return (
     <div className="fmTab">
+      {fileInput}
       {query.isPending ? (
         <ul className="fmTab__grid" aria-busy="true">
           {[0, 1].map((i) => (
@@ -193,6 +245,7 @@ const TeamFormationTab = ({ teamId, members }) => {
         <div className="fmTab__empty">
           <p className="fmTab__emptyTitle">아직 만든 대형이 없어요</p>
           {canEdit ? (
+            <>
             <button
               type="button"
               className="fmTab__create"
@@ -202,6 +255,15 @@ const TeamFormationTab = ({ teamId, members }) => {
               <IoAdd aria-hidden />
               {creating ? "만드는 중…" : "첫 대형 만들기"}
             </button>
+            <button
+              type="button"
+              className="fmBtn"
+              onClick={() => fileRef.current?.click()}
+              disabled={busy != null}
+            >
+              {importing ? "가져오는 중…" : "파일 가져오기"}
+            </button>
+            </>
           ) : (
             <p className="fmTab__emptyDesc">곡장·부곡장이 대형을 만들면 여기에서 볼 수 있어요.</p>
           )}
@@ -257,6 +319,7 @@ const TeamFormationTab = ({ teamId, members }) => {
             </li>
           ))}
           {createTile}
+          {importTile}
         </ul>
       )}
 

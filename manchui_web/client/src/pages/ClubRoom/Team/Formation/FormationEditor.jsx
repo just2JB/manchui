@@ -1968,12 +1968,12 @@ const FormationEditor = () => {
           {SAVE_LABEL[saveState]}
         </span>
         {saveState === "error" ? (
-          <button type="button" className="fmBtn fmBtn--small" onClick={() => void saveNow(doc)}>
+          <button type="button" className="fmBtn fmBtn--small fmBar__saveAct" onClick={() => void saveNow(doc)}>
             다시 저장
           </button>
         ) : null}
         {saveState === "conflict" ? (
-          <button type="button" className="fmBtn fmBtn--small" onClick={() => void load()}>
+          <button type="button" className="fmBtn fmBtn--small fmBar__saveAct" onClick={() => void load()}>
             최신본 불러오기
           </button>
         ) : null}
@@ -2013,12 +2013,13 @@ const FormationEditor = () => {
         {canEdit ? (
           <button
             type="button"
-            className="fmIconBtn"
+            className="fmIconBtn fmCmtBtn"
             onClick={() => setSheet("backups")}
-            aria-label="백업 · 되돌리기"
+            aria-label={saveState === "error" || saveState === "conflict" ? `백업 · 되돌리기 (${SAVE_LABEL[saveState]})` : "백업 · 되돌리기"}
             title="백업 · 되돌리기"
           >
             <IoTimeOutline aria-hidden />
+            {saveState === "error" || saveState === "conflict" ? <span className="fmCmtBtn__dot fmBar__saveDot" aria-hidden="true" /> : null}
           </button>
         ) : null}
       </header>
@@ -2328,6 +2329,20 @@ const FormationEditor = () => {
           side={sheet === "backups" ? "right" : "left"}
           onClose={() => setSheet(null)}
         >
+          {sheet === "backups" && (saveState === "error" || saveState === "conflict") ? (
+            <div className="fmSaveAlert" role="alert">
+              <span>{saveState === "conflict" ? "다른 사람이 먼저 수정했어요." : "저장하지 못했어요."}</span>
+              {saveState === "conflict" ? (
+                <button type="button" className="fmBtn fmBtn--small" onClick={() => void load()}>
+                  최신본 불러오기
+                </button>
+              ) : (
+                <button type="button" className="fmBtn fmBtn--small" onClick={() => void saveNow(doc)}>
+                  다시 저장
+                </button>
+              )}
+            </div>
+          ) : null}
           {sheet === "backups" ? (
             <BackupPanel
               choreoId={choreoId}

@@ -6426,3 +6426,30 @@ body[data-club-theme="light"] .fmStageWrap {
     background: var(--club-bg);
   }
 }
+
+/* 모바일 편집 화면 위쪽: 저장 상태 글씨는 빼고, 저장이 안 되면 백업 버튼에 빨간 점 (백업 창 안에 안내) */
+.fmBar__saveDot {
+  display: none;
+}
+@media (max-width: 899px) {
+  .fmBar__status,
+  .fmBar__saveAct {
+    display: none;
+  }
+  .fmBar__saveDot {
+    display: block;
+  }
+}
+.fmSaveAlert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--club-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}

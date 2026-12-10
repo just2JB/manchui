@@ -6464,3 +6464,14 @@ body[data-club-theme="light"] .fmStageWrap {
 :is(.fmEditor, .fmMenu, .fmPreset, .fmSheet, .fmOptSheet, .fmTab) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus {
   outline: none;
 }
+
+/* 색 있는 스위치 (박자 카운트 켜기처럼 기능 자체를 켜고 끄는 곳) */
+.fmPill--color.fmPill--on .fmPill__text {
+  color: #16a34a;
+}
+.fmPill--color.fmPill--on .fmPill__track {
+  background: #16a34a;
+}
+.fmPill--color.fmPill--on .fmPill__thumb {
+  background: #fff;
+}

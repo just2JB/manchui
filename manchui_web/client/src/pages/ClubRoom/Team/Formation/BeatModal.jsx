@@ -88,7 +88,7 @@ const BeatModal = ({ beat, onClose }) => {
         <header className="fmPreset__head">
           <h2>박자 카운트</h2>
           <div className="fmBeatModal__headRight">
-            <label className={`fmPill${beat.enabled ? " fmPill--on" : ""}`}>
+            <label className={`fmPill fmPill--color${beat.enabled ? " fmPill--on" : ""}`}>
               <span className="fmPill__text">{beat.enabled ? "켜짐" : "꺼짐"}</span>
               <input
                 type="checkbox"

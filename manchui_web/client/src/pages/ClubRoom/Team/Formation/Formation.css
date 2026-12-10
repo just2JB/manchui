@@ -4554,8 +4554,8 @@ input.fmBar__title:focus {
   }
 }
 
-/* 무대 전체 보기: 아래 옵션 · 타임라인을 숨기고 무대만 크게 (재생 모드의 재생 버튼 줄은 남긴다) */
-.fmEditor--focus .fmStageWrap ~ :not(.fmPlayer__transport) {
+/* 무대 전체 보기: 아래 재생 바 · 옵션 · 타임라인을 숨기고 무대만 크게 (재생 조절은 무대 위 알약으로) */
+.fmEditor--focus .fmStageWrap ~ * {
   display: none !important;
 }
 .fmEditor--focus .fmBody {
@@ -4703,6 +4703,14 @@ input.fmBar__title:focus {
   .fmFocusPlay__time small {
     display: none;
   }
+}
+
+/* 재생 조절과 겹치지 않게: 선택 메뉴 · 줌 버튼을 그 위로 */
+.fmEditor--focus .fmSelBar {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.fmEditor--focus .fmZoom {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 /* 좁은 화면: 대형 이름은 왼쪽 위로 (오른쪽 위 박자 카운트와 안 겹치게) */

@@ -301,6 +301,11 @@ const BeatModal = ({ beat, onClose }) => {
                 <span>{formatClock(beat.timeMs)}</span>
                 <span>{formatClock(total)}</span>
               </div>
+              {beat.assetId && !beat.synced ? (
+                <p className="fmSyncBadge">
+                  {beat.rateOff ? "배속 재생 중에는 메트로놈이 조금 어긋날 수 있어요" : "음원을 준비하는 중이에요 · 잠시 뒤 박이 더 정확해져요"}
+                </p>
+              ) : null}
               <p className="fmTapHint">
                 {bpm
                   ? "구간마다 1박이 따로예요 · 1박에 재생 위치를 두고 '여기를 1박으로', 빨간 1박 선을 끌거나 − + 로 맞춰요 · 보라 선을 끌면 구간 시작이 옮겨져요"

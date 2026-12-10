@@ -37,6 +37,7 @@ import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import useEditorHistory from "./useEditorHistory";
 import useChoreoAudio from "./useChoreoAudio";
+import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
 import FormationTimeline from "./FormationTimeline";
 import AudioBar from "./AudioBar";
@@ -450,7 +451,7 @@ const FormationEditor = () => {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
-      if (!beepCtxRef.current) beepCtxRef.current = new Ctx();
+      if (!beepCtxRef.current) beepCtxRef.current = getAudioContext();
       const ctx = beepCtxRef.current;
       if (ctx.state !== "running") void ctx.resume().catch(() => {});
       return ctx;
@@ -465,7 +466,7 @@ const FormationEditor = () => {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       const level = clickVolumeRef.current;
       if (!Ctx || level <= 0) return;
-      if (!beepCtxRef.current) beepCtxRef.current = new Ctx();
+      if (!beepCtxRef.current) beepCtxRef.current = getAudioContext();
       const ctx = beepCtxRef.current;
       if (ctx.state !== "running") {
         // 다시 켠 뒤·백그라운드에서 돌아온 뒤 잠든 장치: 깨우기만 하고 이번 소리는 건너뛴다 (늦게 몰아서 나지 않게)
@@ -661,7 +662,6 @@ const FormationEditor = () => {
   useEffect(
     () => () => {
       window.clearInterval(countdownTimerRef.current);
-      beepCtxRef.current?.close?.().catch(() => {});
     },
     [],
   );
@@ -709,7 +709,7 @@ const FormationEditor = () => {
     // 박 소리는 재생 중(터치 밖)에 나므로, 누른 지금 소리 장치를 깨워 둔다 (iOS)
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx && !beepCtxRef.current) beepCtxRef.current = new Ctx();
+      if (Ctx && !beepCtxRef.current) beepCtxRef.current = getAudioContext();
       const ctx = beepCtxRef.current;
       // 다시 켠 뒤 첫 재생: 장치가 깨어난 다음 시작해야 첫 박부터 맞는다 (오래 걸리면 기다리지 않음)
       if (ctx && ctx.state !== "running") {
@@ -1163,6 +1163,9 @@ const FormationEditor = () => {
         onNudge: nudgeBeat,
         grid: beatGrid,
         bpmNow,
+        // 음원이 메트로놈과 같은 시계로 나오는 중인가 (1배속 + 다 풀었을 때)
+        synced: audioReady && audioInfo.synced && rate === 1,
+        rateOff: rate !== 1,
         durationMs: endMs,
         sections: doc.bpm
           ? [

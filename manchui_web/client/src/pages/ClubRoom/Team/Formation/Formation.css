@@ -2457,6 +2457,12 @@ input.fmBar__title:focus {
 .fmBeatModal__group {
   gap: 12px;
 }
+/* 재생 방식 표시 (같은 시계 / 일반) */
+.fmSyncBadge {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--club-text-muted);
+}
 /* 구간 제목 줄: 이름 · 나누기 · 지우기 */
 .fmSecHead {
   display: flex;

@@ -762,9 +762,9 @@ export function tempoGrid(bpm, offsetMs = 0, changes = []) {
     // 앞 구간 박은 경계 전까지, 그리고 새 구간 첫 박에 너무 붙은 것(박 간격 40% 안)은 치지 않는다
     const cutoff = Math.min(c.atMs, firstTime - 0.4 * prev.len);
     const lastLocal = Math.ceil((cutoff - prev.offset) / prev.len - 1e-6) - 1;
-    // 앞 구간 첫 박은 꼭 남긴다 (구간이 아주 짧아도)
-    const prevLast = Math.max(prev.first, lastLocal);
-    grid.push({ at: c.atMs, bpm: c.bpm, len, offset, first, base: prev.base + (prevLast - prev.first) + 1 });
+    // 처음 구간은 1박 앞 박(음수)도 있으니 그대로. 중간 구간은 박이 하나도 없을 수 있다 (번호는 뒤로 가지 않게)
+    const next = prev.base + (lastLocal - prev.first) + 1;
+    grid.push({ at: c.atMs, bpm: c.bpm, len, offset, first, base: prev.at === -Infinity ? next : Math.max(prev.base, next) });
   }
   return grid;
 }

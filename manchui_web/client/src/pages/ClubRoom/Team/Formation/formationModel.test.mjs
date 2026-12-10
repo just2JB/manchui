@@ -406,11 +406,20 @@ describe("템포 구간", () => {
     for (let i = 10; i < 30; i += 1) assert.equal(gridTime(i, g), gridTime(i, base));
   });
 
-  test("아주 짧은 구간도 1박은 남는다", () => {
-    const g = tempoGrid(30, 0, [{ atMs: 5000, bpm: 30 }, { atMs: 5600, bpm: 120 }]);
-    assert.equal(gridTime(g[1].base, g), 5000);
-    assert.equal(gridTime(g[2].base, g), 5600);
-    assert.ok(g[2].base > g[1].base);
+  test("박 시각은 늘 앞으로만 가고, 시각→박 번호가 맞는다 (구간을 일찍 나눠도)", () => {
+    const cases = [
+      [118, 3844, [{ atMs: 705, bpm: 141, offsetMs: 705 }, { atMs: 21378, bpm: 79, offsetMs: 25142 }]],
+      [110, 3118, [{ atMs: 2750, bpm: 112, offsetMs: 5513 }, { atMs: 7574, bpm: 77, offsetMs: 7574 }]],
+      [30, 0, [{ atMs: 5000, bpm: 30 }, { atMs: 5600, bpm: 120 }]],
+    ];
+    for (const [bpm, off, changes] of cases) {
+      const g = tempoGrid(bpm, off, changes);
+      for (let i = -10; i < 200; i += 1) assert.ok(gridTime(i + 1, g) > gridTime(i, g), `${bpm} ${i}`);
+      for (let t = 0; t < 40000; t += 37) {
+        const i = gridIndexAt(t, g);
+        assert.ok(gridTime(i, g) <= t + 0.01 && gridTime(i + 1, g) > t, `${bpm} t=${t}`);
+      }
+    }
   });
 
   test("불러올 때 템포 구간도 살린다", () => {

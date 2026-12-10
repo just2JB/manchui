@@ -1,6 +1,9 @@
 import React, { useState } from "react";
-import { IoClose, IoRepeat, IoTrashOutline } from "react-icons/io5";
-import { RATE_PRESETS, formatRate, formatTime } from "./formationModel";
+import { IoChevronBack, IoChevronForward, IoClose, IoRepeat, IoTrashOutline } from "react-icons/io5";
+import { RATE_MAX, RATE_MIN, formatRate, formatTime } from "./formationModel";
+
+/** 재생 줄 배속 버튼 한 번에 바뀌는 양 */
+const RATE_QUICK_STEP = 0.5;
 
 /*
  * 재생 줄 옆 빠른 버튼: 누르면 버튼 위에 말풍선이 뜬다.
@@ -62,7 +65,7 @@ export const LoopQuick = ({ loop, onLoopPoint, onLoopToggle, onLoopClear }) => {
   );
 };
 
-/** 배속: 자주 쓰는 배속을 골라 누른다 */
+/** 배속: 좌우 버튼으로 0.5씩. 가운데를 누르면 1배속 */
 export const RateQuick = ({ rate, onRate }) => {
   const [open, setOpen] = useState(false);
   return (
@@ -78,19 +81,34 @@ export const RateQuick = ({ rate, onRate }) => {
         <span className="fmPlayer__quickText">{formatRate(rate)}</span>
       </button>
       {open ? (
-        <span className="fmLoopPop" role="radiogroup" aria-label="배속">
-          {RATE_PRESETS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={rate === value}
-              className={`fmLoopPop__btn${rate === value ? " fmLoopPop__btn--on" : ""}`}
-              onClick={() => onRate(value)}
-            >
-              {formatRate(value)}
-            </button>
-          ))}
+        <span className="fmLoopPop" role="group" aria-label="배속">
+          <button
+            type="button"
+            className="fmLoopPop__icon"
+            onClick={() => onRate(Math.max(RATE_MIN, rate - RATE_QUICK_STEP))}
+            disabled={rate <= RATE_MIN}
+            aria-label="느리게"
+          >
+            <IoChevronBack aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="fmLoopPop__btn"
+            onClick={() => onRate(1)}
+            title="1배속으로"
+            aria-label={`지금 ${formatRate(rate)}, 눌러서 1배속`}
+          >
+            {formatRate(rate)}
+          </button>
+          <button
+            type="button"
+            className="fmLoopPop__icon"
+            onClick={() => onRate(Math.min(RATE_MAX, rate + RATE_QUICK_STEP))}
+            disabled={rate >= RATE_MAX}
+            aria-label="빠르게"
+          >
+            <IoChevronForward aria-hidden />
+          </button>
           <button type="button" className="fmLoopPop__icon" onClick={() => setOpen(false)} aria-label="닫기">
             <IoClose aria-hidden />
           </button>

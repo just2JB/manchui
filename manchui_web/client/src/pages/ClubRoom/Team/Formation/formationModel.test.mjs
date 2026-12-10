@@ -35,6 +35,14 @@ import {
   cleanBpm,
   tapTempo,
   spreadSpots,
+  earliestBarOffset,
+  tempoGrid,
+  gridIndexAt,
+  gridTime,
+  gridCount,
+  gridSectionAt,
+  sectionBarOffset,
+  pickDoc,
 } from "./formationModel.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
@@ -353,7 +361,69 @@ describe("카운트 · 박자", () => {
     assert.equal(r.offsetMs, 1010);
   });
 
+  test("1박 자리를 맨 앞 8카운트로 당긴다", () => {
+    // 120 BPM: 1박 500ms, 8박 4000ms
+    assert.equal(earliestBarOffset(41000, 120), 1000);
+    assert.equal(earliestBarOffset(-300, 120), 3700);
+    assert.equal(earliestBarOffset(1234.4, null), 1234);
+  });
+
   test("탭 박자: 범위 밖 BPM 은 null", () => {
     assert.equal(tapTempo([0, 5000, 10000, 15000], null), null);
+  });
+});
+
+describe("템포 구간", () => {
+  test("구간이 없으면 예전 박 계산과 같다", () => {
+    const g = tempoGrid(120, 300);
+    for (const t of [-700, 0, 299, 300, 1234, 99999]) assert.equal(gridIndexAt(t, g), beatIndexAt(t, 120, 300));
+    for (const i of [-3, 0, 7, 40]) assert.equal(gridTime(i, g), beatTime(i, 120, 300));
+    assert.equal(tempoGrid(null, 0), null);
+  });
+
+  test("구간마다 1박이 따로: 경계 뒤 첫 박부터 새 간격, 카운트는 그 구간 1박 기준", () => {
+    const g = tempoGrid(120, 0, [{ atMs: 10000, bpm: 100, offsetMs: 10300 }]);
+    assert.equal(gridTime(g[1].base, g), 10300);
+    assert.deepEqual(gridCount(g[1].base, g), { eight: 1, beat: 1 });
+    assert.equal(gridIndexAt(10100, g), g[1].base - 1);
+    const h = tempoGrid(120, 0, [{ atMs: 10000, bpm: 100, offsetMs: 11300 }]);
+    assert.equal(gridTime(h[1].base, h), 10100);
+    assert.deepEqual(gridCount(h[1].base, h), { eight: 0, beat: 7 });
+    assert.equal(sectionBarOffset(10000 + 4800 * 3 + 300, 10000, 100), 10300);
+  });
+
+  test("한 구간 1박을 옮겨도 다른 구간 박은 그대로", () => {
+    const a = tempoGrid(120, 0, [{ atMs: 10000, bpm: 100, offsetMs: 10300 }]);
+    const b = tempoGrid(120, 0, [{ atMs: 10000, bpm: 100, offsetMs: 10400 }]);
+    for (const i of [3, 10, 18]) assert.equal(gridTime(i, a), gridTime(i, b));
+    assert.equal(gridTime(b[1].base, b) - gridTime(a[1].base, a), 100);
+  });
+
+  test("같은 템포·이어받은 1박으로 나누면 박이 그대로", () => {
+    const base = tempoGrid(120, 250);
+    const atMs = 10123;
+    const g = tempoGrid(120, 250, [{ atMs, bpm: 120, offsetMs: sectionBarOffset(250, atMs, 120) }]);
+    for (let i = 10; i < 30; i += 1) assert.equal(gridTime(i, g), gridTime(i, base));
+  });
+
+  test("아주 짧은 구간도 1박은 남는다", () => {
+    const g = tempoGrid(30, 0, [{ atMs: 5000, bpm: 30 }, { atMs: 5600, bpm: 120 }]);
+    assert.equal(gridTime(g[1].base, g), 5000);
+    assert.equal(gridTime(g[2].base, g), 5600);
+    assert.ok(g[2].base > g[1].base);
+  });
+
+  test("불러올 때 템포 구간도 살린다", () => {
+    const doc = pickDoc({ bpm: 120, tempoChanges: [{ atMs: 9000, bpm: 100 }, { atMs: 3000, bpm: 90, offsetMs: 3200 }, { atMs: 1, bpm: 1 }] });
+    assert.deepEqual(doc.tempoChanges, [
+      { atMs: 3000, bpm: 90, offsetMs: 3200 },
+      { atMs: 9000, bpm: 100, offsetMs: 9000 },
+    ]);
+    assert.deepEqual(pickDoc({ bpm: 120 }).tempoChanges, []);
+  });
+
+  test("너무 가까운 구간은 무시", () => {
+    assert.equal(tempoGrid(120, 1000, [{ atMs: 300, bpm: 90 }]).length, 1);
+    assert.equal(tempoGrid(120, 1000, [{ atMs: 5000, bpm: 90 }, { atMs: 5300, bpm: 80 }]).length, 2);
   });
 });

@@ -10,6 +10,9 @@ const LIMITS = {
   bpmMin: 30,
   bpmMax: 300,
   beatOffsetMsMax: 3600000,
+  tempoChanges: 30,
+  /** 템포 구간끼리 이보다 가까우면 버린다 (ms) */
+  tempoGapMs: 500,
   title: 60,
   dancers: 60,
   formations: 200,
@@ -224,8 +227,40 @@ function cleanChoreographyPayload(body, team) {
       ? Math.round(rawBpm * 100) / 100
       : null;
   const beatOffsetMs = Math.round(clampNumber(body?.beatOffsetMs, 0, LIMITS.beatOffsetMsMax, 0));
+  const tempoChanges = bpm ? cleanTempoChanges(body?.tempoChanges) : [];
 
-  return { ok: true, value: { title, stage, dancers, formations, bpm, beatOffsetMs } };
+  return { ok: true, value: { title, stage, dancers, formations, bpm, beatOffsetMs, tempoChanges } };
+}
+
+/**
+ * 곡 중간 템포 바뀜: [{ atMs: 구간 시작, bpm, offsetMs: 그 구간 1박 (곡 전체 기준) }] 시각 순.
+ * 곡 처음 · 앞 구간과 tempoGapMs 이상 떨어진 것만 남긴다.
+ */
+function cleanTempoChanges(list) {
+  if (!Array.isArray(list)) return [];
+  const items = [];
+  for (const raw of list.slice(0, LIMITS.tempoChanges * 2)) {
+    const bpm = Number(raw?.bpm);
+    const atMs = Number(raw?.atMs);
+    if (!Number.isFinite(bpm) || bpm < LIMITS.bpmMin || bpm > LIMITS.bpmMax) continue;
+    if (!Number.isFinite(atMs) || atMs <= 0 || atMs > LIMITS.beatOffsetMsMax) continue;
+    const offset = Number(raw?.offsetMs);
+    items.push({
+      atMs: Math.round(atMs),
+      bpm: Math.round(bpm * 100) / 100,
+      offsetMs: Number.isFinite(offset) ? Math.round(clampNumber(offset, 0, LIMITS.beatOffsetMsMax, atMs)) : Math.round(atMs),
+    });
+  }
+  items.sort((a, b) => a.atMs - b.atMs);
+  const kept = [];
+  let prev = 0;
+  for (const item of items) {
+    if (item.atMs - prev < LIMITS.tempoGapMs) continue;
+    kept.push(item);
+    prev = item.atMs;
+    if (kept.length >= LIMITS.tempoChanges) break;
+  }
+  return kept;
 }
 
 module.exports = {

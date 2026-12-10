@@ -35,14 +35,12 @@ export default function useEditorShortcuts(ctx) {
         };
       };
       if (key === " " && !mod) {
-        if (event.target?.closest?.("button")) return; // 버튼 누르기와 겹치지 않게
+        // 스페이스는 늘 재생 · 멈춤만 (버튼에 초점이 있어도 그 버튼을 누르지 않게)
         event.preventDefault();
-        void c.togglePlay();
+        if (!event.repeat) void c.togglePlay();
       } else if ((key === "[" || key === "]") && !mod) {
         event.preventDefault();
         c.changeSpacing(key === "[" ? SPACING_IN : SPACING_OUT);
-      } else if (key === "t" && !mod) {
-        c.tapBeat();
       } else if (key === "home" && !mod) {
         event.preventDefault();
         c.rewind();

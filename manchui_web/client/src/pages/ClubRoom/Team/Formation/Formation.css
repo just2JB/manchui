@@ -1297,6 +1297,39 @@ input.fmBar__title:focus {
   background: rgba(var(--club-accent-rgb), 0.1);
   pointer-events: none;
 }
+/* 템포 구간 마커: 눈금 줄 위 깃발 + 아래로 점선 (누르면 그 구간으로) */
+.fmTl__tempo {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  height: 16px;
+  padding: 0 5px 0 4px;
+  border: 0;
+  border-left: 2px solid var(--fm-tempo, #a78bfa);
+  border-radius: 0 4px 4px 0;
+  background: rgba(167, 139, 250, 0.22);
+  color: var(--club-text);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fmTl__tempo::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 16px;
+  height: 96px;
+  border-left: 2px dashed var(--fm-tempo, #a78bfa);
+  opacity: 0.55;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .fmTl__tempo:hover {
+    background: rgba(167, 139, 250, 0.4);
+  }
+}
 .fmTl__loop--on {
   border-color: var(--club-accent);
   background: rgba(var(--club-accent-rgb), 0.28);
@@ -2424,6 +2457,324 @@ input.fmBar__title:focus {
 .fmBeatModal__group {
   gap: 12px;
 }
+/* 구간 제목 줄: 이름 · 나누기 · 지우기 */
+.fmSecHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fmSecHead > .fmBeatModal__label {
+  flex: 1;
+}
+.fmSecHead__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fmSecHead__btn--danger {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+  color: var(--club-danger, #ff655c);
+}
+/* 구간 템포 줄: BPM · ÷2 ×2 · 자동 · 수동 */
+.fmSecTempo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fmSecTempo__bpm {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--club-text-muted);
+  line-height: 36px;
+}
+.fmSecTempo__bpm input {
+  width: 4.2ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+  -moz-appearance: textfield;
+}
+.fmSecTempo__bpm input::-webkit-outer-spin-button,
+.fmSecTempo__bpm input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.fmSecTempo__gap {
+  flex: 1;
+}
+.fmSecTempo__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fmSecTempo__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmSecTempo__btn.fmSecTempo__btn--on {
+  background: rgba(167, 139, 250, 0.35);
+}
+/* 구간 막대 = 재생바: 곡 전체를 구간 길이대로 */
+.fmSecBar {
+  position: relative;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+.fmSecBar:focus-visible {
+  box-shadow: 0 0 0 2px #a78bfa;
+}
+.fmSecBar__seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-left: 2px solid transparent;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.fmSecBar__seg:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.fmSecBar__seg:nth-last-child(2) {
+  border-radius: 0 8px 8px 0;
+}
+.fmSecBar__seg:only-of-type {
+  border-radius: 8px;
+}
+.fmSecBar__seg + .fmSecBar__seg {
+  border-left-color: #a78bfa;
+}
+.fmSecBar__seg--alt {
+  background: rgba(167, 139, 250, 0.14);
+}
+.fmSecBar__seg b {
+  font-weight: 800;
+  color: var(--club-text);
+}
+.fmSecBar__seg.fmSecBar__seg--on {
+  background: rgba(167, 139, 250, 0.4);
+  color: var(--club-text);
+}
+.fmSecBar__head {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--club-text);
+  pointer-events: none;
+}
+.fmSecBar__times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -4px;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--club-text-muted);
+}
+/* 템포 구간 고르기: 가로로 넘기기 */
+.fmSections {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.fmSections::-webkit-scrollbar {
+  display: none;
+}
+.fmSections__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.fmSections__time {
+  font-size: 0.72rem;
+  opacity: 0.65;
+}
+.fmSections__add {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+/* 구간 시작 시각: 한 줄 카드 (라벨 · 입력 · 이동) */
+.fmSections__start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--club-text-muted);
+}
+.fmSections__start > span {
+  flex: 1;
+}
+.fmSections__input {
+  width: 92px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.16);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+}
+.fmSections__input:focus {
+  border-color: #a78bfa;
+}
+.fmSections__go {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* 수동으로 템포 찾기 (박마다 누르기) */
+.fmTapFind {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+}
+.fmTapFind__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmTapFind__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fmTapFind__row > .fmBpm__btn {
+  flex: 1;
+  height: 36px;
+}
+.fmTapFind__pad {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 72px;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.16);
+  border-radius: 12px;
+  background: var(--club-surface, transparent);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+}
+.fmTapFind__pad small {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--club-text-muted);
+}
+.fmTapFind__pad:active {
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmTapFind__apply:not(:disabled) {
+  background: var(--club-text);
+  color: var(--club-bg, #000);
+}
+.fmSections__chip:not(:first-child) {
+  box-shadow: inset 3px 0 0 #a78bfa;
+}
+.fmBpm__btn.fmBpm__btn--on {
+  background: rgba(var(--club-ink-rgb), 0.14);
+}
+.fmSections__go.fmSections__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+  font-size: 1rem;
+}
+.fmSections__remove {
+  color: var(--club-danger, #ff655c);
+}
+/* 박 맞추기: 템포와 첫 박 사이 구분선 */
+.fmBeatModal__group + .fmBeatModal__group {
+  padding-top: 18px;
+  border-top: 1px solid var(--club-border);
+}
 .fmBeatModal__wide {
   width: 100%;
   height: 40px;
@@ -2561,6 +2912,56 @@ input.fmBar__title:focus {
   text-align: center;
   font-size: 0.8125rem;
   color: var(--club-text-muted);
+}
+/* 탭 결과 비교: 지금 · 위치만 · BPM까지 */
+.fmTapCmp {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+}
+.fmTapCmp__row {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 0.8125rem;
+}
+.fmTapCmp__row--now {
+  grid-template-columns: 5.6em minmax(0, 1fr);
+  color: var(--club-text-muted);
+}
+.fmTapCmp__label {
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmTapCmp__row strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmTapCmp__apply {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmTapCmp__note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmTapCmp__reset {
+  justify-self: start;
 }
 .fmTapCtl__start {
   border-color: var(--club-text);
@@ -5497,4 +5898,201 @@ body[data-club-theme="light"] .fmStageWrap {
   .fmOptSheet:not(.fmOptSheet--pop) .fmOptSheet__panel {
     border-radius: 22px 22px 0 0;
   }
+}
+
+/* 튜토리얼 '다음 · 시작' 버튼: 뒤에 오는 .fmBpm__btn 회색 바탕 · hover 에 덮이지 않게 */
+.fmBpm__btn.fmTapTut__next,
+.fmBpm__btn.fmTapTut__next:hover:not(:disabled) {
+  border-color: var(--club-text);
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .fmBpm__btn.fmTapTut__next:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+}
+
+/* ═════════ 첫 박 맞추기: 파형 위 박 눈금 ═════════ */
+.fmWave {
+  position: relative;
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+  overflow: hidden;
+}
+.fmWave__canvas {
+  display: block;
+  width: 100%;
+  color: var(--club-text);
+  --wave-accent: #ff655c;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.fmWave__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+  pointer-events: none;
+}
+.fmFirst {
+  display: grid;
+  gap: 10px;
+}
+/* 첫 박 조작 줄: 재생 · 미세 조정 · 여기를 1박으로 */
+.fmFirst__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fmFirst__play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.fmFirst__play--go {
+  background: var(--club-text);
+  color: var(--club-bg, #000);
+}
+.fmFirst__play:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmFirst__nudge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmFirst__nudge > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--club-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmFirst__nudge > span {
+  min-width: 4.2em;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fmFirst__bar > .fmFirst__mark {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+.fmFirst__listen,
+.fmFirst__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-height: 40px;
+  font-weight: 600;
+}
+.fmBpm__btn.fmFirst__listen--go {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmFirst__tap {
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+}
+.fmFirst__tap > summary {
+  padding: 10px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fmFirst__tapBody {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+.fmFirst__how {
+  justify-self: start;
+}
+
+/* 타임라인: 마우스로 끌어 재생 위치 옮기기 */
+@media (hover: hover) and (pointer: fine) {
+  .fmTl__scroll {
+    cursor: grab;
+  }
+}
+.fmTl__scroll--panning,
+.fmTl__scroll--panning * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* ═════════ 카운트 표시 방법 (표시 탭) ═════════ */
+/* 큰 숫자: 점 없이 박 번호를 크게 */
+.fmBeatDock--big .fmBeat__dots {
+  display: none;
+}
+.fmBeatDock--big .fmBeat__num {
+  font-size: 2rem;
+  line-height: 1;
+}
+.fmBeatDock--big .fmBeat__eight {
+  font-size: 0.8125rem;
+}
+/* 작게: 박 번호만 */
+.fmBeatDock--small .fmBeat__dots,
+.fmBeatDock--small .fmBeat__eight {
+  display: none;
+}
+.fmBeatDock--small .fmBeat__num {
+  font-size: 0.875rem;
+}
+/* 1박 깜빡임: 무대 테두리 */
+.fmStageWrap {
+  transition: box-shadow 0.12s ease-out;
+}
+.fmStageWrap--one {
+  box-shadow: inset 0 0 0 3px var(--team-accent, #ff655c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmStageWrap {
+    transition: none;
+  }
+}
+/* 표시 탭: 설명 붙은 켜기·끄기 줄 */
+.fmBeatModal__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.fmBeatModal__row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
 }

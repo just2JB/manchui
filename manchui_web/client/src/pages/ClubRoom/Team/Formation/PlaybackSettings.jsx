@@ -68,7 +68,7 @@ const PlaybackSettings = ({
           <OptionTile
             icon={IoPulseOutline}
             label="박자 카운트"
-            value={beat.enabled ? (bpm ? `${bpm}` : "켜짐") : "꺼짐"}
+            value={beat.enabled ? (bpm ? `${beat.bpmNow ?? bpm}` : "켜짐") : "꺼짐"}
             active={beat.enabled}
             onClick={beat.onOpen}
           />

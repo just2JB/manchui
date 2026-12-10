@@ -40,6 +40,7 @@ function snapshotOf(doc) {
     audioAssetId: doc.audioAssetId ? String(doc.audioAssetId) : null,
     bpm: doc.bpm ?? null,
     beatOffsetMs: doc.beatOffsetMs ?? 0,
+    tempoChanges: doc.tempoChanges ?? [],
   };
 }
 
@@ -171,6 +172,7 @@ function serializeFull(doc) {
     audioAssetId: doc.audioAssetId ? String(doc.audioAssetId) : null,
     bpm: doc.bpm ?? null,
     beatOffsetMs: doc.beatOffsetMs ?? 0,
+    tempoChanges: doc.tempoChanges ?? [],
     version: doc.version,
     updatedAt: doc.updatedAt,
   };

@@ -1021,7 +1021,7 @@ const FormationEditor = () => {
   const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor.id) ?? -1) : -1;
   const openMemo = (e, drop = false) => {
     if (!currentFormation) return;
-    const anchor = window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : null;
+    const anchor = window.innerWidth >= 900 && window.innerHeight > 500 ? e.currentTarget.getBoundingClientRect() : null;
     setCommentFor({ id: currentFormation.id, anchor, drop });
   };
   const commentFormation = commentIndex >= 0 ? doc.formations[commentIndex] : null;
@@ -1752,7 +1752,7 @@ const FormationEditor = () => {
     const countUnit = beatProps?.enabled && beatProps?.bpm && beatProps?.countInBeats ? "박" : "초";
     const countShown = countUnit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
     const openQuick = (e, kind) => {
-      const anchor = window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : null;
+      const anchor = window.innerWidth >= 900 && window.innerHeight > 500 ? e.currentTarget.getBoundingClientRect() : null;
       setQuickSheet({ kind, anchor });
     };
     const quickSheetEl = quickSheet ? (
@@ -2187,7 +2187,7 @@ const FormationEditor = () => {
         <button
           type="button"
           className="fmIconBtn"
-          onClick={(e) => setExportOpen(window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : true)}
+          onClick={(e) => setExportOpen(window.innerWidth >= 900 && window.innerHeight > 500 ? e.currentTarget.getBoundingClientRect() : true)}
           aria-label="내보내기"
           title="내보내기"
         >

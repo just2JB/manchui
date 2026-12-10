@@ -6825,3 +6825,31 @@ body[data-club-theme="light"] .fmStageWrap {
   font-size: 1rem;
   cursor: pointer;
 }
+
+/* 폰 가로 화면: 아래에서 올라오는 창은 가운데 좁게, 화면 높이를 거의 다 쓰게 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fmSheet {
+    justify-content: center;
+  }
+  .fmSheet__panel {
+    width: min(560px, calc(100% - 24px));
+    max-height: calc(100dvh - 8px);
+  }
+  .fmOptSheet:not(.fmOptSheet--pop) .fmOptSheet__panel {
+    left: 50%;
+    right: auto;
+    width: min(560px, calc(100% - 24px));
+    max-height: calc(100dvh - 8px);
+    transform: translateX(-50%);
+    animation: none;
+  }
+  .fmOptSheet__handle {
+    display: none;
+  }
+  .fmPreset {
+    padding: 4px 12px;
+  }
+  .fmPreset__dialog {
+    max-height: calc(100dvh - 8px);
+  }
+}

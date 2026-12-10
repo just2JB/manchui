@@ -2166,7 +2166,6 @@ const FormationEditor = () => {
                 title={editMode ? "인원 추가 · 이름 · 색" : "인원 보기"}
               >
                 <IoPeopleOutline aria-hidden /> 인원 {doc.dancers.length}
-                {editMode ? <span className="fmActions__plus">+ 추가</span> : null}
               </button>
               <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
                 <IoResizeOutline aria-hidden /> 무대 설정

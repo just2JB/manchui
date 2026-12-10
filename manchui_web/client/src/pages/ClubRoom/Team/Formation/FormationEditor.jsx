@@ -2033,17 +2033,6 @@ const FormationEditor = () => {
             </span>
             <button
               type="button"
-              className="fmToggle fmCmtBtn fmMemoBtn--mobile"
-              onClick={(e) => openMemo(e)}
-              disabled={view.moving}
-              aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-              title="메모"
-            >
-              <IoChatbubbleOutline aria-hidden /> 메모
-              {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-            </button>
-            <button
-              type="button"
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
               aria-pressed={showGhost}
               onClick={() => setShowGhost((v) => !v)}
@@ -2184,7 +2173,7 @@ const FormationEditor = () => {
               </button>
               <button
                 type="button"
-                className="fmActions__btn fmCmtBtn fmMemoBtn--pc"
+                className="fmActions__btn fmCmtBtn fmActions__memo"
                 onClick={(e) => openMemo(e)}
                 disabled={view.moving}
                 aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
@@ -2192,6 +2181,7 @@ const FormationEditor = () => {
                 <IoChatbubbleOutline aria-hidden /> 메모
                 {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
               </button>
+              <span className="fmActions__break" aria-hidden="true" />
               <div className="fmActions__zoom" ref={setZoomSlot} />
             </div>
 

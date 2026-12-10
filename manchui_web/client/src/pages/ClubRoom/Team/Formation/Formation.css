@@ -6350,16 +6350,22 @@ body[data-club-theme="light"] .fmStageWrap {
   pointer-events: none;
 }
 
-/* 메모 버튼: PC 는 인원 · 무대 설정 줄, 모바일은 위 도구줄 */
-.fmMemoBtn--pc {
+/* 메모 버튼: 인원 · 무대 설정 줄. 모바일은 그 위 칸에 따로 */
+.fmActions__break {
   display: none;
 }
-@media (min-width: 900px) {
-  .fmMemoBtn--pc {
-    display: inline-flex;
+@media (max-width: 899px) {
+  .fmActions {
+    flex-wrap: wrap;
   }
-  .fmMemoBtn--mobile {
-    display: none;
+  .fmActions__memo {
+    order: -2;
+  }
+  .fmActions__break {
+    display: block;
+    order: -1;
+    flex-basis: 100%;
+    height: 0;
   }
 }
 /* 모바일: 인원 · 무대 설정을 작게, 확대·축소를 같은 줄 오른쪽에 */

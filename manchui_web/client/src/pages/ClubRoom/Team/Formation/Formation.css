@@ -6453,3 +6453,8 @@ body[data-club-theme="light"] .fmStageWrap {
   font-size: 0.8125rem;
   font-weight: 600;
 }
+
+/* 글 입력 칸: 눌렀을 때 브라우저 기본 네모 테두리는 빼고 각 칸 모양(테두리 · 바탕)으로만 */
+:is(.fmEditor, .fmMenu, .fmPreset, .fmSheet, .fmOptSheet, .fmTab) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus {
+  outline: none;
+}

@@ -180,6 +180,43 @@ const THEMES = {
   },
 };
 
+/** 마킹 하나 (MarkBar 의 MarkGlyph 와 같은 모양, 무대 단위 → 픽셀) */
+function drawMark(ctx, mark, cx, cy, scale, flipped, dark) {
+  const S = 0.17 * scale;
+  // 밝은 바탕에선 흰 테이프가 안 보여서 회색으로
+  const color = !dark && mark.color === "#f5f5f5" ? "#9ca3af" : mark.color;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((((mark.rot || 0) + (flipped ? 180 : 0)) * Math.PI) / 180);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(1.5, 0.045 * scale);
+  ctx.lineCap = "square";
+  const line = (x1, y1, x2, y2) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+  if (mark.shape === "dot") {
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(2, 0.07 * scale), 0, Math.PI * 2);
+    ctx.fill();
+  } else if (mark.shape === "x") {
+    line(-S, -S, S, S);
+    line(-S, S, S, -S);
+  } else if (mark.shape === "plus") {
+    line(-S, 0, S, 0);
+    line(0, -S, 0, S);
+  } else if (mark.shape === "line") {
+    line(-S * 1.4, 0, S * 1.4, 0);
+  } else {
+    line(-S, -S, S, -S);
+    line(0, -S, 0, S);
+  }
+  ctx.restore();
+}
+
 /**
  * 대형 정리표 한 장을 그린 canvas.
  * @param {object} doc
@@ -189,7 +226,7 @@ const THEMES = {
  */
 export function drawFormationSheet(
   doc,
-  { names = true, notes = true, dark = true, flipped = false, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
+  { names = true, notes = true, marks = true, dark = true, flipped = false, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
 ) {
   const c = dark ? THEMES.dark : THEMES.light;
   const shape = stageShape(doc.stage);
@@ -291,6 +328,13 @@ export function drawFormationSheet(
     ctx.moveTo(px(shape.width / 2), py(0));
     ctx.lineTo(px(shape.width / 2), py(shape.depth));
     ctx.stroke();
+
+    // 마킹 (바닥 테이프, 무대 그림과 같은 모양)
+    if (marks) {
+      for (const m of doc.stage.marks ?? []) {
+        drawMark(ctx, m, px(m.x), py(m.y), scale, flipped, dark);
+      }
+    }
 
     // 댄서
     const r = Math.max(7, DANCER_RADIUS * scale);

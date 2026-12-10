@@ -1906,6 +1906,7 @@ const FormationEditor = () => {
             onHoldPreview={() => {}}
             onHoldPreviewEnd={() => {}}
             tempoMarks={tempoMarks}
+            beatGrid={beatGrid}
             commentCounts={commentCounts}
           />
 
@@ -2262,6 +2263,7 @@ const FormationEditor = () => {
             onHoldPreview={handleHoldPreview}
             onHoldPreviewEnd={handleHoldPreviewEnd}
             tempoMarks={tempoMarks}
+            beatGrid={beatGrid}
             commentCounts={commentCounts}
           />
         </main>

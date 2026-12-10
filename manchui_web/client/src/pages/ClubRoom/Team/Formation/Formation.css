@@ -1341,6 +1341,21 @@ input.fmBar__title:focus {
   height: 5px;
   background: rgba(var(--club-ink-rgb), 0.18);
 }
+/* 박자 눈금 (눈금 줄 위쪽): 1박은 길고 진하게, 5박은 짧고 옅게 */
+.fmTl__beat {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: rgba(var(--club-ink-rgb), 0.3);
+  pointer-events: none;
+}
+.fmTl__beat--one {
+  width: 2px;
+  height: 8px;
+  margin-left: -0.5px;
+  background: rgba(var(--club-ink-rgb), 0.7);
+}
 .fmTl__tick--major {
   height: 9px;
   background: rgba(var(--club-ink-rgb), 0.35);

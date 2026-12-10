@@ -746,9 +746,10 @@ const FormationEditor = () => {
       // 5·6·7·8: 시작 위치 앞의 가장 가까운 5박부터 센다 (5 6 7 8 1 2 … 시작 직전 박까지)
       let fromFive = false;
       if (countdownSec === COUNT_5678) {
-        let five = index - 1;
-        while (five >= index - 8 && gridCount(five, grid).beat !== 5) five -= 1;
-        if (five >= index - 8 && gridTime(five, grid) >= 0) {
+        // 5~8 네 박을 다 셀 수 있게 시작보다 4박 이상 앞의 5박 (6·7·8박에서 시작하면 한 마디 앞)
+        let five = index - 4;
+        while (five >= index - 11 && gridCount(five, grid).beat !== 5) five -= 1;
+        if (five >= index - 11 && gridTime(five, grid) >= 0 && gridCount(five + 3, grid).beat === 8) {
           first = five;
           fromFive = true;
         }

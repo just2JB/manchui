@@ -5,17 +5,27 @@ import {
   IoExpandOutline,
   IoGridOutline,
   IoPersonOutline,
+  IoReorderThreeOutline,
   IoRefreshOutline,
   IoSwapHorizontalOutline,
   IoSwapVerticalOutline,
 } from "react-icons/io5";
-import { flipSelection, rotateSelection, scaleSelection, swapSelection } from "./formationModel";
+import { alignSelection, flipSelection, rotateSelection, scaleSelection, swapSelection } from "./formationModel";
 
 const TOOLS = {
   scale: { neutral: 100, min: 30, max: 250, step: 5 },
   // 회전은 '칸' 단위: 1칸 = 시계 방향 다음 댄서 자리. 끄는 중엔 사이 값, 놓으면 가까운 칸으로
   rotate: { neutral: 0, step: 0.05 },
+  // 정렬은 슬라이더 대신 버튼 줄
+  align: { neutral: 0 },
 };
+
+const ALIGN_MODES = [
+  { mode: "row", label: "가로 한 줄" },
+  { mode: "column", label: "세로 한 줄" },
+  { mode: "spreadX", label: "가로 간격 맞춤" },
+  { mode: "spreadY", label: "세로 간격 맞춤" },
+];
 
 /**
  * 사람을 고르면 무대 아래쪽에 떠 있는 메뉴.
@@ -107,7 +117,16 @@ const SelectionBar = ({
     setTool({ ...active, value, last: next, gestureStart: null });
   };
 
-  const spec = active
+  const alignBy = (mode) => {
+    if (!active) return;
+    const next = alignSelection(doc, index, ids, mode);
+    if (next === doc) return;
+    onAnimate?.();
+    onCommit(next);
+    setTool({ ...active, base: next, last: next, gestureStart: null });
+  };
+
+  const spec = active && active.kind !== "align"
     ? active.kind === "scale"
       ? TOOLS.scale
       : { ...TOOLS.rotate, min: -count, max: count }
@@ -128,7 +147,15 @@ const SelectionBar = ({
           {notice}
         </div>
       ) : null}
-      {active ? (
+      {active?.kind === "align" ? (
+        <div className="fmSelBar__slider fmSelBar__align" role="group" aria-label="정렬">
+          {ALIGN_MODES.map((m) => (
+            <button key={m.mode} type="button" className="fmSelBar__alignBtn" onClick={() => alignBy(m.mode)}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+      ) : active ? (
         <div className="fmSelBar__slider">
           {active.kind === "rotate" ? (
             <button
@@ -189,6 +216,7 @@ const SelectionBar = ({
             ) : (
               <BarButton icon={<IoRefreshOutline />} label="회전" on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
             )}
+            <BarButton icon={<IoReorderThreeOutline />} label="정렬" on={active?.kind === "align"} onClick={() => toggleTool("align")} />
             <BarButton
               icon={<IoSwapHorizontalOutline />}
               label="좌우 뒤집기"

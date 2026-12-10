@@ -3968,6 +3968,31 @@ input.fmBar__title:focus {
   width: min(360px, 100%);
   padding: 6px 10px;
 }
+.fmSelBar__slider.fmSelBar__align {
+  width: auto;
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+}
+.fmSelBar__alignBtn {
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fmSelBar__alignBtn:hover {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmSelBar__alignBtn:active {
+  background: rgba(var(--club-ink-rgb), 0.14);
+}
 .fmSelBar__sliderName {
   flex: none;
   font-size: 0.75rem;

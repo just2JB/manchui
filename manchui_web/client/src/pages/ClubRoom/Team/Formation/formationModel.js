@@ -1455,6 +1455,29 @@ export function centerSpotsOn(spots, center, stage) {
   return spots.map((p) => clampToStage({ x: p.x + center.x - c.x, y: p.y + center.y - c.y }, stage));
 }
 
+/**
+ * 정렬: row = 가로 한 줄(앞뒤를 평균에), column = 세로 한 줄(좌우를 평균에),
+ * spreadX / spreadY = 양 끝은 그대로 두고 가로 / 세로 간격을 똑같이
+ */
+export function alignSelection(doc, index, ids, mode) {
+  const sel = selectionPoints(doc, index, ids);
+  if (!sel || sel.points.length < 2) return doc;
+  const { points, c } = sel;
+  if (mode === "row" || mode === "column") {
+    const moves = Object.fromEntries(
+      points.map(([id, p]) => [id, mode === "row" ? { x: p.x, y: round2(c.y) } : { x: round2(c.x), y: p.y }]),
+    );
+    return setPositions(doc, index, moves);
+  }
+  const axis = mode === "spreadX" ? "x" : "y";
+  const other = axis === "x" ? "y" : "x";
+  const sorted = [...points].sort((a, b) => a[1][axis] - b[1][axis] || a[1][other] - b[1][other]);
+  const lo = sorted[0][1][axis];
+  const step = (sorted[sorted.length - 1][1][axis] - lo) / (sorted.length - 1);
+  const moves = Object.fromEntries(sorted.map(([id, p], i) => [id, { ...p, [axis]: round2(lo + step * i) }]));
+  return setPositions(doc, index, moves);
+}
+
 /** 뒤집기: horizontal = 좌우, 아니면 앞뒤 */
 export function flipSelection(doc, index, ids, horizontal) {
   return mapSelection(doc, index, ids, (p, c) =>

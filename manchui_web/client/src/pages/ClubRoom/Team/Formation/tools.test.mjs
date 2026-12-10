@@ -9,6 +9,7 @@ import {
   setCurve,
   splitCurve,
   swapSelection,
+  alignSelection,
 } from "./formationModel.js";
 
 test("두 명 자리 바꾸기", () => {
@@ -93,4 +94,17 @@ test("직선도 점 2개로 나눌 수 있다", () => {
   doc = { ...doc, formations: [f, { ...f, id: "f2", positions: { [id]: { x: 1, y: 1 } } }] };
   const curve = splitCurve(doc, 1, id).formations[1].curves[id];
   assert.deepEqual(curve, { dx: 0, dy: 0, dx2: 0, dy2: 0 });
+});
+
+test("정렬: 한 줄 · 간격 맞춤", () => {
+  const doc = createInitialDoc("곡", [{ name: "가" }, { name: "나" }, { name: "다" }]);
+  const ids = doc.dancers.map((d) => d.id);
+  const pos = { [ids[0]]: { x: 1, y: 2 }, [ids[1]]: { x: 2, y: 3 }, [ids[2]]: { x: 5, y: 4 } };
+  const base = { ...doc, formations: [{ ...doc.formations[0], positions: pos }] };
+  const row = alignSelection(base, 0, ids, "row").formations[0].positions;
+  assert.deepEqual(ids.map((id) => row[id].y), [3, 3, 3]);
+  assert.deepEqual(ids.map((id) => row[id].x), [1, 2, 5]);
+  const spread = alignSelection(base, 0, ids, "spreadX").formations[0].positions;
+  assert.deepEqual(ids.map((id) => spread[id].x), [1, 3, 5]);
+  assert.equal(alignSelection(base, 0, [ids[0]], "row"), base);
 });

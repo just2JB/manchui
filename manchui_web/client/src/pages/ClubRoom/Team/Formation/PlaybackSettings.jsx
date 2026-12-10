@@ -17,6 +17,7 @@ import { OptionCard, OptionTile, OptionTiles } from "./OptionTiles";
  * '재생 옵션' 카드: 배속 · 구간 반복 · 재생 전 카운트 · 박자 카운트.
  * 타일을 누르면 카드 아래에 그 설정이 펼쳐진다 (한 번에 하나). 박자 카운트는 모달을 연다.
  * beat: { enabled, bpm, countInBeats, onCountInBeats, onOpen, ... }
+ * hide: 숨길 타일 ("rate" · "loop", 재생 줄에 따로 버튼이 있을 때)
  * only: "loop" | "count" 이면 카드 · 타일 없이 그 설정만 (재생 줄 버튼에서 여는 창)
  */
 const PlaybackSettings = ({
@@ -30,6 +31,7 @@ const PlaybackSettings = ({
   onCountdownSec,
   beat,
   only = null,
+  hide = [],
 }) => {
   const [detail, setDetail] = useState(null); // "rate" | "loop" | "count" | null
   const bpm = beat?.bpm ?? null;
@@ -158,15 +160,15 @@ const PlaybackSettings = ({
   return (
     <OptionCard title="재생 옵션">
       <OptionTiles>
-        <OptionTile
+        {hide.includes("rate") ? null : <OptionTile
           icon={IoSpeedometerOutline}
           label="배속"
           value={formatRate(rate)}
           active={rate !== 1}
           open={detail === "rate"}
           onClick={() => toggle("rate")}
-        />
-        <OptionTile
+        />}
+        {hide.includes("loop") ? null : <OptionTile
           icon={IoRepeat}
           label="구간 반복"
           className="fmTile--loop"
@@ -174,7 +176,7 @@ const PlaybackSettings = ({
           active={loopOn}
           open={detail === "loop"}
           onClick={() => toggle("loop")}
-        />
+        />}
         <OptionTile
           icon={IoStopwatchOutline}
           label="시작 카운트"

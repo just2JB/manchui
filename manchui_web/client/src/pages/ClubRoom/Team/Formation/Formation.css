@@ -6853,3 +6853,8 @@ body[data-club-theme="light"] .fmStageWrap {
     max-height: calc(100dvh - 8px);
   }
 }
+
+.fmLoopPop__btn--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}

@@ -54,6 +54,7 @@ import { useFormationComments } from "./useFormationComments";
 import ExportSheet from "./ExportSheet";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
+import { LoopQuick, RateQuick } from "./QuickControls";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
 import SelectionBar from "./SelectionBar";
@@ -253,7 +254,6 @@ const FormationEditor = () => {
     return () => mq.removeEventListener("change", on);
   }, []);
   const toDock = (el) => (landscape && audioSlot ? createPortal(el, audioSlot) : el);
-  const [loopPop, setLoopPop] = useState(false); // 재생 줄 구간 반복 말풍선
   const [quickSheet, setQuickSheet] = useState(null); // 재생 줄에서 연 설정 창 { kind, anchor }
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
@@ -1797,6 +1797,7 @@ const FormationEditor = () => {
           </OptionTiles>
         </OptionCard>
         <PlaybackSettings
+          hide={["rate", "loop"]}
           rate={rate}
           onRate={changeRate}
           loop={loop}
@@ -1972,55 +1973,13 @@ const FormationEditor = () => {
             <div className="fmPlayer__transport">
               <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
               <div className="fmPlayer__buttons">
-                <span className="fmLoopPop__wrap">
-                  <button
-                    type="button"
-                    className={`fmPlayer__quick fmPlayer__quick--loop${loopOn ? " fmPlayer__quick--on" : ""}`}
-                    onClick={() => setLoopPop((v) => !v)}
-                    aria-expanded={loopPop}
-                    aria-label={`구간 반복 (${loopOn ? "켜짐" : "꺼짐"})`}
-                    title="구간 반복"
-                  >
-                    <IoRepeat aria-hidden />
-                  </button>
-                  {/* 말풍선: 바깥은 그대로 만질 수 있다 (타임라인을 옮기며 시작 · 끝 찍기) */}
-                  {loopPop ? (
-                    <span className="fmLoopPop" role="group" aria-label="구간 반복">
-                      <button type="button" className="fmLoopPop__btn" onClick={() => setLoopPoint("start")}>
-                        <small>시작</small>
-                        {loop.start != null ? formatTime(loop.start) : "—"}
-                      </button>
-                      <button type="button" className="fmLoopPop__btn" onClick={() => setLoopPoint("end")}>
-                        <small>끝</small>
-                        {loop.end != null ? formatTime(loop.end) : "—"}
-                      </button>
-                      <button
-                        type="button"
-                        className={`fmLoopPop__btn fmLoopPop__toggle${loopOn ? " fmLoopPop__toggle--on" : ""}`}
-                        onClick={() => setLoop((prev) => ({ ...prev, on: !prev.on }))}
-                        disabled={!loopReady}
-                        aria-pressed={loopOn}
-                      >
-                        {loopOn ? "켜짐" : "꺼짐"}
-                      </button>
-                      <button
-                        type="button"
-                        className="fmLoopPop__icon"
-                        onClick={() => {
-                          setLoop(EMPTY_LOOP);
-                        }}
-                        disabled={loop.start == null && loop.end == null}
-                        aria-label="구간 지우기"
-                        title="구간 지우기"
-                      >
-                        <IoTrashOutline aria-hidden />
-                      </button>
-                      <button type="button" className="fmLoopPop__icon" onClick={() => setLoopPop(false)} aria-label="닫기">
-                        <IoClose aria-hidden />
-                      </button>
-                    </span>
-                  ) : null}
-                </span>
+                <RateQuick rate={rate} onRate={changeRate} />
+                <LoopQuick
+                  loop={loop}
+                  onLoopPoint={setLoopPoint}
+                  onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
+                  onLoopClear={() => setLoop(EMPTY_LOOP)}
+                />
                 <button
                   type="button"
                   className="fmPlayer__side"
@@ -2073,6 +2032,7 @@ const FormationEditor = () => {
   // 재생바: 모바일은 화면 맨 아래에 붙인다
   const audioBar = (
         <AudioBar
+          quick={!narrow}
           teamId={teamId}
           canEdit={editMode}
           assetId={doc.audioAssetId}

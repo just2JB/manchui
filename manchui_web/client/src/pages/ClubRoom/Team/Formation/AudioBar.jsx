@@ -18,6 +18,7 @@ import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { countInLabel, formatRate, formatTime } from "./formationModel";
 import PlaybackSettings from "./PlaybackSettings";
+import { LoopQuick, RateQuick } from "./QuickControls";
 import VolumeControl from "./VolumeControl";
 import { OptionCard, OptionSheet } from "./OptionTiles";
 
@@ -52,6 +53,7 @@ const AudioBar = ({
   volume,
   onVolume,
   onDownload,
+  quick = false, // 넓은 화면: 배속 · 구간 반복을 재생 줄에 바로
 }) => {
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
@@ -125,6 +127,10 @@ const AudioBar = ({
       </span>
 
       <div className="fmAudio__controls">
+        {/* 재생 버튼이 가운데 오게 양쪽에 하나씩: 왼쪽 구간 반복, 오른쪽 배속 */}
+        {quick ? (
+          <LoopQuick loop={loop} onLoopPoint={onLoopPoint} onLoopToggle={onLoopToggle} onLoopClear={onLoopClear} />
+        ) : null}
         <button
           type="button"
           className="fmAudio__rewind"
@@ -150,6 +156,7 @@ const AudioBar = ({
         ) : (
           <span className="fmAudio__rewind fmAudio__spacer" aria-hidden="true" />
         )}
+        {quick ? <RateQuick rate={rate} onRate={onRate} /> : null}
       </div>
 
       <div className="fmAudio__pick" ref={boxRef}>
@@ -192,6 +199,7 @@ const AudioBar = ({
         {open ? (
           <OptionSheet title="재생 설정" onClose={close} anchor={open}>
             <PlaybackSettings
+              hide={quick ? ["rate", "loop"] : []}
               rate={rate}
               onRate={onRate}
               loop={loop}

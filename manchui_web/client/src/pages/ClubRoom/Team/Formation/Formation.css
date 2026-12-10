@@ -2021,7 +2021,7 @@ input.fmBar__title:focus {
     height: auto;
     min-height: 0;
   }
-  .fmPlayer__main > .fmTl {
+  .fmPlayer__main .fmTl {
     grid-area: timeline;
   }
   .fmPlayer__transport {
@@ -6589,36 +6589,46 @@ body[data-club-theme="light"] .fmStageWrap {
   .fmActions {
     padding-top: 4px;
   }
-  /* 재생바: 아래에 붙이지 않고 무대 위에 띄워, 손잡이로 내렸다 올렸다 */
-  .fmAudioDock,
+  /* 재생 버튼은 아래에 붙이지 않는다 */
   .fmPlayer__transport {
+    position: static;
+    padding-top: 6px;
+  }
+  /* 타임라인: 무대 위 아래쪽에 띄우고, 손잡이로 내렸다 올렸다 */
+  .fmEditor .fmTlDock {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 20;
-    padding-top: 6px;
-    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    display: block;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     border-top: 1px solid rgba(var(--club-ink-rgb), 0.08);
     background: color-mix(in srgb, var(--club-bg) 90%, transparent);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     transition: transform 0.2s ease;
   }
-  .fmAudioDock--down,
-  .fmPlayer__transport--down {
+  .fmEditor .fmTlDock--down {
     transform: translateY(100%);
+  }
+  .fmEditor .fmTlDock__handle {
+    display: flex;
   }
   .fmBody,
   .fmPlayer__main {
-    padding-bottom: 72px;
+    padding-bottom: 150px;
   }
-  .fmBarHandle {
-    display: flex;
+  .fmAudioDock {
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 }
-/* 재생바 손잡이 (폰 가로 화면에서만) */
-.fmBarHandle {
+
+/* 타임라인 손잡이 (폰 가로 화면에서만 보임). 그 밖에선 감싸개가 없는 것처럼 */
+.fmTlDock {
+  display: contents;
+}
+.fmTlDock__handle {
   display: none;
   position: absolute;
   left: 50%;
@@ -6638,8 +6648,7 @@ body[data-club-theme="light"] .fmStageWrap {
   cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fmAudioDock,
-  .fmPlayer__transport {
+  .fmTlDock {
     transition: none;
   }
 }

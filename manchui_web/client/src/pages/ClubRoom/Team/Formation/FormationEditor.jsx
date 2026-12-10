@@ -161,7 +161,8 @@ const SAVE_LABEL = {
   readonly: "보기 전용",
 };
 
-const NARROW_QUERY = "(max-width: 899px), (orientation: landscape) and (max-height: 500px)";
+// 폰 가로 화면(높이 500px 이하)은 빼고: 거기선 재생바를 무대 아래 줄에 둔다
+const NARROW_QUERY = "(max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px)";
 
 const FormationEditor = () => {
   const { teamId, choreoId } = useParams();
@@ -224,17 +225,17 @@ const FormationEditor = () => {
   const [markTool, setMarkTool] = useState({ shape: "t", color: MARK_COLORS[0] });
   const [selectedMarkId, setSelectedMarkId] = useState(null);
   const markDragRef = useRef(null);
-  // 폰 가로 화면: 재생바를 무대 위에 띄우고 내렸다 올렸다
-  const [barDown, setBarDown] = useState(false);
-  const barHandle = (
+  // 폰 가로 화면: 타임라인을 무대 위 아래쪽에 띄우고 손잡이로 내렸다 올렸다
+  const [tlDown, setTlDown] = useState(false);
+  const tlHandle = (
     <button
       type="button"
-      className="fmBarHandle"
-      onClick={() => setBarDown((v) => !v)}
-      aria-label={barDown ? "재생바 올리기" : "재생바 내리기"}
-      aria-expanded={!barDown}
+      className="fmTlDock__handle"
+      onClick={() => setTlDown((v) => !v)}
+      aria-label={tlDown ? "타임라인 올리기" : "타임라인 내리기"}
+      aria-expanded={!tlDown}
     >
-      {barDown ? <IoChevronUp aria-hidden /> : <IoChevronDown aria-hidden />}
+      {tlDown ? <IoChevronUp aria-hidden /> : <IoChevronDown aria-hidden />}
     </button>
   );
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
@@ -1900,31 +1901,33 @@ const FormationEditor = () => {
             ) : null}
           </div>
 
-          <FormationTimeline
-            doc={doc}
-            timeMs={clampedTime}
-            durationMs={endMs}
-            loop={loop}
-            activeIndex={currentIndex}
-            canEdit={false}
-            maxReached
-            onScrub={scrubByUser}
-            onSelect={selectFormation}
-            onReorder={() => {}}
-            onDuplicate={() => {}}
-            onDelete={() => {}}
-            onRename={() => {}}
-            onAdd={() => {}}
-            onHoldPreviewStart={() => {}}
-            onHoldPreview={() => {}}
-            onHoldPreviewEnd={() => {}}
-            tempoMarks={tempoMarks}
-            beatGrid={beatGrid}
-            commentCounts={commentCounts}
-          />
+          <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
+            {tlHandle}
+            <FormationTimeline
+              doc={doc}
+              timeMs={clampedTime}
+              durationMs={endMs}
+              loop={loop}
+              activeIndex={currentIndex}
+              canEdit={false}
+              maxReached
+              onScrub={scrubByUser}
+              onSelect={selectFormation}
+              onReorder={() => {}}
+              onDuplicate={() => {}}
+              onDelete={() => {}}
+              onRename={() => {}}
+              onAdd={() => {}}
+              onHoldPreviewStart={() => {}}
+              onHoldPreview={() => {}}
+              onHoldPreviewEnd={() => {}}
+              tempoMarks={tempoMarks}
+              beatGrid={beatGrid}
+              commentCounts={commentCounts}
+            />
+          </div>
 
-          <div className={`fmPlayer__transport${barDown ? " fmPlayer__transport--down" : ""}`}>
-            {barHandle}
+          <div className="fmPlayer__transport">
             <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
             <div className="fmPlayer__buttons">
               <button
@@ -2258,33 +2261,34 @@ const FormationEditor = () => {
             {narrow && audioSlot ? createPortal(audioBar, audioSlot) : audioBar}
           </div>
 
-          <FormationTimeline
-            doc={doc}
-            timeMs={clampedTime}
-            durationMs={endMs}
-            loop={loop}
-            activeIndex={currentIndex}
-            canEdit={editMode && !playing}
-            maxReached={formationCount >= MAX_FORMATIONS}
-            onScrub={scrubByUser}
-            onSelect={selectFormation}
-            onReorder={reorder}
-            onDuplicate={duplicateAt}
-            onDelete={(index) => void deleteAt(index)}
-            onRename={(index, name) => commit(renameFormation(doc, index, name))}
-            onAdd={(rect) => setAddMenu(rect)}
-            onHoldPreviewStart={handleHoldPreviewStart}
-            onHoldPreview={handleHoldPreview}
-            onHoldPreviewEnd={handleHoldPreviewEnd}
-            tempoMarks={tempoMarks}
-            beatGrid={beatGrid}
-            commentCounts={commentCounts}
-          />
+          <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
+            {tlHandle}
+            <FormationTimeline
+              doc={doc}
+              timeMs={clampedTime}
+              durationMs={endMs}
+              loop={loop}
+              activeIndex={currentIndex}
+              canEdit={editMode && !playing}
+              maxReached={formationCount >= MAX_FORMATIONS}
+              onScrub={scrubByUser}
+              onSelect={selectFormation}
+              onReorder={reorder}
+              onDuplicate={duplicateAt}
+              onDelete={(index) => void deleteAt(index)}
+              onRename={(index, name) => commit(renameFormation(doc, index, name))}
+              onAdd={(rect) => setAddMenu(rect)}
+              onHoldPreviewStart={handleHoldPreviewStart}
+              onHoldPreview={handleHoldPreview}
+              onHoldPreviewEnd={handleHoldPreviewEnd}
+              tempoMarks={tempoMarks}
+              beatGrid={beatGrid}
+              commentCounts={commentCounts}
+            />
+          </div>
         </main>
       </div>
-      <div className={`fmAudioDock${barDown ? " fmAudioDock--down" : ""}`} ref={setAudioSlot}>
-        {narrow ? barHandle : null}
-      </div>
+      <div className="fmAudioDock" ref={setAudioSlot} />
 
       {addMenu ? (
         <AddFormationMenu

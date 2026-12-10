@@ -25,9 +25,9 @@ const router = express.Router();
 
 const MAX_CHOREOGRAPHIES_PER_TEAM = 100;
 
-/* 백업: 저장할 때 10분에 한 번 자동, 최근 30개 보관. 직접 저장은 안무당 50개까지 */
+/* 백업: 저장할 때 10분에 한 번 자동, 최근 10개 보관. 직접 저장은 안무당 50개까지 */
 const AUTO_BACKUP_INTERVAL_MS = 10 * 60 * 1000;
-const AUTO_BACKUP_KEEP = 30;
+const AUTO_BACKUP_KEEP = 10;
 const MANUAL_BACKUP_MAX = 50;
 const BACKUP_LABEL_MAX = 40;
 

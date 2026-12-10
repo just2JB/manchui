@@ -6527,3 +6527,16 @@ body[data-club-theme="light"] .fmStageWrap {
 .fmPill--loop.fmPill--on .fmPill__thumb {
   background: #fff;
 }
+
+/* 무대 앞 거리 표기 (센터 0 · 2칸마다) */
+.fmStage__dist line {
+  stroke: rgba(var(--club-ink-rgb), 0.35);
+  stroke-width: 0.02;
+}
+.fmStage__dist text {
+  fill: var(--club-text-muted);
+  font-size: 0.19px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}

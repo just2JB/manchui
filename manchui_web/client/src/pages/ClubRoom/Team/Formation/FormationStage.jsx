@@ -568,6 +568,23 @@ const FormationStage = ({
     if (band.size < 0.6) return null;
     return { ...toView(band.p), vertical: band.vertical };
   })();
+  // 무대 앞(관객 쪽) 거리 표기: 센터 0 에서 2칸마다
+  const frontY = flipped ? bounds.y0 - 0.24 : bounds.y1 + 0.24;
+  const tickY = flipped ? [bounds.y0, bounds.y0 - 0.1] : [bounds.y1, bounds.y1 + 0.1];
+  const distanceMarks = [];
+  for (let k = 0; k <= width / 2 + 1e-6; k += 2) {
+    for (const sign of k === 0 ? [1] : [-1, 1]) {
+      const vx = toView({ x: width / 2 + sign * k, y: 0 }).x;
+      distanceMarks.push(
+        <g key={`d${sign}${k}`} className="fmStage__dist">
+          <line x1={vx} y1={tickY[0]} x2={vx} y2={tickY[1]} />
+          <text x={vx} y={frontY + (flipped ? -0.06 : 0.06)}>
+            {k}
+          </text>
+        </g>,
+      );
+    }
+  }
   const centerA = toView({ x: width / 2, y: 0 });
   const centerB = toView({ x: width / 2, y: depth });
 
@@ -704,6 +721,7 @@ const FormationStage = ({
         <g pointerEvents="none">
           {gridLines}
           <line x1={centerA.x} y1={centerA.y} x2={centerB.x} y2={centerB.y} className="fmStage__center" />
+          {distanceMarks}
           <text
             x={toView({ x: width / 2, y: 0 }).x}
             y={flipped ? bounds.y0 - AUDIENCE_GAP * 0.62 : bounds.y1 + AUDIENCE_GAP * 0.62}

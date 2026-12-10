@@ -98,6 +98,7 @@ import {
   MARK_MAX,
   scaleSpacing,
   setCurve,
+  splitCurve,
   setFormationTiming,
   setPositions,
   snapValue,
@@ -1411,6 +1412,10 @@ const FormationEditor = () => {
     (which, dancerId) => commit(setCurve(doc, curveIndexOf(which), dancerId, null)),
     [commit, doc, curveIndexOf],
   );
+  const handleCurveSplit = useCallback(
+    (which, dancerId) => commit(splitCurve(doc, curveIndexOf(which), dancerId)),
+    [commit, doc, curveIndexOf],
+  );
 
   /** 고른 사람들 간격 좁히기·넓히기 */
   const changeSpacing = useCallback(
@@ -2138,6 +2143,7 @@ const FormationEditor = () => {
               onCurve={handleCurve}
               onCurveEnd={handleCurveEnd}
               onCurveReset={handleCurveReset}
+              onCurveSplit={handleCurveSplit}
               nextPositions={showNext && !view.moving && !jump && nextFormation ? nextFormation.positions : null}
               flipped={flipped}
               selectedIds={visibleSelection}

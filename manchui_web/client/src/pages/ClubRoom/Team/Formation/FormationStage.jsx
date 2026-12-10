@@ -2,7 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoAdd, IoContractOutline, IoRemove, IoScanOutline } from "react-icons/io5";
 import { MarkGlyph } from "./MarkBar";
-import { DANCER_RADIUS, curveControl, curvePoint, stageOutline, stageShape } from "./formationModel";
+import {
+  DANCER_RADIUS,
+  cubicPoint,
+  curveAnchors,
+  curveControls,
+  isTwoPointCurve,
+  stageOutline,
+  stageShape,
+} from "./formationModel";
 
 /**
  * 무대 (SVG, 단위 m). 관객은 아래쪽.
@@ -64,39 +72,45 @@ function numberInk(hex) {
 
 const PATH_TRIM = DANCER_RADIUS + 0.06;
 
+/** 3차 베지어의 blossom f(u, v, w) */
+function blossom(pts, u, v, w) {
+  const step = (ps, t) => ps.slice(1).map((p, i) => ({
+    x: ps[i].x + (p.x - ps[i].x) * t,
+    y: ps[i].y + (p.y - ps[i].y) * t,
+  }));
+  return step(step(step(pts, u), v), w)[0];
+}
+
 /**
- * 화면에 그릴 동선 (2차 베지어). 양 끝은 점 안으로 파고들지 않게 잘라 낸다.
+ * 화면에 그릴 동선 (3차 베지어). 양 끝은 점 안으로 파고들지 않게 잘라 낸다.
  * 입력은 화면 좌표. 너무 짧으면 d 가 null.
- * @returns {{ d: string|null, tail: {x1,y1,x2,y2}|null, peak: {x,y} }}
+ * @returns {{ d: string|null, tail: {x1,y1,x2,y2}|null }}
  */
-function curveGeometry(from, to, control) {
-  const peak = curvePoint(from, to, control, 0.5);
+function curveGeometry(from, to, [c1, c2]) {
+  const pts = [from, c1, c2, to];
   let len = 0;
   let prev = from;
-  for (let i = 1; i <= 8; i += 1) {
-    const p = curvePoint(from, to, control, i / 8);
+  for (let i = 1; i <= 12; i += 1) {
+    const p = cubicPoint(from, c1, c2, to, i / 12);
     len += Math.hypot(p.x - prev.x, p.y - prev.y);
     prev = p;
   }
-  if (len <= PATH_TRIM * 2) return { d: null, tail: null, peak };
+  if (len <= PATH_TRIM * 2) return { d: null, tail: null };
   const t0 = PATH_TRIM / len;
   const t1 = 1 - t0;
-  const p0 = curvePoint(from, to, control, t0);
-  const p1 = curvePoint(from, to, control, t1);
   // [t0, t1] 만 떼어 낸 곡선의 조절점
-  const w0 = (1 - t0) * (1 - t1);
-  const w1 = (1 - t0) * t1 + t0 * (1 - t1);
-  const w2 = t0 * t1;
-  const q = {
-    x: w0 * from.x + w1 * control.x + w2 * to.x,
-    y: w0 * from.y + w1 * control.y + w2 * to.y,
-  };
+  const p0 = blossom(pts, t0, t0, t0);
+  const q1 = blossom(pts, t0, t0, t1);
+  const q2 = blossom(pts, t0, t1, t1);
+  const p1 = blossom(pts, t1, t1, t1);
   return {
-    d: `M${p0.x} ${p0.y} Q${q.x} ${q.y} ${p1.x} ${p1.y}`,
-    tail: { x1: q.x, y1: q.y, x2: p1.x, y2: p1.y },
-    peak,
+    d: `M${p0.x} ${p0.y} C${q1.x} ${q1.y} ${q2.x} ${q2.y} ${p1.x} ${p1.y}`,
+    tail: { x1: q2.x, y1: q2.y, x2: p1.x, y2: p1.y },
   };
 }
+
+/** 저장 좌표의 동선 → 화면 좌표의 조절점 */
+const viewControls = (toView, a, b, bend) => curveControls(a, b, bend).map(toView);
 
 /** 선 끝(x2,y2)에 붙이는 작은 화살촉 */
 function arrowHead({ x1, y1, x2, y2 }, size = 0.16) {
@@ -122,6 +136,7 @@ const FormationStage = ({
   onCurve,
   onCurveEnd,
   onCurveReset,
+  onCurveSplit,
   flipped = false,
   selectedIds,
   canEdit,
@@ -353,15 +368,19 @@ const FormationStage = ({
   };
 
   /** 동선 가운데 원 잡기 → 끌어서 휘기. a, b 는 저장 좌표 */
-  const handleCurvePointerDown = (event, which, dancerId, a, b) => {
+  const handleCurvePointerDown = (event, handle) => {
     if (event.button !== 0) return;
     event.stopPropagation();
     const svg = svgRef.current;
+    const { which, id: dancerId, a, b, slot, bend } = handle;
+    const t = !isTwoPointCurve(bend) ? 0.5 : slot === 0 ? 1 / 3 : 2 / 3;
     gestureRef.current = {
       kind: "curve",
       which,
       dancerId,
-      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      slot,
+      bend,
+      mid: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
       startClient: { x: event.clientX, y: event.clientY },
       moved: false,
     };
@@ -455,10 +474,13 @@ const FormationStage = ({
     const point = toStagePoint(svgRef.current, event.clientX, event.clientY);
     if (gesture.kind === "curve") {
       const stored = toView(point); // 뒤집기는 자기 자신이 역함수
-      onCurve?.(gesture.which, gesture.dancerId, {
-        dx: stored.x - gesture.mid.x,
-        dy: stored.y - gesture.mid.y,
-      });
+      const dx = stored.x - gesture.mid.x;
+      const dy = stored.y - gesture.mid.y;
+      let bend = { dx, dy };
+      if (isTwoPointCurve(gesture.bend)) {
+        bend = gesture.slot === 0 ? { ...gesture.bend, dx, dy } : { ...gesture.bend, dx2: dx, dy2: dy };
+      }
+      onCurve?.(gesture.which, gesture.dancerId, bend);
       return;
     }
     if (gesture.kind === "dancer") {
@@ -622,26 +644,31 @@ const FormationStage = ({
   // 동선을 고칠 수 있을 때만 가운데 원을 단다 (너무 짧은 동선은 빼고)
   const curvesEditable = canEdit && Boolean(onCurve);
   const handleOf = (which, curves) => ({ id, from, to, color }) => {
-    const control = curveControl(from, to, curves?.[id]);
     const viewFrom = toView(from);
     const viewTo = toView(to);
     if (Math.hypot(viewTo.x - viewFrom.x, viewTo.y - viewFrom.y) <= PATH_TRIM * 2) return null;
-    return {
-      key: `${which}-${id}`,
+    const bend = curves?.[id] ?? null;
+    return curveAnchors(from, to, bend).map((point, slot) => ({
+      key: `${which}-${id}-${slot}`,
       which,
       id,
+      slot,
+      bend,
       a: from,
       b: to,
-      peak: toView(curvePoint(from, to, control, 0.5)),
+      peak: toView(point),
       color,
-      curved: Boolean(curves?.[id]),
-    };
+      curved: Boolean(bend),
+      two: isTwoPointCurve(bend),
+    }));
   };
   const curveHandles = curvesEditable
     ? [
         ...(prevCurves !== null ? paths.map(handleOf("prev", prevCurves)) : []),
         ...nextPaths.map(handleOf("next", nextCurves)),
-      ].filter(Boolean)
+      ]
+        .filter(Boolean)
+        .flat()
     : [];
 
   // 확대·축소 (모바일 편집 화면은 무대 밖 줄로 옮겨 그린다)
@@ -783,11 +810,7 @@ const FormationStage = ({
 
         <g pointerEvents="none">
           {nextPaths.map(({ id, from: rawFrom, to: rawTo, selected, color }) => {
-            const g = curveGeometry(
-              toView(rawFrom),
-              toView(rawTo),
-              toView(curveControl(rawFrom, rawTo, nextCurves?.[id])),
-            );
+            const g = curveGeometry(toView(rawFrom), toView(rawTo), viewControls(toView, rawFrom, rawTo, nextCurves?.[id]));
             const to = toView(rawTo);
             return (
               <g
@@ -802,11 +825,7 @@ const FormationStage = ({
             );
           })}
           {paths.map(({ id, from: rawFrom, to: rawTo, selected, color }) => {
-            const g = curveGeometry(
-              toView(rawFrom),
-              toView(rawTo),
-              toView(curveControl(rawFrom, rawTo, prevCurves?.[id])),
-            );
+            const g = curveGeometry(toView(rawFrom), toView(rawTo), viewControls(toView, rawFrom, rawTo, prevCurves?.[id]));
             const from = toView(rawFrom);
             return (
               <g
@@ -822,20 +841,30 @@ const FormationStage = ({
           })}
         </g>
 
-        {/* 동선 가운데 원: 끌면 휘고, 두 번 누르면 곧게 */}
+        {/* 동선 위 원: 끌면 휘고, 두 번 누르면 점 1개 → 점 2개 → 곧게 */}
         {curveHandles.length > 0 ? (
           <g>
-            {curveHandles.map(({ key, which, id, a, b, peak, color, curved }) => (
+            {curveHandles.map((handle) => (
               <g
-                key={key}
-                className={`fmStage__bend${curved ? " fmStage__bend--curved" : ""}`}
-                style={{ color }}
-                onPointerDown={(e) => handleCurvePointerDown(e, which, id, a, b)}
-                onDoubleClick={() => onCurveReset?.(which, id)}
+                key={handle.key}
+                className={`fmStage__bend${handle.curved ? " fmStage__bend--curved" : ""}`}
+                style={{ color: handle.color }}
+                onPointerDown={(e) => handleCurvePointerDown(e, handle)}
+                onDoubleClick={() =>
+                  handle.curved && !handle.two && onCurveSplit
+                    ? onCurveSplit(handle.which, handle.id)
+                    : onCurveReset?.(handle.which, handle.id)
+                }
               >
-                <circle cx={peak.x} cy={peak.y} r={0.22} className="fmStage__bendHit" />
-                <circle cx={peak.x} cy={peak.y} r={0.075} className="fmStage__bendDot" />
-                <title>끌어서 동선 휘기 · 두 번 누르면 곧게</title>
+                <circle cx={handle.peak.x} cy={handle.peak.y} r={0.22} className="fmStage__bendHit" />
+                <circle cx={handle.peak.x} cy={handle.peak.y} r={0.075} className="fmStage__bendDot" />
+                <title>
+                  {handle.two
+                    ? "끌어서 동선 휘기 · 두 번 누르면 곧게"
+                    : handle.curved
+                      ? "끌어서 동선 휘기 · 두 번 누르면 점 2개로"
+                      : "끌어서 동선 휘기"}
+                </title>
               </g>
             ))}
           </g>

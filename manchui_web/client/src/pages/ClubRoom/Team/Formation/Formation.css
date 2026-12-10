@@ -6188,3 +6188,33 @@ textarea.fmNote:focus {
   background: rgba(var(--club-ink-rgb), 0.12);
   color: var(--club-text);
 }
+.fmExport__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  max-height: 46vh;
+  margin-bottom: 10px;
+  overflow: auto;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmExport__preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  align-self: flex-start;
+}
+.fmExport__loading {
+  color: var(--club-text-muted);
+}
+.fmExport__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}

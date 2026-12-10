@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 import { OptionCard, OptionSheet } from "./OptionTiles";
 import {
   buildShareFile,
   SHEET_PAGE_SIZE,
   canvasToBlob,
   drawFormationPages,
+  drawFormationSheet,
   safeFileName,
   saveBlob,
   saveBlobs,
@@ -35,6 +37,29 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
   const pages = Math.ceil(doc.formations.length / SHEET_PAGE_SIZE);
   const [busy, setBusy] = useState(null);
   const base = safeFileName(doc.title);
+
+  // 미리보기: 고른 옵션으로 한 장씩
+  const [previewPage, setPreviewPage] = useState(0);
+  const [preview, setPreview] = useState(null);
+  const page = Math.min(previewPage, pages - 1);
+  // 새 그림이 나오면 그때 앞의 것을 버린다 (바꾸는 동안 빈칸이 안 보이게)
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
+  useEffect(() => {
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      const from = page * SHEET_PAGE_SIZE;
+      const to = Math.min(doc.formations.length, from + SHEET_PAGE_SIZE);
+      const canvas = drawFormationSheet(doc, { names, notes, dark, flipped: audienceTop, from, to, page: page + 1, pages });
+      canvas.toBlob((blob) => {
+        if (!alive || !blob) return;
+        setPreview(URL.createObjectURL(blob));
+      }, "image/png");
+    }, 60);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [doc, names, notes, dark, audienceTop, page, pages]);
 
   const run = async (kind, job) => {
     if (busy) return;
@@ -71,6 +96,34 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
   return (
     <OptionSheet title="내보내기" onClose={onClose} anchor={anchor} drop>
       <OptionCard title="정리표 이미지">
+        <div className="fmExport__preview">
+          {preview ? <img src={preview} alt="정리표 미리보기" /> : <span className="fmExport__loading">…</span>}
+        </div>
+        {pages > 1 ? (
+          <div className="fmExport__pager">
+            <button
+              type="button"
+              className="fmIconBtn"
+              onClick={() => setPreviewPage(Math.max(0, page - 1))}
+              disabled={page === 0}
+              aria-label="이전 장"
+            >
+              <IoChevronBack aria-hidden />
+            </button>
+            <span>
+              {page + 1} / {pages}
+            </span>
+            <button
+              type="button"
+              className="fmIconBtn"
+              onClick={() => setPreviewPage(Math.min(pages - 1, page + 1))}
+              disabled={page >= pages - 1}
+              aria-label="다음 장"
+            >
+              <IoChevronForward aria-hidden />
+            </button>
+          </div>
+        ) : null}
         <div className="fmExport__opts">
           <Switch label="이름" checked={names} onChange={setNames} />
           <Switch label="메모" checked={notes} onChange={setNotes} />

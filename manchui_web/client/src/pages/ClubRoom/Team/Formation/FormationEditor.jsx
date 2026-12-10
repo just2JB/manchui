@@ -1797,7 +1797,6 @@ const FormationEditor = () => {
           </OptionTiles>
         </OptionCard>
         <PlaybackSettings
-          hide={["rate", "loop"]}
           rate={rate}
           onRate={changeRate}
           loop={loop}

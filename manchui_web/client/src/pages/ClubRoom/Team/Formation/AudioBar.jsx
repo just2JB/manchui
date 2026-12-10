@@ -199,7 +199,6 @@ const AudioBar = ({
         {open ? (
           <OptionSheet title="재생 설정" onClose={close} anchor={open}>
             <PlaybackSettings
-              hide={quick ? ["rate", "loop"] : []}
               rate={rate}
               onRate={onRate}
               loop={loop}

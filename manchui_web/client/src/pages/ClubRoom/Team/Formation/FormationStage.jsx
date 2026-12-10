@@ -200,6 +200,12 @@ const FormationStage = ({
   const [view, setView] = useState({ cx: baseCenter.x, cy: baseCenter.y, zoom: 1 });
   const layoutKey = `${bounds.x0},${bounds.y0},${bounds.x1},${bounds.y1}${flipped ? "f" : ""}${mirrored ? "m" : ""}`;
   const [viewKey, setViewKey] = useState(layoutKey);
+  // 앞뒤 회전 · 좌우 반전을 바꾸면 무대가 실제로 돌거나 뒤집히는 모습을 잠깐 보여준다
+  const [orient, setOrient] = useState({ flipped, mirrored, anim: null, n: 0 });
+  if (orient.flipped !== flipped || orient.mirrored !== mirrored) {
+    setOrient({ flipped, mirrored, anim: orient.flipped !== flipped ? "Rot" : "Mir", n: orient.n + 1 });
+  }
+  const orientAnim = orient.anim ? ` fmStage--anim${orient.anim}${orient.n % 2}` : "";
   if (viewKey !== layoutKey) {
     setViewKey(layoutKey);
     setView({ cx: baseCenter.x, cy: baseCenter.y, zoom: 1 });
@@ -760,7 +766,7 @@ const FormationStage = ({
     <div className="fmStageView">
       <svg
         ref={svgRef}
-        className={`fmStage${tween ? " fmStage--tween" : ""}${markMode ? " fmStage--marking" : ""}`}
+        className={`fmStage${tween ? " fmStage--tween" : ""}${markMode ? " fmStage--marking" : ""}${orientAnim}`}
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
         onPointerDownCapture={handlePointerDownCapture}
@@ -826,7 +832,7 @@ const FormationStage = ({
           </text>
           <text x={bounds.x0} y={flipped ? bounds.y1 + PAD * 0.65 : bounds.y0 - PAD * 0.35} className="fmStage__size">
             {width} × {depth}칸{t ? ` · 돌출 ${t.width}×${t.depth}칸` : ""}
-            {mirrored ? " · 거울" : ""}
+            {mirrored ? " · 좌우 반전" : ""}
           </text>
         </g>
 

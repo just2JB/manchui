@@ -209,7 +209,7 @@ const FormationEditor = () => {
   // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
   const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
-  // 거울 보기(재생 모드): 연습실 거울 앞에서 보듯 좌우를 바꿔 보여준다. 저장 좌표는 그대로
+  // 좌우 반전(재생 모드): 연습실 거울 앞에서 보듯 좌우를 바꿔 보여준다. 저장 좌표는 그대로
   const [mirrored, setMirrored] = useState(() => readChoice(MIRROR_STORAGE_KEY, [0, 1], 0) === 1);
   const toggleMirrored = () =>
     setMirrored((v) => {
@@ -1831,14 +1831,14 @@ const FormationEditor = () => {
             />
             <OptionTile
               icon={IoSwapVerticalOutline}
-              label="무대에서 보기"
+              label="앞뒤 회전"
               active={flipped}
               pressed={flipped}
               onClick={toggleFlipped}
             />
             <OptionTile
               icon={IoSwapHorizontalOutline}
-              label="거울 보기"
+              label="좌우 반전"
               active={mirrored}
               pressed={mirrored}
               onClick={toggleMirrored}

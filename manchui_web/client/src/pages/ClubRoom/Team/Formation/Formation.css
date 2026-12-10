@@ -3968,6 +3968,18 @@ input.fmBar__title:focus {
   width: min(360px, 100%);
   padding: 6px 10px;
 }
+/* 앞뒤 회전 · 좌우 반전 전환: 짝 · 홀로 이름을 바꿔 매번 다시 재생 */
+.fmStage--animRot0 { animation: fmStageRot0 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animRot1 { animation: fmStageRot1 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animMir0 { animation: fmStageMir0 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animMir1 { animation: fmStageMir1 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes fmStageRot0 { from { transform: rotate(-180deg); } to { transform: none; } }
+@keyframes fmStageRot1 { from { transform: rotate(-180deg); } to { transform: none; } }
+@keyframes fmStageMir0 { from { transform: scaleX(-1); } to { transform: none; } }
+@keyframes fmStageMir1 { from { transform: scaleX(-1); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .fmStage--animRot0, .fmStage--animRot1, .fmStage--animMir0, .fmStage--animMir1 { animation: none; }
+}
 .fmSelBar__slider.fmSelBar__align {
   width: auto;
   gap: 4px;

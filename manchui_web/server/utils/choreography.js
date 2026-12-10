@@ -17,7 +17,6 @@ const LIMITS = {
   dancers: 60,
   formations: 200,
   name: 30,
-  note: 300,
   stageMin: 2,
   stageMax: 40,
   holdMsMax: 10 * 60 * 1000,
@@ -57,7 +56,7 @@ function cleanText(value, max) {
 }
 
 /** 여러 줄 글: 줄바꿈은 두고 나머지 제어 문자만 뺀다 */
-function cleanNote(value, max) {
+function cleanMultiline(value, max) {
   return String(value ?? "")
     .replace(/\r\n?/g, "\n")
     .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")
@@ -219,7 +218,6 @@ function cleanChoreographyPayload(body, team) {
     formations.push({
       id,
       name: cleanText(raw?.name, LIMITS.name),
-      note: cleanNote(raw?.note, LIMITS.note),
       holdMs: Math.round(clampNumber(raw?.holdMs, 0, LIMITS.holdMsMax, DEFAULT_HOLD_MS)),
       transitionMs: Math.round(
         clampNumber(raw?.transitionMs, 0, LIMITS.transitionMsMax, DEFAULT_TRANSITION_MS),
@@ -284,5 +282,6 @@ module.exports = {
   canEditChoreography,
   isTeamMember,
   cleanText,
+  cleanMultiline,
   cleanChoreographyPayload,
 };

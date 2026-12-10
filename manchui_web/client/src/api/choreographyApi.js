@@ -55,3 +55,19 @@ export async function restoreChoreographyBackup(id, backupId, version) {
   const { data } = await apiClient.post(`/api/choreography/${id}/backups/${backupId}/restore`, { version });
   return data.choreography;
 }
+
+/* ───────── 대형 댓글 ───────── */
+
+export async function fetchFormationComments(id) {
+  const { data } = await apiClient.get(`/api/choreography/${id}/comments`);
+  return data.comments; // [{ _id, formationId, text, createdAt, authorName, mine, canDelete }]
+}
+
+export async function addFormationComment(id, formationId, text) {
+  const { data } = await apiClient.post(`/api/choreography/${id}/comments`, { formationId, text });
+  return data.comment;
+}
+
+export async function deleteFormationComment(id, commentId) {
+  await apiClient.delete(`/api/choreography/${id}/comments/${commentId}`);
+}

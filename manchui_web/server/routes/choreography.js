@@ -8,6 +8,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Choreography = require("../models/Choreography");
 const ChoreographyBackup = require("../models/ChoreographyBackup");
+const FormationComment = require("../models/FormationComment");
 const Team = require("../models/Team");
 const Asset = require("../models/Asset");
 const User = require("../models/User");
@@ -19,6 +20,7 @@ const {
   canEditChoreography,
   isTeamMember,
   cleanChoreographyPayload,
+  cleanMultiline,
 } = require("../utils/choreography");
 
 const router = express.Router();
@@ -30,6 +32,10 @@ const AUTO_BACKUP_INTERVAL_MS = 10 * 60 * 1000;
 const AUTO_BACKUP_KEEP = 10;
 const MANUAL_BACKUP_MAX = 50;
 const BACKUP_LABEL_MAX = 40;
+
+/* 대형 댓글: 팀원 누구나. 지우기는 쓴 사람이나 편집 권한자 */
+const COMMENT_TEXT_MAX = 500;
+const COMMENT_MAX_PER_CHOREO = 2000;
 
 function snapshotOf(doc) {
   return {
@@ -321,10 +327,91 @@ router.delete("/:id", requireAuth, async (req, res) => {
     }
     await Choreography.deleteOne({ _id: choreo._id });
     await ChoreographyBackup.deleteMany({ choreographyId: choreo._id });
+    await FormationComment.deleteMany({ choreographyId: choreo._id });
     res.json({ message: "삭제했어요." });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "삭제하지 못했어요." });
+  }
+});
+
+/* ───────── 대형 댓글 ───────── */
+function serializeComment(c, names, userId, canEdit) {
+  const mine = String(c.createdBy) === String(userId);
+  return {
+    _id: String(c._id),
+    formationId: c.formationId,
+    text: c.text,
+    createdAt: c.createdAt,
+    authorName: names.get(String(c.createdBy)) || "",
+    mine,
+    canDelete: mine || canEdit,
+  };
+}
+
+router.get("/:id/comments", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo, team } = loaded;
+    const comments = await FormationComment.find({ choreographyId: choreo._id }).sort({ createdAt: 1 }).lean();
+    const names = await userNameMap(comments.map((c) => c.createdBy));
+    const canEdit = canEditChoreography(team, req.userId);
+    res.json({ comments: comments.map((c) => serializeComment(c, names, req.userId, canEdit)) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "댓글을 불러오지 못했어요." });
+  }
+});
+
+router.post("/:id/comments", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo, team } = loaded;
+    const formationId = String(req.body?.formationId ?? "");
+    if (!(choreo.formations || []).some((f) => f?.id === formationId)) {
+      return res.status(404).json({ message: "대형을 찾을 수 없어요. 저장된 뒤에 다시 남겨 주세요." });
+    }
+    const text = cleanMultiline(req.body?.text, COMMENT_TEXT_MAX);
+    if (!text) return res.status(400).json({ message: "내용을 적어 주세요." });
+    const count = await FormationComment.countDocuments({ choreographyId: choreo._id });
+    if (count >= COMMENT_MAX_PER_CHOREO) {
+      return res.status(400).json({ message: "댓글이 너무 많아요. 안 쓰는 댓글을 지워 주세요." });
+    }
+    const comment = await FormationComment.create({
+      choreographyId: choreo._id,
+      teamId: choreo.teamId,
+      formationId,
+      text,
+      createdBy: req.userId,
+    });
+    const names = await userNameMap([req.userId]);
+    res
+      .status(201)
+      .json({ comment: serializeComment(comment.toObject(), names, req.userId, canEditChoreography(team, req.userId)) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "댓글을 남기지 못했어요." });
+  }
+});
+
+router.delete("/:id/comments/:commentId", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo, team } = loaded;
+    if (!isValidId(req.params.commentId)) return res.status(404).json({ message: "댓글을 찾을 수 없어요." });
+    const comment = await FormationComment.findOne({ _id: req.params.commentId, choreographyId: choreo._id });
+    if (!comment) return res.status(404).json({ message: "댓글을 찾을 수 없어요." });
+    if (String(comment.createdBy) !== String(req.userId) && !canEditChoreography(team, req.userId)) {
+      return res.status(403).json({ message: "내가 쓴 댓글만 지울 수 있어요." });
+    }
+    await comment.deleteOne();
+    res.json({ message: "지웠어요." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "댓글을 지우지 못했어요." });
   }
 });
 

@@ -25,7 +25,7 @@ import {
   IoAnalyticsOutline,
   IoSwapVerticalOutline,
   IoShareOutline,
-  IoDocumentTextOutline,
+  IoChatbubbleOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
 import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
@@ -42,7 +42,8 @@ import useChoreoAudio from "./useChoreoAudio";
 import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
 import FormationTimeline from "./FormationTimeline";
-import FormationNote from "./FormationNote";
+import FormationComments from "./FormationComments";
+import { useFormationComments } from "./useFormationComments";
 import ExportSheet from "./ExportSheet";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
@@ -86,7 +87,6 @@ import {
   removeDancers,
   removeFormation,
   renameFormation,
-  setFormationNote,
   resizeStage,
   setFormationCenter,
   addMark,
@@ -200,7 +200,7 @@ const FormationEditor = () => {
   const [sheet, setSheet] = useState(null); // "dancers" | "stage" | null
   const [dancerMenu, setDancerMenu] = useState(null); // { ids, x, y }
   const [exportOpen, setExportOpen] = useState(false);
-  const [noteOpen, setNoteOpen] = useState(false);
+  const [commentFor, setCommentFor] = useState(null); // 댓글 창을 연 대형 id
   const [stageMenu, setStageMenu] = useState(null); // { point, x, y } 빈 무대 꾹 누르기
   // 무대 마킹 편집: 빈 곳 누르면 추가, 끌어서 옮기기, 눌러서 고르기
   const [markMode, setMarkMode] = useState(false);
@@ -915,6 +915,15 @@ const FormationEditor = () => {
   const formationCount = doc?.formations.length ?? 0;
   const currentIndex = Math.min(view.index, Math.max(0, formationCount - 1));
   const currentFormation = doc?.formations[currentIndex];
+  // 대형 댓글 (팀원 누구나)
+  const comments = useFormationComments(choreoId);
+  const commentCounts = useMemo(() => {
+    const map = new Map();
+    for (const [id, list] of comments.byFormation) map.set(id, list.length);
+    return map;
+  }, [comments.byFormation]);
+  const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor) ?? -1) : -1;
+  const commentFormation = commentIndex >= 0 ? doc.formations[commentIndex] : null;
   const currentTimes = times[currentIndex];
   const previousFormation = currentIndex > 0 ? doc?.formations[currentIndex - 1] : null;
   const nextFormation = doc?.formations[currentIndex + 1] ?? null;
@@ -1693,11 +1702,22 @@ const FormationEditor = () => {
     return (
       <div className={`fmEditor fmPlayer${stageFocus ? " fmEditor--focus" : ""}`}>
         {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
+        {commentFormation ? (
+          <FormationComments
+            choreoId={choreoId}
+            formation={commentFormation}
+            index={commentIndex}
+            comments={comments.byFormation.get(commentFormation.id) ?? []}
+            modal={modal}
+            onClose={() => setCommentFor(null)}
+          />
+        ) : null}
         {exportOpen ? <ExportSheet
           doc={doc}
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
           flipped={flipped}
+          comments={comments.byFormation}
           onClose={() => setExportOpen(false)}
         /> : null}
         <header className="fmBar">
@@ -1718,16 +1738,16 @@ const FormationEditor = () => {
           >
             <IoShareOutline aria-hidden />
           </button>
-          <button
+<button
             type="button"
-            className={`fmIconBtn fmNoteBtn${noteOpen ? " fmIconBtn--on" : ""}`}
-            onClick={() => setNoteOpen((v) => !v)}
-            aria-pressed={noteOpen}
-            aria-label="메모"
-            title="메모"
+            className="fmIconBtn fmCmtBtn"
+            onClick={() => currentFormation && setCommentFor(currentFormation.id)}
+            disabled={view.moving}
+            aria-label={`댓글 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
+            title="댓글"
           >
-            <IoDocumentTextOutline aria-hidden />
-            {currentFormation?.note ? <span className="fmNoteBtn__dot" aria-hidden="true" /> : null}
+            <IoChatbubbleOutline aria-hidden />
+            {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
           </button>
           <div className="fmPlayer__menuWrap">
             <button
@@ -1793,7 +1813,6 @@ const FormationEditor = () => {
               </div>
             ) : null}
           </div>
-          {noteOpen ? <FormationNote formation={view.moving ? null : currentFormation} editable={false} /> : null}
 
 
           <FormationTimeline
@@ -1815,6 +1834,7 @@ const FormationEditor = () => {
             onHoldPreview={() => {}}
             onHoldPreviewEnd={() => {}}
             tempoMarks={tempoMarks}
+            commentCounts={commentCounts}
           />
 
           <div className="fmPlayer__transport">
@@ -1966,6 +1986,17 @@ const FormationEditor = () => {
             </span>
             <button
               type="button"
+              className="fmToggle fmCmtBtn"
+              onClick={() => currentFormation && setCommentFor(currentFormation.id)}
+              disabled={view.moving}
+              aria-label={`댓글 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
+              title="댓글"
+            >
+              <IoChatbubbleOutline aria-hidden /> 댓글
+              {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
+            </button>
+            <button
+              type="button"
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
               aria-pressed={showGhost}
               onClick={() => setShowGhost((v) => !v)}
@@ -1981,15 +2012,6 @@ const FormationEditor = () => {
               title="다음 대형 위치와 지금 자리에서 갈 경로 보기"
             >
               <IoArrowForwardCircleOutline aria-hidden /> 다음 대형
-            </button>
-            <button
-              type="button"
-              className={`fmToggle fmNoteBtn${noteOpen ? " fmToggle--on" : ""}`}
-              aria-pressed={noteOpen}
-              onClick={() => setNoteOpen((v) => !v)}
-            >
-              <IoDocumentTextOutline aria-hidden /> 메모
-              {currentFormation?.note ? <span className="fmNoteBtn__dot" aria-hidden="true" /> : null}
             </button>
             {editMode ? (
               <>
@@ -2096,13 +2118,6 @@ const FormationEditor = () => {
               </div>
             ) : null}
           </div>
-          {noteOpen ? (
-          <FormationNote
-            formation={view.moving ? null : currentFormation}
-            editable={editMode && !playing}
-            onChange={(note) => commit(setFormationNote(doc, currentIndex, note))}
-          />
-          ) : null}
 
           {/* 무대 아래 조작 구역: 검은 무대 위에 떠 있는 반투명 패널 */}
           <div className="fmDeck">
@@ -2167,6 +2182,7 @@ const FormationEditor = () => {
             onHoldPreview={handleHoldPreview}
             onHoldPreviewEnd={handleHoldPreviewEnd}
             tempoMarks={tempoMarks}
+            commentCounts={commentCounts}
           />
         </main>
       </div>
@@ -2251,11 +2267,22 @@ const FormationEditor = () => {
         />
       ) : null}
 
+      {commentFormation ? (
+        <FormationComments
+          choreoId={choreoId}
+          formation={commentFormation}
+          index={commentIndex}
+          comments={comments.byFormation.get(commentFormation.id) ?? []}
+          modal={modal}
+          onClose={() => setCommentFor(null)}
+        />
+      ) : null}
       {exportOpen ? <ExportSheet
           doc={doc}
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
           flipped={flipped}
+          comments={comments.byFormation}
           onClose={() => setExportOpen(false)}
         /> : null}
       {sheet ? (

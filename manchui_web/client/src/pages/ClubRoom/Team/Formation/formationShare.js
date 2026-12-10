@@ -221,12 +221,12 @@ function drawMark(ctx, mark, cx, cy, scale, flipped, dark) {
  * 대형 정리표 한 장을 그린 canvas.
  * @param {object} doc
  * @param {{ names?: boolean, notes?: boolean, dark?: boolean, from?: number, to?: number, page?: number, pages?: number }} options
- *   names: 이름 보이기(끄면 번호) · notes: 메모 넣기 · dark: 어두운 바탕 · flipped: 관객을 위로(무대 180° 돌림)
+ *   names: 이름 보이기(끄면 번호) · notes: 댓글 넣기(comments: 대형 id → 댓글 목록) · dark: 어두운 바탕 · flipped: 관객을 위로(무대 180° 돌림)
  *   from~to: 이 장에 넣을 대형 (번호는 전체 기준)
  */
 export function drawFormationSheet(
   doc,
-  { names = true, notes = true, marks = true, dark = true, flipped = false, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
+  { names = true, notes = true, comments = null, marks = true, dark = true, flipped = false, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
 ) {
   const c = dark ? THEMES.dark : THEMES.light;
   const shape = stageShape(doc.stage);
@@ -245,7 +245,12 @@ export function drawFormationSheet(
 
   const measure = document.createElement("canvas").getContext("2d");
   measure.font = `13px ${FONT}`;
-  const noteLines = list.map((f) => (notes && f.note ? wrapLines(measure, f.note, CELL_W - 8, NOTE_MAX_LINES) : []));
+  // 댓글: 한 줄에 하나씩 "· 내용"
+  const noteLines = list.map((f) => {
+    const items = notes ? (comments?.get(f.id) ?? []) : [];
+    const text = items.map((cm) => `· ${cm.text}`).join("\n");
+    return text ? wrapLines(measure, text, CELL_W - 8, NOTE_MAX_LINES) : [];
+  });
   const HEAD = 30;
   const AUD = 22;
   const cellH = (lines) => HEAD + STAGE_PAD * 2 + stageH + AUD + (lines.length ? 6 + lines.length * NOTE_LINE : 0);

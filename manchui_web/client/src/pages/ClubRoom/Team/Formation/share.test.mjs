@@ -8,14 +8,12 @@ test("데이터 파일: 댄서 이름은 번호로, 팀원 연결·음원은 빼
     ...createInitialDoc("곡", [{ name: "민수", memberId: "m1" }, { name: "지수", memberId: "m2" }]),
     audioAssetId: "a1",
   };
-  doc.formations[0].note = "A 발옆발";
   const file = buildShareFile(doc);
   assert.deepEqual(file.dancers.map((d) => d.name), ["댄서 1", "댄서 2"]);
   assert.ok(!JSON.stringify(file).includes("m1"));
   assert.ok(!("audioAssetId" in file));
   const back = parseShareFile(JSON.stringify(file));
   assert.equal(back.audioAssetId, null);
-  assert.equal(back.formations[0].note, "A 발옆발");
   assert.ok(back.dancers.every((d) => d.memberId === null));
 });
 

@@ -25,7 +25,7 @@ import {
   IoDownloadOutline,
   IoEyeOutline,
   IoAnalyticsOutline,
-  IoSwapVerticalOutline,
+  IoSyncOutline,
   IoShareOutline,
   IoChatbubbleOutline,
   IoChevronDown,
@@ -1830,7 +1830,7 @@ const FormationEditor = () => {
               onClick={() => setShowNext((v) => !v)}
             />
             <OptionTile
-              icon={IoSwapVerticalOutline}
+              icon={IoSyncOutline}
               label="앞뒤 회전"
               active={flipped}
               pressed={flipped}

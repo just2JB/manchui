@@ -6612,7 +6612,8 @@ body[data-club-theme="light"] .fmStageWrap {
   .fmEditor .fmTlDock--down {
     transform: translateY(100%);
   }
-  .fmEditor .fmTlDock__handle {
+  .fmEditor .fmTlDock__handle,
+  .fmEditor .fmTlDock__play {
     display: flex;
   }
   .fmBody,
@@ -6624,6 +6625,25 @@ body[data-club-theme="light"] .fmStageWrap {
   }
 }
 
+/* 타임라인 손잡이 옆 재생 버튼 */
+.fmTlDock__play {
+  display: none;
+  position: absolute;
+  left: calc(50% + 34px);
+  bottom: calc(100% + 4px);
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 1rem;
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
 /* 타임라인 손잡이 (폰 가로 화면에서만 보임). 그 밖에선 감싸개가 없는 것처럼 */
 .fmTlDock {
   display: contents;

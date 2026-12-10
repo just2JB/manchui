@@ -238,6 +238,17 @@ const FormationEditor = () => {
       {tlDown ? <IoChevronUp aria-hidden /> : <IoChevronDown aria-hidden />}
     </button>
   );
+  // 타임라인 손잡이 옆 재생 버튼 (렌더할 때 불러서, 아래에서 만드는 값을 쓴다)
+  const tlPlay = () => (
+    <button
+      type="button"
+      className="fmTlDock__play"
+      onClick={() => void togglePlay()}
+      aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
+    >
+      {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
+    </button>
+  );
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
@@ -1903,6 +1914,7 @@ const FormationEditor = () => {
 
           <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
             {tlHandle}
+            {tlPlay()}
             <FormationTimeline
               doc={doc}
               timeMs={clampedTime}
@@ -2263,6 +2275,7 @@ const FormationEditor = () => {
 
           <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
             {tlHandle}
+            {tlPlay()}
             <FormationTimeline
               doc={doc}
               timeMs={clampedTime}

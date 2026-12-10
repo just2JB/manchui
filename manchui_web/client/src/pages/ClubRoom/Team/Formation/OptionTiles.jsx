@@ -17,10 +17,10 @@ export const OptionCard = ({ title, children, className = "" }) => (
 
 export const OptionTiles = ({ children }) => <div className="fmTiles">{children}</div>;
 
-export const OptionTile = ({ icon: Icon, label, value, active = false, open = false, disabled = false, onClick, pressed }) => (
+export const OptionTile = ({ icon: Icon, label, value, active = false, open = false, disabled = false, onClick, pressed, className = "" }) => (
   <button
     type="button"
-    className={`fmTile${active ? " fmTile--active" : ""}${open ? " fmTile--open" : ""}`}
+    className={`fmTile${active ? " fmTile--active" : ""}${open ? " fmTile--open" : ""}${className ? ` ${className}` : ""}`}
     onClick={onClick}
     disabled={disabled}
     aria-pressed={pressed}

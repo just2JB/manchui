@@ -55,6 +55,7 @@ const PlaybackSettings = ({
         <OptionTile
           icon={IoRepeat}
           label="구간 반복"
+          className="fmTile--loop"
           value={loopOn ? "켜짐" : loopReady ? "꺼짐" : "설정"}
           active={loopOn}
           open={detail === "loop"}
@@ -115,7 +116,7 @@ const PlaybackSettings = ({
         <div className="fmOptDetail">
           <div className="fmOptDetail__head">
             <span>구간 반복</span>
-            <label className={`fmPill${loopOn ? " fmPill--on" : ""}${loopReady ? "" : " fmPill--disabled"}`}>
+            <label className={`fmPill fmPill--loop${loopOn ? " fmPill--on" : ""}${loopReady ? "" : " fmPill--disabled"}`}>
               <input
                 type="checkbox"
                 role="switch"

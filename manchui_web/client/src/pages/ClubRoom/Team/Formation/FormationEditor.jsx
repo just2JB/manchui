@@ -1731,6 +1731,14 @@ const FormationEditor = () => {
               pressed={flipped}
               onClick={toggleFlipped}
             />
+            <OptionTile
+              icon={IoShareOutline}
+              label="내보내기"
+              onClick={() => {
+                setPlayerMenuOpen(false);
+                setExportOpen(true);
+              }}
+            />
           </OptionTiles>
         </OptionCard>
         <PlaybackSettings
@@ -1794,15 +1802,6 @@ const FormationEditor = () => {
             <IoPlay aria-hidden />
             재생 모드
           </span>
-          <button
-            type="button"
-            className="fmIconBtn"
-            onClick={(e) => setExportOpen(window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : true)}
-            aria-label="내보내기"
-            title="내보내기"
-          >
-            <IoShareOutline aria-hidden />
-          </button>
           <div className="fmPlayer__menuWrap">
             <button
               type="button"

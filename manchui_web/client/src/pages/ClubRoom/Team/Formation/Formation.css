@@ -6511,3 +6511,19 @@ body[data-club-theme="light"] .fmStageWrap {
 .fmPlayer__memo:disabled {
   opacity: 0.4;
 }
+
+/* 구간 반복 설정도 반복 구간 표시와 같은 하늘색 */
+.fmTile--loop.fmTile--active .fmTile__icon,
+.fmTile--loop.fmTile--active:hover:not(:disabled) .fmTile__icon {
+  background: #38bdf8;
+  color: #04121c;
+}
+.fmPill--loop.fmPill--on .fmPill__text {
+  color: #38bdf8;
+}
+.fmPill--loop.fmPill--on .fmPill__track {
+  background: #38bdf8;
+}
+.fmPill--loop.fmPill--on .fmPill__thumb {
+  background: #fff;
+}

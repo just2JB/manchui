@@ -29,7 +29,7 @@ function formatClock(ms) {
 }
 
 /**
- * 박자 카운트 설정 모달 (부가기능). 탭: 박 맞추기(템포 + 첫 박) · 표시(카운트 모양 · 소리)
+ * 박자 카운트 설정 모달 (부가기능). 탭: 박 맞추기(템포 + 첫 박) · 표시 · 소리(카운트 모양 · 소리)
  * beat: { enabled, onEnabled, bpm, offsetMs, canEdit, metronome, onMetronome, musicOff, onMusicOff,
  *         clickVolume, onClickVolume, onBpm, onMarkOne, onNudge, playing, onListen, onTapStop,
  *         assetId, timeMs, onSeek,
@@ -45,7 +45,7 @@ const BeatModal = ({ beat, onClose }) => {
   const bpm = beat.bpm;
   const tabs = [
     ["sync", "박 맞추기"],
-    ["display", "표시"],
+    ["display", "표시 · 소리"],
   ];
   const [tab, setTab] = useState("sync");
   // 템포 구간: 고른 구간의 BPM · 1박을 고친다 (처음엔 재생 위치의 구간)

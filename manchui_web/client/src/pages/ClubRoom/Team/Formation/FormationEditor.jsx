@@ -590,7 +590,10 @@ const FormationEditor = () => {
           setCountdown(null);
         } else {
           const index = gridIndexAt(t, b.grid);
-          if (index !== ci.last && index >= ci.first) {
+          if (index !== ci.last && index > ci.go) {
+            ci.last = index;
+            setCountdown(null);
+          } else if (index !== ci.last && index >= ci.first) {
             ci.last = index;
             // 5·6·7·8 이면 박 위치와 상관없이 5부터, 아니면 8카운트 안의 박 번호
             setCountdown(ci.fixed ? countInNumber(ci.option, index - ci.first + ci.skip) : gridCount(index, b.grid).beat);
@@ -759,7 +762,8 @@ const FormationEditor = () => {
       // 5·6·7·8: 곡 맨 앞이라 박이 모자라면 뒤쪽 숫자(7·8 등)만 센다
       const fixed = countdownSec === COUNT_5678 && !fromFive;
       const skip = 4 - (index - first);
-      countInRef.current = { until: start, first, go: index - 1, last: null, option: countdownSec, fixed, skip };
+      // 5부터 셀 때는 8까지만 (그 뒤 시작 전 박은 메트로놈만)
+      countInRef.current = { until: start, first, go: fromFive ? Math.min(index - 1, first + 3) : index - 1, last: null, option: countdownSec, fixed, skip };
       // 첫 카운트 박을 넘어가는 순간을 잡도록 살짝 앞에서 출발
       await startPlayback(Math.max(0, gridTime(first, grid) - 150));
       return;

@@ -55,6 +55,15 @@ function cleanText(value, max) {
     .slice(0, max);
 }
 
+/** 여러 줄 글: 줄바꿈은 두고 나머지 제어 문자만 뺀다 */
+function cleanMultiline(value, max) {
+  return String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, max);
+}
+
 function clampNumber(value, min, max, fallback) {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
@@ -273,5 +282,6 @@ module.exports = {
   canEditChoreography,
   isTeamMember,
   cleanText,
+  cleanMultiline,
   cleanChoreographyPayload,
 };

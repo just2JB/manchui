@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { IoAdd, IoContractOutline, IoRemove, IoScanOutline } from "react-icons/io5";
 import { MarkGlyph } from "./MarkBar";
 import { DANCER_RADIUS, curveControl, curvePoint, stageOutline, stageShape } from "./formationModel";
@@ -127,6 +128,7 @@ const FormationStage = ({
   tween = false,
   focused = false,
   onToggleFocus,
+  zoomTarget = null,
   multiSelectMode,
   onSelectionChange,
   onDragStart,
@@ -625,6 +627,33 @@ const FormationStage = ({
       ].filter(Boolean)
     : [];
 
+  // 확대·축소 (모바일 편집 화면은 무대 밖 줄로 옮겨 그린다)
+  const zoomEl = (
+    <div className="fmZoom" role="group" aria-label="화면 확대·축소">
+      <button type="button" className="fmZoom__btn" onClick={() => zoomByButton(1 / 1.25)} aria-label="축소">
+        <IoRemove aria-hidden />
+      </button>
+      <button type="button" className="fmZoom__value" onClick={resetView} title="무대 전체 보기">
+        {Math.round(view.zoom * 100)}%
+      </button>
+      <button type="button" className="fmZoom__btn" onClick={() => zoomByButton(1.25)} aria-label="확대">
+        <IoAdd aria-hidden />
+      </button>
+      <button
+        type="button"
+        className={`fmZoom__btn${focused ? " fmZoom__btn--on" : ""}`}
+        onClick={() => {
+          resetView();
+          onToggleFocus?.();
+        }}
+        aria-label={focused ? "원래 화면으로" : "무대 전체 보기"}
+        aria-pressed={onToggleFocus ? focused : undefined}
+        title={focused ? "원래 화면으로 (Esc)" : "무대 전체 보기: 재생 바 · 옵션을 숨기고 크게"}
+      >
+        {focused ? <IoContractOutline aria-hidden /> : <IoScanOutline aria-hidden />}
+      </button>
+    </div>
+  );
   return (
     <div className="fmStageView">
       <svg
@@ -836,30 +865,7 @@ const FormationStage = ({
         })}
       </svg>
 
-      <div className="fmZoom" role="group" aria-label="화면 확대·축소">
-        <button type="button" className="fmZoom__btn" onClick={() => zoomByButton(1 / 1.25)} aria-label="축소">
-          <IoRemove aria-hidden />
-        </button>
-        <button type="button" className="fmZoom__value" onClick={resetView} title="무대 전체 보기">
-          {Math.round(view.zoom * 100)}%
-        </button>
-        <button type="button" className="fmZoom__btn" onClick={() => zoomByButton(1.25)} aria-label="확대">
-          <IoAdd aria-hidden />
-        </button>
-        <button
-          type="button"
-          className={`fmZoom__btn${focused ? " fmZoom__btn--on" : ""}`}
-          onClick={() => {
-            resetView();
-            onToggleFocus?.();
-          }}
-          aria-label={focused ? "원래 화면으로" : "무대 전체 보기"}
-          aria-pressed={onToggleFocus ? focused : undefined}
-          title={focused ? "원래 화면으로 (Esc)" : "무대 전체 보기: 재생 바 · 옵션을 숨기고 크게"}
-        >
-          {focused ? <IoContractOutline aria-hidden /> : <IoScanOutline aria-hidden />}
-        </button>
-      </div>
+      {zoomTarget ? createPortal(zoomEl, zoomTarget) : zoomEl}
     </div>
   );
 };

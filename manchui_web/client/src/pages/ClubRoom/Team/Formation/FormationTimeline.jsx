@@ -89,6 +89,7 @@ const FormationTimeline = ({
   onDuplicate,
   onDelete,
   onRename,
+  commentCounts,
   onAdd,
   onHoldPreviewStart,
   onHoldPreview,
@@ -536,6 +537,7 @@ const FormationTimeline = ({
                         {reorder.to === reorder.from ? "그대로" : `→ ${reorder.to + 1}번째`}
                       </span>
                     ) : null}
+                    {commentCounts?.get(formation.id) ? <span className="fmTl__cmtDot" aria-hidden="true" /> : null}
                     {canEdit && !reorder ? (
                       <span
                         className="fmTl__handle"

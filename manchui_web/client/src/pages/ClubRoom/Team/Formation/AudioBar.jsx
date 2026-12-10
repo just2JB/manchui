@@ -11,8 +11,9 @@ import {
   IoPlaySkipBack,
   IoRepeat,
   IoStopwatchOutline,
+  IoTrashOutline,
 } from "react-icons/io5";
-import { fetchTeamAudios, uploadTeamAudio } from "../../../../api/assetsApi";
+import { deleteTeamAudio, fetchTeamAudios, uploadTeamAudio } from "../../../../api/assetsApi";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { countInLabel, formatRate, formatTime } from "./formationModel";
@@ -71,6 +72,26 @@ const AudioBar = ({
   const currentLabel = current ? current.title || current.originalName : assetId ? "음원" : null;
 
   const close = useCallback(() => setOpen(null), []);
+
+  // 음원 지우기 (올린 사람 · 곡장·부곡장). 이 음원을 쓰던 대형은 대형만 재생된다
+  const [deleting, setDeleting] = useState(null);
+  const handleDelete = async (asset) => {
+    if (deleting) return;
+    const name = asset.title || asset.originalName;
+    const ok = await modal(`'${name}' 음원을 지울까요?
+이 음원을 쓰던 대형은 음원 없이 재생돼요.`, "confirm");
+    if (!ok) return;
+    setDeleting(asset._id);
+    try {
+      await deleteTeamAudio(asset._id);
+      if (asset._id === assetId && canEdit) onChangeAsset(null);
+      await queryClient.invalidateQueries({ queryKey: audioListKey(teamId) });
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "음원을 지우지 못했어요.");
+    } finally {
+      setDeleting(null);
+    }
+  };
 
   const handleFile = async (event) => {
     const file = event.target.files?.[0];
@@ -208,6 +229,18 @@ const AudioBar = ({
                           title="내려받기"
                         >
                           <IoDownloadOutline aria-hidden />
+                        </button>
+                      ) : null}
+                      {asset.canDelete ? (
+                        <button
+                          type="button"
+                          className="fmIconBtn fmAudio__download"
+                          onClick={() => void handleDelete(asset)}
+                          disabled={deleting != null}
+                          aria-label={`${asset.title || asset.originalName} 지우기`}
+                          title="지우기"
+                        >
+                          {deleting === asset._id ? "…" : <IoTrashOutline aria-hidden />}
                         </button>
                       ) : null}
                     </li>

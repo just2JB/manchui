@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
  * 안무(대형) 백업. 안무 문서와 따로 두어 평소 불러오기에 영향이 없게 한다.
  *
  * kind:
- *   auto   — 저장할 때 10분에 한 번, 바뀌기 전 모습을 남긴다. 최근 30개만 보관
+ *   auto   — 저장할 때 10분에 한 번, 바뀌기 전 모습을 남긴다. 최근 10개만 보관
  *   manual — 사용자가 "지금 버전 저장"으로 이름 붙여 남긴 것. 지울 때까지 보관 (안무당 최대 50개)
  *
  * snapshot: { title, stage, dancers, formations, audioAssetId, bpm, beatOffsetMs, tempoChanges }

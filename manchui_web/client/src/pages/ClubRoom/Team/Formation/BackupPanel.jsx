@@ -31,7 +31,7 @@ function formatWhen(date) {
 }
 
 /**
- * 백업: 지금 버전 저장(이름 붙여 보관) · 자동 백업(10분마다, 최근 30개) · 되돌리기.
+ * 백업: 지금 버전 저장(이름 붙여 보관) · 자동 백업(10분마다, 최근 10개) · 되돌리기.
  * 되돌리기 전에 지금 모습도 자동 백업으로 남으니 되돌린 것도 다시 되돌릴 수 있다.
  */
 const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestored }) => {
@@ -193,7 +193,7 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
           </div>
           <div className="fmBackup__group">
             <p className="fmBackup__groupTitle">자동 백업</p>
-            <p className="fmBackup__hint">편집하면 10분에 한 번 바뀌기 전 모습을 남겨요. 최근 30개까지.</p>
+            <p className="fmBackup__hint">편집하면 10분에 한 번 바뀌기 전 모습을 남겨요. 최근 10개까지.</p>
             {auto.length === 0 ? (
               <p className="fmBackup__hint">아직 자동 백업이 없어요.</p>
             ) : (

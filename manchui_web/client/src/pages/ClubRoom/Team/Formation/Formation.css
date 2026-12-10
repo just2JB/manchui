@@ -6744,3 +6744,84 @@ body[data-club-theme="light"] .fmStageWrap {
     gap: 8px;
   }
 }
+
+/* 재생 줄 구간 반복 말풍선: 버튼 위에 띄우고 바깥은 막지 않는다 */
+.fmLoopPop__wrap {
+  position: relative;
+  display: inline-flex;
+}
+.fmLoopPop {
+  position: absolute;
+  left: -6px;
+  bottom: calc(100% + 10px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--club-surface);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.12),
+    0 12px 28px -12px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+/* 꼬리: 구간 반복 버튼을 가리킨다 */
+.fmLoopPop::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: var(--club-surface);
+}
+.fmLoopPop__btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.fmLoopPop__btn small {
+  font-size: 0.625rem;
+  font-weight: 500;
+  color: var(--club-text-muted);
+}
+.fmLoopPop__toggle {
+  justify-content: center;
+  align-self: stretch;
+  color: var(--club-text-muted);
+}
+.fmLoopPop__toggle--on {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+.fmLoopPop__btn:disabled,
+.fmLoopPop__icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmLoopPop__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}

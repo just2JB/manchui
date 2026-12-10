@@ -418,16 +418,23 @@ export function setPositions(doc, formationIndex, moves) {
   return { ...doc, formations };
 }
 
-/** 무대 크기 · 모양 변경: 무대 밖으로 나간 사람은 안쪽으로 */
+/**
+ * 무대 크기 · 모양 변경: 사람 · 마킹은 무대 가운데 기준으로 그대로 두고,
+ * 무대 밖으로 나간 것만 안쪽으로
+ */
 export function resizeStage(doc, stage) {
-  const next = normalizeStage(stage);
+  const sized = normalizeStage({ ...stage, marks: [] });
+  const dx = (sized.width - doc.stage.width) / 2;
+  const dy = (sized.depth - doc.stage.depth) / 2;
+  const shift = (p) => ({ x: p.x + dx, y: p.y + dy });
+  const next = normalizeStage({ ...stage, marks: (doc.stage.marks ?? []).map((m) => ({ ...m, ...shift(m) })) });
   return {
     ...doc,
     stage: next,
     formations: doc.formations.map((formation) => ({
       ...formation,
       positions: Object.fromEntries(
-        Object.entries(formation.positions).map(([id, p]) => [id, clampToStage(p, next)]),
+        Object.entries(formation.positions).map(([id, p]) => [id, clampToStage(shift(p), next)]),
       ),
     })),
   };

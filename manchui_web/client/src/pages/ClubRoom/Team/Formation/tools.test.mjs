@@ -5,6 +5,7 @@ import {
   createInitialDoc,
   curveAnchors,
   curvePointAt,
+  resizeStage,
   setCurve,
   splitCurve,
   swapSelection,
@@ -67,4 +68,20 @@ test("점 1개 동선은 가운데 점을 지나고, 나눠도 모양이 같다"
     const q = curvePointAt(a, b, split, t);
     assert.ok(Math.hypot(p.x - q.x, p.y - q.y) < 0.03);
   }
+});
+
+test("무대 크기를 바꿔도 사람 · 마킹은 가운데 기준 그대로", () => {
+  let doc = createInitialDoc("곡", [{ name: "가" }]);
+  const id = doc.dancers[0].id;
+  const { width, depth } = doc.stage;
+  doc = {
+    ...doc,
+    stage: { ...doc.stage, marks: [{ id: "m1", x: width / 2 + 1, y: depth / 2, shape: "t", color: "#facc15" }] },
+    formations: [{ ...doc.formations[0], positions: { [id]: { x: width / 2 - 1, y: depth / 2 + 1 } } }],
+  };
+  const next = resizeStage(doc, { ...doc.stage, width: width + 4, depth: depth + 2 });
+  const p = next.formations[0].positions[id];
+  assert.deepEqual(p, { x: (width + 4) / 2 - 1, y: (depth + 2) / 2 + 1 });
+  const m = next.stage.marks[0];
+  assert.deepEqual({ x: m.x, y: m.y }, { x: (width + 4) / 2 + 1, y: (depth + 2) / 2 });
 });

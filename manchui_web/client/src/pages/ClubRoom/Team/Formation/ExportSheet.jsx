@@ -27,10 +27,11 @@ const Switch = ({ label, checked, onChange }) => (
 );
 
 /** 내보내기: 정리표 이미지 · 데이터 파일 */
-const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
+const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) => {
   const [names, setNames] = useState(true);
   const [notes, setNotes] = useState(true);
   const [dark, setDark] = useState(true);
+  const [audienceTop, setAudienceTop] = useState(flipped);
   const pages = Math.ceil(doc.formations.length / SHEET_PAGE_SIZE);
   const [busy, setBusy] = useState(null);
   const base = safeFileName(doc.title);
@@ -49,7 +50,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
 
   const saveImage = () =>
     run("image", async () => {
-      const sheets = drawFormationPages(doc, { names, notes, dark });
+      const sheets = drawFormationPages(doc, { names, notes, dark, flipped: audienceTop });
       const items = [];
       for (const s of sheets) {
         items.push({
@@ -74,6 +75,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
           <Switch label="이름" checked={names} onChange={setNames} />
           <Switch label="메모" checked={notes} onChange={setNotes} />
           <Switch label="다크" checked={dark} onChange={setDark} />
+          <Switch label="관객 위" checked={audienceTop} onChange={setAudienceTop} />
         </div>
         <button
           type="button"

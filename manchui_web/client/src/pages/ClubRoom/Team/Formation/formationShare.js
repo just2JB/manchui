@@ -184,11 +184,12 @@ const THEMES = {
  * 대형 정리표 한 장을 그린 canvas.
  * @param {object} doc
  * @param {{ names?: boolean, notes?: boolean, dark?: boolean, from?: number, to?: number, page?: number, pages?: number }} options
- *   names: 이름 보이기(끄면 번호) · notes: 메모 넣기 · dark: 어두운 바탕 · from~to: 이 장에 넣을 대형 (번호는 전체 기준)
+ *   names: 이름 보이기(끄면 번호) · notes: 메모 넣기 · dark: 어두운 바탕 · flipped: 관객을 위로(무대 180° 돌림)
+ *   from~to: 이 장에 넣을 대형 (번호는 전체 기준)
  */
 export function drawFormationSheet(
   doc,
-  { names = true, notes = true, dark = true, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
+  { names = true, notes = true, dark = true, flipped = false, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
 ) {
   const c = dark ? THEMES.dark : THEMES.light;
   const shape = stageShape(doc.stage);
@@ -256,25 +257,23 @@ export function drawFormationSheet(
     ctx.font = `700 15px ${FONT}`;
     ctx.fillText(fitText(ctx, `${i + 1}. ${formationLabel(formation, i)}`, CELL_W), x0, y0 + 12);
 
-    // 무대 (칸 가운데)
+    // 무대 (칸 가운데). 관객이 위면 관객 글자 아래에 무대를 두고 180° 돌려 그린다
+    const panelY = y0 + HEAD + (flipped ? AUD : 0);
     const sx = x0 + (CELL_W - stageW) / 2;
-    const sy = y0 + HEAD + STAGE_PAD;
-    const px = (x) => sx + (x - b.x0) * scale;
-    const py = (y) => sy + (y - b.y0) * scale;
+    const sy = panelY + STAGE_PAD;
+    const px = (x) => sx + (flipped ? b.x1 - x : x - b.x0) * scale;
+    const py = (y) => sy + (flipped ? b.y1 - y : y - b.y0) * scale;
     ctx.fillStyle = c.panel;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x0, y0 + HEAD, CELL_W, stageH + STAGE_PAD * 2, 10);
-    else ctx.rect(x0, y0 + HEAD, CELL_W, stageH + STAGE_PAD * 2);
+    if (ctx.roundRect) ctx.roundRect(x0, panelY, CELL_W, stageH + STAGE_PAD * 2, 10);
+    else ctx.rect(x0, panelY, CELL_W, stageH + STAGE_PAD * 2);
     ctx.fill();
     if (shape.floor) {
       ctx.strokeStyle = c.floor;
       ctx.setLineDash([4, 4]);
-      ctx.strokeRect(
-        px(shape.floor.x0),
-        py(shape.floor.y0),
-        (shape.floor.x1 - shape.floor.x0) * scale,
-        (shape.floor.y1 - shape.floor.y0) * scale,
-      );
+      const fx = [px(shape.floor.x0), px(shape.floor.x1)];
+      const fy = [py(shape.floor.y0), py(shape.floor.y1)];
+      ctx.strokeRect(Math.min(...fx), Math.min(...fy), Math.abs(fx[1] - fx[0]), Math.abs(fy[1] - fy[0]));
       ctx.setLineDash([]);
     }
     ctx.beginPath();
@@ -328,7 +327,7 @@ export function drawFormationSheet(
     ctx.fillStyle = c.sub;
     ctx.font = `12px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText("관객", x0 + CELL_W / 2, y0 + HEAD + stageH + STAGE_PAD * 2 + AUD / 2);
+    ctx.fillText("관객", x0 + CELL_W / 2, flipped ? y0 + HEAD + AUD / 2 : y0 + HEAD + stageH + STAGE_PAD * 2 + AUD / 2);
     ctx.textAlign = "left";
 
     // 메모

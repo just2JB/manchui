@@ -1697,6 +1697,7 @@ const FormationEditor = () => {
           doc={doc}
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
+          flipped={flipped}
           onClose={() => setExportOpen(false)}
         /> : null}
         <header className="fmBar">
@@ -2254,6 +2255,7 @@ const FormationEditor = () => {
           doc={doc}
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
+          flipped={flipped}
           onClose={() => setExportOpen(false)}
         /> : null}
       {sheet ? (

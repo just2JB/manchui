@@ -108,8 +108,13 @@ router.get("/team/:teamId", requireAuth, async (req, res) => {
     const assets = await Asset.find({ teamId: team._id, kind: "audio", status: "ready" })
       .sort({ createdAt: -1 })
       .lean();
+    // 지우기: 올린 사람 또는 곡장·부곡장
+    const leader = isTeamLeader(team, req.userId);
     res.json({
-      assets: assets.map(serializeAsset),
+      assets: assets.map((a) => ({
+        ...serializeAsset(a),
+        canDelete: leader || String(a.uploadedBy) === String(req.userId),
+      })),
       limits: {
         maxBytes: MAX_AUDIO_BYTES,
         maxFiles: MAX_TEAM_AUDIO_FILES,

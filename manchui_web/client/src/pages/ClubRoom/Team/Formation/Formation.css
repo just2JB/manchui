@@ -5790,6 +5790,8 @@ input.fmBar__title:focus {
   bottom: 14px;
   z-index: 2;
   max-width: calc(100% - 140px);
+  align-items: center; /* 번호 · 이름 · 메모 버튼을 한 줄 가운데에 맞춘다 */
+  gap: 10px;
   padding: 0;
   background: none;
   pointer-events: none;

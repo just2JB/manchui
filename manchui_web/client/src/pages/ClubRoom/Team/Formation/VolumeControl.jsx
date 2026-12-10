@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
+import usePopover from "./usePopover";
 import { IoVolumeHighOutline, IoVolumeLowOutline, IoVolumeMuteOutline } from "react-icons/io5";
 
 /**
@@ -6,25 +7,9 @@ import { IoVolumeHighOutline, IoVolumeLowOutline, IoVolumeMuteOutline } from "re
  * className: 버튼 모양 (재생 버튼 옆 자리에 맞춰 바깥에서 준다)
  */
 const VolumeControl = ({ volume, onVolume, className = "" }) => {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
+  const { open, setOpen, wrapRef } = usePopover();
   const lastRef = useRef(volume > 0 ? volume : 1);
   if (volume > 0) lastRef.current = volume;
-
-  // 바깥을 누르거나 Esc 로 닫기
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => {
-      if (!wrapRef.current?.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   const Icon = volume <= 0 ? IoVolumeMuteOutline : volume < 0.5 ? IoVolumeLowOutline : IoVolumeHighOutline;
 

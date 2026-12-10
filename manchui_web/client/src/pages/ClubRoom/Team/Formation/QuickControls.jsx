@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { IoChevronBack, IoChevronForward, IoClose, IoRepeat, IoTrashOutline } from "react-icons/io5";
+import React from "react";
+import usePopover from "./usePopover";
+import { IoChevronBack, IoChevronForward, IoRepeat, IoTrashOutline } from "react-icons/io5";
 import { RATE_MAX, RATE_MIN, formatRate, formatTime } from "./formationModel";
 
 /** 재생 줄 배속 버튼 한 번에 바뀌는 양 */
@@ -7,16 +8,16 @@ const RATE_QUICK_STEP = 0.05;
 
 /*
  * 재생 줄 옆 빠른 버튼: 누르면 버튼 위에 말풍선이 뜬다.
- * 바깥은 막지 않아서 타임라인을 옮기면서 바로 고칠 수 있다.
+ * 한 번에 하나만 열리고, 바깥을 누르면 닫힌다.
  */
 
 /** 구간 반복: 시작 · 끝 찍기, 켜고 끄기, 지우기 */
 export const LoopQuick = ({ loop, onLoopPoint, onLoopToggle, onLoopClear }) => {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, wrapRef } = usePopover();
   const ready = loop.start != null && loop.end != null;
   const on = loop.on && ready;
   return (
-    <span className="fmLoopPop__wrap">
+    <span className="fmLoopPop__wrap" ref={wrapRef}>
       <button
         type="button"
         className={`fmPlayer__quick fmPlayer__quick--loop${on ? " fmPlayer__quick--on" : ""}`}
@@ -56,9 +57,6 @@ export const LoopQuick = ({ loop, onLoopPoint, onLoopToggle, onLoopClear }) => {
           >
             <IoTrashOutline aria-hidden />
           </button>
-          <button type="button" className="fmLoopPop__icon" onClick={() => setOpen(false)} aria-label="닫기">
-            <IoClose aria-hidden />
-          </button>
         </span>
       ) : null}
     </span>
@@ -67,9 +65,9 @@ export const LoopQuick = ({ loop, onLoopPoint, onLoopToggle, onLoopClear }) => {
 
 /** 배속: 좌우 버튼으로 0.05씩. 가운데를 누르면 1배속 */
 export const RateQuick = ({ rate, onRate }) => {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, wrapRef } = usePopover();
   return (
-    <span className="fmLoopPop__wrap">
+    <span className="fmLoopPop__wrap" ref={wrapRef}>
       <button
         type="button"
         className={`fmPlayer__quick${rate !== 1 ? " fmPlayer__quick--on" : ""}`}
@@ -108,9 +106,6 @@ export const RateQuick = ({ rate, onRate }) => {
             aria-label="빠르게"
           >
             <IoChevronForward aria-hidden />
-          </button>
-          <button type="button" className="fmLoopPop__icon" onClick={() => setOpen(false)} aria-label="닫기">
-            <IoClose aria-hidden />
           </button>
         </span>
       ) : null}

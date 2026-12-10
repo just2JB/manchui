@@ -12,7 +12,7 @@ const GRID_Y = [12, 22, 32, 42, 52];
 /**
  * 대형을 불러오는 동안 보여주는 화면.
  * - 편집기(edit): 칸 눈금 위에서 사람들이 탁탁 자리를 잡고, 한 명은 고른 표시가 따라다닌다
- * - 재생 모드(play): 사람들이 부드럽게 흘러가고, 아래 재생 바가 차오른다
+ * - 재생 모드(play): 사람들이 부드럽게 흘러가고, 아래에서 이퀄라이저 막대가 통통 튄다
  */
 const FormationLoading = ({ edit }) => {
   const label = edit ? "편집기 여는 중" : "재생 모드로 여는 중";
@@ -44,7 +44,12 @@ const FormationLoading = ({ edit }) => {
         })}
       </svg>
       {edit ? null : (
-        <div className="fmLoad__bar" aria-hidden="true">
+        // 음악이 흐르는 느낌: 통통 튀는 이퀄라이저 막대 (진행률처럼 보이지 않게)
+        <div className="fmLoad__eq" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
           <span />
         </div>
       )}

@@ -77,7 +77,7 @@ export function parseShareFile(text) {
 }
 
 /** 파일 내려받기 (폰이면 공유 창) */
-export async function saveBlob(blob, fileName) {
+export async function saveBlob(blob, fileName, { download = false } = {}) {
   const file =
     typeof File !== "undefined"
       ? new File([blob], fileName, { type: blob.type })
@@ -85,7 +85,7 @@ export async function saveBlob(blob, fileName) {
   const coarse =
     typeof window !== "undefined" &&
     window.matchMedia?.("(pointer: coarse)").matches;
-  if (coarse && file && navigator.canShare?.({ files: [file] })) {
+  if (!download && coarse && file && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return;
@@ -146,48 +146,78 @@ function fitText(ctx, text, width) {
   return `${s}…`;
 }
 
+/** 한 장에 넣는 대형 수 (많으면 여러 장으로 나눈다) */
+export const SHEET_PAGE_SIZE = 12;
+/** 무대 그림 최대 높이 (세로로 긴 무대) */
+const STAGE_MAX_H = 300;
+
+const THEMES = {
+  dark: {
+    bg: "#0f0f10",
+    text: "#f4f4f5",
+    sub: "#a1a1aa",
+    panel: "#1c1c1f",
+    stage: "#26262a",
+    line: "#71717a",
+    center: "#3f3f46",
+    floor: "#52525b",
+    halo: "#0f0f10",
+    name: "#f4f4f5",
+    note: "#d4d4d8",
+  },
+  light: {
+    bg: "#ffffff",
+    text: "#111111",
+    sub: "#888888",
+    panel: "#f5f5f7",
+    stage: "#ffffff",
+    line: "#9ca3af",
+    center: "#e5e7eb",
+    floor: "#d4d4d8",
+    halo: "#ffffff",
+    name: "#222222",
+    note: "#333333",
+  },
+};
+
 /**
- * 전체 대형 정리표를 그린 canvas.
+ * 대형 정리표 한 장을 그린 canvas.
  * @param {object} doc
- * @param {{ names?: boolean, notes?: boolean }} options names: 이름 보이기(끄면 번호) · notes: 메모 넣기
+ * @param {{ names?: boolean, notes?: boolean, dark?: boolean, from?: number, to?: number, page?: number, pages?: number }} options
+ *   names: 이름 보이기(끄면 번호) · notes: 메모 넣기 · dark: 어두운 바탕 · from~to: 이 장에 넣을 대형 (번호는 전체 기준)
  */
-export function drawFormationSheet(doc, { names = true, notes = true } = {}) {
+export function drawFormationSheet(
+  doc,
+  { names = true, notes = true, dark = true, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
+) {
+  const c = dark ? THEMES.dark : THEMES.light;
   const shape = stageShape(doc.stage);
   const b = shape.bounds;
   const spanX = b.x1 - b.x0;
   const spanY = b.y1 - b.y0;
-  const stageW = CELL_W - STAGE_PAD * 2;
-  const scale = stageW / spanX;
+  const scale = Math.min((CELL_W - STAGE_PAD * 2) / spanX, STAGE_MAX_H / spanY);
+  const stageW = spanX * scale;
   const stageH = spanY * scale;
-  const count = doc.formations.length;
-  const cols = Math.min(count, count <= 4 ? 2 : 3);
+  const list = doc.formations.slice(from, to);
+  const total = doc.formations.length;
+  const count = list.length;
+  // 칸 수는 전체 대형 수로 정한다 (장마다 폭이 같게)
+  const cols = Math.min(count, total <= 4 ? 2 : 3);
   const rows = Math.ceil(count / cols);
 
   const measure = document.createElement("canvas").getContext("2d");
   measure.font = `13px ${FONT}`;
-  const noteLines = doc.formations.map((f) =>
-    notes && f.note
-      ? wrapLines(measure, f.note, CELL_W - 8, NOTE_MAX_LINES)
-      : [],
-  );
+  const noteLines = list.map((f) => (notes && f.note ? wrapLines(measure, f.note, CELL_W - 8, NOTE_MAX_LINES) : []));
   const HEAD = 30;
   const AUD = 22;
-  const cellH = (lines) =>
-    HEAD +
-    STAGE_PAD * 2 +
-    stageH +
-    AUD +
-    (lines.length ? 6 + lines.length * NOTE_LINE : 0);
+  const cellH = (lines) => HEAD + STAGE_PAD * 2 + stageH + AUD + (lines.length ? 6 + lines.length * NOTE_LINE : 0);
   const rowH = [];
   for (let r = 0; r < rows; r += 1) {
-    rowH.push(
-      Math.max(...noteLines.slice(r * cols, r * cols + cols).map(cellH)),
-    );
+    rowH.push(Math.max(...noteLines.slice(r * cols, r * cols + cols).map(cellH)));
   }
   const TITLE_H = 48;
   const width = MARGIN * 2 + cols * CELL_W + (cols - 1) * GAP;
-  const height =
-    MARGIN * 2 + TITLE_H + rowH.reduce((a, h) => a + h, 0) + (rows - 1) * GAP;
+  const height = MARGIN * 2 + TITLE_H + rowH.reduce((a, h) => a + h, 0) + (rows - 1) * GAP;
 
   const ratio = 2;
   const canvas = document.createElement("canvas");
@@ -195,21 +225,18 @@ export function drawFormationSheet(doc, { names = true, notes = true } = {}) {
   canvas.height = Math.round(height * ratio);
   const ctx = canvas.getContext("2d");
   ctx.scale(ratio, ratio);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = c.bg;
   ctx.fillRect(0, 0, width, height);
   ctx.textBaseline = "middle";
 
-  ctx.fillStyle = "#111";
+  ctx.fillStyle = c.text;
   ctx.font = `800 22px ${FONT}`;
-  ctx.fillText(
-    fitText(ctx, doc.title || "대형", width - MARGIN * 2),
-    MARGIN,
-    MARGIN + 14,
-  );
-  ctx.fillStyle = "#888";
+  ctx.fillText(fitText(ctx, doc.title || "대형", width - MARGIN * 2), MARGIN, MARGIN + 14);
+  ctx.fillStyle = c.sub;
   ctx.font = `13px ${FONT}`;
+  const pageText = pages > 1 ? ` · ${page}/${pages}장` : "";
   ctx.fillText(
-    `대형 ${count}개 · 인원 ${doc.dancers.length}명 · 무대 ${doc.stage.width}×${doc.stage.depth}m`,
+    `대형 ${total}개 · 인원 ${doc.dancers.length}명 · 무대 ${doc.stage.width}×${doc.stage.depth}m${pageText}`,
     MARGIN,
     MARGIN + 38,
   );
@@ -217,33 +244,30 @@ export function drawFormationSheet(doc, { names = true, notes = true } = {}) {
   const dancerNo = new Map(doc.dancers.map((d, i) => [d.id, i + 1]));
   const outline = stageOutline(shape);
   let y0 = MARGIN + TITLE_H;
-  doc.formations.forEach((formation, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
+  list.forEach((formation, j) => {
+    const i = from + j;
+    const col = j % cols;
+    const row = Math.floor(j / cols);
     if (col === 0 && row > 0) y0 += rowH[row - 1] + GAP;
     const x0 = MARGIN + col * (CELL_W + GAP);
 
     // 제목
-    ctx.fillStyle = "#111";
+    ctx.fillStyle = c.text;
     ctx.font = `700 15px ${FONT}`;
-    ctx.fillText(
-      fitText(ctx, `${i + 1}. ${formationLabel(formation, i)}`, CELL_W),
-      x0,
-      y0 + 12,
-    );
+    ctx.fillText(fitText(ctx, `${i + 1}. ${formationLabel(formation, i)}`, CELL_W), x0, y0 + 12);
 
-    // 무대
-    const sx = x0 + STAGE_PAD;
+    // 무대 (칸 가운데)
+    const sx = x0 + (CELL_W - stageW) / 2;
     const sy = y0 + HEAD + STAGE_PAD;
     const px = (x) => sx + (x - b.x0) * scale;
     const py = (y) => sy + (y - b.y0) * scale;
-    ctx.fillStyle = "#f5f5f7";
+    ctx.fillStyle = c.panel;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x0, y0 + HEAD, CELL_W, stageH + STAGE_PAD * 2, 10);
     else ctx.rect(x0, y0 + HEAD, CELL_W, stageH + STAGE_PAD * 2);
     ctx.fill();
     if (shape.floor) {
-      ctx.strokeStyle = "#d4d4d8";
+      ctx.strokeStyle = c.floor;
       ctx.setLineDash([4, 4]);
       ctx.strokeRect(
         px(shape.floor.x0),
@@ -254,17 +278,15 @@ export function drawFormationSheet(doc, { names = true, notes = true } = {}) {
       ctx.setLineDash([]);
     }
     ctx.beginPath();
-    outline.forEach((p, k) =>
-      k ? ctx.lineTo(px(p.x), py(p.y)) : ctx.moveTo(px(p.x), py(p.y)),
-    );
+    outline.forEach((p, k) => (k ? ctx.lineTo(px(p.x), py(p.y)) : ctx.moveTo(px(p.x), py(p.y))));
     ctx.closePath();
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = c.stage;
     ctx.fill();
-    ctx.strokeStyle = "#9ca3af";
+    ctx.strokeStyle = c.line;
     ctx.lineWidth = 1.5;
     ctx.stroke();
     // 가운데 선
-    ctx.strokeStyle = "#e5e7eb";
+    ctx.strokeStyle = c.center;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(px(shape.width / 2), py(0));
@@ -282,7 +304,7 @@ export function drawFormationSheet(doc, { names = true, notes = true } = {}) {
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = dancer.color || "#ff655c";
       ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,0.25)";
+      ctx.strokeStyle = "rgba(0,0,0,0.3)";
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.textAlign = "center";
@@ -290,9 +312,9 @@ export function drawFormationSheet(doc, { names = true, notes = true } = {}) {
         ctx.font = `600 11px ${FONT}`;
         const label = fitText(ctx, dancer.name, 64);
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "#ffffff";
+        ctx.strokeStyle = c.halo;
         ctx.strokeText(label, cx, cy + r + 8);
-        ctx.fillStyle = "#222";
+        ctx.fillStyle = c.name;
         ctx.fillText(label, cx, cy + r + 8);
       } else {
         ctx.font = `700 ${Math.round(r * 1.05)}px ${FONT}`;
@@ -303,28 +325,65 @@ export function drawFormationSheet(doc, { names = true, notes = true } = {}) {
     }
 
     // 관객
-    ctx.fillStyle = "#9ca3af";
+    ctx.fillStyle = c.sub;
     ctx.font = `12px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(
-      "관객",
-      x0 + CELL_W / 2,
-      y0 + HEAD + stageH + STAGE_PAD * 2 + AUD / 2,
-    );
+    ctx.fillText("관객", x0 + CELL_W / 2, y0 + HEAD + stageH + STAGE_PAD * 2 + AUD / 2);
     ctx.textAlign = "left";
 
     // 메모
-    const lines = noteLines[i];
+    const lines = noteLines[j];
     if (lines.length) {
-      ctx.fillStyle = "#333";
+      ctx.fillStyle = c.note;
       ctx.font = `13px ${FONT}`;
       const top = y0 + HEAD + stageH + STAGE_PAD * 2 + AUD + 6;
-      lines.forEach((line, k) =>
-        ctx.fillText(line, x0 + 4, top + NOTE_LINE * k + NOTE_LINE / 2),
-      );
+      lines.forEach((line, k) => ctx.fillText(line, x0 + 4, top + NOTE_LINE * k + NOTE_LINE / 2));
     }
   });
   return canvas;
+}
+
+/** 대형이 많으면 SHEET_PAGE_SIZE 개씩 여러 장으로 */
+export function drawFormationPages(doc, options = {}) {
+  const total = doc.formations.length;
+  const pages = Math.max(1, Math.ceil(total / SHEET_PAGE_SIZE));
+  const out = [];
+  for (let p = 0; p < pages; p += 1) {
+    const from = p * SHEET_PAGE_SIZE;
+    out.push({
+      from,
+      to: Math.min(total, from + SHEET_PAGE_SIZE),
+      canvas: drawFormationSheet(doc, {
+        ...options,
+        from,
+        to: Math.min(total, from + SHEET_PAGE_SIZE),
+        page: p + 1,
+        pages,
+      }),
+    });
+  }
+  return out;
+}
+
+/** 여러 파일 저장: 폰은 공유 창 한 번에, PC 는 하나씩 내려받기 */
+export async function saveBlobs(items) {
+  if (items.length === 1) return saveBlob(items[0].blob, items[0].name);
+  const files = typeof File !== "undefined" ? items.map((it) => new File([it.blob], it.name, { type: it.blob.type })) : null;
+  const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+  if (coarse && files && navigator.canShare?.({ files })) {
+    try {
+      await navigator.share({ files });
+      return undefined;
+    } catch (error) {
+      if (error?.name === "AbortError") return undefined;
+    }
+  }
+  for (const it of items) {
+    await saveBlob(it.blob, it.name, { download: true });
+    // 브라우저가 연속 내려받기를 막지 않게 조금씩 띄운다
+    await new Promise((r) => window.setTimeout(r, 400));
+  }
+  return undefined;
 }
 
 export function canvasToBlob(canvas) {

@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { OptionCard, OptionSheet } from "./OptionTiles";
 import {
   buildShareFile,
+  SHEET_PAGE_SIZE,
   canvasToBlob,
-  drawFormationSheet,
+  drawFormationPages,
   safeFileName,
   saveBlob,
+  saveBlobs,
 } from "./formationShare";
 
 const Switch = ({ label, checked, onChange }) => (
@@ -28,6 +30,8 @@ const Switch = ({ label, checked, onChange }) => (
 const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
   const [names, setNames] = useState(true);
   const [notes, setNotes] = useState(true);
+  const [dark, setDark] = useState(true);
+  const pages = Math.ceil(doc.formations.length / SHEET_PAGE_SIZE);
   const [busy, setBusy] = useState(null);
   const base = safeFileName(doc.title);
 
@@ -45,10 +49,15 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
 
   const saveImage = () =>
     run("image", async () => {
-      const blob = await canvasToBlob(
-        drawFormationSheet(doc, { names, notes }),
-      );
-      await saveBlob(blob, `${base}.png`);
+      const sheets = drawFormationPages(doc, { names, notes, dark });
+      const items = [];
+      for (const s of sheets) {
+        items.push({
+          blob: await canvasToBlob(s.canvas),
+          name: sheets.length > 1 ? `${base} (${s.from + 1}-${s.to}).png` : `${base}.png`,
+        });
+      }
+      await saveBlobs(items);
     });
   const saveFile = () =>
     run("file", async () => {
@@ -64,6 +73,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
         <div className="fmExport__opts">
           <Switch label="이름" checked={names} onChange={setNames} />
           <Switch label="메모" checked={notes} onChange={setNotes} />
+          <Switch label="다크" checked={dark} onChange={setDark} />
         </div>
         <button
           type="button"
@@ -71,7 +81,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
           onClick={saveImage}
           disabled={busy != null}
         >
-          {busy === "image" ? "만드는 중…" : "이미지 저장"}
+          {busy === "image" ? "만드는 중…" : pages > 1 ? `이미지 ${pages}장 저장` : "이미지 저장"}
         </button>
       </OptionCard>
       <OptionCard title="데이터 파일">

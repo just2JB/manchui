@@ -6579,71 +6579,61 @@ body[data-club-theme="light"] .fmStageWrap {
   .fmMain {
     flex: none;
   }
-  .fmStageWrap,
+  /* 무대 높이: 위 줄 · 도구 줄 · (편집) 설정 줄 · 맨 아래 재생 줄을 뺀 만큼 */
+  .fmStageWrap {
+    flex: none;
+    height: calc(100dvh - 176px);
+    min-height: 150px;
+    padding: 4px 8px;
+  }
   .fmPlayer__stage {
     flex: none;
-    height: calc(100dvh - 84px);
-    min-height: 170px;
+    height: calc(100dvh - 116px);
+    min-height: 150px;
     padding: 4px 8px;
   }
   .fmActions {
     padding-top: 4px;
   }
-  /* 재생 버튼은 아래에 붙이지 않는다 */
-  .fmPlayer__transport {
-    position: static;
-    padding-top: 6px;
+  /* 메모 버튼도 같은 한 줄에 */
+  .fmActions__break {
+    display: none;
   }
-  /* 타임라인: 무대 위 아래쪽에 띄우고, 손잡이로 내렸다 올렸다 */
+  .fmActions__memo {
+    order: 0;
+  }
+  /* 맨 아래 칸: 재생 줄. 타임라인은 그 위에 무대를 덮어 띄우고 손잡이로 접었다 폈다 */
+  .fmAudioDock {
+    position: relative;
+    z-index: 20;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .fmAudioDock .fmPlayer__transport {
+    position: static;
+    padding: 4px 16px;
+  }
   .fmEditor .fmTlDock {
-    position: fixed;
+    position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
-    z-index: 20;
+    bottom: 100%;
     display: block;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
     border-top: 1px solid rgba(var(--club-ink-rgb), 0.08);
     background: color-mix(in srgb, var(--club-bg) 90%, transparent);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
-    transition: transform 0.2s ease;
   }
   .fmEditor .fmTlDock--down {
-    transform: translateY(100%);
+    border-top: 0;
   }
-  .fmEditor .fmTlDock__handle,
-  .fmEditor .fmTlDock__play {
+  .fmEditor .fmTlDock--down .fmTl {
+    display: none;
+  }
+  .fmEditor .fmTlDock__handle {
     display: flex;
-  }
-  .fmBody,
-  .fmPlayer__main {
-    padding-bottom: 150px;
-  }
-  .fmAudioDock {
-    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 }
 
-/* 타임라인 손잡이 옆 재생 버튼 */
-.fmTlDock__play {
-  display: none;
-  position: absolute;
-  left: calc(50% + 34px);
-  bottom: calc(100% + 4px);
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--club-text);
-  color: var(--club-bg);
-  font-size: 1rem;
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
-  cursor: pointer;
-}
 /* 타임라인 손잡이 (폰 가로 화면에서만 보임). 그 밖에선 감싸개가 없는 것처럼 */
 .fmTlDock {
   display: contents;
@@ -6666,9 +6656,4 @@ body[data-club-theme="light"] .fmStageWrap {
   color: var(--club-text-muted);
   font-size: 0.875rem;
   cursor: pointer;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fmTlDock {
-    transition: none;
-  }
 }

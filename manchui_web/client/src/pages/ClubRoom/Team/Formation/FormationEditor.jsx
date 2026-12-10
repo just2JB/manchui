@@ -161,8 +161,8 @@ const SAVE_LABEL = {
   readonly: "보기 전용",
 };
 
-// 폰 가로 화면(높이 500px 이하)은 빼고: 거기선 재생바를 무대 아래 줄에 둔다
-const NARROW_QUERY = "(max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px)";
+const LAND_QUERY = "(orientation: landscape) and (max-height: 500px)";
+const NARROW_QUERY = `(max-width: 899px), ${LAND_QUERY}`;
 
 const FormationEditor = () => {
   const { teamId, choreoId } = useParams();
@@ -238,17 +238,16 @@ const FormationEditor = () => {
       {tlDown ? <IoChevronUp aria-hidden /> : <IoChevronDown aria-hidden />}
     </button>
   );
-  // 타임라인 손잡이 옆 재생 버튼 (렌더할 때 불러서, 아래에서 만드는 값을 쓴다)
-  const tlPlay = () => (
-    <button
-      type="button"
-      className="fmTlDock__play"
-      onClick={() => void togglePlay()}
-      aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
-    >
-      {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
-    </button>
-  );
+  // 폰 가로 화면: 타임라인 · 재생 줄을 화면 맨 아래 칸(fmAudioDock)으로 옮겨 그린다
+  const [landscape, setLandscape] = useState(() => window.matchMedia?.(LAND_QUERY).matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.(LAND_QUERY);
+    if (!mq) return undefined;
+    const on = () => setLandscape(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const toDock = (el) => (landscape && audioSlot ? createPortal(el, audioSlot) : el);
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
@@ -1912,59 +1911,62 @@ const FormationEditor = () => {
             ) : null}
           </div>
 
-          <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
-            {tlHandle}
-            {tlPlay()}
-            <FormationTimeline
-              doc={doc}
-              timeMs={clampedTime}
-              durationMs={endMs}
-              loop={loop}
-              activeIndex={currentIndex}
-              canEdit={false}
-              maxReached
-              onScrub={scrubByUser}
-              onSelect={selectFormation}
-              onReorder={() => {}}
-              onDuplicate={() => {}}
-              onDelete={() => {}}
-              onRename={() => {}}
-              onAdd={() => {}}
-              onHoldPreviewStart={() => {}}
-              onHoldPreview={() => {}}
-              onHoldPreviewEnd={() => {}}
-              tempoMarks={tempoMarks}
-              beatGrid={beatGrid}
-              commentCounts={commentCounts}
-            />
-          </div>
+          {toDock(
+            <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
+              {tlHandle}
+              <FormationTimeline
+                doc={doc}
+                timeMs={clampedTime}
+                durationMs={endMs}
+                loop={loop}
+                activeIndex={currentIndex}
+                canEdit={false}
+                maxReached
+                onScrub={scrubByUser}
+                onSelect={selectFormation}
+                onReorder={() => {}}
+                onDuplicate={() => {}}
+                onDelete={() => {}}
+                onRename={() => {}}
+                onAdd={() => {}}
+                onHoldPreviewStart={() => {}}
+                onHoldPreview={() => {}}
+                onHoldPreviewEnd={() => {}}
+                tempoMarks={tempoMarks}
+                beatGrid={beatGrid}
+                commentCounts={commentCounts}
+              />
+            </div>,
+          )}
 
-          <div className="fmPlayer__transport">
-            <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
-            <div className="fmPlayer__buttons">
-              <button
-                type="button"
-                className="fmPlayer__side"
-                onClick={rewind}
-                disabled={clampedTime <= 0 && !playing && countdown == null}
-                aria-label="처음으로"
-                title="처음으로 (Home)"
-              >
-                <IoPlaySkipBack aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={`fmPlayer__play${countdown != null ? " fmPlayer__play--counting" : ""}`}
-                onClick={() => void togglePlay()}
-                aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
-                title="재생 · 일시정지 (Space)"
-              >
-                {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
-              </button>
-              <VolumeControl volume={volume} onVolume={changeVolume} className="fmPlayer__side" />
-            </div>
-            <span className="fmPlayer__time fmPlayer__time--end">{formatTime(endMs)}</span>
-          </div>
+          {toDock(
+            <div className="fmPlayer__transport">
+              <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
+              <div className="fmPlayer__buttons">
+                <button
+                  type="button"
+                  className="fmPlayer__side"
+                  onClick={rewind}
+                  disabled={clampedTime <= 0 && !playing && countdown == null}
+                  aria-label="처음으로"
+                  title="처음으로 (Home)"
+                >
+                  <IoPlaySkipBack aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className={`fmPlayer__play${countdown != null ? " fmPlayer__play--counting" : ""}`}
+                  onClick={() => void togglePlay()}
+                  aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
+                  title="재생 · 일시정지 (Space)"
+                >
+                  {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
+                </button>
+                <VolumeControl volume={volume} onVolume={changeVolume} className="fmPlayer__side" />
+              </div>
+              <span className="fmPlayer__time fmPlayer__time--end">{formatTime(endMs)}</span>
+            </div>,
+          )}
           {audioInfo.status === "error" ? (
             <p className="fmPlayer__audioNote">음원을 불러오지 못해 대형만 재생해요.</p>
           ) : !doc.audioAssetId ? (
@@ -1975,6 +1977,7 @@ const FormationEditor = () => {
             {playerCards}
           </section>
         </main>
+        <div className="fmAudioDock" ref={setAudioSlot} />
       </div>
     );
   }
@@ -2273,32 +2276,33 @@ const FormationEditor = () => {
             {narrow && audioSlot ? createPortal(audioBar, audioSlot) : audioBar}
           </div>
 
-          <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
-            {tlHandle}
-            {tlPlay()}
-            <FormationTimeline
-              doc={doc}
-              timeMs={clampedTime}
-              durationMs={endMs}
-              loop={loop}
-              activeIndex={currentIndex}
-              canEdit={editMode && !playing}
-              maxReached={formationCount >= MAX_FORMATIONS}
-              onScrub={scrubByUser}
-              onSelect={selectFormation}
-              onReorder={reorder}
-              onDuplicate={duplicateAt}
-              onDelete={(index) => void deleteAt(index)}
-              onRename={(index, name) => commit(renameFormation(doc, index, name))}
-              onAdd={(rect) => setAddMenu(rect)}
-              onHoldPreviewStart={handleHoldPreviewStart}
-              onHoldPreview={handleHoldPreview}
-              onHoldPreviewEnd={handleHoldPreviewEnd}
-              tempoMarks={tempoMarks}
-              beatGrid={beatGrid}
-              commentCounts={commentCounts}
-            />
-          </div>
+          {toDock(
+            <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
+              {tlHandle}
+              <FormationTimeline
+                doc={doc}
+                timeMs={clampedTime}
+                durationMs={endMs}
+                loop={loop}
+                activeIndex={currentIndex}
+                canEdit={editMode && !playing}
+                maxReached={formationCount >= MAX_FORMATIONS}
+                onScrub={scrubByUser}
+                onSelect={selectFormation}
+                onReorder={reorder}
+                onDuplicate={duplicateAt}
+                onDelete={(index) => void deleteAt(index)}
+                onRename={(index, name) => commit(renameFormation(doc, index, name))}
+                onAdd={(rect) => setAddMenu(rect)}
+                onHoldPreviewStart={handleHoldPreviewStart}
+                onHoldPreview={handleHoldPreview}
+                onHoldPreviewEnd={handleHoldPreviewEnd}
+                tempoMarks={tempoMarks}
+                beatGrid={beatGrid}
+                commentCounts={commentCounts}
+              />
+            </div>,
+          )}
         </main>
       </div>
       <div className="fmAudioDock" ref={setAudioSlot} />

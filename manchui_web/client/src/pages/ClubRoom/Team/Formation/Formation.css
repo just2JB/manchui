@@ -6582,17 +6582,64 @@ body[data-club-theme="light"] .fmStageWrap {
   .fmStageWrap,
   .fmPlayer__stage {
     flex: none;
-    height: calc(100dvh - 150px);
+    height: calc(100dvh - 84px);
     min-height: 170px;
     padding: 4px 8px;
   }
   .fmActions {
     padding-top: 4px;
   }
+  /* 재생바: 아래에 붙이지 않고 무대 위에 띄워, 손잡이로 내렸다 올렸다 */
+  .fmAudioDock,
   .fmPlayer__transport {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
     padding-top: 6px;
-  }
-  .fmAudioDock {
     padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(var(--club-ink-rgb), 0.08);
+    background: color-mix(in srgb, var(--club-bg) 90%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition: transform 0.2s ease;
+  }
+  .fmAudioDock--down,
+  .fmPlayer__transport--down {
+    transform: translateY(100%);
+  }
+  .fmBody,
+  .fmPlayer__main {
+    padding-bottom: 72px;
+  }
+  .fmBarHandle {
+    display: flex;
+  }
+}
+/* 재생바 손잡이 (폰 가로 화면에서만) */
+.fmBarHandle {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 20px;
+  margin-left: -26px;
+  padding: 0;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.08);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--club-bg) 90%, transparent);
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmAudioDock,
+  .fmPlayer__transport {
+    transition: none;
   }
 }

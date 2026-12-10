@@ -27,6 +27,8 @@ import {
   IoSwapVerticalOutline,
   IoShareOutline,
   IoChatbubbleOutline,
+  IoChevronDown,
+  IoChevronUp,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
 import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
@@ -222,6 +224,19 @@ const FormationEditor = () => {
   const [markTool, setMarkTool] = useState({ shape: "t", color: MARK_COLORS[0] });
   const [selectedMarkId, setSelectedMarkId] = useState(null);
   const markDragRef = useRef(null);
+  // 폰 가로 화면: 재생바를 무대 위에 띄우고 내렸다 올렸다
+  const [barDown, setBarDown] = useState(false);
+  const barHandle = (
+    <button
+      type="button"
+      className="fmBarHandle"
+      onClick={() => setBarDown((v) => !v)}
+      aria-label={barDown ? "재생바 올리기" : "재생바 내리기"}
+      aria-expanded={!barDown}
+    >
+      {barDown ? <IoChevronUp aria-hidden /> : <IoChevronDown aria-hidden />}
+    </button>
+  );
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
@@ -1908,7 +1923,8 @@ const FormationEditor = () => {
             commentCounts={commentCounts}
           />
 
-          <div className="fmPlayer__transport">
+          <div className={`fmPlayer__transport${barDown ? " fmPlayer__transport--down" : ""}`}>
+            {barHandle}
             <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
             <div className="fmPlayer__buttons">
               <button
@@ -2266,7 +2282,9 @@ const FormationEditor = () => {
           />
         </main>
       </div>
-      <div className="fmAudioDock" ref={setAudioSlot} />
+      <div className={`fmAudioDock${barDown ? " fmAudioDock--down" : ""}`} ref={setAudioSlot}>
+        {narrow ? barHandle : null}
+      </div>
 
       {addMenu ? (
         <AddFormationMenu

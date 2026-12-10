@@ -14,6 +14,7 @@ const Asset = require("../models/Asset");
 const User = require("../models/User");
 const requireAuth = require("../middleware/requireAuth");
 const { isTeamLeader } = require("../utils/teamRoles");
+const { avatarVersionOf } = require("../utils/avatarFiles");
 const {
   EDIT_POLICIES,
   editPolicyOf,
@@ -336,14 +337,30 @@ router.delete("/:id", requireAuth, async (req, res) => {
 });
 
 /* ───────── 대형 메모 ───────── */
-function serializeComment(c, names, userId, canEdit) {
+/** 쓴 사람 이름 · 프로필 사진 */
+async function authorMap(ids) {
+  const unique = [...new Set(ids.filter(Boolean).map(String))];
+  if (unique.length === 0) return new Map();
+  const users = await User.find({ _id: { $in: unique } }).select("username Identification avatarKey").lean();
+  return new Map(
+    users.map((u) => [
+      String(u._id),
+      { name: u.username || u.Identification || "", avatarVersion: avatarVersionOf(u.avatarKey) },
+    ]),
+  );
+}
+
+function serializeComment(c, authors, userId, canEdit) {
   const mine = String(c.createdBy) === String(userId);
+  const author = authors.get(String(c.createdBy));
   return {
     _id: String(c._id),
     formationId: c.formationId,
     text: c.text,
     createdAt: c.createdAt,
-    authorName: names.get(String(c.createdBy)) || "",
+    authorId: String(c.createdBy),
+    authorName: author?.name || "",
+    authorAvatarVersion: author?.avatarVersion ?? null,
     mine,
     canDelete: mine || canEdit,
   };
@@ -355,7 +372,7 @@ router.get("/:id/comments", requireAuth, async (req, res) => {
     if (!loaded) return;
     const { choreo, team } = loaded;
     const comments = await FormationComment.find({ choreographyId: choreo._id }).sort({ createdAt: 1 }).lean();
-    const names = await userNameMap(comments.map((c) => c.createdBy));
+    const names = await authorMap(comments.map((c) => c.createdBy));
     const canEdit = canEditChoreography(team, req.userId);
     res.json({ comments: comments.map((c) => serializeComment(c, names, req.userId, canEdit)) });
   } catch (err) {
@@ -386,7 +403,7 @@ router.post("/:id/comments", requireAuth, async (req, res) => {
       text,
       createdBy: req.userId,
     });
-    const names = await userNameMap([req.userId]);
+    const names = await authorMap([req.userId]);
     res
       .status(201)
       .json({ comment: serializeComment(comment.toObject(), names, req.userId, canEditChoreography(team, req.userId)) });

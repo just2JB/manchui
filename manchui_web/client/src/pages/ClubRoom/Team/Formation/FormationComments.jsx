@@ -8,6 +8,7 @@ import {
 import { OptionSheet } from "./OptionTiles";
 import { formationLabel } from "./formationModel";
 import { commentsKey } from "./useFormationComments";
+import UserAvatar from "../../../../components/UserAvatar/UserAvatar";
 
 function timeAgo(value) {
   const t = new Date(value).getTime();
@@ -68,9 +69,11 @@ const FormationComments = ({ choreoId, formation, index, comments, modal, anchor
           ) : (
             comments.map((c) => (
               <article key={c._id} className={`fmMemo__item${c.mine ? " fmMemo__item--mine" : ""}`}>
-                <span className="fmMemo__avatar" aria-hidden="true">
-                  {(c.authorName || "?").slice(0, 1)}
-                </span>
+                <UserAvatar
+                  className="fmMemo__avatar"
+                  size={30}
+                  user={{ _id: c.authorId, username: c.authorName, avatarVersion: c.authorAvatarVersion }}
+                />
                 <div className="fmMemo__body">
                   <div className="fmMemo__meta">
                     <strong>{c.authorName || "알 수 없음"}</strong>

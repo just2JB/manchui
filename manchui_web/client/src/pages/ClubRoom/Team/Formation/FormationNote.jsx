@@ -10,7 +10,7 @@ const FormationNote = ({ formation, editable, onChange }) => {
 
   if (!formation) return null;
   if (!editable) {
-    return note ? <p className="fmNote fmNote--read">{note}</p> : null;
+    return <p className={`fmNote fmNote--read${note ? "" : " fmNote--empty"}`}>{note || "메모 없음"}</p>;
   }
   const save = () => {
     if (draft !== note) onChange(draft);

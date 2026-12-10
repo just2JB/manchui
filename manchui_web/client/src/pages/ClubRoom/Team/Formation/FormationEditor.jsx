@@ -25,6 +25,7 @@ import {
   IoAnalyticsOutline,
   IoSwapVerticalOutline,
   IoShareOutline,
+  IoDocumentTextOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
 import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
@@ -199,6 +200,7 @@ const FormationEditor = () => {
   const [sheet, setSheet] = useState(null); // "dancers" | "stage" | null
   const [dancerMenu, setDancerMenu] = useState(null); // { ids, x, y }
   const [exportOpen, setExportOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [stageMenu, setStageMenu] = useState(null); // { point, x, y } 빈 무대 꾹 누르기
   // 무대 마킹 편집: 빈 곳 누르면 추가, 끌어서 옮기기, 눌러서 고르기
   const [markMode, setMarkMode] = useState(false);
@@ -1715,6 +1717,17 @@ const FormationEditor = () => {
           >
             <IoShareOutline aria-hidden />
           </button>
+          <button
+            type="button"
+            className={`fmIconBtn fmNoteBtn${noteOpen ? " fmIconBtn--on" : ""}`}
+            onClick={() => setNoteOpen((v) => !v)}
+            aria-pressed={noteOpen}
+            aria-label="메모"
+            title="메모"
+          >
+            <IoDocumentTextOutline aria-hidden />
+            {currentFormation?.note ? <span className="fmNoteBtn__dot" aria-hidden="true" /> : null}
+          </button>
           <div className="fmPlayer__menuWrap">
             <button
               type="button"
@@ -1779,7 +1792,7 @@ const FormationEditor = () => {
               </div>
             ) : null}
           </div>
-          <FormationNote formation={currentFormation} editable={false} />
+          {noteOpen ? <FormationNote formation={view.moving ? null : currentFormation} editable={false} /> : null}
 
 
           <FormationTimeline
@@ -1968,6 +1981,15 @@ const FormationEditor = () => {
             >
               <IoArrowForwardCircleOutline aria-hidden /> 다음 대형
             </button>
+            <button
+              type="button"
+              className={`fmToggle fmNoteBtn${noteOpen ? " fmToggle--on" : ""}`}
+              aria-pressed={noteOpen}
+              onClick={() => setNoteOpen((v) => !v)}
+            >
+              <IoDocumentTextOutline aria-hidden /> 메모
+              {currentFormation?.note ? <span className="fmNoteBtn__dot" aria-hidden="true" /> : null}
+            </button>
             {editMode ? (
               <>
                 <button
@@ -2073,11 +2095,13 @@ const FormationEditor = () => {
               </div>
             ) : null}
           </div>
+          {noteOpen ? (
           <FormationNote
             formation={view.moving ? null : currentFormation}
             editable={editMode && !playing}
             onChange={(note) => commit(setFormationNote(doc, currentIndex, note))}
           />
+          ) : null}
 
           {/* 무대 아래 조작 구역: 검은 무대 위에 떠 있는 반투명 패널 */}
           <div className="fmDeck">

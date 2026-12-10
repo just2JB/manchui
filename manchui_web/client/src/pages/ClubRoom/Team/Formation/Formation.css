@@ -6541,63 +6541,40 @@ body[data-club-theme="light"] .fmStageWrap {
   dominant-baseline: middle;
 }
 
-/* ═════════ 폰 가로 화면: 무대는 왼쪽에 꽉, 도구 · 설정 · 타임라인은 오른쪽 칸 ═════════ */
+/* ═════════ 폰 가로 화면: 배치는 그대로, 위 · 아래 줄을 얇게 하고 무대를 화면 높이에 맞춘다 ═════════ */
 @media (orientation: landscape) and (max-height: 500px) {
   .fmBar {
     min-height: 40px;
     padding-top: calc(2px + env(safe-area-inset-top, 0px));
     padding-bottom: 2px;
   }
+  .fmBar .fmIconBtn {
+    width: 34px;
+    height: 34px;
+  }
+  .fmTools {
+    padding-top: 4px;
+  }
+  /* 폭이 900px 넘는 폰도 PC 처럼 나란히 두지 않고 위→아래로 */
   .fmBody {
-    overflow: hidden;
-  }
-  .fmMain,
-  .fmPlayer__main {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 42%);
-    align-content: stretch;
-    overflow: hidden;
-    padding-left: env(safe-area-inset-left, 0px);
-    padding-right: env(safe-area-inset-right, 0px);
-  }
-  .fmMain {
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-  .fmPlayer__main {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-  }
-  .fmMain > .fmStageWrap,
-  .fmPlayer__main > .fmStageWrap {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    height: auto;
-    min-height: 0;
-  }
-  .fmMain > :not(.fmStageWrap),
-  .fmPlayer__main > :not(.fmStageWrap) {
-    grid-column: 2;
-    min-width: 0;
-  }
-  .fmMain > :last-child,
-  .fmPlayer__main > :last-child {
-    min-height: 0;
+    flex-direction: column;
     overflow-y: auto;
   }
+  .fmMain {
+    flex: none;
+  }
+  .fmStageWrap,
+  .fmPlayer__stage {
+    flex: none;
+    height: calc(100dvh - 150px);
+    min-height: 170px;
+    padding: 4px 8px;
+  }
+  .fmActions {
+    padding-top: 4px;
+  }
   .fmPlayer__transport {
-    position: static;
-    padding-bottom: 4px;
-  }
-  .fmDeck {
-    display: block;
-    padding: 0;
-  }
-  .fmDeck > .fmActions {
-    padding: 6px 10px 2px;
-  }
-  .fmActions__break {
-    display: none;
+    padding-top: 6px;
   }
   .fmAudioDock {
     padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));

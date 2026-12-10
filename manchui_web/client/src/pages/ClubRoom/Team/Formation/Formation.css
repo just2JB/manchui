@@ -6588,7 +6588,7 @@ body[data-club-theme="light"] .fmStageWrap {
   }
   .fmPlayer__stage {
     flex: none;
-    height: calc(100dvh - 116px);
+    height: calc(100dvh - 100px);
     min-height: 150px;
     padding: 4px 8px;
   }
@@ -6617,7 +6617,9 @@ body[data-club-theme="light"] .fmStageWrap {
     left: 0;
     right: 0;
     bottom: 100%;
-    display: block;
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.24s ease;
     border-top: 1px solid rgba(var(--club-ink-rgb), 0.08);
     background: color-mix(in srgb, var(--club-bg) 90%, transparent);
     -webkit-backdrop-filter: blur(10px);
@@ -6626,8 +6628,27 @@ body[data-club-theme="light"] .fmStageWrap {
   .fmEditor .fmTlDock--down {
     border-top: 0;
   }
-  .fmEditor .fmTlDock--down .fmTl {
-    display: none;
+  .fmEditor .fmTlDock--down {
+    grid-template-rows: 0fr;
+  }
+  /* 접을 때 높이를 부드럽게 줄이도록 타임라인은 칸 높이에 맞춰 자른다 */
+  .fmEditor .fmTlDock > .fmTl {
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* 재생 화면 아래 재생 줄: 버튼을 작게 */
+  .fmAudioDock .fmPlayer__play {
+    width: 42px;
+    height: 42px;
+    font-size: 1.1rem;
+  }
+  .fmAudioDock .fmPlayer__side {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+  .fmAudioDock .fmPlayer__time {
+    font-size: 0.8125rem;
   }
   .fmEditor .fmTlDock__handle {
     display: flex;
@@ -6656,4 +6677,9 @@ body[data-club-theme="light"] .fmStageWrap {
   color: var(--club-text-muted);
   font-size: 0.875rem;
   cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmEditor .fmTlDock {
+    transition: none;
+  }
 }

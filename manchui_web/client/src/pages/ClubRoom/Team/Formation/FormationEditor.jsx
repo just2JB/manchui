@@ -29,6 +29,8 @@ import {
   IoChatbubbleOutline,
   IoChevronDown,
   IoChevronUp,
+  IoRepeat,
+  IoStopwatchOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
 import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
@@ -62,6 +64,7 @@ import PresetModal from "./PresetModal";
 import {
   COUNTDOWN_OPTIONS,
   COUNT_5678,
+  countInLabel,
   countInLength,
   countInNumber,
   cleanBpm,
@@ -1739,6 +1742,20 @@ const FormationEditor = () => {
 
   /* ───────── 재생 모드: 무대를 크게, 재생 설정은 펼쳐 두고 ───────── */
   if (!editMode) {
+    // 재생 줄 바로 옆 빠른 버튼: 구간 반복 켜고 끄기(구간이 없으면 지금 대형을 구간으로), 시작 카운트 돌려 고르기
+    const loopReady = loop.start != null && loop.end != null;
+    const loopOn = loop.on && loopReady;
+    const toggleLoopQuick = () => {
+      if (loopReady) setLoop((prev) => ({ ...prev, on: !prev.on }));
+      else if (times[currentIndex]) setLoop({ start: times[currentIndex].start, end: times[currentIndex].end, on: true });
+    };
+    const countUnit = beatProps?.enabled && beatProps?.bpm && beatProps?.countInBeats ? "박" : "초";
+    const countChoices = countUnit === "박" ? COUNTDOWN_OPTIONS : COUNTDOWN_OPTIONS.filter((v) => v !== COUNT_5678);
+    const countShown = countUnit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
+    const cycleCount = () => {
+      const i = countChoices.indexOf(countShown);
+      changeCountdownSec(countChoices[(i + 1) % countChoices.length]);
+    };
     const nowLabel = view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex);
     // 설정 카드: 모바일은 아래에서 올라오는 시트, PC 는 오른쪽 패널에 펼쳐 둔다
     const playerCards = (
@@ -1945,6 +1962,16 @@ const FormationEditor = () => {
               <div className="fmPlayer__buttons">
                 <button
                   type="button"
+                  className={`fmPlayer__quick fmPlayer__quick--loop${loopOn ? " fmPlayer__quick--on" : ""}`}
+                  onClick={toggleLoopQuick}
+                  aria-pressed={loopOn}
+                  aria-label={loopReady ? (loopOn ? "구간 반복 끄기" : "구간 반복 켜기") : "지금 대형을 구간 반복"}
+                  title={loopReady ? "구간 반복" : "지금 대형을 구간 반복"}
+                >
+                  <IoRepeat aria-hidden />
+                </button>
+                <button
+                  type="button"
                   className="fmPlayer__side"
                   onClick={rewind}
                   disabled={clampedTime <= 0 && !playing && countdown == null}
@@ -1963,6 +1990,16 @@ const FormationEditor = () => {
                   {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
                 </button>
                 <VolumeControl volume={volume} onVolume={changeVolume} className="fmPlayer__side" />
+                <button
+                  type="button"
+                  className={`fmPlayer__quick${countShown > 0 ? " fmPlayer__quick--on" : ""}`}
+                  onClick={cycleCount}
+                  aria-label={`시작 카운트 ${countInLabel(countShown, countUnit)} (눌러서 바꾸기)`}
+                  title="시작 카운트"
+                >
+                  <IoStopwatchOutline aria-hidden />
+                  {countShown > 0 ? <span className="fmPlayer__quickText">{countInLabel(countShown, countUnit)}</span> : null}
+                </button>
               </div>
               <span className="fmPlayer__time fmPlayer__time--end">{formatTime(endMs)}</span>
             </div>,

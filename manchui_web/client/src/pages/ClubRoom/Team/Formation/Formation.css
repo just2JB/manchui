@@ -6685,3 +6685,36 @@ body[data-club-theme="light"] .fmStageWrap {
     transition: none;
   }
 }
+
+/* 재생 줄 빠른 버튼: 구간 반복(켜면 하늘색) · 시작 카운트 */
+.fmPlayer__quick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmPlayer__quick--on {
+  border-color: transparent;
+  background: rgba(var(--club-ink-rgb), 0.14);
+  color: var(--club-text);
+}
+.fmPlayer__quick--loop.fmPlayer__quick--on {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+.fmPlayer__quickText {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

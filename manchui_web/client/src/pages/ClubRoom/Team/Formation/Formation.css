@@ -2048,8 +2048,8 @@ input.fmBar__title:focus {
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
-  background: #16a34a;
-  color: #fff;
+  background: var(--club-text);
+  color: var(--club-bg);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;

@@ -7023,11 +7023,6 @@ body[data-club-theme="light"] .fmStageWrap {
   height: auto;
   overflow: visible;
 }
-.fmLoad__floor {
-  fill: rgba(var(--club-ink-rgb), 0.05);
-  stroke: rgba(var(--club-ink-rgb), 0.18);
-  stroke-width: 0.6;
-}
 .fmLoad__grid line {
   stroke: rgba(var(--club-ink-rgb), 0.1);
   stroke-width: 0.4;

@@ -19,7 +19,6 @@ const FormationLoading = ({ edit }) => {
   return (
     <div className={`fmEditor fmEditor--message fmLoad ${edit ? "fmLoad--edit" : "fmLoad--play"}`} aria-busy="true">
       <svg className="fmLoad__stage" viewBox="0 0 100 64" role="img" aria-label={label}>
-        <rect x="4" y="4" width="92" height="56" rx="4" className="fmLoad__floor" />
         {edit ? (
           <g className="fmLoad__grid">
             {GRID_X.map((x) => (

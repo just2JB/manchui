@@ -740,6 +740,16 @@ const FormationEditor = () => {
       if (snapped < endMs) start = snapped;
       else index = gridIndexAt(start, grid);
       let first = index - countInLength(countdownSec);
+      // 5·6·7·8: 시작 위치 앞의 가장 가까운 5박부터 센다 (5 6 7 8 1 2 … 시작 직전 박까지)
+      let fromFive = false;
+      if (countdownSec === COUNT_5678) {
+        let five = index - 1;
+        while (five >= index - 8 && gridCount(five, grid).beat !== 5) five -= 1;
+        if (five >= index - 8 && gridTime(five, grid) >= 0) {
+          first = five;
+          fromFive = true;
+        }
+      }
       while (first < index && gridTime(first, grid) < 0) first += 1;
       if (first >= index) {
         // 앞에 셀 박이 없다 (곡 맨 앞): 그냥 시작
@@ -747,7 +757,7 @@ const FormationEditor = () => {
         return;
       }
       // 5·6·7·8: 곡 맨 앞이라 박이 모자라면 뒤쪽 숫자(7·8 등)만 센다
-      const fixed = countdownSec === COUNT_5678;
+      const fixed = countdownSec === COUNT_5678 && !fromFive;
       const skip = 4 - (index - first);
       countInRef.current = { until: start, first, go: index - 1, last: null, option: countdownSec, fixed, skip };
       // 첫 카운트 박을 넘어가는 순간을 잡도록 살짝 앞에서 출발

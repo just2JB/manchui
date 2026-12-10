@@ -251,6 +251,7 @@ const FormationEditor = () => {
     return () => mq.removeEventListener("change", on);
   }, []);
   const toDock = (el) => (landscape && audioSlot ? createPortal(el, audioSlot) : el);
+  const [quickSheet, setQuickSheet] = useState(null); // 재생 줄에서 연 설정 창 { kind, anchor }
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
@@ -1742,20 +1743,35 @@ const FormationEditor = () => {
 
   /* ───────── 재생 모드: 무대를 크게, 재생 설정은 펼쳐 두고 ───────── */
   if (!editMode) {
-    // 재생 줄 바로 옆 빠른 버튼: 구간 반복 켜고 끄기(구간이 없으면 지금 대형을 구간으로), 시작 카운트 돌려 고르기
+    // 재생 줄 빠른 버튼: 구간 반복 · 시작 카운트 설정 창을 바로 연다
     const loopReady = loop.start != null && loop.end != null;
     const loopOn = loop.on && loopReady;
-    const toggleLoopQuick = () => {
-      if (loopReady) setLoop((prev) => ({ ...prev, on: !prev.on }));
-      else if (times[currentIndex]) setLoop({ start: times[currentIndex].start, end: times[currentIndex].end, on: true });
-    };
     const countUnit = beatProps?.enabled && beatProps?.bpm && beatProps?.countInBeats ? "박" : "초";
-    const countChoices = countUnit === "박" ? COUNTDOWN_OPTIONS : COUNTDOWN_OPTIONS.filter((v) => v !== COUNT_5678);
     const countShown = countUnit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
-    const cycleCount = () => {
-      const i = countChoices.indexOf(countShown);
-      changeCountdownSec(countChoices[(i + 1) % countChoices.length]);
+    const openQuick = (e, kind) => {
+      const anchor = window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : null;
+      setQuickSheet({ kind, anchor });
     };
+    const quickSheetEl = quickSheet ? (
+      <OptionSheet
+        title={quickSheet.kind === "loop" ? "구간 반복" : "시작 카운트"}
+        anchor={quickSheet.anchor}
+        onClose={() => setQuickSheet(null)}
+      >
+        <PlaybackSettings
+          only={quickSheet.kind}
+          rate={rate}
+          onRate={changeRate}
+          loop={loop}
+          onLoopPoint={setLoopPoint}
+          onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
+          onLoopClear={() => setLoop(EMPTY_LOOP)}
+          countdownSec={countdownSec}
+          onCountdownSec={changeCountdownSec}
+          beat={beatProps}
+        />
+      </OptionSheet>
+    ) : null;
     const nowLabel = view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex);
     // 설정 카드: 모바일은 아래에서 올라오는 시트, PC 는 오른쪽 패널에 펼쳐 둔다
     const playerCards = (
@@ -1822,6 +1838,7 @@ const FormationEditor = () => {
     );
     return (
       <div className={`fmEditor fmPlayer${stageFocus ? " fmEditor--focus" : ""}`}>
+        {quickSheetEl}
         {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
         {commentFormation ? (
           <FormationComments
@@ -1963,10 +1980,9 @@ const FormationEditor = () => {
                 <button
                   type="button"
                   className={`fmPlayer__quick fmPlayer__quick--loop${loopOn ? " fmPlayer__quick--on" : ""}`}
-                  onClick={toggleLoopQuick}
-                  aria-pressed={loopOn}
-                  aria-label={loopReady ? (loopOn ? "구간 반복 끄기" : "구간 반복 켜기") : "지금 대형을 구간 반복"}
-                  title={loopReady ? "구간 반복" : "지금 대형을 구간 반복"}
+                  onClick={(e) => openQuick(e, "loop")}
+                  aria-label={`구간 반복 설정 (${loopOn ? "켜짐" : "꺼짐"})`}
+                  title="구간 반복"
                 >
                   <IoRepeat aria-hidden />
                 </button>
@@ -1993,8 +2009,8 @@ const FormationEditor = () => {
                 <button
                   type="button"
                   className={`fmPlayer__quick${countShown > 0 ? " fmPlayer__quick--on" : ""}`}
-                  onClick={cycleCount}
-                  aria-label={`시작 카운트 ${countInLabel(countShown, countUnit)} (눌러서 바꾸기)`}
+                  onClick={(e) => openQuick(e, "count")}
+                  aria-label={`시작 카운트 설정 (${countInLabel(countShown, countUnit)})`}
                   title="시작 카운트"
                 >
                   <IoStopwatchOutline aria-hidden />

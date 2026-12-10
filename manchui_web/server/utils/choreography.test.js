@@ -113,6 +113,27 @@ describe("값 정리", () => {
     assert.equal(clean({ bpm: null }).value.bpm, null);
   });
 
+  test("템포 구간: 범위 밖·너무 가까운 것은 버리고 시각 순으로", () => {
+    const r = clean({
+      bpm: 120,
+      beatOffsetMs: 400,
+      tempoChanges: [
+        { atMs: 60000, bpm: 128 },
+        { atMs: 30000, bpm: 100 },
+        { atMs: 30200, bpm: 110 },
+        { atMs: 50000, bpm: 999 },
+        { atMs: 300, bpm: 90 },
+        { atMs: -5, bpm: 90 },
+      ],
+    });
+    assert.deepEqual(r.value.tempoChanges, [
+      { atMs: 30000, bpm: 100, offsetMs: 30000 },
+      { atMs: 60000, bpm: 128, offsetMs: 60000 },
+    ]);
+    assert.equal(clean({ bpm: 120, tempoChanges: [{ atMs: 9000, bpm: 100, offsetMs: 9250 }] }).value.tempoChanges[0].offsetMs, 9250);
+    assert.deepEqual(clean({ bpm: null, tempoChanges: [{ atMs: 9000, bpm: 100 }] }).value.tempoChanges, []);
+  });
+
   test("이름의 제어 문자는 지운다", () => {
     assert.equal(clean({ title: "공\u0000연\n" }).value.title, "공연");
   });

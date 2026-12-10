@@ -93,6 +93,7 @@ const FormationTimeline = ({
   onHoldPreviewStart,
   onHoldPreview,
   onHoldPreviewEnd,
+  tempoMarks = null,
 }) => {
   const scrollRef = useRef(null);
   const programmaticLeftRef = useRef(null);
@@ -193,6 +194,44 @@ const FormationTimeline = ({
     const onTouchEnd = (event) => {
       if (event.touches.length < 2) pinch = null;
     };
+    // 마우스로 끌어서 재생 위치 옮기기 (터치에서 밀어 넘기는 것처럼)
+    let pan = null;
+    const onMouseMove = (event) => {
+      if (!pan) return;
+      // 꾹 눌러 대형 순서 바꾸기가 시작되면 끌기는 그만
+      if (pressRef.current?.armed) {
+        pan = null;
+        return;
+      }
+      const dx = event.clientX - pan.x;
+      if (!pan.moved && Math.abs(dx) < 4) return;
+      pan.moved = true;
+      el.scrollLeft = pan.scroll - dx;
+    };
+    const onMouseUp = () => {
+      if (pan?.moved) {
+        // 끌고 난 뒤 따라오는 클릭(대형 고르기)은 무시
+        const swallow = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+        };
+        el.addEventListener("click", swallow, { capture: true, once: true });
+        window.setTimeout(() => el.removeEventListener("click", swallow, { capture: true }), 0);
+      }
+      pan = null;
+      el.classList.remove("fmTl__scroll--panning");
+      window.removeEventListener("pointermove", onMouseMove);
+      window.removeEventListener("pointerup", onMouseUp);
+    };
+    const onMouseDown = (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      if (event.target.closest?.(".fmTl__handle, button:not(.fmTl__card), input")) return;
+      pan = { x: event.clientX, scroll: el.scrollLeft, moved: false };
+      el.classList.add("fmTl__scroll--panning");
+      window.addEventListener("pointermove", onMouseMove);
+      window.addEventListener("pointerup", onMouseUp);
+    };
+    el.addEventListener("pointerdown", onMouseDown);
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("touchstart", onTouchStart, { passive: true });
     el.addEventListener("touchmove", onTouchMove, { passive: false });
@@ -200,6 +239,8 @@ const FormationTimeline = ({
     el.addEventListener("touchcancel", onTouchEnd);
     return () => {
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("pointerdown", onMouseDown);
+      onMouseUp();
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchmove", onTouchMove);
       el.removeEventListener("touchend", onTouchEnd);
@@ -412,6 +453,19 @@ const FormationTimeline = ({
               />
             ) : null}
             {ticks}
+            {tempoMarks?.map((mark, i) => (
+              <button
+                key={mark.atMs}
+                type="button"
+                className="fmTl__tempo"
+                style={{ left: mark.atMs * pxPerMs }}
+                onClick={() => onScrub(mark.atMs)}
+                title={`구간 ${i + 2} · ${mark.bpm} BPM (여기로 이동)`}
+                aria-label={`템포 구간 ${i + 2}, ${mark.bpm} BPM 으로 이동`}
+              >
+                {mark.bpm}
+              </button>
+            ))}
           </div>
           <div className="fmTl__track" style={{ width: contentWidth }}>
             {preview ? (

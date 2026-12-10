@@ -48,6 +48,8 @@ const choreographySchema = new mongoose.Schema(
     /** 음악 박자: 분당 박 수 (없으면 null) · 첫 박(1카운트의 1) 위치 ms */
     bpm: { type: Number, default: null },
     beatOffsetMs: { type: Number, default: 0 },
+    /** 곡 중간 템포 바뀜: [{ atMs: 구간 시작, bpm, offsetMs: 그 구간 1박 }] 시각 순 */
+    tempoChanges: { type: [mongoose.Schema.Types.Mixed], default: [] },
     version: { type: Number, default: 1 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },

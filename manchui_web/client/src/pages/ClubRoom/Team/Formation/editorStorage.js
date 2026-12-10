@@ -66,3 +66,22 @@ export function writeChoice(key, value) {
     // 저장 못 해도 이번 화면에서는 그대로 쓴다
   }
 }
+
+export const BEAT_DISPLAY_STORAGE_KEY = "manchui.formation.beatDisplay";
+export const FLASH_ONE_STORAGE_KEY = "manchui.formation.flashOne";
+/** 무대 오른쪽 위 카운트 표시 방법 */
+export const BEAT_DISPLAYS = [
+  ["dots", "점 + 숫자"],
+  ["big", "큰 숫자"],
+  ["small", "작게"],
+  ["off", "숨김"],
+];
+
+export function readBeatDisplay() {
+  try {
+    const value = window.localStorage.getItem(BEAT_DISPLAY_STORAGE_KEY);
+    return BEAT_DISPLAYS.some(([v]) => v === value) ? value : "dots";
+  } catch {
+    return "dots";
+  }
+}

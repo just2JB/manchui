@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { IoClose, IoPulseOutline, IoRepeat, IoSpeedometerOutline, IoStopwatchOutline } from "react-icons/io5";
 import {
   COUNTDOWN_OPTIONS,
+  COUNT_5678,
   countInLabel,
   RATE_MAX,
   RATE_MIN,
@@ -33,6 +34,9 @@ const PlaybackSettings = ({
   // 박자 기능을 켜고 '박자로 세기'를 고르면 박, 아니면 초
   const canBeatCount = Boolean(beat?.enabled && bpm);
   const unit = canBeatCount && beat.countInBeats ? "박" : "초";
+  // 5·6·7·8 은 박자로 셀 때만 (초로 세면 4초로)
+  const countOptions = unit === "박" ? COUNTDOWN_OPTIONS : COUNTDOWN_OPTIONS.filter((v) => v !== COUNT_5678);
+  const countShown = unit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
   const loopReady = loop.start != null && loop.end != null;
   const loopOn = loop.on && loopReady;
   const toggle = (key) => setDetail((d) => (d === key ? null : key));
@@ -68,7 +72,7 @@ const PlaybackSettings = ({
           <OptionTile
             icon={IoPulseOutline}
             label="박자 카운트"
-            value={beat.enabled ? (bpm ? `${bpm}` : "켜짐") : "꺼짐"}
+            value={beat.enabled ? (bpm ? `${beat.bpmNow ?? bpm}` : "켜짐") : "꺼짐"}
             active={beat.enabled}
             onClick={beat.onOpen}
           />
@@ -166,13 +170,13 @@ const PlaybackSettings = ({
             ) : null}
           </div>
           <div className="fmChips" role="radiogroup" aria-label="재생 전 카운트">
-            {COUNTDOWN_OPTIONS.map((value) => (
+            {countOptions.map((value) => (
               <button
                 key={value}
                 type="button"
                 role="radio"
-                aria-checked={countdownSec === value}
-                className={`fmChip fmChip--grow${countdownSec === value ? " fmChip--on" : ""}`}
+                aria-checked={countShown === value}
+                className={`fmChip fmChip--grow${countShown === value ? " fmChip--on" : ""}`}
                 onClick={() => onCountdownSec(value)}
               >
                 {countInLabel(value, unit)}

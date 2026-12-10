@@ -7,7 +7,7 @@ const mongoose = require("mongoose");
  *   auto   — 저장할 때 10분에 한 번, 바뀌기 전 모습을 남긴다. 최근 30개만 보관
  *   manual — 사용자가 "지금 버전 저장"으로 이름 붙여 남긴 것. 지울 때까지 보관 (안무당 최대 50개)
  *
- * snapshot: { title, stage, dancers, formations, audioAssetId, bpm, beatOffsetMs }
+ * snapshot: { title, stage, dancers, formations, audioAssetId, bpm, beatOffsetMs, tempoChanges }
  */
 const choreographyBackupSchema = new mongoose.Schema(
   {

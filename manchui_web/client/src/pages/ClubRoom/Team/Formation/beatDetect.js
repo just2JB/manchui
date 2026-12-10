@@ -7,7 +7,7 @@
  * 4. 그 근처 템포를 촘촘히 바꿔 가며, 박 자리에 치는 소리가 가장 많이 겹치는 템포·위치를 고른다.
  * 5. 첫 박은 음악이 실제로 시작되는 곳 이후의 첫 박 자리.
  *
- * 템포가 바뀌는 곡은 맞지 않을 수 있고, 2배·절반으로 잡힐 수 있다 (화면에서 ×2 · ÷2 로 고친다).
+ * 템포가 바뀌는 곡은 구간(fromMs~toMs)마다 따로 분석한다. 2배·절반으로 잡힐 수 있다 (화면에서 ×2 · ÷2 로 고친다).
  */
 
 const SR = 22050;
@@ -35,14 +35,17 @@ async function decode(url) {
   }
 }
 
-async function toMono(buffer) {
-  const seconds = Math.min(buffer.duration, MAX_SEC);
+/** fromSec 부터 최대 MAX_SEC 초 (toSec 까지) 를 모노로 */
+async function toMono(buffer, fromSec = 0, toSec = Infinity) {
+  const start = Math.min(Math.max(0, fromSec), buffer.duration);
+  const seconds = Math.min(buffer.duration, toSec, start + MAX_SEC) - start;
+  if (!(seconds > 0)) return new Float32Array(0);
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const off = new Offline(1, Math.max(1, Math.ceil(seconds * SR)), SR);
   const src = off.createBufferSource();
   src.buffer = buffer;
   src.connect(off.destination);
-  src.start(0);
+  src.start(0, start, seconds);
   const rendered = await off.startRendering();
   return rendered.getChannelData(0);
 }
@@ -152,11 +155,51 @@ export function analyzeOnsets(onset, fps) {
   return { bpm, offsetMs: Math.round(offsetMs) };
 }
 
-/** @returns {Promise<{ bpm: number, offsetMs: number } | null>} */
-export async function detectBeat(url) {
+/**
+ * range: { fromMs, toMs } 이 구간만 분석 (템포 구간별). offsetMs 는 곡 전체 기준 시각.
+ * @returns {Promise<{ bpm: number, offsetMs: number } | null>}
+ */
+export async function detectBeat(url, { fromMs = 0, toMs = Infinity } = {}) {
   const buffer = await decode(url);
-  const mono = await toMono(buffer);
+  const mono = await toMono(buffer, fromMs / 1000, toMs / 1000);
+  // 너무 짧으면(4초 미만) 템포를 믿을 수 없다
+  if (mono.length < SR * 4) return null;
   const onset = onsetCurve(mono);
   if (!onset) return null;
-  return analyzeOnsets(onset, SR / HOP);
+  const result = analyzeOnsets(onset, SR / HOP);
+  return result ? { ...result, offsetMs: result.offsetMs + Math.round(fromMs) } : null;
+}
+
+/* ───────── 파형 (첫 박 맞추기 화면) ───────── */
+export const PEAKS_PER_SEC = 100;
+const peaksCache = new Map(); // url 은 매번 바뀌므로 음원 id 로 기억
+
+/**
+ * 음원 전체를 10ms 칸마다 가장 큰 소리(0~1)로 줄인다.
+ * @returns {Promise<{ peaks: Float32Array, durationMs: number }>}
+ */
+export async function loadPeaks(assetId, url) {
+  if (peaksCache.has(assetId)) return peaksCache.get(assetId);
+  const buffer = await decode(url);
+  const block = Math.max(1, Math.round(buffer.sampleRate / PEAKS_PER_SEC));
+  const count = Math.ceil(buffer.length / block);
+  const peaks = new Float32Array(count);
+  for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c += 1) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < count; i += 1) {
+      let max = peaks[i];
+      const end = Math.min(data.length, (i + 1) * block);
+      for (let j = i * block; j < end; j += 4) {
+        const v = Math.abs(data[j]);
+        if (v > max) max = v;
+      }
+      peaks[i] = max;
+    }
+  }
+  let top = 0;
+  for (const v of peaks) if (v > top) top = v;
+  if (top > 0) for (let i = 0; i < count; i += 1) peaks[i] /= top;
+  const result = { peaks, durationMs: buffer.duration * 1000 };
+  peaksCache.set(assetId, result);
+  return result;
 }

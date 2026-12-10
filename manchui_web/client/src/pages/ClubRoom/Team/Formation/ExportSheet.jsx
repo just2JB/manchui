@@ -25,7 +25,7 @@ const Switch = ({ label, checked, onChange }) => (
 );
 
 /** 내보내기: 정리표 이미지 · 데이터 파일 */
-const ExportSheet = ({ doc, onClose, modal }) => {
+const ExportSheet = ({ doc, onClose, modal, anchor = null }) => {
   const [names, setNames] = useState(true);
   const [notes, setNotes] = useState(true);
   const [busy, setBusy] = useState(null);
@@ -59,7 +59,7 @@ const ExportSheet = ({ doc, onClose, modal }) => {
     });
 
   return (
-    <OptionSheet title="내보내기" onClose={onClose}>
+    <OptionSheet title="내보내기" onClose={onClose} anchor={anchor} drop>
       <OptionCard title="정리표 이미지">
         <div className="fmExport__opts">
           <Switch label="이름" checked={names} onChange={setNames} />

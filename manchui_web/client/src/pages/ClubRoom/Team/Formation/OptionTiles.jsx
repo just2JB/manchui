@@ -34,7 +34,8 @@ export const OptionTile = ({ icon: Icon, label, value, active = false, open = fa
   </button>
 );
 
-export const OptionSheet = ({ title, onClose, anchor = null, children }) => {
+/** anchor: PC 에서 누른 버튼 위에 뜬다. drop 이면 버튼 아래로 (맨 위 버튼용) */
+export const OptionSheet = ({ title, onClose, anchor = null, drop = false, children }) => {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -43,7 +44,7 @@ export const OptionSheet = ({ title, onClose, anchor = null, children }) => {
 
   return createPortal(
     <div
-      className={`fmOptSheet${anchor ? " fmOptSheet--pop" : ""}`}
+      className={`fmOptSheet${anchor ? " fmOptSheet--pop" : ""}${anchor && drop ? " fmOptSheet--drop" : ""}`}
       style={
         anchor
           ? {
@@ -52,7 +53,8 @@ export const OptionSheet = ({ title, onClose, anchor = null, children }) => {
                 Math.min(Math.max(anchor.left + anchor.width / 2, 212), window.innerWidth - 212),
               )}px`,
               "--pop-bottom": `${Math.round(window.innerHeight - anchor.top + 8)}px`,
-              "--pop-max": `${Math.round(anchor.top - 16)}px`,
+              "--pop-max": `${Math.round(drop ? window.innerHeight - anchor.bottom - 16 : anchor.top - 16)}px`,
+              "--pop-top": `${Math.round(anchor.bottom + 8)}px`,
             }
           : undefined
       }

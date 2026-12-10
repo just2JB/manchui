@@ -6155,3 +6155,11 @@ textarea.fmNote:focus {
   opacity: 0.6;
   cursor: default;
 }
+
+/* PC: 맨 위 버튼에서 여는 창은 버튼 아래로 */
+@media (min-width: 900px) {
+  .fmOptSheet--pop.fmOptSheet--drop .fmOptSheet__panel {
+    top: var(--pop-top);
+    bottom: auto;
+  }
+}

@@ -1691,7 +1691,12 @@ const FormationEditor = () => {
     return (
       <div className={`fmEditor fmPlayer${stageFocus ? " fmEditor--focus" : ""}`}>
         {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
-        {exportOpen ? <ExportSheet doc={doc} modal={modal} onClose={() => setExportOpen(false)} /> : null}
+        {exportOpen ? <ExportSheet
+          doc={doc}
+          modal={modal}
+          anchor={exportOpen === true ? null : exportOpen}
+          onClose={() => setExportOpen(false)}
+        /> : null}
         <header className="fmBar">
           <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
             <IoArrowBack aria-hidden />
@@ -1704,7 +1709,7 @@ const FormationEditor = () => {
           <button
             type="button"
             className="fmIconBtn"
-            onClick={() => setExportOpen(true)}
+            onClick={(e) => setExportOpen(window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : true)}
             aria-label="내보내기"
             title="내보내기"
           >
@@ -1919,7 +1924,7 @@ const FormationEditor = () => {
         <button
           type="button"
           className="fmIconBtn"
-          onClick={() => setExportOpen(true)}
+          onClick={(e) => setExportOpen(window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : true)}
           aria-label="내보내기"
           title="내보내기"
         >
@@ -2221,7 +2226,12 @@ const FormationEditor = () => {
         />
       ) : null}
 
-      {exportOpen ? <ExportSheet doc={doc} modal={modal} onClose={() => setExportOpen(false)} /> : null}
+      {exportOpen ? <ExportSheet
+          doc={doc}
+          modal={modal}
+          anchor={exportOpen === true ? null : exportOpen}
+          onClose={() => setExportOpen(false)}
+        /> : null}
       {sheet ? (
         <EditorSheet
           title={sheet === "dancers" ? "인원" : sheet === "backups" ? "백업 · 되돌리기" : "무대"}

@@ -1740,14 +1740,6 @@ const FormationEditor = () => {
               pressed={flipped}
               onClick={toggleFlipped}
             />
-            <OptionTile
-              icon={IoShareOutline}
-              label="내보내기"
-              onClick={() => {
-                setPlayerMenuOpen(false);
-                setExportOpen(true);
-              }}
-            />
           </OptionTiles>
         </OptionCard>
         <PlaybackSettings
@@ -1761,9 +1753,16 @@ const FormationEditor = () => {
           onCountdownSec={changeCountdownSec}
           beat={beatProps}
         />
-        {doc.audioAssetId || canEdit ? (
-          <OptionCard title="더 보기">
+        <OptionCard title="더 보기">
             <OptionTiles>
+              <OptionTile
+                icon={IoShareOutline}
+                label="내보내기"
+                onClick={() => {
+                  setPlayerMenuOpen(false);
+                  setExportOpen(true);
+                }}
+              />
               {doc.audioAssetId ? (
                 <OptionTile
                   icon={IoDownloadOutline}
@@ -1776,7 +1775,6 @@ const FormationEditor = () => {
               ) : null}
             </OptionTiles>
           </OptionCard>
-        ) : null}
       </>
     );
     return (

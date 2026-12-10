@@ -121,3 +121,8 @@ select:-webkit-autofill:active {
   box-shadow: 0 0 0 1000px var(--background-dark) inset !important;
   transition: background-color 99999s ease-out 0s;
 }
+
+/* 입력칸을 누를 때 생기는 기본 네모 포커스 테두리는 어디서든 없앤다 (입력칸마다 테두리 색으로 표시) */
+:is(input, textarea, select, [contenteditable="true"]):is(:focus, :focus-visible) {
+  outline: none !important;
+}

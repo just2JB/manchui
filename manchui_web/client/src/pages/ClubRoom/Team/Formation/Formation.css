@@ -1452,6 +1452,7 @@ input.fmBar__title:focus {
 .fmTl__label {
   display: flex;
   align-items: baseline;
+  margin-top: auto; /* 그림이 빠지는 좁은 카드에서도 글자는 아래에 */
   gap: 4px;
   min-width: 0;
   font-size: 0.75rem;

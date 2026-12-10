@@ -2260,7 +2260,7 @@ const FormationEditor = () => {
 
           <div className={`fmStageWrap${beatFlash ? " fmStageWrap--one" : ""}`}>
             <FormationStage
-              zoomTarget={narrow ? zoomSlot : null}
+              zoomTarget={narrow && !stageFocus ? zoomSlot : null}
               focused={stageFocus}
               onToggleFocus={toggleStageFocus}
               marks={marks}

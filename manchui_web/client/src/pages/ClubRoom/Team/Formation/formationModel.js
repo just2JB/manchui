@@ -4,7 +4,7 @@
  * 문서 모양 (서버 Choreography 와 같음)
  *   { title, stage: { width, depth }, dancers: [{ id, name, color, memberId }],
  *     formations: [{ id, name, holdMs, transitionMs, positions: { [dancerId]: { x, y } },
- *                    curves?: { [dancerId]: { dx, dy } } }] }
+ *                    curves?: { [dancerId]: { dx, dy } }, note?: 메모 }] }
  *   curves: 앞 대형 → 이 대형으로 오는 동선을 휘게 하는 값. 동선 가운데 점이
  *           직선 가운데에서 (dx, dy) 만큼 비켜 있다 (없으면 직선).
  *
@@ -18,6 +18,8 @@ export const STAGE_MAX = 40;
 export const MAX_DANCERS = 60;
 export const MAX_FORMATIONS = 200;
 export const NAME_MAX = 30;
+/** 대형 메모 글자 수 */
+export const NOTE_MAX = 300;
 export const TITLE_MAX = 60;
 export const DEFAULT_HOLD_MS = 4000;
 export const DEFAULT_TRANSITION_MS = 2000;
@@ -468,6 +470,15 @@ export function renameFormation(doc, index, name) {
     ...doc,
     formations: doc.formations.map((f, i) =>
       i === index ? { ...f, name: String(name).slice(0, NAME_MAX) } : f,
+    ),
+  };
+}
+
+export function setFormationNote(doc, index, note) {
+  return {
+    ...doc,
+    formations: doc.formations.map((f, i) =>
+      i === index ? { ...f, note: String(note ?? "").slice(0, NOTE_MAX) } : f,
     ),
   };
 }

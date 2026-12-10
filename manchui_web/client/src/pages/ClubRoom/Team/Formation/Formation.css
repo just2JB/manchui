@@ -6102,3 +6102,33 @@ body[data-club-theme="light"] .fmStageWrap {
   font-size: 0.75rem;
   color: var(--club-text-muted);
 }
+
+/* 대형 메모 (무대 아래) */
+.fmNote {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  margin: 8px 12px 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.1);
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  resize: none;
+}
+textarea.fmNote::placeholder {
+  color: var(--club-text-muted);
+}
+textarea.fmNote:focus {
+  outline: none;
+  border-color: var(--team-accent, #ff655c);
+  background: transparent;
+}
+.fmNote--read {
+  border-color: transparent;
+}

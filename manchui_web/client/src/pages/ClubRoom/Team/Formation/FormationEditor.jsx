@@ -40,6 +40,7 @@ import useChoreoAudio from "./useChoreoAudio";
 import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
 import FormationTimeline from "./FormationTimeline";
+import FormationNote from "./FormationNote";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
 import DancerPanel from "./DancerPanel";
@@ -82,6 +83,7 @@ import {
   removeDancers,
   removeFormation,
   renameFormation,
+  setFormationNote,
   resizeStage,
   setFormationCenter,
   addMark,
@@ -1759,6 +1761,7 @@ const FormationEditor = () => {
               </div>
             ) : null}
           </div>
+          <FormationNote formation={currentFormation} editable={false} />
 
 
           <FormationTimeline
@@ -2043,6 +2046,11 @@ const FormationEditor = () => {
               </div>
             ) : null}
           </div>
+          <FormationNote
+            formation={view.moving ? null : currentFormation}
+            editable={editMode && !playing}
+            onChange={(note) => commit(setFormationNote(doc, currentIndex, note))}
+          />
 
           {/* 무대 아래 조작 구역: 검은 무대 위에 떠 있는 반투명 패널 */}
           <div className="fmDeck">

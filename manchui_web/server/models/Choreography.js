@@ -9,7 +9,7 @@ const mongoose = require("mongoose");
  *
  * dancers/formations 는 라우트에서 모양을 검사·정리한 뒤 통째로 저장한다.
  *   dancer:    { id, name, color, memberId|null }
- *   formation: { id, name, holdMs, transitionMs, positions: { [dancerId]: { x, y } } }
+ *   formation: { id, name, note, holdMs, transitionMs, positions: { [dancerId]: { x, y } } }
  *
  * version: 저장할 때마다 1 씩 올린다. 클라이언트가 가진 version 이 다르면
  * 다른 사람이 먼저 저장한 것이므로 덮어쓰지 않는다.

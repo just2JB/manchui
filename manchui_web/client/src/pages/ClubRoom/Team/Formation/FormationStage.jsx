@@ -163,6 +163,9 @@ const FormationStage = ({
   const gestureRef = useRef(null);
   const touchesRef = useRef(new Map());
   const [marquee, setMarquee] = useState(null);
+  // 거리 숫자: 올리면(호버) 그 선을 강조, 누르면 고정 { axis: "x" | "y", at }
+  const [distHover, setDistHover] = useState(null);
+  const [distPin, setDistPin] = useState(null);
 
   const { width, depth } = stage;
   // 무대 아래 공간(앞·뒤·좌·우) · 돌출 무대까지 감싼 범위. 무대 왼쪽 뒤가 (0, 0)이라 음수일 수 있다
@@ -601,23 +604,53 @@ const FormationStage = ({
     if (band.size < 0.6) return null;
     return { ...toView(band.p), vertical: band.vertical };
   })();
-  // 무대 앞(관객 쪽) 거리 표기: 센터 0 에서 2칸마다
-  const frontY = flipped ? bounds.y0 - 0.24 : bounds.y1 + 0.24;
-  const tickY = flipped ? [bounds.y0, bounds.y0 - 0.1] : [bounds.y1, bounds.y1 + 0.1];
+  // 거리 표기 (본무대 가장자리에 붙여서, 무대 아래 공간은 무시)
+  //  세로선: 무대 앞에 센터 0 에서 2칸마다 · 가로선: 무대 왼쪽에 앞에서부터 2칸마다
+  const distActive = distPin ?? distHover;
+  const distMark = (key, axis, at, label, tickA, tickB, textAt) => {
+    const a = toView(tickA);
+    const b = toView(tickB);
+    const t = toView(textAt);
+    const on = distActive?.axis === axis && distActive.at === at;
+    const pinned = distPin?.axis === axis && distPin.at === at;
+    return (
+      <g
+        key={key}
+        className={`fmStage__dist${on ? " fmStage__dist--on" : ""}`}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setDistHover({ axis, at })}
+        onPointerLeave={() => setDistHover(null)}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          setDistPin(pinned ? null : { axis, at });
+        }}
+      >
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+        <circle cx={t.x} cy={t.y} r={0.2} className="fmStage__distHit" />
+        <text x={t.x} y={t.y}>
+          {label}
+        </text>
+      </g>
+    );
+  };
   const distanceMarks = [];
   for (let k = 0; k <= width / 2 + 1e-6; k += 2) {
     for (const sign of k === 0 ? [1] : [-1, 1]) {
-      const vx = toView({ x: width / 2 + sign * k, y: 0 }).x;
+      const x = width / 2 + sign * k;
       distanceMarks.push(
-        <g key={`d${sign}${k}`} className="fmStage__dist">
-          <line x1={vx} y1={tickY[0]} x2={vx} y2={tickY[1]} />
-          <text x={vx} y={frontY + (flipped ? -0.06 : 0.06)}>
-            {k}
-          </text>
-        </g>,
+        distMark(`dx${sign}${k}`, "x", x, k, { x, y: depth }, { x, y: depth + 0.1 }, { x, y: depth + 0.26 }),
       );
     }
   }
+  for (let k = 2; k <= depth + 1e-6; k += 2) {
+    const y = depth - k;
+    distanceMarks.push(distMark(`dy${k}`, "y", y, k, { x: 0, y }, { x: -0.1, y }, { x: -0.26, y }));
+  }
+  // 강조한 거리의 선: 본무대를 가로지른다
+  const distLine = distActive
+    ? distActive.axis === "x"
+      ? [toView({ x: distActive.at, y: 0 }), toView({ x: distActive.at, y: depth })]
+      : [toView({ x: 0, y: distActive.at }), toView({ x: width, y: distActive.at })]
+    : null;
   const centerA = toView({ x: width / 2, y: 0 });
   const centerB = toView({ x: width / 2, y: depth });
 
@@ -756,10 +789,20 @@ const FormationStage = ({
           </g>
         ) : null}
         <polygon points={outline} className="fmStage__floor" pointerEvents="none" />
+        {distLine ? (
+          <line
+            x1={distLine[0].x}
+            y1={distLine[0].y}
+            x2={distLine[1].x}
+            y2={distLine[1].y}
+            className="fmStage__distLine"
+            pointerEvents="none"
+          />
+        ) : null}
+        <g>{distanceMarks}</g>
         <g pointerEvents="none">
           {gridLines}
           <line x1={centerA.x} y1={centerA.y} x2={centerB.x} y2={centerB.y} className="fmStage__center" />
-          {distanceMarks}
           <text
             x={toView({ x: width / 2, y: 0 }).x}
             y={flipped ? bounds.y0 - AUDIENCE_GAP * 0.62 : bounds.y1 + AUDIENCE_GAP * 0.62}

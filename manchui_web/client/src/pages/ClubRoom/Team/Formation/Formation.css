@@ -6551,6 +6551,25 @@ body[data-club-theme="light"] .fmStageWrap {
   stroke: rgba(var(--club-ink-rgb), 0.35);
   stroke-width: 0.02;
 }
+.fmStage__dist {
+  cursor: pointer;
+}
+.fmStage__distHit {
+  fill: transparent;
+}
+.fmStage__dist--on line {
+  stroke: var(--club-text);
+}
+.fmStage__dist--on text {
+  fill: var(--club-text);
+  font-weight: 800;
+}
+/* 거리 숫자를 올리거나 누르면 본무대를 가로지르는 선 */
+.fmStage__distLine {
+  stroke: rgba(var(--club-ink-rgb), 0.7);
+  stroke-width: 0.035;
+  stroke-dasharray: 0.12 0.08;
+}
 .fmStage__dist text {
   fill: var(--club-text-muted);
   font-size: 0.19px;

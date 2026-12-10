@@ -780,9 +780,11 @@ const FormationEditor = () => {
         });
     }
     setTimeMs(start);
-    const total = countInLength(countdownSec);
+    // 초로 셀 때는 5·6·7·8 이 없다: 4초로 센다
+    const secOption = countdownSec === COUNT_5678 ? 4 : countdownSec;
+    const total = countInLength(secOption);
     let k = 0;
-    setCountdown(countInNumber(countdownSec, k));
+    setCountdown(countInNumber(secOption, k));
     beep(total - k === 1 ? "go" : "count");
     countdownTimerRef.current = window.setInterval(() => {
       k += 1;
@@ -791,7 +793,7 @@ const FormationEditor = () => {
         void startPlayback(start);
         return;
       }
-      setCountdown(countInNumber(countdownSec, k));
+      setCountdown(countInNumber(secOption, k));
       beep(total - k === 1 ? "go" : "count");
     }, 1000);
   }, [playing, audio, audioReady, clampedTime, endMs, loop, countdownSec, beep, startPlayback, stopCountdown, beatGrid, beatEnabled, countInBeats]);

@@ -6884,3 +6884,36 @@ body[data-club-theme="light"] .fmStageWrap {
     transform: translate(-50%, -50%) rotate(360deg);
   }
 }
+
+/* 말풍선 꼬리: 볼륨 창은 버튼 가운데를 가리킨다 */
+.fmVol__pop::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--club-surface);
+}
+/* 배속 · 구간 반복 말풍선도 볼륨 창과 같은 모양: 둥근 알약, 틀 없이 가볍게 */
+.fmLoopPop {
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  box-shadow:
+    0 10px 30px -8px rgba(0, 0, 0, 0.45),
+    0 0 0 1px color-mix(in srgb, var(--club-text) 8%, transparent);
+  animation: fmFadeIn 0.14s ease-out;
+}
+.fmLoopPop__btn {
+  background: transparent;
+  border-radius: 999px;
+}
+.fmLoopPop__btn:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmLoopPop {
+    animation: none;
+  }
+}

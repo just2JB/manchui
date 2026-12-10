@@ -807,6 +807,31 @@ input.fmBar__title:focus {
   font-size: 0.75rem;
   color: var(--club-text-muted);
 }
+/* 카드 아이콘 자리에 겹친 재생 버튼: 누르면 재생 모드 */
+.fmCard__play {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: color-mix(in srgb, var(--team-accent, var(--club-accent)) 18%, transparent);
+  color: var(--team-accent, var(--club-accent));
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmCard__play:hover {
+  background: var(--team-accent, var(--club-accent));
+  color: var(--club-bg);
+}
+.fmCard__play:active {
+  transform: scale(0.92);
+}
 .fmCard__actions {
   position: absolute;
   top: 8px;
@@ -6987,4 +7012,79 @@ body[data-club-theme="light"] .fmStageWrap {
   .fmLoopPop {
     animation: none;
   }
+}
+
+/* 대형 불러오는 중: 작은 무대에서 대형이 바뀌는 모습 (편집기 = 칸 위에서 탁탁 자리 잡기, 재생 = 부드럽게 흐르며 재생 바) */
+.fmLoad {
+  gap: 14px;
+}
+.fmLoad__stage {
+  width: min(240px, 64vw);
+  height: auto;
+  overflow: visible;
+}
+.fmLoad__floor {
+  fill: rgba(var(--club-ink-rgb), 0.05);
+  stroke: rgba(var(--club-ink-rgb), 0.18);
+  stroke-width: 0.6;
+}
+.fmLoad__grid line {
+  stroke: rgba(var(--club-ink-rgb), 0.1);
+  stroke-width: 0.4;
+}
+.fmLoad__dot {
+  fill: var(--club-text);
+  transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px));
+  animation: fmLoadMove 3.6s infinite;
+}
+.fmLoad--play .fmLoad__dot {
+  animation-timing-function: ease-in-out;
+}
+.fmLoad--edit .fmLoad__dot {
+  /* 끌어다 놓듯 살짝 지나쳤다가 칸에 딱 */
+  animation-timing-function: cubic-bezier(0.5, 1.6, 0.4, 1);
+}
+.fmLoad__ring {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 1.4;
+  animation: fmLoadSpin 2.4s linear infinite;
+}
+@keyframes fmLoadMove {
+  0%, 22% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+  33%, 55% { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)); }
+  66%, 88% { transform: translate(calc(var(--x2) * 1px), calc(var(--y2) * 1px)); }
+  100% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+}
+@keyframes fmLoadSpin {
+  to { transform: rotate(360deg); }
+}
+.fmLoad__bar {
+  width: min(240px, 64vw);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.12);
+  overflow: hidden;
+}
+.fmLoad__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--club-text);
+  transform-origin: left;
+  animation: fmLoadBar 3.6s linear infinite;
+}
+@keyframes fmLoadBar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.fmLoad__label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmLoad__dot, .fmLoad__ring, .fmLoad__bar span { animation-duration: 0s; animation-iteration-count: 1; }
 }

@@ -49,6 +49,7 @@ import useEditorHistory from "./useEditorHistory";
 import useChoreoAudio from "./useChoreoAudio";
 import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
+import FormationLoading from "./FormationLoading";
 import FormationTimeline from "./FormationTimeline";
 import FormationComments from "./FormationComments";
 import { useFormationComments } from "./useFormationComments";
@@ -1762,9 +1763,7 @@ const FormationEditor = () => {
 
   if (loadState === "loading" || !doc) {
     return (
-      <div className="fmEditor fmEditor--message" aria-busy="true">
-        <p>대형을 불러오는 중…</p>
-      </div>
+      <FormationLoading edit={mode === "edit"} />
     );
   }
 

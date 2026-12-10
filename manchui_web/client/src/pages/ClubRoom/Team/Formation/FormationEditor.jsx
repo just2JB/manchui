@@ -760,6 +760,13 @@ const FormationEditor = () => {
   );
 
 
+  const [waiting, setWaitingState] = useState(false); // 재생 준비 중 (음원 불러오기 · 시작 대기)
+  const waitingRef = useRef(false);
+  const pendingPlayRef = useRef(false);
+  const setWaiting = useCallback((v) => {
+    waitingRef.current = v;
+    setWaitingState(v);
+  }, []);
   const startPlayback = useCallback(
     async (start) => {
       setTimeMs(start);
@@ -767,6 +774,8 @@ const FormationEditor = () => {
       const b = beatRef.current;
       lastBeatRef.current = b.grid ? gridIndexAt(start - 1, b.grid) : null;
       if (audioReady) {
+        // 음원이 실제로 나오기 시작할 때까지 재생 버튼에 준비 중 표시
+        setWaiting(true);
         try {
           audio.currentTime = start / 1000;
           audio.playbackRate = rate;
@@ -774,13 +783,15 @@ const FormationEditor = () => {
           setPlaying(true);
         } catch {
           await modal("음원을 재생하지 못했어요.");
+        } finally {
+          setWaiting(false);
         }
         return;
       }
       clockRef.current = { base: start, at: performance.now(), rate };
       setPlaying(true);
     },
-    [audio, audioReady, rate, modal],
+    [audio, audioReady, rate, modal, setWaiting],
   );
 
   /**
@@ -873,6 +884,18 @@ const FormationEditor = () => {
   countRef.current = { sec: countdownSec, plan: planCountIn, bySeconds: countBySeconds };
 
   const togglePlay = useCallback(async () => {
+    // 준비 중에 다시 누르면 취소
+    if (waitingRef.current) {
+      pendingPlayRef.current = false;
+      setWaiting(false);
+      return;
+    }
+    // 음원을 아직 불러오는 중이면 기다렸다가 준비되면 바로 재생 (음원 없이 먼저 달리다 끊기지 않게)
+    if (!playing && audioInfo.status === "loading") {
+      pendingPlayRef.current = true;
+      setWaiting(true);
+      return;
+    }
     if (playing) {
       audio?.pause();
       setPlaying(false);
@@ -912,7 +935,17 @@ const FormationEditor = () => {
       return;
     }
     countBySeconds(start);
-  }, [playing, audio, clampedTime, endMs, loop, countdownSec, startPlayback, stopCountdown, planCountIn, countBySeconds]);
+  }, [playing, audio, audioInfo.status, clampedTime, endMs, loop, countdownSec, startPlayback, stopCountdown, planCountIn, countBySeconds, setWaiting]);
+  // 기다리던 음원이 준비되면(또는 못 불러오면) 그때 재생
+  const togglePlayRef = useRef(togglePlay);
+  togglePlayRef.current = togglePlay;
+  useEffect(() => {
+    if (!pendingPlayRef.current || audioInfo.status === "loading") return;
+    pendingPlayRef.current = false;
+    setWaiting(false);
+    waitingRef.current = false;
+    void togglePlayRef.current();
+  }, [audioInfo.status, setWaiting]);
 
   const handleScrub = useCallback(
     (t) => {
@@ -1991,7 +2024,7 @@ const FormationEditor = () => {
                 </button>
                 <button
                   type="button"
-                  className={`fmPlayer__play${countdown != null ? " fmPlayer__play--counting" : ""}`}
+                  className={`fmPlayer__play${countdown != null ? " fmPlayer__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}
                   onClick={() => void togglePlay()}
                   aria-label={playing ? "일시정지" : countdown != null ? "카운트 취소" : "재생"}
                   title="재생 · 일시정지 (Space)"
@@ -2038,6 +2071,7 @@ const FormationEditor = () => {
           audioStatus={audioInfo.status}
           playing={playing}
           counting={countdown != null}
+          waiting={waiting}
           onTogglePlay={() => void togglePlay()}
           onRewind={rewind}
           timeMs={clampedTime}

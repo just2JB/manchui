@@ -36,6 +36,7 @@ const AudioBar = ({
   audioStatus,
   playing,
   counting,
+  waiting = false, // 재생 준비 중: 버튼에 도는 표시
   onTogglePlay,
   onRewind,
   timeMs,
@@ -143,7 +144,7 @@ const AudioBar = ({
         </button>
         <button
           type="button"
-          className={`fmAudio__play${counting ? " fmAudio__play--counting" : ""}`}
+          className={`fmAudio__play${counting ? " fmAudio__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}
           onClick={onTogglePlay}
           aria-label={playing ? "일시정지" : counting ? "카운트 취소" : "재생"}
           title={playing ? "일시정지 (Space)" : counting ? "카운트 취소 (Space)" : "재생 (Space)"}

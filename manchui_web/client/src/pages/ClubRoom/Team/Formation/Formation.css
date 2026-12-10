@@ -6858,3 +6858,29 @@ body[data-club-theme="light"] .fmStageWrap {
   background: var(--club-text);
   color: var(--club-bg);
 }
+
+/* 재생 준비 중: 재생 버튼 아이콘 대신 도는 고리 */
+.fmPlay--waiting {
+  position: relative;
+}
+.fmPlay--waiting > svg {
+  opacity: 0;
+}
+.fmPlay--waiting::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 42%;
+  height: 42%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: fmPlaySpin 0.7s linear infinite;
+}
+@keyframes fmPlaySpin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}

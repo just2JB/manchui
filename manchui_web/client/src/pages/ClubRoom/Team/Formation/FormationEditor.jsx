@@ -339,10 +339,15 @@ const FormationEditor = () => {
   const resyncRef = useRef(0);
 
   /* ───────── 불러오기 ───────── */
+  const MIN_LOADING_MS = 1000;
   const load = useCallback(async () => {
     setLoadState("loading");
     try {
-      const data = await fetchChoreography(choreoId);
+      // 여는 중 화면은 최소 1초 (깜빡 지나가지 않고 애니메이션이 한 번은 보이게)
+      const [data] = await Promise.all([
+        fetchChoreography(choreoId),
+        new Promise((resolve) => window.setTimeout(resolve, MIN_LOADING_MS)),
+      ]);
       const choreo = data.choreography;
       if (String(choreo.teamId) !== String(teamId)) throw new Error("wrong team");
       const loaded = pickDoc(choreo);

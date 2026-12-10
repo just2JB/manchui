@@ -594,7 +594,6 @@ const FormationEditor = () => {
             ci.last = index;
             // 5·6·7·8 이면 박 위치와 상관없이 5부터, 아니면 8카운트 안의 박 번호
             setCountdown(ci.fixed ? countInNumber(ci.option, index - ci.first + ci.skip) : gridCount(index, b.grid).beat);
-            beep(index >= ci.go ? "go" : "count");
           }
         }
       }
@@ -610,11 +609,18 @@ const FormationEditor = () => {
         const rate = audioReady ? audio.playbackRate || 1 : clockRef.current.rate;
         while (gridTime(last + 1, b.grid) <= t + METRONOME_LOOKAHEAD_MS * rate) {
           last += 1;
-          if (b.on && !countInRef.current && !scrubRef.current.active && gridTime(last, b.grid) >= 0 && ctx?.state === "running") {
+          // 카운트 박은 카운트 소리, 진짜 시작부터는 메트로놈 (둘 다 소리 시계에 미리 예약)
+          const cin = countInRef.current;
+          const counting = cin && last >= cin.first && last <= cin.go;
+          const kind = counting
+            ? last >= cin.go ? "go" : "count"
+            : b.on && !(cin && last < cin.first)
+              ? gridCount(last, b.grid).beat === 1 ? "accent" : "tick"
+              : null;
+          const sound = ctx ?? (counting ? ensureBeepCtx() : null);
+          if (kind && !scrubRef.current.active && gridTime(last, b.grid) >= 0 && sound?.state === "running") {
             const ahead = (gridTime(last, b.grid) - t) / rate / 1000;
-            if (ahead * 1000 >= -METRONOME_LATE_MS) {
-              beep(gridCount(last, b.grid).beat === 1 ? "accent" : "tick", ctx.currentTime + Math.max(0, ahead));
-            }
+            if (ahead * 1000 >= -METRONOME_LATE_MS) beep(kind, sound.currentTime + Math.max(0, ahead));
           }
         }
         lastBeatRef.current = last;
@@ -745,7 +751,7 @@ const FormationEditor = () => {
       const skip = 4 - (index - first);
       countInRef.current = { until: start, first, go: index - 1, last: null, option: countdownSec, fixed, skip };
       // 첫 카운트 박을 넘어가는 순간을 잡도록 살짝 앞에서 출발
-      await startPlayback(Math.max(0, gridTime(first, grid) - 40));
+      await startPlayback(Math.max(0, gridTime(first, grid) - 150));
       return;
     }
     // 카운트 뒤의 play()는 터치 직후가 아니라 iOS가 막을 수 있어, 지금 한 번 열어 둔다

@@ -6567,8 +6567,8 @@ body[data-club-theme="light"] .fmStageWrap {
 /* 거리 숫자를 올리거나 누르면 본무대를 가로지르는 선 */
 .fmStage__distLine {
   stroke: rgba(var(--club-ink-rgb), 0.7);
-  stroke-width: 0.035;
-  stroke-dasharray: 0.12 0.08;
+  stroke-width: 0.016;
+  stroke-dasharray: 0.08 0.06;
 }
 .fmStage__dist text {
   fill: var(--club-text-muted);

@@ -632,12 +632,17 @@ const FormationStage = ({
       </g>
     );
   };
+  // 돌출 무대에 걸리는 숫자는 돌출 무대 끝에 붙이고, 강조선도 거기까지
+  const thrust = shape.thrust;
+  const frontAt = (x) =>
+    thrust && x >= thrust.x - 1e-6 && x <= thrust.x + thrust.width + 1e-6 ? depth + thrust.depth : depth;
   const distanceMarks = [];
   for (let k = 0; k <= width / 2 + 1e-6; k += 2) {
     for (const sign of k === 0 ? [1] : [-1, 1]) {
       const x = width / 2 + sign * k;
+      const fy = frontAt(x);
       distanceMarks.push(
-        distMark(`dx${sign}${k}`, "x", x, k, { x, y: depth }, { x, y: depth + 0.1 }, { x, y: depth + 0.26 }),
+        distMark(`dx${sign}${k}`, "x", x, k, { x, y: fy }, { x, y: fy + 0.1 }, { x, y: fy + 0.26 }),
       );
     }
   }
@@ -648,7 +653,7 @@ const FormationStage = ({
   // 강조한 거리의 선: 본무대를 가로지른다
   const distLine = distActive
     ? distActive.axis === "x"
-      ? [toView({ x: distActive.at, y: 0 }), toView({ x: distActive.at, y: depth })]
+      ? [toView({ x: distActive.at, y: 0 }), toView({ x: distActive.at, y: frontAt(distActive.at) })]
       : [toView({ x: 0, y: distActive.at }), toView({ x: width, y: distActive.at })]
     : null;
   const centerA = toView({ x: width / 2, y: 0 });

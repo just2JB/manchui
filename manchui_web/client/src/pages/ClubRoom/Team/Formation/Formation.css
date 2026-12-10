@@ -6475,3 +6475,13 @@ body[data-club-theme="light"] .fmStageWrap {
 .fmPill--color.fmPill--on .fmPill__thumb {
   background: #fff;
 }
+
+/* 반복 구간 표시: 하늘색 (템포 구간 보라 · 박 초록 · 메모 빨강과 구분) */
+.fmTl__loop {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.1);
+}
+.fmTl__loop--on {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.26);
+}

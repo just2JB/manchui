@@ -279,7 +279,7 @@ export function drawFormationSheet(
   ctx.font = `13px ${FONT}`;
   const pageText = pages > 1 ? ` · ${page}/${pages}장` : "";
   ctx.fillText(
-    `대형 ${total}개 · 인원 ${doc.dancers.length}명 · 무대 ${doc.stage.width}×${doc.stage.depth}m${pageText}`,
+    `대형 ${total}개 · 인원 ${doc.dancers.length}명 · 무대 ${doc.stage.width}×${doc.stage.depth}칸${pageText}`,
     MARGIN,
     MARGIN + 38,
   );

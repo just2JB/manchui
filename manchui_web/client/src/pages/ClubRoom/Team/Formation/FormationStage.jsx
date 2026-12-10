@@ -667,7 +667,7 @@ const FormationStage = ({
         onPointerCancel={(e) => finishGesture(e, true)}
         onAuxClick={(e) => e.preventDefault()}
         role="application"
-        aria-label={`무대 ${width}m × ${depth}m`}
+        aria-label={`무대 ${width} × ${depth}칸`}
       >
         {/* 화면 이동 후에도 빈 곳 어디든 누를 수 있게 넉넉히 깐다 */}
         <rect
@@ -712,7 +712,7 @@ const FormationStage = ({
             관객
           </text>
           <text x={bounds.x0} y={flipped ? bounds.y1 + PAD * 0.65 : bounds.y0 - PAD * 0.35} className="fmStage__size">
-            {width}m × {depth}m{t ? ` · 돌출 ${t.width}×${t.depth}m` : ""}
+            {width} × {depth}칸{t ? ` · 돌출 ${t.width}×${t.depth}칸` : ""}
           </text>
         </g>
 

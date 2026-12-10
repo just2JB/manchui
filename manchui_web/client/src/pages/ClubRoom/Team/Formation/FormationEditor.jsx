@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -200,7 +201,17 @@ const FormationEditor = () => {
   const [sheet, setSheet] = useState(null); // "dancers" | "stage" | null
   const [dancerMenu, setDancerMenu] = useState(null); // { ids, x, y }
   const [exportOpen, setExportOpen] = useState(false);
-  const [commentFor, setCommentFor] = useState(null); // 댓글 창을 연 대형 id
+  const [commentFor, setCommentFor] = useState(null); // 메모 창: { id: 대형 id, anchor: PC 에서 띄울 버튼 위치, drop }
+  const [zoomSlot, setZoomSlot] = useState(null); // 모바일: 확대·축소를 인원 · 무대 설정 줄로
+  const [audioSlot, setAudioSlot] = useState(null); // 모바일: 재생바를 맨 아래에
+  const [narrow, setNarrow] = useState(() => window.matchMedia?.("(max-width: 899px)").matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 899px)");
+    if (!mq) return undefined;
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const [stageMenu, setStageMenu] = useState(null); // { point, x, y } 빈 무대 꾹 누르기
   // 무대 마킹 편집: 빈 곳 누르면 추가, 끌어서 옮기기, 눌러서 고르기
   const [markMode, setMarkMode] = useState(false);
@@ -915,14 +926,19 @@ const FormationEditor = () => {
   const formationCount = doc?.formations.length ?? 0;
   const currentIndex = Math.min(view.index, Math.max(0, formationCount - 1));
   const currentFormation = doc?.formations[currentIndex];
-  // 대형 댓글 (팀원 누구나)
+  // 대형 메모 (팀원 누구나)
   const comments = useFormationComments(choreoId);
   const commentCounts = useMemo(() => {
     const map = new Map();
     for (const [id, list] of comments.byFormation) map.set(id, list.length);
     return map;
   }, [comments.byFormation]);
-  const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor) ?? -1) : -1;
+  const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor.id) ?? -1) : -1;
+  const openMemo = (e, drop = false) => {
+    if (!currentFormation) return;
+    const anchor = window.innerWidth >= 900 ? e.currentTarget.getBoundingClientRect() : null;
+    setCommentFor({ id: currentFormation.id, anchor, drop });
+  };
   const commentFormation = commentIndex >= 0 ? doc.formations[commentIndex] : null;
   const currentTimes = times[currentIndex];
   const previousFormation = currentIndex > 0 ? doc?.formations[currentIndex - 1] : null;
@@ -1709,7 +1725,9 @@ const FormationEditor = () => {
             index={commentIndex}
             comments={comments.byFormation.get(commentFormation.id) ?? []}
             modal={modal}
-            onClose={() => setCommentFor(null)}
+            anchor={commentFor?.anchor ?? null}
+          drop={Boolean(commentFor?.drop)}
+          onClose={() => setCommentFor(null)}
           />
         ) : null}
         {exportOpen ? <ExportSheet
@@ -1741,10 +1759,10 @@ const FormationEditor = () => {
 <button
             type="button"
             className="fmIconBtn fmCmtBtn"
-            onClick={() => currentFormation && setCommentFor(currentFormation.id)}
+            onClick={(e) => openMemo(e, true)}
             disabled={view.moving}
-            aria-label={`댓글 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-            title="댓글"
+            aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
+            title="메모"
           >
             <IoChatbubbleOutline aria-hidden />
             {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
@@ -1877,6 +1895,34 @@ const FormationEditor = () => {
     );
   }
 
+  // 재생바: 모바일은 화면 맨 아래에 붙인다
+  const audioBar = (
+        <AudioBar
+          teamId={teamId}
+          canEdit={editMode}
+          assetId={doc.audioAssetId}
+          audioStatus={audioInfo.status}
+          playing={playing}
+          counting={countdown != null}
+          onTogglePlay={() => void togglePlay()}
+          onRewind={rewind}
+          timeMs={clampedTime}
+          durationMs={endMs}
+          onChangeAsset={(id) => commit({ ...doc, audioAssetId: id })}
+          rate={rate}
+          onRate={changeRate}
+          loop={loop}
+          onLoopPoint={setLoopPoint}
+          onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
+          onLoopClear={() => setLoop(EMPTY_LOOP)}
+          countdownSec={countdownSec}
+          onCountdownSec={changeCountdownSec}
+          beat={beatProps}
+          volume={volume}
+          onVolume={changeVolume}
+          onDownload={(id) => void handleDownloadAudio(id)}
+        />
+  );
   return (
     <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}`}>
       {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
@@ -1986,13 +2032,13 @@ const FormationEditor = () => {
             </span>
             <button
               type="button"
-              className="fmToggle fmCmtBtn"
-              onClick={() => currentFormation && setCommentFor(currentFormation.id)}
+              className="fmToggle fmCmtBtn fmMemoBtn--mobile"
+              onClick={(e) => openMemo(e)}
               disabled={view.moving}
-              aria-label={`댓글 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-              title="댓글"
+              aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
+              title="메모"
             >
-              <IoChatbubbleOutline aria-hidden /> 댓글
+              <IoChatbubbleOutline aria-hidden /> 메모
               {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
             </button>
             <button
@@ -2039,6 +2085,7 @@ const FormationEditor = () => {
 
           <div className={`fmStageWrap${beatFlash ? " fmStageWrap--one" : ""}`}>
             <FormationStage
+              zoomTarget={narrow ? zoomSlot : null}
               focused={stageFocus}
               onToggleFocus={toggleStageFocus}
               marks={marks}
@@ -2134,33 +2181,20 @@ const FormationEditor = () => {
               <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
                 <IoResizeOutline aria-hidden /> 무대 설정
               </button>
+              <button
+                type="button"
+                className="fmActions__btn fmCmtBtn fmMemoBtn--pc"
+                onClick={(e) => openMemo(e)}
+                disabled={view.moving}
+                aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
+              >
+                <IoChatbubbleOutline aria-hidden /> 메모
+                {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
+              </button>
+              <div className="fmActions__zoom" ref={setZoomSlot} />
             </div>
 
-            <AudioBar
-              teamId={teamId}
-              canEdit={editMode}
-              assetId={doc.audioAssetId}
-              audioStatus={audioInfo.status}
-              playing={playing}
-              counting={countdown != null}
-              onTogglePlay={() => void togglePlay()}
-              onRewind={rewind}
-              timeMs={clampedTime}
-              durationMs={endMs}
-              onChangeAsset={(id) => commit({ ...doc, audioAssetId: id })}
-              rate={rate}
-              onRate={changeRate}
-              loop={loop}
-              onLoopPoint={setLoopPoint}
-              onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
-              onLoopClear={() => setLoop(EMPTY_LOOP)}
-              countdownSec={countdownSec}
-              onCountdownSec={changeCountdownSec}
-              beat={beatProps}
-              volume={volume}
-              onVolume={changeVolume}
-              onDownload={(id) => void handleDownloadAudio(id)}
-            />
+            {narrow && audioSlot ? createPortal(audioBar, audioSlot) : audioBar}
           </div>
 
           <FormationTimeline
@@ -2186,6 +2220,7 @@ const FormationEditor = () => {
           />
         </main>
       </div>
+      <div className="fmAudioDock" ref={setAudioSlot} />
 
       {addMenu ? (
         <AddFormationMenu
@@ -2274,6 +2309,8 @@ const FormationEditor = () => {
           index={commentIndex}
           comments={comments.byFormation.get(commentFormation.id) ?? []}
           modal={modal}
+          anchor={commentFor?.anchor ?? null}
+          drop={Boolean(commentFor?.drop)}
           onClose={() => setCommentFor(null)}
         />
       ) : null}

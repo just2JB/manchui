@@ -221,7 +221,7 @@ function drawMark(ctx, mark, cx, cy, scale, flipped, dark) {
  * 대형 정리표 한 장을 그린 canvas.
  * @param {object} doc
  * @param {{ names?: boolean, notes?: boolean, dark?: boolean, from?: number, to?: number, page?: number, pages?: number }} options
- *   names: 이름 보이기(끄면 번호) · notes: 댓글 넣기(comments: 대형 id → 댓글 목록) · dark: 어두운 바탕 · flipped: 관객을 위로(무대 180° 돌림)
+ *   names: 이름 보이기(끄면 번호) · notes: 메모 넣기(comments: 대형 id → 메모 목록) · dark: 어두운 바탕 · flipped: 관객을 위로(무대 180° 돌림)
  *   from~to: 이 장에 넣을 대형 (번호는 전체 기준)
  */
 export function drawFormationSheet(
@@ -245,7 +245,7 @@ export function drawFormationSheet(
 
   const measure = document.createElement("canvas").getContext("2d");
   measure.font = `13px ${FONT}`;
-  // 댓글: 한 줄에 하나씩 "· 내용"
+  // 메모: 한 줄에 하나씩 "· 내용"
   const noteLines = list.map((f) => {
     const items = notes ? (comments?.get(f.id) ?? []) : [];
     const text = items.map((cm) => `· ${cm.text}`).join("\n");

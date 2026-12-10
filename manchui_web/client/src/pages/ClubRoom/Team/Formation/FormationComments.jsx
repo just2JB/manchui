@@ -1,11 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { IoTrashOutline } from "react-icons/io5";
+import { IoArrowUp, IoClose, IoTrashOutline } from "react-icons/io5";
 import {
   addFormationComment,
   deleteFormationComment,
 } from "../../../../api/choreographyApi";
-import EditorSheet from "./EditorSheet";
+import { OptionSheet } from "./OptionTiles";
 import { formationLabel } from "./formationModel";
 import { commentsKey } from "./useFormationComments";
 
@@ -22,10 +22,11 @@ function timeAgo(value) {
   return new Date(t).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
 }
 
-/** 한 대형의 댓글 창 */
-const FormationComments = ({ choreoId, formation, index, comments, modal, onClose }) => {
+/** 한 대형의 메모 (팀원 누구나 남기고, 쓴 사람 · 편집 권한자가 지운다) */
+const FormationComments = ({ choreoId, formation, index, comments, modal, anchor = null, drop = false, onClose }) => {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
+  const listRef = useRef(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: commentsKey(choreoId) });
   const add = useMutation({
     mutationFn: (value) => addFormationComment(choreoId, formation.id, value),
@@ -33,71 +34,101 @@ const FormationComments = ({ choreoId, formation, index, comments, modal, onClos
       setText("");
       void refresh();
     },
-    onError: (error) => void modal?.(error.response?.data?.message ?? "댓글을 남기지 못했어요."),
+    onError: (error) => void modal?.(error.response?.data?.message ?? "메모를 남기지 못했어요."),
   });
   const remove = useMutation({
     mutationFn: (id) => deleteFormationComment(choreoId, id),
     onSuccess: () => void refresh(),
-    onError: (error) => void modal?.(error.response?.data?.message ?? "댓글을 지우지 못했어요."),
+    onError: (error) => void modal?.(error.response?.data?.message ?? "메모를 지우지 못했어요."),
   });
   const submit = () => {
     const value = text.trim();
     if (value && !add.isPending) add.mutate(value);
   };
+  // 새 메모가 생기면 맨 아래로
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [comments.length]);
 
   return (
-    <EditorSheet title={`${index + 1}. ${formationLabel(formation, index)}`} side="right" onClose={onClose}>
-      <ul className="fmCmt__list">
-        {comments.map((c) => (
-          <li key={c._id} className="fmCmt">
-            <div className="fmCmt__head">
-              <strong>{c.authorName || "알 수 없음"}</strong>
-              <span>{timeAgo(c.createdAt)}</span>
-              {c.canDelete ? (
-                <button
-                  type="button"
-                  className="fmCmt__del"
-                  onClick={async () => {
-                    if (await modal?.("댓글을 지울까요?", "confirm")) remove.mutate(c._id);
-                  }}
-                  aria-label="댓글 지우기"
-                >
-                  <IoTrashOutline aria-hidden />
-                </button>
-              ) : null}
-            </div>
-            <p className="fmCmt__text">{c.text}</p>
-          </li>
-        ))}
-      </ul>
-      <form
-        className="fmCmt__form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <textarea
-          className="fmCmt__input"
-          value={text}
-          maxLength={500}
-          rows={Math.min(5, Math.max(2, text.split("\n").length))}
-          placeholder="댓글"
-          aria-label="댓글"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              submit();
-            }
+    <OptionSheet title="메모" onClose={onClose} anchor={anchor} drop={drop}>
+      <div className="fmMemo">
+        <header className="fmMemo__head">
+          <span className="fmMemo__num">{index + 1}</span>
+          <strong className="fmMemo__title">{formationLabel(formation, index)}</strong>
+          <button type="button" className="fmMemo__close" onClick={onClose} aria-label="닫기">
+            <IoClose aria-hidden />
+          </button>
+        </header>
+
+        <div className="fmMemo__list" ref={listRef}>
+          {comments.length === 0 ? (
+            <p className="fmMemo__empty">아직 메모가 없어요</p>
+          ) : (
+            comments.map((c) => (
+              <article key={c._id} className={`fmMemo__item${c.mine ? " fmMemo__item--mine" : ""}`}>
+                <span className="fmMemo__avatar" aria-hidden="true">
+                  {(c.authorName || "?").slice(0, 1)}
+                </span>
+                <div className="fmMemo__body">
+                  <div className="fmMemo__meta">
+                    <strong>{c.authorName || "알 수 없음"}</strong>
+                    <span>{timeAgo(c.createdAt)}</span>
+                    {c.canDelete ? (
+                      <button
+                        type="button"
+                        className="fmMemo__del"
+                        onClick={async () => {
+                          if (await modal?.("메모를 지울까요?", "confirm")) remove.mutate(c._id);
+                        }}
+                        aria-label="메모 지우기"
+                      >
+                        <IoTrashOutline aria-hidden />
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="fmMemo__text">{c.text}</p>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+
+        <form
+          className="fmMemo__composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
           }}
-        />
-        <button type="submit" className="fmCmt__send" disabled={!text.trim() || add.isPending}>
-          {add.isPending ? "…" : "남기기"}
-        </button>
-      </form>
-    </EditorSheet>
+        >
+          <textarea
+            className="fmMemo__input"
+            value={text}
+            maxLength={500}
+            rows={Math.min(4, Math.max(1, text.split("\n").length))}
+            placeholder="메모 남기기"
+            aria-label="메모"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+          />
+          <button
+            type="submit"
+            className="fmMemo__send"
+            disabled={!text.trim() || add.isPending}
+            aria-label="남기기"
+          >
+            <IoArrowUp aria-hidden />
+          </button>
+        </form>
+      </div>
+    </OptionSheet>
   );
 };
 

@@ -3152,7 +3152,7 @@ input.fmBar__title:focus {
   color: var(--club-text-muted);
 }
 .fmPill--on .fmPill__text {
-  color: #16a34a;
+  color: var(--club-text);
 }
 .fmPill__input {
   position: absolute;
@@ -3180,10 +3180,11 @@ input.fmBar__title:focus {
   transition: transform 0.18s ease;
 }
 .fmPill--on .fmPill__track {
-  background: #16a34a;
+  background: var(--club-text);
 }
 .fmPill--on .fmPill__thumb {
   transform: translateX(16px);
+  background: var(--club-bg);
 }
 .fmPill__input:focus-visible + .fmPill__track {
   outline: 2px solid var(--club-text);

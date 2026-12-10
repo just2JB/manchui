@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildShareFile, parseShareFile, safeFileName } from "./formationShare.js";
+import { buildShareFile, parseShareFile, safeFileName, sheetPages } from "./formationShare.js";
 import { createInitialDoc } from "./formationModel.js";
 
 test("데이터 파일: 댄서 이름은 번호로, 팀원 연결·음원은 빼고 다시 읽힌다", () => {
@@ -27,4 +27,11 @@ test("대형 파일이 아니면 거절", () => {
 test("파일 이름 정리", () => {
   assert.equal(safeFileName('a/b:c*?"<>|'), "abc");
   assert.equal(safeFileName("  "), "대형");
+});
+
+test("정리표 장 나누기: 12개까지 한 장, 넘치면 고르게", () => {
+  const sizes = (n) => sheetPages(n).map((r) => r.to - r.from);
+  assert.deepEqual(sizes(12), [12]);
+  assert.deepEqual(sizes(13), [7, 6]);
+  assert.deepEqual(sizes(25), [9, 8, 8]);
 });

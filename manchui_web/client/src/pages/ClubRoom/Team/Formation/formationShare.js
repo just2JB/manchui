@@ -342,26 +342,27 @@ export function drawFormationSheet(
   return canvas;
 }
 
-/** 대형이 많으면 SHEET_PAGE_SIZE 개씩 여러 장으로 */
-export function drawFormationPages(doc, options = {}) {
-  const total = doc.formations.length;
+/** 장 나누기: 한 장에 SHEET_PAGE_SIZE 개까지, 넘치면 장마다 고르게 (13개 → 7 · 6) */
+export function sheetPages(total) {
   const pages = Math.max(1, Math.ceil(total / SHEET_PAGE_SIZE));
   const out = [];
+  let from = 0;
   for (let p = 0; p < pages; p += 1) {
-    const from = p * SHEET_PAGE_SIZE;
-    out.push({
-      from,
-      to: Math.min(total, from + SHEET_PAGE_SIZE),
-      canvas: drawFormationSheet(doc, {
-        ...options,
-        from,
-        to: Math.min(total, from + SHEET_PAGE_SIZE),
-        page: p + 1,
-        pages,
-      }),
-    });
+    const size = Math.ceil((total - from) / (pages - p));
+    out.push({ from, to: from + size });
+    from += size;
   }
   return out;
+}
+
+/** 대형이 많으면 여러 장으로 */
+export function drawFormationPages(doc, options = {}) {
+  const ranges = sheetPages(doc.formations.length);
+  return ranges.map(({ from, to }, p) => ({
+    from,
+    to,
+    canvas: drawFormationSheet(doc, { ...options, from, to, page: p + 1, pages: ranges.length }),
+  }));
 }
 
 /** 여러 파일 저장: 폰은 공유 창 한 번에, PC 는 하나씩 내려받기 */

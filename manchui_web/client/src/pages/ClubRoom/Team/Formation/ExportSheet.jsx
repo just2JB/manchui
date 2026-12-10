@@ -3,10 +3,10 @@ import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 import { OptionCard, OptionSheet } from "./OptionTiles";
 import {
   buildShareFile,
-  SHEET_PAGE_SIZE,
   canvasToBlob,
   drawFormationPages,
   drawFormationSheet,
+  sheetPages,
   safeFileName,
   saveBlob,
   saveBlobs,
@@ -34,7 +34,8 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
   const [notes, setNotes] = useState(true);
   const [dark, setDark] = useState(true);
   const [audienceTop, setAudienceTop] = useState(flipped);
-  const pages = Math.ceil(doc.formations.length / SHEET_PAGE_SIZE);
+  const ranges = sheetPages(doc.formations.length);
+  const pages = ranges.length;
   const [busy, setBusy] = useState(null);
   const base = safeFileName(doc.title);
 
@@ -47,8 +48,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
   useEffect(() => {
     let alive = true;
     const timer = window.setTimeout(() => {
-      const from = page * SHEET_PAGE_SIZE;
-      const to = Math.min(doc.formations.length, from + SHEET_PAGE_SIZE);
+      const { from, to } = ranges[page];
       const canvas = drawFormationSheet(doc, { names, notes, dark, flipped: audienceTop, from, to, page: page + 1, pages });
       canvas.toBlob((blob) => {
         if (!alive || !blob) return;
@@ -59,6 +59,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
       alive = false;
       window.clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ranges 는 doc 에서 나온다
   }, [doc, names, notes, dark, audienceTop, page, pages]);
 
   const run = async (kind, job) => {

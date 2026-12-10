@@ -529,6 +529,8 @@ const FormationEditor = () => {
         }
       }
       lastBeatRef.current = null;
+      // 끊은 카운트 소리는 다시 예약한다 (이미 지난 박은 건너뜀)
+      if (countInRef.current) countInRef.current.scheduled = false;
     };
     // 모바일은 audio.currentTime 이 듬성듬성 바뀌어서, 바뀐 순간부터 흐른 시간으로 메운다 (최대 250ms)
     // started: 재생(또는 위치 이동) 뒤 음원 시각이 실제로 움직이기 시작했나.
@@ -610,20 +612,30 @@ const FormationEditor = () => {
         let last = lastBeatRef.current;
         if (last == null || now > last + 1 || now < last - 1) last = now;
         const rate = audioReady ? audio.playbackRate || 1 : clockRef.current.rate;
+        // 박자 카운트 소리는 음원이 움직이기 시작하면 한꺼번에 미리 예약 (화면이 잠깐 멈춰도 빠지지 않게)
+        const cnt = countInRef.current;
+        if (cnt && !cnt.scheduled) {
+          const sound = ctx ?? ensureBeepCtx();
+          if (sound?.state === "running") {
+            cnt.scheduled = true;
+            for (let k = cnt.first; k <= cnt.go; k += 1) {
+              const ahead = (gridTime(k, b.grid) - t) / rate / 1000;
+              if (gridTime(k, b.grid) >= 0 && ahead * 1000 >= -METRONOME_LATE_MS) {
+                beep(k >= cnt.go ? "go" : "count", sound.currentTime + Math.max(0, ahead));
+              }
+            }
+          }
+        }
         while (gridTime(last + 1, b.grid) <= t + METRONOME_LOOKAHEAD_MS * rate) {
           last += 1;
-          // 카운트 박은 카운트 소리, 진짜 시작부터는 메트로놈 (둘 다 소리 시계에 미리 예약)
+          // 카운트 박(위에서 예약)과 그 앞은 건너뛰고, 진짜 시작 쪽 박부터 메트로놈
           const cin = countInRef.current;
-          const counting = cin && last >= cin.first && last <= cin.go;
-          const kind = counting
-            ? last >= cin.go ? "go" : "count"
-            : b.on && !(cin && last < cin.first)
-              ? gridCount(last, b.grid).beat === 1 ? "accent" : "tick"
-              : null;
-          const sound = ctx ?? (counting ? ensureBeepCtx() : null);
-          if (kind && !scrubRef.current.active && gridTime(last, b.grid) >= 0 && sound?.state === "running") {
+          const quiet = cin && last <= cin.go;
+          if (b.on && !quiet && !scrubRef.current.active && gridTime(last, b.grid) >= 0 && ctx?.state === "running") {
             const ahead = (gridTime(last, b.grid) - t) / rate / 1000;
-            if (ahead * 1000 >= -METRONOME_LATE_MS) beep(kind, sound.currentTime + Math.max(0, ahead));
+            if (ahead * 1000 >= -METRONOME_LATE_MS) {
+              beep(gridCount(last, b.grid).beat === 1 ? "accent" : "tick", ctx.currentTime + Math.max(0, ahead));
+            }
           }
         }
         lastBeatRef.current = last;

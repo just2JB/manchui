@@ -159,6 +159,8 @@ const SAVE_LABEL = {
   readonly: "보기 전용",
 };
 
+const NARROW_QUERY = "(max-width: 899px), (orientation: landscape) and (max-height: 500px)";
+
 const FormationEditor = () => {
   const { teamId, choreoId } = useParams();
   const nav = useNavigate();
@@ -205,9 +207,10 @@ const FormationEditor = () => {
   const [commentFor, setCommentFor] = useState(null); // 메모 창: { id: 대형 id, anchor: PC 에서 띄울 버튼 위치, drop }
   const [zoomSlot, setZoomSlot] = useState(null); // 모바일: 확대·축소를 인원 · 무대 설정 줄로
   const [audioSlot, setAudioSlot] = useState(null); // 모바일: 재생바를 맨 아래에
-  const [narrow, setNarrow] = useState(() => window.matchMedia?.("(max-width: 899px)").matches ?? false);
+  // 좁은 화면 + 폰 가로 화면: 재생바는 맨 아래, 확대·축소는 설정 줄로
+  const [narrow, setNarrow] = useState(() => window.matchMedia?.(NARROW_QUERY).matches ?? false);
   useEffect(() => {
-    const mq = window.matchMedia?.("(max-width: 899px)");
+    const mq = window.matchMedia?.(NARROW_QUERY);
     if (!mq) return undefined;
     const on = () => setNarrow(mq.matches);
     mq.addEventListener("change", on);

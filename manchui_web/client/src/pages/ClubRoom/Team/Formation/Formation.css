@@ -6417,7 +6417,7 @@ body[data-club-theme="light"] .fmStageWrap {
 .fmAudioDock:empty {
   display: none;
 }
-@media (max-width: 899px) {
+@media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
   .fmAudioDock {
     flex: none;
     padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -6539,4 +6539,67 @@ body[data-club-theme="light"] .fmStageWrap {
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
   dominant-baseline: middle;
+}
+
+/* ═════════ 폰 가로 화면: 무대는 왼쪽에 꽉, 도구 · 설정 · 타임라인은 오른쪽 칸 ═════════ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fmBar {
+    min-height: 40px;
+    padding-top: calc(2px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px;
+  }
+  .fmBody {
+    overflow: hidden;
+  }
+  .fmMain,
+  .fmPlayer__main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 42%);
+    align-content: stretch;
+    overflow: hidden;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .fmMain {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .fmPlayer__main {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .fmMain > .fmStageWrap,
+  .fmPlayer__main > .fmStageWrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: auto;
+    min-height: 0;
+  }
+  .fmMain > :not(.fmStageWrap),
+  .fmPlayer__main > :not(.fmStageWrap) {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .fmMain > :last-child,
+  .fmPlayer__main > :last-child {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .fmPlayer__transport {
+    position: static;
+    padding-bottom: 4px;
+  }
+  .fmDeck {
+    display: block;
+    padding: 0;
+  }
+  .fmDeck > .fmActions {
+    padding: 6px 10px 2px;
+  }
+  .fmActions__break {
+    display: none;
+  }
+  .fmAudioDock {
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
 }

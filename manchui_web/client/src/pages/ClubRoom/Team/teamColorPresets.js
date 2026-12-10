@@ -1,29 +1,17 @@
-/** 팀 카드·아바타에 쓰는 추천 색상 (어두운 배경에서도 구분되도록 채도 유지) */
+/** 팀 카드·아바타에 쓰는 추천 색상 12가지 (색상환 순서, 어두운 배경에서도 구분되도록 채도 유지) */
 export const TEAM_COLOR_PRESETS = [
   "#E85050",
-  "#FF5C7A",
   "#F06B9A",
-  "#E87BB0",
   "#F08A40",
-  "#F0A850",
-  "#E8C050",
-  "#D4B84A",
+  "#E8B740",
   "#8FBC6B",
-  "#5CB85C",
   "#3DB89A",
   "#4ECAD4",
   "#4A9FE8",
-  "#5B8DEF",
   "#6B7BE8",
-  "#7B68EE",
   "#9B6BE8",
-  "#B06BE8",
   "#C77DFF",
-  "#78909C",
   "#90A4AE",
-  "#8D6E63",
-  "#A1887F",
-  "#B0BEC5",
 ];
 
 export const DEFAULT_TEAM_COLOR = TEAM_COLOR_PRESETS[0];
@@ -127,4 +115,17 @@ export function toVisibleTeamColor(color, fallback = DEFAULT_ACCENT) {
     if (value >= MIN_LUMINANCE && value <= MAX_LUMINANCE) break;
   }
   return toHex(next);
+}
+
+/** 색 고르기 '다른 색' 막대: 색조(0~359) → 어느 화면에서나 잘 보이는 밝기 · 채도의 색 */
+export function colorFromHue(hue) {
+  return toHex(hslToRgb([(((Number(hue) % 360) + 360) % 360) / 360, 0.72, 0.6]));
+}
+
+/** 색의 색조(0~359). 읽을 수 없거나 무채색이면 null */
+export function hueOf(color) {
+  const rgb = parseHexColor(color);
+  if (!rgb) return null;
+  const [h, sat] = rgbToHsl(rgb);
+  return sat < 0.08 ? null : Math.round(h * 360) % 360;
 }

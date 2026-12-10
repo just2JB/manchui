@@ -4,12 +4,9 @@ import apiClient from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { useInvalidateClubTeams } from "../../../queries/useClubQueries";
-import {
-  DEFAULT_TEAM_COLOR,
-  isTeamColorPreset,
-  TEAM_COLOR_PRESETS,
-  toVisibleTeamColor,
-} from "./teamColorPresets";
+import { DEFAULT_TEAM_COLOR, toVisibleTeamColor } from "./teamColorPresets";
+import TeamColorPicker from "./TeamColorPicker";
+import TeamPreviewCard from "./TeamPreviewCard";
 import "./Team.css";
 
 const TeamCreate = () => {
@@ -41,7 +38,7 @@ const TeamCreate = () => {
         },
         { withCredentials: true },
       );
-      await modal(res.data?.message ?? "팀 생성이 완료되었습니다.");
+      // 완료 알림 창 없이 바로 새 팀으로
       invalidateTeams();
       const teamId = res.data?.team?._id;
       if (teamId) {
@@ -58,8 +55,6 @@ const TeamCreate = () => {
     }
   };
 
-  const previewName = name.trim() || "팀 이름";
-  const previewComment = comment.trim() || "팀 소개가 여기에 보여요";
   const visibleColor = toVisibleTeamColor(teamColor);
 
   return (
@@ -78,18 +73,7 @@ const TeamCreate = () => {
       </header>
 
       {/* 입력하는 대로 바뀌는 미리보기 */}
-      <div className="teamCreate__preview" aria-hidden="true">
-        <span className="teamCreate__previewMark" />
-        <div className="teamCreate__previewText">
-          <strong className={name.trim() ? "" : "teamCreate__previewPlaceholder"}>
-            {previewName}
-          </strong>
-          <small className={comment.trim() ? "" : "teamCreate__previewPlaceholder"}>
-            {previewComment}
-          </small>
-        </div>
-        <span className="teamCreate__previewMeta">멤버 1명</span>
-      </div>
+      <TeamPreviewCard name={name} comment={comment} />
 
       <form className="teamCreate__form" onSubmit={handleSubmit}>
         <div className="teamSettings__field">
@@ -105,8 +89,10 @@ const TeamCreate = () => {
             placeholder="예: 만취 A팀"
             maxLength={40}
             autoComplete="off"
+            autoFocus
             required
           />
+          <span className="teamCreate__counter">{name.length}/40</span>
         </div>
 
         <div className="teamSettings__field">
@@ -126,37 +112,7 @@ const TeamCreate = () => {
 
         <div className="teamSettings__field">
           <span className="teamSettings__label">팀 색상</span>
-          <div className="teamForm__colors" role="group" aria-label="추천 색상">
-            {TEAM_COLOR_PRESETS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                className={`teamForm__colorBtn${teamColor === color ? " teamForm__colorBtn--selected" : ""}`}
-                style={{ backgroundColor: color }}
-                aria-label={`색상 ${color}`}
-                aria-pressed={teamColor === color}
-                onClick={() => setTeamColor(color)}
-              />
-            ))}
-          </div>
-          <div className="teamForm__customColor">
-            <label className="teamForm__customColorLabel" htmlFor="team-color-custom">
-              <span
-                className={`teamForm__colorBtn teamForm__colorBtn--custom${!isTeamColorPreset(teamColor) ? " teamForm__colorBtn--selected" : ""}`}
-                style={{ backgroundColor: teamColor }}
-                aria-hidden
-              />
-              <span className="teamForm__customColorText">직접 선택</span>
-            </label>
-            <input
-              id="team-color-custom"
-              className="teamForm__colorInput"
-              type="color"
-              value={teamColor}
-              onChange={(e) => setTeamColor(e.target.value.toUpperCase())}
-              aria-label="팀 색상 직접 선택"
-            />
-          </div>
+          <TeamColorPicker value={teamColor} onChange={setTeamColor} />
         </div>
 
         <button type="submit" className="teamCreate__submit" disabled={!canSubmit}>

@@ -252,79 +252,6 @@
   line-height: 1.45;
 }
 
-.teamForm__colors {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 8px;
-  max-width: 100%;
-}
-
-@media (max-width: 380px) {
-  .teamForm__colors {
-    grid-template-columns: repeat(6, 1fr);
-  }
-}
-
-.teamForm__colorBtn {
-  width: 100%;
-  aspect-ratio: 1;
-  max-width: 40px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-  box-sizing: border-box;
-  justify-self: center;
-}
-
-.teamForm__colorBtn--selected {
-  border-color: #fff;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
-}
-
-.teamForm__customColor {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
-}
-
-.teamForm__customColorLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text-more);
-}
-
-.teamForm__customColorText {
-  user-select: none;
-}
-
-.teamForm__colorBtn--custom {
-  width: 32px;
-  height: 32px;
-  max-width: 32px;
-  flex-shrink: 0;
-  pointer-events: none;
-}
-
-.teamForm__colorInput {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .teamForm__submit {
   width: 100%;
   padding: 14px;
@@ -1764,23 +1691,6 @@ body .teamPage .teamPage__emptyBtn:hover:not(:disabled) {
 .teamSettings__saveBtn:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-.teamSettings__colorHint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0 0;
-  font-size: 0.76rem;
-  line-height: 1.45;
-  color: var(--text-more);
-}
-
-.teamSettings__colorHintSwatch {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
 }
 
 /* 멤버 목록 */
@@ -4043,4 +3953,152 @@ body[data-club-theme="light"] .practiceManual__input {
 .teamPolicy__option:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* —— 팀 색 고르기: 추천 12색 + 다른 색 무지개 막대 —— */
+.teamColor {
+  display: grid;
+  gap: 14px;
+}
+.teamColor__swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 420px;
+}
+@media (min-width: 600px) {
+  .teamColor__swatches {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    max-width: 560px;
+  }
+}
+.teamColor__swatch {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 44px;
+  aspect-ratio: 1;
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  color: #fff;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.teamColor__swatch:hover {
+  transform: scale(1.08);
+}
+.teamColor__swatch:active {
+  transform: scale(0.94);
+}
+.teamColor__swatch--on {
+  box-shadow:
+    0 0 0 3px var(--background-dark, #000),
+    0 0 0 5px var(--swatch);
+}
+.teamColor__swatch svg {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.teamColor__hue {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+}
+.teamColor__hueLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-more);
+}
+.teamColor__hueDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.teamColor__hueRange {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    hsl(0 72% 60%), hsl(60 72% 60%), hsl(120 72% 60%), hsl(180 72% 60%),
+    hsl(240 72% 60%), hsl(300 72% 60%), hsl(359 72% 60%)
+  );
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+.teamColor__hue--on .teamColor__hueRange,
+.teamColor__hueRange:hover,
+.teamColor__hueRange:active {
+  opacity: 1;
+}
+.teamColor__hueRange::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+.teamColor__hueRange::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* —— 팀 설정: 바꾼 게 있을 때만 아래에 붙는 저장 줄 —— */
+.teamSettings__saveBar {
+  position: sticky;
+  bottom: calc(var(--club-room-bottom-nav, 0px) + 12px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background-dark, #111) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb, 255, 255, 255), 0.12),
+    0 12px 28px -12px rgba(0, 0, 0, 0.6);
+  animation: teamSaveBarIn 0.2s ease;
+}
+.teamSettings__saveBar .teamSettings__dirty {
+  flex: 1;
+  min-width: 0;
+}
+.teamSettings__saveBar .teamSettings__saveBtn {
+  border-radius: 999px;
+}
+.teamSettings__resetBtn {
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-more);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.teamSettings__resetBtn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+@keyframes teamSaveBarIn {
+  from { opacity: 0; transform: translateY(8px); }
 }

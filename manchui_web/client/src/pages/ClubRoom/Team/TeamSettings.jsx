@@ -19,13 +19,9 @@ import {
   isTeamLeader,
   isTeamMember,
 } from "./teamUtils";
-import {
-  TEAM_COLOR_PRESETS,
-  isTeamColorPreset,
-  isTeamColorTooDark,
-  isTeamColorTooLight,
-  toVisibleTeamColor,
-} from "./teamColorPresets";
+import { toVisibleTeamColor } from "./teamColorPresets";
+import TeamColorPicker from "./TeamColorPicker";
+import TeamPreviewCard from "./TeamPreviewCard";
 import { updateFormationEditPolicy } from "../../../api/choreographyApi";
 import "./Team.css";
 
@@ -53,6 +49,7 @@ const TeamSettings = () => {
   const [comment, setComment] = useState("");
   const [teamColor, setTeamColor] = useState("");
   const [savingInfo, setSavingInfo] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false); // '저장했어요' 잠깐 표시
   const [openMemberId, setOpenMemberId] = useState(null);
   const [removingMemberId, setRemovingMemberId] = useState(null);
   const [transferringMemberId, setTransferringMemberId] = useState(null);
@@ -92,6 +89,12 @@ const TeamSettings = () => {
       comment.trim() !== savedComment.trim() ||
       teamColor !== (team.teamColor || "#E87070"));
 
+  const resetInfo = () => {
+    setName(team.name ?? "");
+    setTeamColor(team.teamColor || "#E87070");
+    setComment(savedComment);
+  };
+
   const handleSaveInfo = async (e) => {
     e.preventDefault();
     const trimmed = name.trim();
@@ -108,9 +111,11 @@ const TeamSettings = () => {
         },
         { withCredentials: true },
       );
-      await modal("팀 정보를 저장했습니다.");
       invalidateTeams();
       await loadTeam();
+      // 완료 알림 창 대신 저장 줄에 잠깐 표시
+      setSavedNotice(true);
+      window.setTimeout(() => setSavedNotice(false), 1800);
     } catch (error) {
       await modal(error.response?.data?.message ?? "팀 정보 저장에 실패했습니다.");
     } finally {
@@ -329,6 +334,7 @@ const TeamSettings = () => {
               기본 정보
             </h2>
             <form className="teamSettings__form" onSubmit={handleSaveInfo}>
+              <TeamPreviewCard name={name} comment={comment} memberCount={members.length} />
               <label className="teamSettings__field">
                 <span className="teamSettings__label">이름</span>
                 <input
@@ -352,64 +358,26 @@ const TeamSettings = () => {
               </label>
               <div className="teamSettings__field">
                 <span className="teamSettings__label">팀 색상</span>
-                <div className="teamForm__colors" role="group" aria-label="추천 색상">
-                  {TEAM_COLOR_PRESETS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      className={`teamForm__colorBtn${teamColor === color ? " teamForm__colorBtn--selected" : ""}`}
-                      style={{ backgroundColor: color }}
-                      aria-label={`색상 ${color}`}
-                      aria-pressed={teamColor === color}
-                      onClick={() => setTeamColor(color)}
-                    />
-                  ))}
-                </div>
-                <div className="teamForm__customColor">
-                  <label
-                    className="teamForm__customColorLabel"
-                    htmlFor="team-settings-color"
-                  >
-                    <span
-                      className={`teamForm__colorBtn teamForm__colorBtn--custom${!isTeamColorPreset(teamColor) ? " teamForm__colorBtn--selected" : ""}`}
-                      style={{ backgroundColor: teamColor }}
-                      aria-hidden
-                    />
-                    <span className="teamForm__customColorText">직접 선택</span>
-                  </label>
-                  <input
-                    id="team-settings-color"
-                    className="teamForm__colorInput"
-                    type="color"
-                    value={teamColor}
-                    onChange={(e) => setTeamColor(e.target.value.toUpperCase())}
-                    aria-label="팀 색상 직접 선택"
-                  />
-                </div>
-                {isTeamColorTooDark(teamColor) || isTeamColorTooLight(teamColor) ? (
-                  <p className="teamSettings__colorHint">
-                    <span
-                      className="teamSettings__colorHintSwatch"
-                      style={{ background: toVisibleTeamColor(teamColor) }}
-                      aria-hidden
-                    />
-                    {isTeamColorTooDark(teamColor) ? "어두운" : "밝은"} 색은 화면에서 잘 보이도록
-                    이렇게 조금 {isTeamColorTooDark(teamColor) ? "밝혀서" : "어둡게"} 보여줘요.
-                  </p>
-                ) : null}
+                <TeamColorPicker value={teamColor} onChange={setTeamColor} />
               </div>
-              <div className="teamSettings__formFoot">
-                {infoChanged ? (
-                  <span className="teamSettings__dirty">저장하지 않은 변경이 있어요</span>
-                ) : null}
-                <button
-                  type="submit"
-                  className="teamSettings__saveBtn"
-                  disabled={!name.trim() || savingInfo || !infoChanged}
-                >
-                  {savingInfo ? "저장 중…" : "저장"}
-                </button>
-              </div>
+              {/* 바꾼 게 있을 때만 화면 아래에 붙는 저장 줄 */}
+              {infoChanged || savingInfo || savedNotice ? (
+                <div className="teamSettings__saveBar" role="status">
+                  <span className="teamSettings__dirty">
+                    {savedNotice && !infoChanged ? "저장했어요" : "저장하지 않은 변경이 있어요"}
+                  </span>
+                  {infoChanged ? (
+                    <>
+                      <button type="button" className="teamSettings__resetBtn" onClick={resetInfo} disabled={savingInfo}>
+                        되돌리기
+                      </button>
+                      <button type="submit" className="teamSettings__saveBtn" disabled={!name.trim() || savingInfo}>
+                        {savingInfo ? "저장 중…" : "저장"}
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
             </form>
           </section>
         ) : null}

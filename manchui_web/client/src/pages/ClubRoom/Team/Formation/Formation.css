@@ -6145,8 +6145,8 @@ textarea.fmNote:focus {
   padding: 11px 14px;
   border: 0;
   border-radius: 12px;
-  background: var(--team-accent, #ff655c);
-  color: #fff;
+  background: var(--club-text);
+  color: var(--club-bg);
   font: inherit;
   font-weight: 700;
   cursor: pointer;

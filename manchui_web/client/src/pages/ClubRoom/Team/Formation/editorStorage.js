@@ -5,6 +5,7 @@
 import { clampRate } from "./formationModel";
 
 export const FLIP_STORAGE_KEY = "manchui.formation.flipped";
+export const MIRROR_STORAGE_KEY = "manchui.formation.mirror";
 export const RATE_STORAGE_KEY = "manchui.formation.rate";
 export const COUNTDOWN_STORAGE_KEY = "manchui.formation.countdown";
 export const METRONOME_STORAGE_KEY = "manchui.formation.metronome";

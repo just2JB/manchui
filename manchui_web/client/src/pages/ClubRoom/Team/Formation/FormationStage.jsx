@@ -138,6 +138,7 @@ const FormationStage = ({
   onCurveReset,
   onCurveSplit,
   flipped = false,
+  mirrored = false,
   selectedIds,
   canEdit,
   tween = false,
@@ -182,15 +183,22 @@ const FormationStage = ({
   };
   const flipX = bounds.x0 + bounds.x1;
   const flipY = bounds.y0 + bounds.y1;
-  /** 저장 좌표 ↔ 화면 좌표 (뒤집기는 자기 자신이 역함수) */
-  const toView = (p) => (flipped ? { x: flipX - p.x, y: flipY - p.y } : p);
+  /** 저장 좌표 ↔ 화면 좌표 (뒤집기 · 거울은 자기 자신이 역함수). 거울 = 좌우만 한 번 더 뒤집기 */
+  const toView = (p) => {
+    if (!flipped && !mirrored) return p;
+    const x = flipped ? flipX - p.x : p.x;
+    return { x: mirrored ? flipX - x : x, y: flipped ? flipY - p.y : p.y };
+  };
   /** 저장 좌표 사각형 → 화면 사각형 */
-  const rectView = (x, y, w, h) => (flipped ? { x: flipX - x - w, y: flipY - y - h, w, h } : { x, y, w, h });
+  const rectView = (x, y, w, h) => {
+    const r = flipped ? { x: flipX - x - w, y: flipY - y - h, w, h } : { x, y, w, h };
+    return mirrored ? { ...r, x: flipX - r.x - w } : r;
+  };
   const baseCenter = { x: base.x + base.w / 2, y: base.y + base.h / 2 };
 
   // 보이는 영역: 가운데 좌표 + 배율. 무대 크기가 바뀌면 처음 화면으로
   const [view, setView] = useState({ cx: baseCenter.x, cy: baseCenter.y, zoom: 1 });
-  const layoutKey = `${bounds.x0},${bounds.y0},${bounds.x1},${bounds.y1}${flipped ? "f" : ""}`;
+  const layoutKey = `${bounds.x0},${bounds.y0},${bounds.x1},${bounds.y1}${flipped ? "f" : ""}${mirrored ? "m" : ""}`;
   const [viewKey, setViewKey] = useState(layoutKey);
   if (viewKey !== layoutKey) {
     setViewKey(layoutKey);
@@ -500,8 +508,9 @@ const FormationStage = ({
     if (gesture.kind === "dancer") {
       if (!gesture.canDrag) return;
       const sign = flipped ? -1 : 1;
+      const signX = mirrored ? -sign : sign;
       onDrag(
-        { dx: (point.x - gesture.startPoint.x) * sign, dy: (point.y - gesture.startPoint.y) * sign },
+        { dx: (point.x - gesture.startPoint.x) * signX, dy: (point.y - gesture.startPoint.y) * sign },
         gesture.dancerId,
         gesture.ids,
       );
@@ -817,6 +826,7 @@ const FormationStage = ({
           </text>
           <text x={bounds.x0} y={flipped ? bounds.y1 + PAD * 0.65 : bounds.y0 - PAD * 0.35} className="fmStage__size">
             {width} × {depth}칸{t ? ` · 돌출 ${t.width}×${t.depth}칸` : ""}
+            {mirrored ? " · 거울" : ""}
           </text>
         </g>
 
@@ -828,7 +838,7 @@ const FormationStage = ({
             return (
               <g
                 key={mark.id}
-                transform={`translate(${p.x} ${p.y}) rotate(${(mark.rot || 0) + (flipped ? 180 : 0)})`}
+                transform={`translate(${p.x} ${p.y}) rotate(${(mirrored ? -1 : 1) * (mark.rot || 0) + (flipped ? 180 : 0)})`}
                 className={`fmMark${selected ? " fmMark--selected" : ""}`}
                 onPointerDown={(e) => {
                   if (!markMode || e.button !== 0) return;

@@ -8,6 +8,7 @@ import {
   IoArrowUndo,
   IoGridOutline,
   IoLayersOutline,
+  IoSwapHorizontalOutline,
   IoCreateOutline,
   IoBrushOutline,
   IoClipboardOutline,
@@ -127,6 +128,7 @@ import {
   CLICK_VOLUME_STORAGE_KEY,
   readChoice,
   readFlipped,
+  MIRROR_STORAGE_KEY,
   readRate,
   readUnit,
   writeChoice,
@@ -207,6 +209,13 @@ const FormationEditor = () => {
   // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
   const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
+  // 거울 보기(재생 모드): 연습실 거울 앞에서 보듯 좌우를 바꿔 보여준다. 저장 좌표는 그대로
+  const [mirrored, setMirrored] = useState(() => readChoice(MIRROR_STORAGE_KEY, [0, 1], 0) === 1);
+  const toggleMirrored = () =>
+    setMirrored((v) => {
+      writeChoice(MIRROR_STORAGE_KEY, v ? 0 : 1);
+      return !v;
+    });
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [saveState, setSaveState] = useState("saved");
   const [dragging, setDragging] = useState(false);
@@ -1827,6 +1836,13 @@ const FormationEditor = () => {
               pressed={flipped}
               onClick={toggleFlipped}
             />
+            <OptionTile
+              icon={IoSwapHorizontalOutline}
+              label="거울 보기"
+              active={mirrored}
+              pressed={mirrored}
+              onClick={toggleMirrored}
+            />
           </OptionTiles>
         </OptionCard>
         <PlaybackSettings
@@ -1933,6 +1949,7 @@ const FormationEditor = () => {
               nextCurves={nextFormation?.curves}
               nextPositions={showNext && !view.moving && !jump && nextFormation ? nextFormation.positions : null}
               flipped={flipped}
+              mirrored={mirrored}
               selectedIds={visibleSelection}
               canEdit={false}
               multiSelectMode={false}

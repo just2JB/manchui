@@ -28,9 +28,10 @@ const FocusOverlay = ({
         {index + 1}
         <small> / {count}</small>
       </span>
-      <strong key={moving ? "moving" : index} className="fmFocusName__text">
-        {moving ? "이동 중" : label}
+      <strong key={index} className="fmFocusName__text">
+        {label}
       </strong>
+      {moving ? <span className="fmMovingTag">이동 중</span> : null}
       {secondsToNext != null ? (
         <span className="fmFocusName__left" title="다음 대형으로 움직이기까지">
           {secondsToNext}초

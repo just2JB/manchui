@@ -3136,9 +3136,6 @@ input.fmBar__title:focus {
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
-.fmPlayer__name--moving .fmPlayer__nameText {
-  color: var(--club-text-muted);
-}
 @media (min-width: 900px) {
   .fmPlayer__main {
     grid-template-rows: minmax(0, 1fr) auto auto auto auto;
@@ -4621,8 +4618,25 @@ input.fmBar__title:focus {
   font-size: 1rem;
   font-weight: 700;
 }
-.fmFocusName--moving .fmFocusName__text {
+/* 이동 중 표시: 이름 옆 작은 알약 */
+.fmMovingTag {
+  flex: none;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.1);
   color: var(--club-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+  animation: fmMovingPulse 1.2s ease-in-out infinite;
+}
+@keyframes fmMovingPulse {
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmMovingTag { animation: none; }
 }
 
 /* 무대 전체 보기: 아래쪽 재생 조절 (알약) */

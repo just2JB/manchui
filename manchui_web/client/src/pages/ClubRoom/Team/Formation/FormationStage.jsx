@@ -2,7 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoAdd, IoContractOutline, IoRemove, IoScanOutline } from "react-icons/io5";
 import { MarkGlyph } from "./MarkBar";
-import { DANCER_RADIUS, curveControl, curvePoint, stageOutline, stageShape } from "./formationModel";
+import {
+  DANCER_RADIUS,
+  cubicPoint,
+  curveAnchors,
+  curveControls,
+  isTwoPointCurve,
+  stageOutline,
+  stageShape,
+} from "./formationModel";
 
 /**
  * 무대 (SVG, 단위 m). 관객은 아래쪽.
@@ -64,39 +72,45 @@ function numberInk(hex) {
 
 const PATH_TRIM = DANCER_RADIUS + 0.06;
 
+/** 3차 베지어의 blossom f(u, v, w) */
+function blossom(pts, u, v, w) {
+  const step = (ps, t) => ps.slice(1).map((p, i) => ({
+    x: ps[i].x + (p.x - ps[i].x) * t,
+    y: ps[i].y + (p.y - ps[i].y) * t,
+  }));
+  return step(step(step(pts, u), v), w)[0];
+}
+
 /**
- * 화면에 그릴 동선 (2차 베지어). 양 끝은 점 안으로 파고들지 않게 잘라 낸다.
+ * 화면에 그릴 동선 (3차 베지어). 양 끝은 점 안으로 파고들지 않게 잘라 낸다.
  * 입력은 화면 좌표. 너무 짧으면 d 가 null.
- * @returns {{ d: string|null, tail: {x1,y1,x2,y2}|null, peak: {x,y} }}
+ * @returns {{ d: string|null, tail: {x1,y1,x2,y2}|null }}
  */
-function curveGeometry(from, to, control) {
-  const peak = curvePoint(from, to, control, 0.5);
+function curveGeometry(from, to, [c1, c2]) {
+  const pts = [from, c1, c2, to];
   let len = 0;
   let prev = from;
-  for (let i = 1; i <= 8; i += 1) {
-    const p = curvePoint(from, to, control, i / 8);
+  for (let i = 1; i <= 12; i += 1) {
+    const p = cubicPoint(from, c1, c2, to, i / 12);
     len += Math.hypot(p.x - prev.x, p.y - prev.y);
     prev = p;
   }
-  if (len <= PATH_TRIM * 2) return { d: null, tail: null, peak };
+  if (len <= PATH_TRIM * 2) return { d: null, tail: null };
   const t0 = PATH_TRIM / len;
   const t1 = 1 - t0;
-  const p0 = curvePoint(from, to, control, t0);
-  const p1 = curvePoint(from, to, control, t1);
   // [t0, t1] 만 떼어 낸 곡선의 조절점
-  const w0 = (1 - t0) * (1 - t1);
-  const w1 = (1 - t0) * t1 + t0 * (1 - t1);
-  const w2 = t0 * t1;
-  const q = {
-    x: w0 * from.x + w1 * control.x + w2 * to.x,
-    y: w0 * from.y + w1 * control.y + w2 * to.y,
-  };
+  const p0 = blossom(pts, t0, t0, t0);
+  const q1 = blossom(pts, t0, t0, t1);
+  const q2 = blossom(pts, t0, t1, t1);
+  const p1 = blossom(pts, t1, t1, t1);
   return {
-    d: `M${p0.x} ${p0.y} Q${q.x} ${q.y} ${p1.x} ${p1.y}`,
-    tail: { x1: q.x, y1: q.y, x2: p1.x, y2: p1.y },
-    peak,
+    d: `M${p0.x} ${p0.y} C${q1.x} ${q1.y} ${q2.x} ${q2.y} ${p1.x} ${p1.y}`,
+    tail: { x1: q2.x, y1: q2.y, x2: p1.x, y2: p1.y },
   };
 }
+
+/** 저장 좌표의 동선 → 화면 좌표의 조절점 */
+const viewControls = (toView, a, b, bend) => curveControls(a, b, bend).map(toView);
 
 /** 선 끝(x2,y2)에 붙이는 작은 화살촉 */
 function arrowHead({ x1, y1, x2, y2 }, size = 0.16) {
@@ -122,7 +136,9 @@ const FormationStage = ({
   onCurve,
   onCurveEnd,
   onCurveReset,
+  onCurveSplit,
   flipped = false,
+  mirrored = false,
   selectedIds,
   canEdit,
   tween = false,
@@ -148,6 +164,9 @@ const FormationStage = ({
   const gestureRef = useRef(null);
   const touchesRef = useRef(new Map());
   const [marquee, setMarquee] = useState(null);
+  // 거리 숫자: 올리면(호버) 그 선을 강조, 누르면 고정 { axis: "x" | "y", at }
+  const [distHover, setDistHover] = useState(null);
+  const [distPin, setDistPin] = useState(null);
 
   const { width, depth } = stage;
   // 무대 아래 공간(앞·뒤·좌·우) · 돌출 무대까지 감싼 범위. 무대 왼쪽 뒤가 (0, 0)이라 음수일 수 있다
@@ -164,16 +183,29 @@ const FormationStage = ({
   };
   const flipX = bounds.x0 + bounds.x1;
   const flipY = bounds.y0 + bounds.y1;
-  /** 저장 좌표 ↔ 화면 좌표 (뒤집기는 자기 자신이 역함수) */
-  const toView = (p) => (flipped ? { x: flipX - p.x, y: flipY - p.y } : p);
+  /** 저장 좌표 ↔ 화면 좌표 (뒤집기 · 거울은 자기 자신이 역함수). 거울 = 좌우만 한 번 더 뒤집기 */
+  const toView = (p) => {
+    if (!flipped && !mirrored) return p;
+    const x = flipped ? flipX - p.x : p.x;
+    return { x: mirrored ? flipX - x : x, y: flipped ? flipY - p.y : p.y };
+  };
   /** 저장 좌표 사각형 → 화면 사각형 */
-  const rectView = (x, y, w, h) => (flipped ? { x: flipX - x - w, y: flipY - y - h, w, h } : { x, y, w, h });
+  const rectView = (x, y, w, h) => {
+    const r = flipped ? { x: flipX - x - w, y: flipY - y - h, w, h } : { x, y, w, h };
+    return mirrored ? { ...r, x: flipX - r.x - w } : r;
+  };
   const baseCenter = { x: base.x + base.w / 2, y: base.y + base.h / 2 };
 
   // 보이는 영역: 가운데 좌표 + 배율. 무대 크기가 바뀌면 처음 화면으로
   const [view, setView] = useState({ cx: baseCenter.x, cy: baseCenter.y, zoom: 1 });
-  const layoutKey = `${bounds.x0},${bounds.y0},${bounds.x1},${bounds.y1}${flipped ? "f" : ""}`;
+  const layoutKey = `${bounds.x0},${bounds.y0},${bounds.x1},${bounds.y1}${flipped ? "f" : ""}${mirrored ? "m" : ""}`;
   const [viewKey, setViewKey] = useState(layoutKey);
+  // 앞뒤 회전 · 좌우 반전을 바꾸면 무대가 실제로 돌거나 뒤집히는 모습을 잠깐 보여준다
+  const [orient, setOrient] = useState({ flipped, mirrored, anim: null, n: 0 });
+  if (orient.flipped !== flipped || orient.mirrored !== mirrored) {
+    setOrient({ flipped, mirrored, anim: orient.flipped !== flipped ? "Rot" : "Mir", n: orient.n + 1 });
+  }
+  const orientAnim = orient.anim ? ` fmStage--anim${orient.anim}${orient.n % 2}` : "";
   if (viewKey !== layoutKey) {
     setViewKey(layoutKey);
     setView({ cx: baseCenter.x, cy: baseCenter.y, zoom: 1 });
@@ -353,18 +385,33 @@ const FormationStage = ({
   };
 
   /** 동선 가운데 원 잡기 → 끌어서 휘기. a, b 는 저장 좌표 */
-  const handleCurvePointerDown = (event, which, dancerId, a, b) => {
+  const handleCurvePointerDown = (event, handle) => {
     if (event.button !== 0) return;
     event.stopPropagation();
     const svg = svgRef.current;
+    const { which, id: dancerId, a, b, slot, bend } = handle;
+    const t = !isTwoPointCurve(bend) ? 0.5 : slot === 0 ? 1 / 3 : 2 / 3;
     gestureRef.current = {
       kind: "curve",
       which,
       dancerId,
-      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      slot,
+      bend,
+      mid: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
       startClient: { x: event.clientX, y: event.clientY },
       moved: false,
+      longPressed: false,
+      pressTimer: null,
     };
+    // 꾹 누르기: 점 1개(또는 직선) → 점 2개, 점 2개 → 곧게
+    const gesture = gestureRef.current;
+    gesture.pressTimer = window.setTimeout(() => {
+      if (gestureRef.current !== gesture || gesture.moved) return;
+      gesture.longPressed = true;
+      navigator.vibrate?.(12);
+      if (isTwoPointCurve(bend)) onCurveReset?.(which, dancerId);
+      else onCurveSplit?.(which, dancerId);
+    }, LONG_PRESS_MS);
     svg.setPointerCapture(event.pointerId);
   };
 
@@ -455,17 +502,21 @@ const FormationStage = ({
     const point = toStagePoint(svgRef.current, event.clientX, event.clientY);
     if (gesture.kind === "curve") {
       const stored = toView(point); // 뒤집기는 자기 자신이 역함수
-      onCurve?.(gesture.which, gesture.dancerId, {
-        dx: stored.x - gesture.mid.x,
-        dy: stored.y - gesture.mid.y,
-      });
+      const dx = stored.x - gesture.mid.x;
+      const dy = stored.y - gesture.mid.y;
+      let bend = { dx, dy };
+      if (isTwoPointCurve(gesture.bend)) {
+        bend = gesture.slot === 0 ? { ...gesture.bend, dx, dy } : { ...gesture.bend, dx2: dx, dy2: dy };
+      }
+      onCurve?.(gesture.which, gesture.dancerId, bend);
       return;
     }
     if (gesture.kind === "dancer") {
       if (!gesture.canDrag) return;
       const sign = flipped ? -1 : 1;
+      const signX = mirrored ? -sign : sign;
       onDrag(
-        { dx: (point.x - gesture.startPoint.x) * sign, dy: (point.y - gesture.startPoint.y) * sign },
+        { dx: (point.x - gesture.startPoint.x) * signX, dy: (point.y - gesture.startPoint.y) * sign },
         gesture.dancerId,
         gesture.ids,
       );
@@ -568,6 +619,58 @@ const FormationStage = ({
     if (band.size < 0.6) return null;
     return { ...toView(band.p), vertical: band.vertical };
   })();
+  // 거리 표기 (본무대 가장자리에 붙여서, 무대 아래 공간은 무시)
+  //  세로선: 무대 앞에 센터 0 에서 2칸마다 · 가로선: 무대 왼쪽에 앞에서부터 2칸마다
+  const distActive = distPin ?? distHover;
+  const distMark = (key, axis, at, label, tickA, tickB, textAt) => {
+    const a = toView(tickA);
+    const b = toView(tickB);
+    const t = toView(textAt);
+    const on = distActive?.axis === axis && distActive.at === at;
+    const pinned = distPin?.axis === axis && distPin.at === at;
+    return (
+      <g
+        key={key}
+        className={`fmStage__dist${on ? " fmStage__dist--on" : ""}`}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setDistHover({ axis, at })}
+        onPointerLeave={() => setDistHover(null)}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          setDistPin(pinned ? null : { axis, at });
+        }}
+      >
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+        <circle cx={t.x} cy={t.y} r={0.2} className="fmStage__distHit" />
+        <text x={t.x} y={t.y}>
+          {label}
+        </text>
+      </g>
+    );
+  };
+  // 돌출 무대에 걸리는 숫자는 돌출 무대 끝에 붙이고, 강조선도 거기까지
+  const thrust = shape.thrust;
+  const frontAt = (x) =>
+    thrust && x >= thrust.x - 1e-6 && x <= thrust.x + thrust.width + 1e-6 ? depth + thrust.depth : depth;
+  const distanceMarks = [];
+  for (let k = 0; k <= width / 2 + 1e-6; k += 2) {
+    for (const sign of k === 0 ? [1] : [-1, 1]) {
+      const x = width / 2 + sign * k;
+      const fy = frontAt(x);
+      distanceMarks.push(
+        distMark(`dx${sign}${k}`, "x", x, k, { x, y: fy }, { x, y: fy + 0.1 }, { x, y: fy + 0.26 }),
+      );
+    }
+  }
+  for (let k = 2; k <= depth + 1e-6; k += 2) {
+    const y = depth - k;
+    distanceMarks.push(distMark(`dy${k}`, "y", y, k, { x: 0, y }, { x: -0.1, y }, { x: -0.26, y }));
+  }
+  // 강조한 거리의 선: 본무대를 가로지른다
+  const distLine = distActive
+    ? distActive.axis === "x"
+      ? [toView({ x: distActive.at, y: 0 }), toView({ x: distActive.at, y: frontAt(distActive.at) })]
+      : [toView({ x: 0, y: distActive.at }), toView({ x: width, y: distActive.at })]
+    : null;
   const centerA = toView({ x: width / 2, y: 0 });
   const centerB = toView({ x: width / 2, y: depth });
 
@@ -605,26 +708,31 @@ const FormationStage = ({
   // 동선을 고칠 수 있을 때만 가운데 원을 단다 (너무 짧은 동선은 빼고)
   const curvesEditable = canEdit && Boolean(onCurve);
   const handleOf = (which, curves) => ({ id, from, to, color }) => {
-    const control = curveControl(from, to, curves?.[id]);
     const viewFrom = toView(from);
     const viewTo = toView(to);
     if (Math.hypot(viewTo.x - viewFrom.x, viewTo.y - viewFrom.y) <= PATH_TRIM * 2) return null;
-    return {
-      key: `${which}-${id}`,
+    const bend = curves?.[id] ?? null;
+    return curveAnchors(from, to, bend).map((point, slot) => ({
+      key: `${which}-${id}-${slot}`,
       which,
       id,
+      slot,
+      bend,
       a: from,
       b: to,
-      peak: toView(curvePoint(from, to, control, 0.5)),
+      peak: toView(point),
       color,
-      curved: Boolean(curves?.[id]),
-    };
+      curved: Boolean(bend),
+      two: isTwoPointCurve(bend),
+    }));
   };
   const curveHandles = curvesEditable
     ? [
         ...(prevCurves !== null ? paths.map(handleOf("prev", prevCurves)) : []),
         ...nextPaths.map(handleOf("next", nextCurves)),
-      ].filter(Boolean)
+      ]
+        .filter(Boolean)
+        .flat()
     : [];
 
   // 확대·축소 (모바일 편집 화면은 무대 밖 줄로 옮겨 그린다)
@@ -658,7 +766,7 @@ const FormationStage = ({
     <div className="fmStageView">
       <svg
         ref={svgRef}
-        className={`fmStage${tween ? " fmStage--tween" : ""}${markMode ? " fmStage--marking" : ""}`}
+        className={`fmStage${tween ? " fmStage--tween" : ""}${markMode ? " fmStage--marking" : ""}${orientAnim}`}
         viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
         onPointerDownCapture={handlePointerDownCapture}
@@ -667,7 +775,7 @@ const FormationStage = ({
         onPointerCancel={(e) => finishGesture(e, true)}
         onAuxClick={(e) => e.preventDefault()}
         role="application"
-        aria-label={`무대 ${width}m × ${depth}m`}
+        aria-label={`무대 ${width} × ${depth}칸`}
       >
         {/* 화면 이동 후에도 빈 곳 어디든 누를 수 있게 넉넉히 깐다 */}
         <rect
@@ -701,6 +809,17 @@ const FormationStage = ({
           </g>
         ) : null}
         <polygon points={outline} className="fmStage__floor" pointerEvents="none" />
+        {distLine ? (
+          <line
+            x1={distLine[0].x}
+            y1={distLine[0].y}
+            x2={distLine[1].x}
+            y2={distLine[1].y}
+            className="fmStage__distLine"
+            pointerEvents="none"
+          />
+        ) : null}
+        <g>{distanceMarks}</g>
         <g pointerEvents="none">
           {gridLines}
           <line x1={centerA.x} y1={centerA.y} x2={centerB.x} y2={centerB.y} className="fmStage__center" />
@@ -712,7 +831,8 @@ const FormationStage = ({
             관객
           </text>
           <text x={bounds.x0} y={flipped ? bounds.y1 + PAD * 0.65 : bounds.y0 - PAD * 0.35} className="fmStage__size">
-            {width}m × {depth}m{t ? ` · 돌출 ${t.width}×${t.depth}m` : ""}
+            {width} × {depth}칸{t ? ` · 돌출 ${t.width}×${t.depth}칸` : ""}
+            {mirrored ? " · 좌우 반전" : ""}
           </text>
         </g>
 
@@ -724,7 +844,7 @@ const FormationStage = ({
             return (
               <g
                 key={mark.id}
-                transform={`translate(${p.x} ${p.y}) rotate(${(mark.rot || 0) + (flipped ? 180 : 0)})`}
+                transform={`translate(${p.x} ${p.y}) rotate(${(mirrored ? -1 : 1) * (mark.rot || 0) + (flipped ? 180 : 0)})`}
                 className={`fmMark${selected ? " fmMark--selected" : ""}`}
                 onPointerDown={(e) => {
                   if (!markMode || e.button !== 0) return;
@@ -765,11 +885,7 @@ const FormationStage = ({
 
         <g pointerEvents="none">
           {nextPaths.map(({ id, from: rawFrom, to: rawTo, selected, color }) => {
-            const g = curveGeometry(
-              toView(rawFrom),
-              toView(rawTo),
-              toView(curveControl(rawFrom, rawTo, nextCurves?.[id])),
-            );
+            const g = curveGeometry(toView(rawFrom), toView(rawTo), viewControls(toView, rawFrom, rawTo, nextCurves?.[id]));
             const to = toView(rawTo);
             return (
               <g
@@ -784,11 +900,7 @@ const FormationStage = ({
             );
           })}
           {paths.map(({ id, from: rawFrom, to: rawTo, selected, color }) => {
-            const g = curveGeometry(
-              toView(rawFrom),
-              toView(rawTo),
-              toView(curveControl(rawFrom, rawTo, prevCurves?.[id])),
-            );
+            const g = curveGeometry(toView(rawFrom), toView(rawTo), viewControls(toView, rawFrom, rawTo, prevCurves?.[id]));
             const from = toView(rawFrom);
             return (
               <g
@@ -804,20 +916,21 @@ const FormationStage = ({
           })}
         </g>
 
-        {/* 동선 가운데 원: 끌면 휘고, 두 번 누르면 곧게 */}
+        {/* 동선 위 원: 끌면 휘고, 꾹 누르면 점 1개 → 점 2개 → 곧게 */}
         {curveHandles.length > 0 ? (
           <g>
-            {curveHandles.map(({ key, which, id, a, b, peak, color, curved }) => (
+            {curveHandles.map((handle) => (
               <g
-                key={key}
-                className={`fmStage__bend${curved ? " fmStage__bend--curved" : ""}`}
-                style={{ color }}
-                onPointerDown={(e) => handleCurvePointerDown(e, which, id, a, b)}
-                onDoubleClick={() => onCurveReset?.(which, id)}
+                key={handle.key}
+                className={`fmStage__bend${handle.curved ? " fmStage__bend--curved" : ""}`}
+                style={{ color: handle.color }}
+                onPointerDown={(e) => handleCurvePointerDown(e, handle)}
               >
-                <circle cx={peak.x} cy={peak.y} r={0.22} className="fmStage__bendHit" />
-                <circle cx={peak.x} cy={peak.y} r={0.075} className="fmStage__bendDot" />
-                <title>끌어서 동선 휘기 · 두 번 누르면 곧게</title>
+                <circle cx={handle.peak.x} cy={handle.peak.y} r={0.22} className="fmStage__bendHit" />
+                <circle cx={handle.peak.x} cy={handle.peak.y} r={0.075} className="fmStage__bendDot" />
+                <title>
+                  {handle.two ? "끌어서 동선 휘기 · 꾹 누르면 곧게" : "끌어서 동선 휘기 · 꾹 누르면 점 2개로"}
+                </title>
               </g>
             ))}
           </g>

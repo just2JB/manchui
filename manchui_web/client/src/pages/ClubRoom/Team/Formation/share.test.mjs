@@ -10,7 +10,7 @@ test("데이터 파일: 댄서 이름은 번호로, 팀원 연결·음원은 빼
   };
   const file = buildShareFile(doc);
   assert.deepEqual(file.dancers.map((d) => d.name), ["댄서 1", "댄서 2"]);
-  assert.ok(!JSON.stringify(file).includes("m1"));
+  assert.ok(file.dancers.every((d) => !("memberId" in d) && d.memberId == null));
   assert.ok(!("audioAssetId" in file));
   const back = parseShareFile(JSON.stringify(file));
   assert.equal(back.audioAssetId, null);

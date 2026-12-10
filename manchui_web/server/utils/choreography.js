@@ -209,11 +209,19 @@ function cleanChoreographyPayload(body, team) {
       if (!c) continue;
       const dx = Number(c.dx);
       const dy = Number(c.dy);
-      if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) continue;
+      const two = c.dx2 != null && c.dy2 != null;
+      if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0 && !two)) continue;
       curves[dancerId] = {
         dx: round2(clampNumber(dx, -maxBend, maxBend, 0)),
         dy: round2(clampNumber(dy, -maxBend, maxBend, 0)),
       };
+      // 점 2개로 휜 동선: 두 번째 점
+      const dx2 = Number(c.dx2);
+      const dy2 = Number(c.dy2);
+      if (c.dx2 != null && c.dy2 != null && Number.isFinite(dx2) && Number.isFinite(dy2)) {
+        curves[dancerId].dx2 = round2(clampNumber(dx2, -maxBend, maxBend, 0));
+        curves[dancerId].dy2 = round2(clampNumber(dy2, -maxBend, maxBend, 0));
+      }
     }
     formations.push({
       id,

@@ -13,7 +13,7 @@ const SIZE_PRESETS = [
 const half = (v) => Math.round(Number(v) * 2) / 2;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-/** − 값 + : 버튼은 0.5m 씩, 가운데 숫자는 눌러서 바로 입력 */
+/** − 값 + : 버튼은 반 칸씩 (1칸 = 격자 한 칸), 가운데 숫자는 눌러서 바로 입력 */
 const Stepper = ({ label, value, min, max, step = 0.5, disabled, onChange, compact }) => {
   const set = (raw) => {
     const v = clamp(half(raw), min, max);
@@ -42,7 +42,7 @@ const Stepper = ({ label, value, min, max, step = 0.5, disabled, onChange, compa
           step={step}
           defaultValue={value}
           disabled={disabled}
-          aria-label={`${label}(m)`}
+          aria-label={`${label}(칸)`}
           onFocus={(e) => e.currentTarget.select()}
           onBlur={(e) => set(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
@@ -133,7 +133,7 @@ const StageSettings = ({
             <div className="fmStageSet__head">
               <strong>크기</strong>
               <span>
-                {stage.width} × {stage.depth}m
+                {stage.width} × {stage.depth}칸
               </span>
             </div>
             <div className="fmStageSet__presets" role="group" aria-label="크기 프리셋">
@@ -223,7 +223,7 @@ const StageSettings = ({
                   <div className="fmStageSet__slideHead">
                     <span>위치</span>
                     <span className="fmStageSet__slideValue">
-                      {offset === 0 ? "가운데" : `${offset < 0 ? "왼쪽" : "오른쪽"} ${Math.abs(offset)}m`}
+                      {offset === 0 ? "가운데" : `${offset < 0 ? "왼쪽" : "오른쪽"} ${Math.abs(offset)}칸`}
                     </span>
                   </div>
                   <input
@@ -286,8 +286,8 @@ const StageSettings = ({
         <div className="fmStageSet__card">
           <StageMini stage={stage} />
           <p className="fmPanel__hint">
-            무대 {stage.width}m × {stage.depth}m
-            {thrust ? ` · 돌출 ${thrust.width}×${thrust.depth}m` : ""}
+            무대 {stage.width} × {stage.depth}칸
+            {thrust ? ` · 돌출 ${thrust.width}×${thrust.depth}칸` : ""}
           </p>
         </div>
       )}

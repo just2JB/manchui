@@ -7,6 +7,9 @@ import {
   formationLabel,
   formationTimes,
   formatTime,
+  gridCount,
+  gridIndexAt,
+  gridTime,
   moveFormation, stageFloor } from "./formationModel";
 
 /**
@@ -95,6 +98,7 @@ const FormationTimeline = ({
   onHoldPreview,
   onHoldPreviewEnd,
   tempoMarks = null,
+  beatGrid = null,
 }) => {
   const scrollRef = useRef(null);
   const programmaticLeftRef = useRef(null);
@@ -421,6 +425,32 @@ const FormationTimeline = ({
     );
   }
 
+  // 박자 눈금: 1박(8카운트 시작) 길게, 5박 짧게. 빽빽하면 5박부터 숨긴다
+  const beatTicks = [];
+  if (beatGrid) {
+    const endMs = contentWidth / pxPerMs;
+    const minGap = 6; // px
+    let i = Math.max(0, gridIndexAt(0, beatGrid));
+    for (let guard = 0; guard < 20000; guard += 1, i += 1) {
+      const ms = gridTime(i, beatGrid);
+      if (ms > endMs) break;
+      if (ms < 0) continue;
+      const { beat } = gridCount(i, beatGrid);
+      if (beat !== 1 && beat !== 5) continue;
+      const len = Math.min(...beatGrid.map((s) => s.len));
+      const showFive = 4 * len * pxPerMs >= minGap;
+      const showOne = 8 * len * pxPerMs >= minGap;
+      if (beat === 5 ? !showFive : !showOne) continue;
+      beatTicks.push(
+        <span
+          key={`b${i}`}
+          className={`fmTl__beat${beat === 1 ? " fmTl__beat--one" : ""}`}
+          style={{ left: ms * pxPerMs }}
+        />,
+      );
+    }
+  }
+
   const menuFormation = menu ? doc.formations[menu.index] : null;
 
   // 순서를 바꾸는 중이면 나머지 카드는 바뀔 순서대로 미리 자리를 옮겨 보여 준다
@@ -454,6 +484,7 @@ const FormationTimeline = ({
               />
             ) : null}
             {ticks}
+            {beatTicks}
             {tempoMarks?.map((mark, i) => (
               <button
                 key={mark.atMs}

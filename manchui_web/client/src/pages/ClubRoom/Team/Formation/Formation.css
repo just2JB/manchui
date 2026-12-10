@@ -1341,6 +1341,21 @@ input.fmBar__title:focus {
   height: 5px;
   background: rgba(var(--club-ink-rgb), 0.18);
 }
+/* 박자 눈금 (눈금 줄 위쪽): 1박은 길고 진하게, 5박은 짧고 옅게 */
+.fmTl__beat {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: rgba(var(--club-ink-rgb), 0.3);
+  pointer-events: none;
+}
+.fmTl__beat--one {
+  width: 2px;
+  height: 8px;
+  margin-left: -0.5px;
+  background: rgba(var(--club-ink-rgb), 0.7);
+}
 .fmTl__tick--major {
   height: 9px;
   background: rgba(var(--club-ink-rgb), 0.35);
@@ -1437,6 +1452,7 @@ input.fmBar__title:focus {
 .fmTl__label {
   display: flex;
   align-items: baseline;
+  margin-top: auto; /* 그림이 빠지는 좁은 카드에서도 글자는 아래에 */
   gap: 4px;
   min-width: 0;
   font-size: 0.75rem;
@@ -2005,7 +2021,7 @@ input.fmBar__title:focus {
     height: auto;
     min-height: 0;
   }
-  .fmPlayer__main > .fmTl {
+  .fmPlayer__main .fmTl {
     grid-area: timeline;
   }
   .fmPlayer__transport {
@@ -3952,6 +3968,43 @@ input.fmBar__title:focus {
   width: min(360px, 100%);
   padding: 6px 10px;
 }
+/* 앞뒤 회전 · 좌우 반전 전환: 짝 · 홀로 이름을 바꿔 매번 다시 재생 */
+.fmStage--animRot0 { animation: fmStageRot0 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animRot1 { animation: fmStageRot1 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animMir0 { animation: fmStageMir0 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animMir1 { animation: fmStageMir1 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes fmStageRot0 { from { transform: rotate(-180deg); } to { transform: none; } }
+@keyframes fmStageRot1 { from { transform: rotate(-180deg); } to { transform: none; } }
+@keyframes fmStageMir0 { from { transform: scaleX(-1); } to { transform: none; } }
+@keyframes fmStageMir1 { from { transform: scaleX(-1); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .fmStage--animRot0, .fmStage--animRot1, .fmStage--animMir0, .fmStage--animMir1 { animation: none; }
+}
+.fmSelBar__slider.fmSelBar__align {
+  width: auto;
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+}
+.fmSelBar__alignBtn {
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fmSelBar__alignBtn:hover {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmSelBar__alignBtn:active {
+  background: rgba(var(--club-ink-rgb), 0.14);
+}
 .fmSelBar__sliderName {
   flex: none;
   font-size: 0.75rem;
@@ -5774,6 +5827,8 @@ input.fmBar__title:focus {
   bottom: 14px;
   z-index: 2;
   max-width: calc(100% - 140px);
+  align-items: center; /* 번호 · 이름 · 메모 버튼을 한 줄 가운데에 맞춘다 */
+  gap: 10px;
   padding: 0;
   background: none;
   pointer-events: none;
@@ -6417,7 +6472,7 @@ body[data-club-theme="light"] .fmStageWrap {
 .fmAudioDock:empty {
   display: none;
 }
-@media (max-width: 899px) {
+@media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
   .fmAudioDock {
     flex: none;
     padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -6526,4 +6581,395 @@ body[data-club-theme="light"] .fmStageWrap {
 }
 .fmPill--loop.fmPill--on .fmPill__thumb {
   background: #fff;
+}
+
+/* 무대 앞 거리 표기 (센터 0 · 2칸마다) */
+.fmStage__dist line {
+  stroke: rgba(var(--club-ink-rgb), 0.35);
+  stroke-width: 0.02;
+}
+.fmStage__dist {
+  cursor: pointer;
+}
+.fmStage__distHit {
+  fill: transparent;
+}
+.fmStage__dist--on line {
+  stroke: var(--club-text);
+}
+.fmStage__dist--on text {
+  fill: var(--club-text);
+  font-weight: 800;
+}
+/* 거리 숫자를 올리거나 누르면 본무대를 가로지르는 선 */
+.fmStage__distLine {
+  stroke: rgba(var(--club-ink-rgb), 0.7);
+  stroke-width: 0.016;
+  stroke-dasharray: 0.08 0.06;
+}
+.fmStage__dist text {
+  fill: var(--club-text-muted);
+  font-size: 0.19px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* ═════════ 폰 가로 화면: 배치는 그대로, 위 · 아래 줄을 얇게 하고 무대를 화면 높이에 맞춘다 ═════════ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fmBar {
+    min-height: 40px;
+    padding-top: calc(2px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px;
+  }
+  .fmBar .fmIconBtn {
+    width: 34px;
+    height: 34px;
+  }
+  .fmTools {
+    padding-top: 4px;
+  }
+  /* 폭이 900px 넘는 폰도 PC 처럼 나란히 두지 않고 위→아래로 */
+  .fmBody {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .fmMain {
+    flex: none;
+  }
+  /* 무대 높이: 위 줄 · 도구 줄 · (편집) 설정 줄 · 맨 아래 재생 줄을 뺀 만큼 */
+  .fmStageWrap {
+    flex: none;
+    height: calc(100dvh - 176px);
+    min-height: 150px;
+    padding: 4px 8px;
+  }
+  .fmPlayer__stage {
+    flex: none;
+    height: calc(100dvh - 100px);
+    min-height: 150px;
+    padding: 4px 8px;
+  }
+  .fmActions {
+    padding-top: 4px;
+  }
+  /* 메모 버튼도 같은 한 줄에 */
+  .fmActions__break {
+    display: none;
+  }
+  .fmActions__memo {
+    order: 0;
+  }
+  /* 맨 아래 칸: 재생 줄. 타임라인은 그 위에 무대를 덮어 띄우고 손잡이로 접었다 폈다 */
+  .fmAudioDock {
+    position: relative;
+    z-index: 20;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .fmAudioDock .fmPlayer__transport {
+    position: static;
+    padding: 4px 16px;
+  }
+  .fmEditor .fmTlDock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.24s ease;
+    border-top: 1px solid rgba(var(--club-ink-rgb), 0.08);
+    background: color-mix(in srgb, var(--club-bg) 90%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .fmEditor .fmTlDock--down {
+    border-top: 0;
+  }
+  .fmEditor .fmTlDock--down {
+    grid-template-rows: 0fr;
+  }
+  /* 접을 때 높이를 부드럽게 줄이도록 타임라인은 칸 높이에 맞춰 자른다 */
+  .fmEditor .fmTlDock > .fmTl {
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* 재생 화면 아래 재생 줄: 버튼을 작게 */
+  .fmAudioDock .fmPlayer__play {
+    width: 42px;
+    height: 42px;
+    font-size: 1.1rem;
+  }
+  .fmAudioDock .fmPlayer__side {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+  .fmAudioDock .fmPlayer__time {
+    font-size: 0.8125rem;
+  }
+  .fmEditor .fmTlDock__handle {
+    display: flex;
+  }
+}
+
+/* 타임라인 손잡이 (폰 가로 화면에서만 보임). 그 밖에선 감싸개가 없는 것처럼 */
+.fmTlDock {
+  display: contents;
+}
+.fmTlDock__handle {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 20px;
+  margin-left: -26px;
+  padding: 0;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.08);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--club-bg) 90%, transparent);
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmEditor .fmTlDock {
+    transition: none;
+  }
+}
+
+/* 재생 줄 빠른 버튼: 구간 반복(켜면 하늘색) · 시작 카운트 */
+.fmPlayer__quick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmPlayer__quick--on {
+  border-color: transparent;
+  background: rgba(var(--club-ink-rgb), 0.14);
+  color: var(--club-text);
+}
+.fmPlayer__quick--loop.fmPlayer__quick--on {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+.fmPlayer__quickText {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 좁은 세로 화면: 시간은 위 한 줄(양끝), 버튼은 아래 한 줄 가운데 */
+@media (max-width: 599px) {
+  .fmPlayer__transport {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "now end"
+      "buttons buttons";
+    row-gap: 2px;
+    column-gap: 0;
+  }
+  .fmPlayer__transport > .fmPlayer__time {
+    grid-area: now;
+    justify-self: start;
+    font-size: 0.75rem;
+  }
+  .fmPlayer__transport > .fmPlayer__time--end {
+    grid-area: end;
+    justify-self: end;
+  }
+  .fmPlayer__buttons {
+    grid-area: buttons;
+    justify-self: center;
+    gap: 8px;
+  }
+}
+
+/* 재생 줄 구간 반복 말풍선: 버튼 위에 띄우고 바깥은 막지 않는다 */
+.fmLoopPop__wrap {
+  position: relative;
+  display: inline-flex;
+}
+.fmLoopPop {
+  position: absolute;
+  left: -6px;
+  bottom: calc(100% + 10px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--club-surface);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.12),
+    0 12px 28px -12px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+/* 꼬리: 구간 반복 버튼을 가리킨다 */
+.fmLoopPop::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: var(--club-surface);
+}
+.fmLoopPop__btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.fmLoopPop__btn small {
+  font-size: 0.625rem;
+  font-weight: 500;
+  color: var(--club-text-muted);
+}
+.fmLoopPop__toggle {
+  justify-content: center;
+  align-self: stretch;
+  color: var(--club-text-muted);
+}
+.fmLoopPop__toggle--on {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+.fmLoopPop__btn:disabled,
+.fmLoopPop__icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmLoopPop__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* 폰 가로 화면: 아래에서 올라오는 창은 가운데 좁게, 화면 높이를 거의 다 쓰게 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fmSheet {
+    justify-content: center;
+  }
+  .fmSheet__panel {
+    width: min(560px, calc(100% - 24px));
+    max-height: calc(100dvh - 8px);
+  }
+  .fmOptSheet:not(.fmOptSheet--pop) .fmOptSheet__panel {
+    left: 50%;
+    right: auto;
+    width: min(560px, calc(100% - 24px));
+    max-height: calc(100dvh - 8px);
+    transform: translateX(-50%);
+    animation: none;
+  }
+  .fmOptSheet__handle {
+    display: none;
+  }
+  .fmPreset {
+    padding: 4px 12px;
+  }
+  .fmPreset__dialog {
+    max-height: calc(100dvh - 8px);
+  }
+}
+
+.fmLoopPop__btn--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+
+/* 재생 준비 중: 재생 버튼 아이콘 대신 도는 고리 */
+.fmPlay--waiting {
+  position: relative;
+}
+.fmPlay--waiting > svg {
+  opacity: 0;
+}
+.fmPlay--waiting::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 42%;
+  height: 42%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: fmPlaySpin 0.7s linear infinite;
+}
+@keyframes fmPlaySpin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+/* 말풍선 꼬리: 볼륨 창은 버튼 가운데를 가리킨다 */
+.fmVol__pop::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--club-surface);
+}
+/* 배속 · 구간 반복 말풍선도 볼륨 창과 같은 모양: 둥근 알약, 틀 없이 가볍게 */
+.fmLoopPop {
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  box-shadow:
+    0 10px 30px -8px rgba(0, 0, 0, 0.45),
+    0 0 0 1px color-mix(in srgb, var(--club-text) 8%, transparent);
+  animation: fmFadeIn 0.14s ease-out;
+}
+.fmLoopPop__btn {
+  background: transparent;
+  border-radius: 999px;
+}
+.fmLoopPop__btn:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmLoopPop {
+    animation: none;
+  }
 }

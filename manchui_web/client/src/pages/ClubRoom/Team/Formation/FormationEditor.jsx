@@ -1733,14 +1733,6 @@ const FormationEditor = () => {
       label={formationLabel(currentFormation, currentIndex)}
       moving={view.moving}
       secondsToNext={secondsToNext}
-      playing={playing}
-      counting={countdown != null}
-      timeMs={clampedTime}
-      endMs={endMs}
-      onPrev={() => selectFormation(currentIndex - 1)}
-      onNext={() => selectFormation(view.moving ? currentIndex : currentIndex + 1)}
-      onTogglePlay={() => void togglePlay()}
-      onScrub={handleScrub}
     />
   ) : null;
 

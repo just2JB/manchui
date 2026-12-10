@@ -209,7 +209,7 @@ function cleanChoreographyPayload(body, team) {
       if (!c) continue;
       const dx = Number(c.dx);
       const dy = Number(c.dy);
-      const two = c.dx2 != null && c.dy2 != null && (Number(c.dx2) !== 0 || Number(c.dy2) !== 0);
+      const two = c.dx2 != null && c.dy2 != null;
       if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0 && !two)) continue;
       curves[dancerId] = {
         dx: round2(clampNumber(dx, -maxBend, maxBend, 0)),

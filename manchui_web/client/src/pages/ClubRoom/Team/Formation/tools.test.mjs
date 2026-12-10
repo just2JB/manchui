@@ -85,3 +85,12 @@ test("무대 크기를 바꿔도 사람 · 마킹은 가운데 기준 그대로"
   const m = next.stage.marks[0];
   assert.deepEqual({ x: m.x, y: m.y }, { x: (width + 4) / 2 + 1, y: (depth + 2) / 2 });
 });
+
+test("직선도 점 2개로 나눌 수 있다", () => {
+  let doc = createInitialDoc("곡", [{ name: "가" }]);
+  const id = doc.dancers[0].id;
+  const f = doc.formations[0];
+  doc = { ...doc, formations: [f, { ...f, id: "f2", positions: { [id]: { x: 1, y: 1 } } }] };
+  const curve = splitCurve(doc, 1, id).formations[1].curves[id];
+  assert.deepEqual(curve, { dx: 0, dy: 0, dx2: 0, dy2: 0 });
+});

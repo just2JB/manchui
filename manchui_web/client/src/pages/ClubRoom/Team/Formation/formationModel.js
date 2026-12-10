@@ -44,7 +44,7 @@ export function makeId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${rand}`;
 }
 
-const round2 = (n) => Math.round(n * 100) / 100;
+const round2 = (n) => Math.round(n * 100) / 100 || 0;
 
 /* ───────── 무대 모양 ─────────
  * 좌표는 본무대 왼쪽 뒤 모서리가 (0, 0), 관객 쪽이 y 가 큰 쪽.
@@ -610,7 +610,8 @@ export function setCurve(doc, index, dancerId, bend) {
   const curves = { ...(formation.curves ?? {}) };
   const two = isTwoPointCurve(bend);
   const small = (dx, dy) => Math.hypot(dx, dy) < CURVE_SNAP;
-  if (!a || !b || !bend || (small(bend.dx, bend.dy) && (!two || small(bend.dx2, bend.dy2)))) {
+  // 점 2개는 직선 위에 있어도 남긴다 (곧게는 꾹 누르기로)
+  if (!a || !b || !bend || (!two && small(bend.dx, bend.dy))) {
     delete curves[dancerId];
   } else if (two) {
     const s1 = lerp(a, b, 1 / 3);
@@ -633,12 +634,12 @@ export function setCurve(doc, index, dancerId, bend) {
   return { ...doc, formations };
 }
 
-/** 점 1개로 휜 동선을 같은 모양 그대로 점 2개로 나눈다 */
+/** 동선(직선 또는 점 1개)을 같은 모양 그대로 점 2개로 나눈다 */
 export function splitCurve(doc, index, dancerId) {
   const formation = doc.formations[index];
   const prev = doc.formations[index - 1];
-  const bend = formation?.curves?.[dancerId];
-  if (!prev || !bend || isTwoPointCurve(bend)) return doc;
+  const bend = formation?.curves?.[dancerId] ?? null;
+  if (!prev || isTwoPointCurve(bend)) return doc;
   const a = prev.positions[dancerId];
   const b = formation.positions[dancerId];
   if (!a || !b) return doc;

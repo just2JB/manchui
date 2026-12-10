@@ -383,7 +383,18 @@ const FormationStage = ({
       mid: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
       startClient: { x: event.clientX, y: event.clientY },
       moved: false,
+      longPressed: false,
+      pressTimer: null,
     };
+    // 꾹 누르기: 점 1개(또는 직선) → 점 2개, 점 2개 → 곧게
+    const gesture = gestureRef.current;
+    gesture.pressTimer = window.setTimeout(() => {
+      if (gestureRef.current !== gesture || gesture.moved) return;
+      gesture.longPressed = true;
+      navigator.vibrate?.(12);
+      if (isTwoPointCurve(bend)) onCurveReset?.(which, dancerId);
+      else onCurveSplit?.(which, dancerId);
+    }, LONG_PRESS_MS);
     svg.setPointerCapture(event.pointerId);
   };
 
@@ -841,7 +852,7 @@ const FormationStage = ({
           })}
         </g>
 
-        {/* 동선 위 원: 끌면 휘고, 두 번 누르면 점 1개 → 점 2개 → 곧게 */}
+        {/* 동선 위 원: 끌면 휘고, 꾹 누르면 점 1개 → 점 2개 → 곧게 */}
         {curveHandles.length > 0 ? (
           <g>
             {curveHandles.map((handle) => (
@@ -850,20 +861,11 @@ const FormationStage = ({
                 className={`fmStage__bend${handle.curved ? " fmStage__bend--curved" : ""}`}
                 style={{ color: handle.color }}
                 onPointerDown={(e) => handleCurvePointerDown(e, handle)}
-                onDoubleClick={() =>
-                  handle.curved && !handle.two && onCurveSplit
-                    ? onCurveSplit(handle.which, handle.id)
-                    : onCurveReset?.(handle.which, handle.id)
-                }
               >
                 <circle cx={handle.peak.x} cy={handle.peak.y} r={0.22} className="fmStage__bendHit" />
                 <circle cx={handle.peak.x} cy={handle.peak.y} r={0.075} className="fmStage__bendDot" />
                 <title>
-                  {handle.two
-                    ? "끌어서 동선 휘기 · 두 번 누르면 곧게"
-                    : handle.curved
-                      ? "끌어서 동선 휘기 · 두 번 누르면 점 2개로"
-                      : "끌어서 동선 휘기"}
+                  {handle.two ? "끌어서 동선 휘기 · 꾹 누르면 곧게" : "끌어서 동선 휘기 · 꾹 누르면 점 2개로"}
                 </title>
               </g>
             ))}

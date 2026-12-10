@@ -194,7 +194,7 @@ const FormationEditor = () => {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [snap, setSnap] = useState(true);
   // 이동 경로: 재생 모드에선 기본 끔, 편집 모드에선 기본 켬
-  const [showGhost, setShowGhost] = useState(() => searchParams.get("mode") === "edit");
+  const [showGhost, setShowGhost] = useState(false) // 이전 대형: 기본 끔 (고른 사람은 늘 보임);
   // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
   const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
@@ -971,7 +971,7 @@ const FormationEditor = () => {
     setAddMenu(null);
     setPlayerMenuOpen(false);
     setShowNext(next !== "edit");
-    setShowGhost(next === "edit");
+    setShowGhost(false);
     setSearchParams(next === "edit" ? { mode: "edit" } : {}, { replace: true });
   };
 

@@ -6718,3 +6718,29 @@ body[data-club-theme="light"] .fmStageWrap {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* 좁은 세로 화면: 시간은 위 한 줄(양끝), 버튼은 아래 한 줄 가운데 */
+@media (max-width: 599px) {
+  .fmPlayer__transport {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "now end"
+      "buttons buttons";
+    row-gap: 2px;
+    column-gap: 0;
+  }
+  .fmPlayer__transport > .fmPlayer__time {
+    grid-area: now;
+    justify-self: start;
+    font-size: 0.75rem;
+  }
+  .fmPlayer__transport > .fmPlayer__time--end {
+    grid-area: end;
+    justify-self: end;
+  }
+  .fmPlayer__buttons {
+    grid-area: buttons;
+    justify-self: center;
+    gap: 8px;
+  }
+}

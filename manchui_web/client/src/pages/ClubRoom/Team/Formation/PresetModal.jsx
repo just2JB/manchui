@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { IoChevronBack, IoChevronForward, IoClose } from "react-icons/io5";
 import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "./FormationStage";
-import { assignSpots, presetCatalog, sidePositions, spreadSpots } from "./formationModel";
+import { assignSpots, centerSpotsOn, presetCatalog, sidePositions, spreadSpots } from "./formationModel";
 
 const NO_SELECTION = new Set();
 /** 프리셋 간격 (%) */
@@ -50,11 +50,15 @@ function PresetThumb({ spots }) {
  * - 앞 대형(base)에서 가는 동선을 무대에 겹쳐 비교
  * "이 대형 추가"를 누르면 onConfirm(positions)
  */
-const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
-  const [joinedIds, setJoinedIds] = useState(() => new Set(doc.dancers.map((d) => d.id)));
+/**
+ * onlyIds 가 있으면 "고른 사람만 배치": 지금 대형에서 그 사람들만 템플릿 모양으로, 나머지는 그대로.
+ * 템플릿은 고른 사람들 자리 가운데에 놓는다.
+ */
+const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm, onClose }) => {
+  const [joinedIds, setJoinedIds] = useState(() => new Set(onlyIds ?? doc.dancers.map((d) => d.id)));
   const joined = useMemo(() => doc.dancers.filter((d) => joinedIds.has(d.id)), [doc.dancers, joinedIds]);
   const left = useMemo(() => doc.dancers.filter((d) => !joinedIds.has(d.id)), [doc.dancers, joinedIds]);
-  const withSides = left.length > 0 && joined.length > 0;
+  const withSides = !onlyIds && left.length > 0 && joined.length > 0;
   const catalog = useMemo(
     () => presetCatalog(joined.length, doc.stage, { withSides }),
     [joined.length, doc.stage, withSides],
@@ -95,22 +99,31 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
 
   const positions = useMemo(() => {
     if (!item) return base.positions;
+    let spots = spreadSpots(item.spots, spacing / 100, doc.stage);
+    if (onlyIds) {
+      // 고른 사람들 지금 자리의 가운데로
+      const pts = joined.map((d) => base.positions[d.id]).filter(Boolean);
+      if (pts.length > 0) {
+        const c = { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
+        spots = centerSpotsOn(spots, c, doc.stage);
+      }
+    }
     return {
       ...base.positions,
-      ...sidePositions(left, doc.stage, base.positions),
-      ...assignSpots(spreadSpots(item.spots, spacing / 100, doc.stage), joined, doc.stage, base.positions, activeCenterId),
+      ...(onlyIds ? {} : sidePositions(left, doc.stage, base.positions)),
+      ...assignSpots(spots, joined, doc.stage, base.positions, activeCenterId),
     };
-  }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing]);
+  }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing, onlyIds]);
   const selected = useMemo(() => (activeCenterId ? new Set([activeCenterId]) : NO_SELECTION), [activeCenterId]);
   const itemTitle = item ? [item.presetLabel, item.label].filter(Boolean).join(" · ") : "";
   const nameOf = (dancer) => dancer.name || `댄서 ${doc.dancers.indexOf(dancer) + 1}`;
 
   return createPortal(
     <div className="fmPreset" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="fmPreset__dialog fmPs" role="dialog" aria-modal="true" aria-label="프리셋으로 대형 추가">
+      <div className="fmPreset__dialog fmPs" role="dialog" aria-modal="true" aria-label={onlyIds ? "고른 사람 템플릿 배치" : "프리셋으로 대형 추가"}>
         <header className="fmPs__head">
           <div className="fmPs__title">
-            <h2>프리셋으로 대형 추가</h2>
+            <h2>{onlyIds ? "고른 사람 템플릿 배치" : "프리셋으로 대형 추가"}</h2>
             <span>{joined.length}명 참여</span>
           </div>
           <button type="button" className="fmIconBtn" onClick={onClose} aria-label="닫기">
@@ -343,7 +356,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onConfirm, onClose }) => {
             disabled={!item || joined.length === 0}
             onClick={() => onConfirm(positions)}
           >
-            이 대형 추가
+            {onlyIds ? "이렇게 배치" : "이 대형 추가"}
           </button>
         </footer>
       </div>

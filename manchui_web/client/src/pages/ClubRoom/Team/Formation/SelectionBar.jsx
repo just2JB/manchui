@@ -3,12 +3,13 @@ import {
   IoClipboardOutline,
   IoCopyOutline,
   IoExpandOutline,
+  IoGridOutline,
   IoPersonOutline,
   IoRefreshOutline,
   IoSwapHorizontalOutline,
   IoSwapVerticalOutline,
 } from "react-icons/io5";
-import { flipSelection, rotateSelection, scaleSelection } from "./formationModel";
+import { flipSelection, rotateSelection, scaleSelection, swapSelection } from "./formationModel";
 
 const TOOLS = {
   scale: { neutral: 100, min: 30, max: 250, step: 5 },
@@ -36,6 +37,7 @@ const SelectionBar = ({
   onFinish,
   onCommit,
   onAnimate,
+  onTemplate,
 }) => {
   const multi = ids.length >= 2;
   // { kind, value, base, last, gestureStart, key }
@@ -174,7 +176,19 @@ const SelectionBar = ({
         {multi ? (
           <>
             <BarButton icon={<IoExpandOutline />} label="확장" on={active?.kind === "scale"} onClick={() => toggleTool("scale")} />
-            <BarButton icon={<IoRefreshOutline />} label="회전" on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
+            {ids.length === 2 ? (
+              // 두 명은 회전 = 자리 바꾸기
+              <BarButton
+                icon={<IoRefreshOutline />}
+                label="자리 바꾸기"
+                onClick={() => {
+                  onAnimate?.();
+                  onCommit(swapSelection(doc, index, ids));
+                }}
+              />
+            ) : (
+              <BarButton icon={<IoRefreshOutline />} label="회전" on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
+            )}
             <BarButton
               icon={<IoSwapHorizontalOutline />}
               label="좌우 뒤집기"
@@ -191,6 +205,9 @@ const SelectionBar = ({
                 onCommit(flipSelection(doc, index, ids, false));
               }}
             />
+            {onTemplate && ids.length >= 3 ? (
+              <BarButton icon={<IoGridOutline />} label="템플릿" onClick={onTemplate} />
+            ) : null}
             <span className="fmSelBar__sep" aria-hidden />
           </>
         ) : null}

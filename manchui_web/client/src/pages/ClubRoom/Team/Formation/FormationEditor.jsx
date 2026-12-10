@@ -231,6 +231,7 @@ const FormationEditor = () => {
   const animateNext = useCallback(() => setTween((n) => n + 1), []);
   const [addMenu, setAddMenu] = useState(null); // + 버튼 위치 (DOMRect)
   const [presetOpen, setPresetOpen] = useState(false);
+  const [templateIds, setTemplateIds] = useState(null); // 고른 사람만 템플릿으로 배치
   const [jump, setJump] = useState(null); // { from: positions, t0 }
   const [jumpProgress, setJumpProgress] = useState(1);
   const [rate, setRate] = useState(() => readRate());
@@ -2188,6 +2189,7 @@ const FormationEditor = () => {
                 onFinish={history.finishPreview}
                 onCommit={commit}
                 onAnimate={animateNext}
+                onTemplate={() => setTemplateIds([...visibleSelection])}
               />
             ) : null}
             {focusOverlay}
@@ -2277,6 +2279,22 @@ const FormationEditor = () => {
         />
       ) : null}
 
+      {templateIds && currentFormation ? (
+        <PresetModal
+          doc={doc}
+          base={currentFormation}
+          baseLabel={formationLabel(currentFormation, currentIndex)}
+          flipped={flipped}
+          onlyIds={templateIds}
+          onConfirm={(positions) => {
+            const moves = Object.fromEntries(templateIds.map((id) => [id, positions[id]]).filter(([, p]) => p));
+            setTemplateIds(null);
+            animateNext?.();
+            commit(setPositions(doc, currentIndex, moves));
+          }}
+          onClose={() => setTemplateIds(null)}
+        />
+      ) : null}
       {presetOpen ? (
         <PresetModal
           doc={doc}

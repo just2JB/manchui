@@ -1358,6 +1358,25 @@ export function rotateSelection(doc, index, ids, steps) {
   return setPositions(doc, index, moves);
 }
 
+/** 고른 두 사람 자리 맞바꾸기 (둘을 180° 돌린 것과 같다) */
+export function swapSelection(doc, index, ids) {
+  if (ids.length !== 2) return doc;
+  const positions = doc.formations[index]?.positions ?? {};
+  const [a, b] = ids;
+  if (!positions[a] || !positions[b]) return doc;
+  return setPositions(doc, index, { [a]: { ...positions[b] }, [b]: { ...positions[a] } });
+}
+
+/** 템플릿 자리들을 center 로 옮긴다 (고른 사람들 자리 가운데에 놓을 때). 무대 밖은 안으로 */
+export function centerSpotsOn(spots, center, stage) {
+  if (spots.length === 0 || !center) return spots;
+  const c = {
+    x: spots.reduce((sum, p) => sum + p.x, 0) / spots.length,
+    y: spots.reduce((sum, p) => sum + p.y, 0) / spots.length,
+  };
+  return spots.map((p) => clampToStage({ x: p.x + center.x - c.x, y: p.y + center.y - c.y }, stage));
+}
+
 /** 뒤집기: horizontal = 좌우, 아니면 앞뒤 */
 export function flipSelection(doc, index, ids, horizontal) {
   return mapSelection(doc, index, ids, (p, c) =>

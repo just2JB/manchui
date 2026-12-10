@@ -6485,3 +6485,29 @@ body[data-club-theme="light"] .fmStageWrap {
   border-color: #38bdf8;
   background: rgba(56, 189, 248, 0.26);
 }
+
+/* 재생 화면: 대형 이름 옆 메모 버튼 */
+.fmPlayer__memo {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.12);
+  color: var(--club-text);
+  font-size: 1rem;
+  text-shadow: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.fmPlayer__memo:hover {
+  background: rgba(var(--club-ink-rgb), 0.2);
+}
+.fmPlayer__memo:disabled {
+  opacity: 0.4;
+}

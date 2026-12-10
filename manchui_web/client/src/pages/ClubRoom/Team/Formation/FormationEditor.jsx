@@ -1855,6 +1855,17 @@ const FormationEditor = () => {
                   <small> / {formationCount}</small>
                 </span>
                 <strong key={nowLabel} className="fmPlayer__nameText">{nowLabel}</strong>
+                <button
+                  type="button"
+                  className="fmPlayer__memo fmCmtBtn"
+                  onClick={(e) => openMemo(e)}
+                  disabled={view.moving}
+                  aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
+                  title="메모"
+                >
+                  <IoChatbubbleOutline aria-hidden />
+                  {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
+                </button>
               </div>
             ) : null}
             {focusOverlay}
@@ -1866,18 +1877,6 @@ const FormationEditor = () => {
                 </span>
               </div>
             ) : null}
-          </div>
-          <div className="fmActions fmPlayer__actions">
-            <button
-              type="button"
-              className="fmActions__btn fmCmtBtn"
-              onClick={(e) => openMemo(e)}
-              disabled={view.moving}
-              aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-            >
-              <IoChatbubbleOutline aria-hidden /> 메모
-              {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-            </button>
           </div>
 
           <FormationTimeline

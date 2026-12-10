@@ -3,7 +3,7 @@ import { IoChevronBack, IoChevronForward, IoClose, IoRepeat, IoTrashOutline } fr
 import { RATE_MAX, RATE_MIN, formatRate, formatTime } from "./formationModel";
 
 /** 재생 줄 배속 버튼 한 번에 바뀌는 양 */
-const RATE_QUICK_STEP = 0.5;
+const RATE_QUICK_STEP = 0.05;
 
 /*
  * 재생 줄 옆 빠른 버튼: 누르면 버튼 위에 말풍선이 뜬다.
@@ -65,7 +65,7 @@ export const LoopQuick = ({ loop, onLoopPoint, onLoopToggle, onLoopClear }) => {
   );
 };
 
-/** 배속: 좌우 버튼으로 0.5씩. 가운데를 누르면 1배속 */
+/** 배속: 좌우 버튼으로 0.05씩. 가운데를 누르면 1배속 */
 export const RateQuick = ({ rate, onRate }) => {
   const [open, setOpen] = useState(false);
   return (

@@ -193,8 +193,8 @@ const FormationEditor = () => {
   const [playing, setPlaying] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [snap, setSnap] = useState(true);
-  // 이동 경로: 재생 모드에선 기본 끔, 편집 모드에선 기본 켬
-  const [showGhost, setShowGhost] = useState(false) // 이전 대형: 기본 끔 (고른 사람은 늘 보임);
+  // 이전 대형(이동 경로): 기본 끔 (고른 사람은 늘 보임)
+  const [showGhost, setShowGhost] = useState(false);
   // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
   const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
@@ -1720,18 +1720,18 @@ const FormationEditor = () => {
         <OptionCard title="보기 옵션">
           <OptionTiles>
             <OptionTile
-              icon={IoEyeOutline}
+              icon={IoLayersOutline}
+              label="이전 대형"
+              active={showGhost}
+              pressed={showGhost}
+              onClick={() => setShowGhost((v) => !v)}
+            />
+            <OptionTile
+              icon={IoArrowForwardCircleOutline}
               label="다음 대형"
               active={showNext}
               pressed={showNext}
               onClick={() => setShowNext((v) => !v)}
-            />
-            <OptionTile
-              icon={IoAnalyticsOutline}
-              label="이동 경로"
-              active={showGhost}
-              pressed={showGhost}
-              onClick={() => setShowGhost((v) => !v)}
             />
             <OptionTile
               icon={IoSwapVerticalOutline}

@@ -7318,3 +7318,27 @@ body[data-club-theme="light"] .fmStageWrap {
   display: flex;
   justify-content: center;
 }
+
+/* 폰 가로 한 줄에도 버튼 이름을 보인다 (아이콘 아래 작은 글자). 칸은 필요한 만큼 위로 커진다 */
+.fmSelDock--strip {
+  top: auto;
+  min-height: 100%;
+}
+.fmSelDock--strip .fmSelBar__btn {
+  width: auto;
+  min-width: 52px;
+  height: auto;
+  padding: 5px 8px 4px;
+  gap: 1px;
+  border-radius: 12px;
+}
+.fmSelDock--strip .fmSelBar__icon {
+  font-size: 1rem;
+}
+.fmSelDock--strip .fmSelBar__label {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  font-size: 0.625rem;
+}

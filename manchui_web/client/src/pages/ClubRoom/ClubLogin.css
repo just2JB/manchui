@@ -816,3 +816,23 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
 .clubLoginForm--card .clubLoginForm__brand {
   margin-bottom: 4px;
 }
+/* 로그인(가입 단계 아님): 여기? 로그인처럼 화면 가운데, 스크롤 없이 */
+.clubLoginForm--card:not(.clubLoginForm--steps) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100dvh;
+  min-height: 0;
+  padding-top: 0;
+  overflow: hidden;
+}
+.clubLoginForm--card:not(.clubLoginForm--steps) .clubLoginForm__form {
+  padding-bottom: 0;
+}
+.clubLoginForm--card:not(.clubLoginForm--steps) .clubLoginForm__stateBarRow {
+  margin-top: 0;
+}
+.clubLoginForm--card .clubLoginForm__topLink {
+  position: fixed;
+  z-index: 2;
+}

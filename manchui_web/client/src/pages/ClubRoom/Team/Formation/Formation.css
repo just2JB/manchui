@@ -7086,3 +7086,66 @@ body[data-club-theme="light"] .fmStageWrap {
 @media (prefers-reduced-motion: reduce) {
   .fmLoad__dot, .fmLoad__ring, .fmLoad__eq span { animation-duration: 0s; animation-iteration-count: 1; }
 }
+
+/* 재생 모드: 이동 중 표시는 이름 줄 위에 띄워서 이름 · 메모 버튼 자리를 밀지 않게 */
+.fmPlayer__name .fmMovingTag {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  margin: 0;
+  background: color-mix(in srgb, var(--club-surface) 88%, transparent);
+  box-shadow: 0 0 0 1px rgba(var(--club-ink-rgb), 0.1);
+  pointer-events: none;
+}
+
+/* 모바일: 고른 사람 메뉴가 넘치면 두 줄로 감싸고, 무대 아래쪽에 더 붙인다 (그동안 줌 버튼은 숨김) */
+@media (max-width: 599px) {
+  .fmSelBar {
+    bottom: 8px;
+  }
+  .fmSelBar__row {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    overflow: visible;
+    border-radius: 22px;
+  }
+  .fmSelBar__group {
+    flex: none;
+  }
+  .fmSelBar__align {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 22px;
+  }
+  .fmStageWrap:has(.fmSelBar) .fmZoom {
+    display: none;
+  }
+}
+.fmEditor--focus .fmSelBar {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 백업 시트: 긴 이름 · 설명이 시트를 옆으로 밀어내지 않게 (그리드 칸이 글자 길이만큼 늘지 않도록) */
+.fmBackup,
+.fmBackup__card,
+.fmBackup__group,
+.fmBackup__list {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.fmBackup__row {
+  min-width: 0;
+}
+.fmBackup__restore {
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .fmBackup__row {
+    gap: 8px;
+    padding-left: 10px;
+  }
+  .fmBackup__icon {
+    display: none;
+  }
+}

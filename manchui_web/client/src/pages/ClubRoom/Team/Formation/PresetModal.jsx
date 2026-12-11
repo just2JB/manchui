@@ -7,8 +7,8 @@ import { assignSpots, centerSpotsOn, presetCatalog, sidePositions, spreadSpots }
 
 const NO_SELECTION = new Set();
 /** 프리셋 간격 (%) */
-const SPACING_MIN = 50;
-const SPACING_MAX = 150;
+const SPACING_MIN = 10;
+const SPACING_MAX = 300;
 const SPACING_STEP = 10;
 const noop = () => {};
 const presetIdOf = (key) => String(key ?? "").split(":")[0];

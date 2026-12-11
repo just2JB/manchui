@@ -1157,6 +1157,21 @@ const FormationEditor = () => {
     return next.size === selectedIds.size ? selectedIds : next;
   }, [doc, selectedIds]);
 
+  // 고른 사람이 있을 때 무대 밖(재생 바 · 타임라인 · 아래 옵션 등)을 누르면 고르기를 푼다.
+  // 무대 안은 무대가 직접 처리하고, 위쪽 막대 · 떠 있는 창 · 메뉴는 그대로 둔다.
+  const hasSelection = selectedIds.size > 0;
+  useEffect(() => {
+    if (!hasSelection) return undefined;
+    const onDown = (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest(".fmEditor")) return;
+      if (target.closest('.fmStageWrap, .fmBar, [role="dialog"], [role="menu"]')) return;
+      setSelectedIds(new Set());
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [hasSelection]);
+
   const commit = history.commit;
 
   /* ───────── 박자 (BPM · 첫 박 · 메트로놈) ───────── */

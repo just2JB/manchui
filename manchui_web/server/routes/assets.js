@@ -13,7 +13,7 @@ const mongoose = require("mongoose");
 const Asset = require("../models/Asset");
 const Team = require("../models/Team");
 const Choreography = require("../models/Choreography");
-const { choreographyAccess } = require("../utils/choreographyAccess");
+const { choreographyAccess, isExecutive } = require("../utils/choreographyAccess");
 const requireAuth = require("../middleware/requireAuth");
 const requireExecutive = require("../middleware/requireExecutive");
 const { isTeamLeader } = require("../utils/teamRoles");
@@ -131,6 +131,8 @@ async function checkAssetAccess(req, res, asset, need) {
   if (asset.scope === "choreography") {
     return Boolean(await loadChoreoAccess(req, res, asset.choreographyId, need));
   }
+  // 임원진은 관리용으로 듣기만
+  if (need === "view" && (await isExecutive(req.userId))) return true;
   const team = await loadTeamForMember(req, res, asset.teamId);
   if (!team) return false;
   if (need === "edit") {

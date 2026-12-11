@@ -134,6 +134,7 @@ const router = createBrowserRouter([
           { path: "join", lazy: page(() => import("./pages/Admin/AdminJoin")) },
           { path: "member", lazy: page(() => import("./pages/Admin/AdminMember")) },
           { path: "team", lazy: page(() => import("./pages/Admin/AdminTeam")) },
+          { path: "formation", lazy: page(() => import("./pages/Admin/AdminFormation")) },
           /** 연습실 예약은 팀 관리 안으로 옮김 */
           { path: "practice-place", element: <Navigate to="/admin/team?view=places" replace /> },
           {

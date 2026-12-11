@@ -9,6 +9,7 @@ import {
   IoCalendarOutline,
   IoClipboardOutline,
   IoGiftOutline,
+  IoGridOutline,
   IoHomeOutline,
   IoMoonOutline,
   IoMusicalNotesOutline,
@@ -22,6 +23,7 @@ import "./AdminNavbar.css";
 const NAV_ITEMS = [
   { to: "/admin", label: "홈", end: true, Icon: IoHomeOutline },
   { to: "/admin/team", label: "팀 관리", Icon: IoPeopleCircleOutline },
+  { to: "/admin/formation", label: "대형", Icon: IoGridOutline },
   { to: "/admin/join", label: "가입 신청", Icon: IoClipboardOutline },
   { to: "/admin/reservation", label: "동방 예약", Icon: IoCalendarOutline },
   { to: "/admin/recommendation", label: "곡 추천", Icon: IoMusicalNotesOutline },

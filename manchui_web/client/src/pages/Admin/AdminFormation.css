@@ -1,0 +1,58 @@
+/* 대형 관리 (틀은 adminList.css) */
+.adminFormation__table {
+  --cols: minmax(0, 1.4fr) minmax(0, 1fr) 96px minmax(0, 1fr) 112px;
+}
+.adminFormation__owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.adminFormation__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.adminFormation__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 12px;
+}
+a.aList__btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+@media (max-width: 719px) {
+  .adminFormation__table .aList__row--head {
+    display: none;
+  }
+  /* 모바일: 이름 · 소속 / 관리 */
+  .adminFormation__table {
+    --cols: minmax(0, 1fr) auto;
+  }
+  .adminFormation__table .aList__row {
+    grid-template-areas:
+      "title actions"
+      "owner actions";
+    row-gap: 2px;
+    padding-block: 10px;
+  }
+  .adminFormation__table .aList__row > :nth-child(1) {
+    grid-area: title;
+  }
+  .adminFormation__owner {
+    grid-area: owner;
+  }
+  .adminFormation__table .aList__actions {
+    grid-area: actions;
+  }
+  .adminFormation__stats,
+  .adminFormation__time {
+    display: none;
+  }
+}

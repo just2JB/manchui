@@ -49,6 +49,7 @@ import useEditorHistory from "./useEditorHistory";
 import useChoreoAudio from "./useChoreoAudio";
 import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
+import FormationLoading from "./FormationLoading";
 import FormationTimeline from "./FormationTimeline";
 import FormationComments from "./FormationComments";
 import { useFormationComments } from "./useFormationComments";
@@ -338,10 +339,15 @@ const FormationEditor = () => {
   const resyncRef = useRef(0);
 
   /* ───────── 불러오기 ───────── */
+  const MIN_LOADING_MS = 1000;
   const load = useCallback(async () => {
     setLoadState("loading");
     try {
-      const data = await fetchChoreography(choreoId);
+      // 여는 중 화면은 최소 1초 (깜빡 지나가지 않고 애니메이션이 한 번은 보이게)
+      const [data] = await Promise.all([
+        fetchChoreography(choreoId),
+        new Promise((resolve) => window.setTimeout(resolve, MIN_LOADING_MS)),
+      ]);
       const choreo = data.choreography;
       if (String(choreo.teamId) !== String(teamId)) throw new Error("wrong team");
       const loaded = pickDoc(choreo);
@@ -1071,6 +1077,13 @@ const FormationEditor = () => {
   const previousFormation = currentIndex > 0 ? doc?.formations[currentIndex - 1] : null;
   const nextFormation = doc?.formations[currentIndex + 1] ?? null;
   // 이동 중이거나 재생 중에는 무대를 고칠 수 없다 (대형에 멈췄을 때만)
+  // 앞으로 갈 동선: 대형에 멈춰 있으면 지금 → 다음 대형, 이동 중이면 출발 대형 → 도착 대형 (그 선을 따라 움직인다)
+  const movingFrom = view.moving && !jump ? doc?.formations[view.fromIndex]?.positions ?? null : null;
+  const nextPath = !showNext || jump
+    ? { positions: null, from: null, curves: null }
+    : movingFrom
+      ? { positions: currentFormation?.positions ?? null, from: movingFrom, curves: currentFormation?.curves }
+      : { positions: nextFormation?.positions ?? null, from: null, curves: nextFormation?.curves };
   const stageEditable = editMode && !view.moving && !playing && countdown == null && !jump;
 
   const timelinePositions = useMemo(() => {
@@ -1755,9 +1768,7 @@ const FormationEditor = () => {
 
   if (loadState === "loading" || !doc) {
     return (
-      <div className="fmEditor fmEditor--message" aria-busy="true">
-        <p>대형을 불러오는 중…</p>
-      </div>
+      <FormationLoading edit={mode === "edit"} />
     );
   }
 
@@ -1775,6 +1786,15 @@ const FormationEditor = () => {
       label={formationLabel(currentFormation, currentIndex)}
       moving={view.moving}
       secondsToNext={secondsToNext}
+      playing={playing}
+      counting={countdown != null}
+      waiting={waiting}
+      timeMs={clampedTime}
+      endMs={endMs}
+      onPrev={() => selectFormation(currentIndex - 1)}
+      onNext={() => selectFormation(view.moving ? currentIndex : currentIndex + 1)}
+      onTogglePlay={() => void togglePlay()}
+      onScrub={handleScrub}
     />
   ) : null;
 
@@ -1809,7 +1829,8 @@ const FormationEditor = () => {
         />
       </OptionSheet>
     ) : null;
-    const nowLabel = view.moving ? "이동 중" : formationLabel(currentFormation, currentIndex);
+    // 이동 중에도 도착할 대형 이름을 바로 보여주고, 이동 중인 건 옆에 작은 표시로
+    const nowLabel = formationLabel(currentFormation, currentIndex);
     // 설정 카드: 모바일은 아래에서 올라오는 시트, PC 는 오른쪽 패널에 펼쳐 둔다
     const playerCards = (
       <>
@@ -1946,8 +1967,9 @@ const FormationEditor = () => {
               }
               showGhost={showGhost}
               prevCurves={jump ? null : currentFormation?.curves}
-              nextCurves={nextFormation?.curves}
-              nextPositions={showNext && !view.moving && !jump && nextFormation ? nextFormation.positions : null}
+              nextCurves={nextPath.curves}
+              nextPositions={nextPath.positions}
+              nextFrom={nextPath.from}
               flipped={flipped}
               mirrored={mirrored}
               selectedIds={visibleSelection}
@@ -1966,6 +1988,7 @@ const FormationEditor = () => {
                   <small> / {formationCount}</small>
                 </span>
                 <strong key={nowLabel} className="fmPlayer__nameText">{nowLabel}</strong>
+                {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
                 <button
                   type="button"
                   className="fmPlayer__memo fmCmtBtn"
@@ -2214,7 +2237,8 @@ const FormationEditor = () => {
           <div className="fmTools" role="toolbar" aria-label="무대 도구">
             <span className="fmTools__label">
               <strong>{currentIndex + 1}</strong> / {formationCount}
-              {view.moving ? " 이동 중" : ` · ${formationLabel(currentFormation, currentIndex)}`}
+              {` · ${formationLabel(currentFormation, currentIndex)}`}
+              {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
             </span>
             <button
               type="button"
@@ -2272,13 +2296,14 @@ const FormationEditor = () => {
               }
               showGhost={showGhost}
               prevCurves={jump ? null : currentFormation?.curves}
-              nextCurves={nextFormation?.curves}
+              nextCurves={nextPath.curves}
               onCurveStart={handleCurveStart}
               onCurve={handleCurve}
               onCurveEnd={handleCurveEnd}
               onCurveReset={handleCurveReset}
               onCurveSplit={handleCurveSplit}
-              nextPositions={showNext && !view.moving && !jump && nextFormation ? nextFormation.positions : null}
+              nextPositions={nextPath.positions}
+              nextFrom={nextPath.from}
               flipped={flipped}
               selectedIds={visibleSelection}
               canEdit={stageEditable}

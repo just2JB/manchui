@@ -130,6 +130,7 @@ const FormationStage = ({
   previousPositions,
   showGhost,
   nextPositions,
+  nextFrom = null,
   prevCurves,
   nextCurves,
   onCurveStart,
@@ -696,7 +697,8 @@ const FormationStage = ({
           if (!to) return null;
           return {
             id: dancer.id,
-            from: positionOf(dancer.id),
+            // 이동 중이면 출발 자리부터 도착 자리까지 전체 동선
+            from: nextFrom?.[dancer.id] ?? positionOf(dancer.id),
             to,
             selected: selectedIds.has(dancer.id),
             color: dancer.color,

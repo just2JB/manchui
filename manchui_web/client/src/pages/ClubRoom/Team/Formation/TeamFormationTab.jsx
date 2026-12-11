@@ -54,6 +54,8 @@ const TeamFormationTab = ({ teamId, members }) => {
   const pressRef = useRef(null); // { timer, x, y }
   const suppressClickRef = useRef(false); // 꾹 눌러 메뉴를 연 뒤 따라오는 클릭은 무시
   const closeCardMenu = useCallback(() => setCardMenu(null), []);
+  const [addMenu, setAddMenu] = useState(null); // { x, y } 새 대형 메뉴
+  const closeAddMenu = useCallback(() => setAddMenu(null), []);
 
   const query = useQuery({
     queryKey: clubKeys.teamChoreographies(teamId),
@@ -192,35 +194,26 @@ const TeamFormationTab = ({ teamId, members }) => {
 
   const creating = busy === "create";
   // 목록 맨 끝 칸: 카드와 같은 크기의 점선 칸
+  // 새 대형 칸 하나: 누르면 '빈 대형으로 시작 · 파일 가져오기' 메뉴
+  const openAddMenu = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setAddMenu({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  };
+  const adding = creating || importing;
   const createTile = canEdit ? (
     <li className="fmCard">
       <button
         type="button"
         className="fmCard__add"
-        onClick={() => void handleCreate()}
+        onClick={openAddMenu}
         disabled={busy != null}
+        aria-haspopup="menu"
         aria-label="새 대형 추가"
       >
         <span className="fmCard__addIcon" aria-hidden="true">
-          {creating ? "…" : <IoAdd />}
+          {adding ? "…" : <IoAdd />}
         </span>
-        <span className="fmCard__addText">{creating ? "만드는 중" : "새 대형"}</span>
-      </button>
-    </li>
-  ) : null;
-  const importTile = canEdit ? (
-    <li className="fmCard">
-      <button
-        type="button"
-        className="fmCard__add"
-        onClick={() => fileRef.current?.click()}
-        disabled={busy != null}
-        aria-label="파일 가져오기"
-      >
-        <span className="fmCard__addIcon" aria-hidden="true">
-          {importing ? "…" : <IoDocumentAttachOutline />}
-        </span>
-        <span className="fmCard__addText">{importing ? "가져오는 중" : "파일 가져오기"}</span>
+        <span className="fmCard__addText">{creating ? "만드는 중" : importing ? "가져오는 중" : "새 대형"}</span>
       </button>
     </li>
   ) : null;
@@ -245,25 +238,16 @@ const TeamFormationTab = ({ teamId, members }) => {
         <div className="fmTab__empty">
           <p className="fmTab__emptyTitle">아직 만든 대형이 없어요</p>
           {canEdit ? (
-            <>
             <button
               type="button"
               className="fmTab__create"
-              onClick={() => void handleCreate()}
+              onClick={openAddMenu}
               disabled={busy != null}
+              aria-haspopup="menu"
             >
               <IoAdd aria-hidden />
-              {creating ? "만드는 중…" : "첫 대형 만들기"}
+              {creating ? "만드는 중…" : importing ? "가져오는 중…" : "첫 대형 만들기"}
             </button>
-            <button
-              type="button"
-              className="fmBtn"
-              onClick={() => fileRef.current?.click()}
-              disabled={busy != null}
-            >
-              {importing ? "가져오는 중…" : "파일 가져오기"}
-            </button>
-            </>
           ) : (
             <p className="fmTab__emptyDesc">곡장·부곡장이 대형을 만들면 여기에서 볼 수 있어요.</p>
           )}
@@ -275,8 +259,8 @@ const TeamFormationTab = ({ teamId, members }) => {
               <button
                 type="button"
                 className="fmCard__open"
-                onClick={() => nav(`/club/team/${teamId}/formation/${item._id}`)}
-                aria-label={`${item.title} 재생`}
+                onClick={() => nav(`/club/team/${teamId}/formation/${item._id}${canEdit ? "?mode=edit" : ""}`)}
+                aria-label={`${item.title} ${canEdit ? "편집" : "보기"}`}
               >
                 <span className="fmCard__icon" aria-hidden="true">
                   <IoPlay />
@@ -293,17 +277,18 @@ const TeamFormationTab = ({ teamId, members }) => {
                   </span>
                 ) : null}
               </button>
+              {/* 재생 모드는 재생 모양 버튼으로 (카드 아이콘 자리에 겹쳐 둔다) */}
+              <button
+                type="button"
+                className="fmCard__play"
+                onClick={() => nav(`/club/team/${teamId}/formation/${item._id}`)}
+                aria-label={`${item.title} 재생`}
+                title="재생 모드"
+              >
+                <IoPlay aria-hidden />
+              </button>
               {canEdit ? (
                 <div className="fmCard__actions">
-                  <button
-                    type="button"
-                    className="fmCard__copy"
-                    onClick={() => nav(`/club/team/${teamId}/formation/${item._id}?mode=edit`)}
-                    aria-label={`${item.title} 편집`}
-                    title="편집"
-                  >
-                    <IoCreateOutline aria-hidden />
-                  </button>
                   <button
                     type="button"
                     className="fmCard__copy"
@@ -319,9 +304,26 @@ const TeamFormationTab = ({ teamId, members }) => {
             </li>
           ))}
           {createTile}
-          {importTile}
         </ul>
       )}
+
+      {addMenu ? (
+        <StageMenu
+          x={addMenu.x}
+          y={addMenu.y}
+          label="새 대형"
+          onClose={closeAddMenu}
+          items={[
+            { key: "new", icon: <IoAdd aria-hidden />, label: "빈 대형으로 시작", onClick: () => void handleCreate() },
+            {
+              key: "import",
+              icon: <IoDocumentAttachOutline aria-hidden />,
+              label: "파일에서 가져오기",
+              onClick: () => fileRef.current?.click(),
+            },
+          ]}
+        />
+      ) : null}
 
       {cardMenu ? (
         <StageMenu

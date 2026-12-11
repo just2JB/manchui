@@ -852,6 +852,8 @@ const ClubLogin = () => {
 
   return (
     <div className={`clubLoginForm clubLoginForm--card${isSignUpMode || isKakaoSignupMode ? " clubLoginForm--steps" : ""}`}>
+      {/* 카드 형식: 머리 · 입력을 한 판(panel) 위에 */}
+      <div className="clubLoginForm__panel">
       <div className="clubLoginForm__stateBar">
         <Link
           to="/"
@@ -1311,6 +1313,7 @@ const ClubLogin = () => {
           </>
         )}
       </form>
+      </div>
     </div>
   );
 };

@@ -858,3 +858,88 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
 .clubLoginForm--card .clubLoginForm__modeSwitch {
   font-weight: 500;
 }
+
+/* ───────── 화면 크기별 배치 ─────────
+ * 좁은 화면(폰): 판 없이 화면을 꽉 채운다.
+ * 넓은 화면(PC): 가로로 큰 판 하나, 왼쪽은 로고 · 입력칸, 오른쪽 칸은 버튼 묶음. */
+@media (max-width: 899px) {
+  .clubLoginForm--card .clubLoginForm__panel,
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel {
+    padding-top: 56px;
+  }
+  .clubLoginForm--card .clubLoginForm__input {
+    background: var(--club-surface);
+  }
+  .clubLoginForm__side {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .clubLoginForm--card,
+  .clubLoginForm--card.clubLoginForm--steps {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: 48px 0;
+    width: 100%;
+    max-width: none;
+    /* 동아리방 본문 칸(가운데 600px)을 벗어나 화면 전체를 쓴다 */
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    height: auto;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+  .clubLoginForm--card .clubLoginForm__panel,
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas:
+      "head side"
+      "form side";
+    align-content: start;
+    width: min(880px, calc(100% - 64px));
+    max-width: none;
+    margin: 0;
+    padding: 40px 0;
+  }
+  .clubLoginForm--card .clubLoginForm__stateBar {
+    grid-area: head;
+    padding-top: 0;
+  }
+  .clubLoginForm--card .clubLoginForm__form {
+    grid-area: form;
+    padding: 0 40px;
+  }
+  .clubLoginForm--card .clubLoginForm__stateBarRow {
+    margin: 0 40px;
+  }
+  .clubLoginForm--card .clubLoginForm__progressSection {
+    margin: 0 40px 20px;
+  }
+  .clubLoginForm__side {
+    grid-area: side;
+    display: flex;
+    align-items: center;
+    padding: 0 36px;
+    border-left: 1px solid var(--club-surface-2);
+  }
+  .clubLoginForm__side .clubLoginForm__nextBlock {
+    margin-top: 0;
+  }
+}
+/* 회원가입: 아직 안 온 단계 칸은 자리도 차지하지 않게 (빈 공간 없이) */
+.clubLoginForm--card.clubLoginForm--steps .clubLoginForm__inputbox.hidden {
+  display: none;
+}

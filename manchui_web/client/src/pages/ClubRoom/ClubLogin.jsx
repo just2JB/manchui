@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { IoChevronBack, IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import Cup, { CUP_TYPES } from "../../components/Cup/Cup";
 import "./ClubLogin.css";
+import { useMediaQuery } from "./Team/Formation/useMediaQuery";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import {
   loginClubRoom,
@@ -112,6 +113,9 @@ const ClubLogin = () => {
 
   const formRef = useRef(null);
   const nextBlockRef = useRef(null);
+  // 넓은 화면: 입력은 왼쪽, 버튼 묶음은 오른쪽 칸에 (좁은 화면은 지금 입력칸 아래로)
+  const wide = useMediaQuery("(min-width: 900px)");
+  const sideRef = useRef(null);
   const nextButtonRef = useRef(null);
   const wizardNavKeyRef = useRef(null);
   const loginEmailRef = useRef(null);
@@ -689,7 +693,9 @@ const ClubLogin = () => {
         idx = 1;
       }
     }
-    if (boxes[idx]) {
+    if (wide && sideRef.current) {
+      sideRef.current.appendChild(block);
+    } else if (boxes[idx]) {
       boxes[idx].appendChild(block);
     }
     const refs = getInputRefs();
@@ -703,7 +709,7 @@ const ClubLogin = () => {
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
     // sessionReady: 확인 중 화면에서는 폼이 없어서, 폼이 나타난 뒤 다시 버튼 블록을 옮긴다
-  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, loginForm.email, loginForm.password, sessionReady]);
+  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, loginForm.email, loginForm.password, sessionReady, wide]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -1313,6 +1319,7 @@ const ClubLogin = () => {
           </>
         )}
       </form>
+      <div ref={sideRef} className="clubLoginForm__side" />
       </div>
     </div>
   );

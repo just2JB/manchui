@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { IoCheckmark, IoChevronDown } from "react-icons/io5";
 import { TEAM_COLOR_PRESETS, colorFromHue, hueOf, isTeamColorPreset } from "./teamColorPresets";
 
@@ -12,6 +12,11 @@ const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
   const hue = hueOf(value) ?? 0;
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const panelRef = useRef(null);
+  // 펼치면 색 목록이 화면 안(아래 버튼 위)으로 들어오게 스크롤
+  useEffect(() => {
+    if (open) panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [open]);
   return (
     <div className={`teamColor${open ? " teamColor--open" : ""}`} role="group" aria-label={label}>
       <button
@@ -26,7 +31,7 @@ const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
         <IoChevronDown className="teamColor__chev" aria-hidden />
       </button>
       {open ? (
-      <div className="teamColor__panel" id={panelId}>
+      <div className="teamColor__panel" id={panelId} ref={panelRef}>
       <div className="teamColor__swatches">
         {TEAM_COLOR_PRESETS.map((color) => {
           const on = String(value).toLowerCase() === color.toLowerCase();

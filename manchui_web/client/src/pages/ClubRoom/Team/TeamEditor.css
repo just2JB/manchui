@@ -9,7 +9,8 @@
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  padding: 16px 16px 32px;
+  /* 아래 고정 버튼이 제자리에 왔을 때 하단 메뉴에 가리지 않도록 그만큼 비워 둔다 */
+  padding: 16px 16px calc(var(--club-room-bottom-nav, 0px) + 32px);
   box-sizing: border-box;
   color: var(--text-primary);
 }

@@ -3583,6 +3583,8 @@ body[data-club-theme="light"] .practiceManual__input {
 .teamColor__panel {
   display: grid;
   gap: 14px;
+  /* 펼칠 때 아래 고정 버튼 위까지 올라오게 */
+  scroll-margin-bottom: calc(var(--club-room-bottom-nav, 0px) + 96px);
   animation: teamColorIn 0.18s ease;
 }
 @keyframes teamColorIn {

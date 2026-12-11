@@ -228,40 +228,27 @@ export const DemoView = () => {
   );
 };
 
-/** 팀과 같이: 왼쪽 폰(편집)에서 옮기면 저장되고, 오른쪽 폰(팀원)에도 같은 대형이 뜬다 */
-const PHONE_DOTS = [
-  [12, 14],
-  [24, 14],
-  [36, 14],
-  [18, 28],
+/** 팀과 같이: 대형 하나를 팀원 모두가 같이 본다 (움직이지 않는 그림) */
+const TEAM_DOTS = [
+  [44, 18],
+  [60, 18],
+  [76, 18],
+  [52, 30],
+  [68, 30],
 ];
-const Phone = ({ x, label, moving }) => (
-  <g transform={`translate(${x} 6)`}>
-    <rect x="0" y="0" width="48" height="60" rx="6" className="fmDemo__phone" />
-    <text x="24" y="8" className="fmDemo__phoneLabel">
-      {label}
-    </text>
-    <rect x="4" y="11" width="40" height="38" rx="2" className="fmDemo__inner" />
-    {PHONE_DOTS.map(([dx, dy]) => (
-      <circle key={`${dx}-${dy}`} cx={4 + dx} cy={11 + dy - 4} r="2.6" className="fmDemo__dot" />
+const TEAM_PEOPLE = [30, 50, 70, 90];
+export const DemoTeam = () => (
+  <svg className="fmDemo fmDemo--team" viewBox="0 0 120 72" aria-hidden="true">
+    <rect x="28" y="6" width="64" height="34" rx="3" className="fmDemo__floor" />
+    {TEAM_DOTS.map(([x, y]) => (
+      <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" className="fmDemo__dot" />
     ))}
-    <circle r="2.6" className={`fmDemo__dot ${moving}`} />
-  </g>
-);
-export const DemoTeam = () => {
-  const ref = useVisibleMotion();
-  return (
-    <svg ref={ref} className="fmDemo fmDemo--team" viewBox="0 0 120 72" aria-hidden="true">
-      <Phone x={6} label="곡장 · 편집" moving="fmDemo__teamMove fmDemo__teamMove--edit" />
-      <Phone x={66} label="팀원 · 보기" moving="fmDemo__teamMove fmDemo__teamMove--view" />
-      {/* 저장 → 전달 표시 */}
-      <g className="fmDemo__sync">
-        <path d="M56 36 h8" className="fmDemo__syncLine" />
-        <path d="M62 33 l3 3 l-3 3" className="fmDemo__syncLine" />
+    {TEAM_PEOPLE.map((x) => (
+      <g key={x}>
+        <path d={`M60 40 L${x} 52`} className="fmDemo__teamLine" />
+        <circle cx={x} cy="55" r="2.6" className="fmDemo__person" />
+        <path d={`M${x - 4.4} 64 a4.4 4.4 0 0 1 8.8 0`} className="fmDemo__person" />
       </g>
-      <text x="30" y="62" className="fmDemo__saved">
-        저장됨
-      </text>
-    </svg>
-  );
-};
+    ))}
+  </svg>
+);

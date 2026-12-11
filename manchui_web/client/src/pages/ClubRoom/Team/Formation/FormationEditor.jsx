@@ -267,6 +267,13 @@ const FormationEditor = () => {
   const [quickSheet, setQuickSheet] = useState(null); // 재생 줄에서 연 설정 창 { kind, anchor }
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
+  // 폰: 고른 사람 메뉴는 무대 위가 아니라 아래 재생바 · 타임라인 자리에 따로 (무대를 가리지 않게).
+  // 세로는 넉넉한 칸, 가로는 재생 줄 자리에 한 줄로.
+  const selDocked = narrow && !stageFocus && Boolean(audioSlot);
+  const withSelDock = (el) =>
+    selDocked
+      ? createPortal(<div className={`fmSelDock${landscape ? " fmSelDock--strip" : ""}`}>{el}</div>, audioSlot)
+      : el;
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
   // 뒤집기 · 회전 · 붙여넣기처럼 한 번에 자리가 바뀔 때 잠깐 부드럽게 옮겨 보인다
   const [tween, setTween] = useState(0);
@@ -1159,13 +1166,15 @@ const FormationEditor = () => {
 
   // 고른 사람이 있을 때 무대 밖(재생 바 · 타임라인 · 아래 옵션 등)을 누르면 고르기를 푼다.
   // 무대 안은 무대가 직접 처리하고, 위쪽 막대 · 떠 있는 창 · 메뉴는 그대로 둔다.
+  // 고른 사람 메뉴를 보일 때
+  const editSelShown = stageEditable && !markMode && visibleSelection.size >= 1 && !playing;
   const hasSelection = selectedIds.size > 0;
   useEffect(() => {
     if (!hasSelection) return undefined;
     const onDown = (event) => {
       const target = event.target;
       if (!(target instanceof Element) || !target.closest(".fmEditor")) return;
-      if (target.closest('.fmStageWrap, .fmBar, [role="dialog"], [role="menu"]')) return;
+      if (target.closest('.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]')) return;
       setSelectedIds(new Set());
     };
     document.addEventListener("pointerdown", onDown, true);
@@ -2147,7 +2156,7 @@ const FormationEditor = () => {
         />
   );
   return (
-    <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}`}>
+    <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}${selDocked && editSelShown ? " fmEditor--selDocked" : ""}`}>
       {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
       <header className="fmBar">
         <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
@@ -2354,8 +2363,8 @@ const FormationEditor = () => {
                 onDone={stopMarking}
               />
             ) : null}
-            {stageEditable && !markMode && visibleSelection.size >= 1 && !playing && !dragging ? (
-              <SelectionBar
+            {editSelShown && (selDocked || !dragging) ? (
+              withSelDock(<SelectionBar
                 doc={doc}
                 index={currentIndex}
                 ids={[...visibleSelection]}
@@ -2370,7 +2379,7 @@ const FormationEditor = () => {
                 onCommit={commit}
                 onAnimate={animateNext}
                 onTemplate={() => setTemplateIds([...visibleSelection])}
-              />
+              />)
             ) : null}
             {focusOverlay}
             {beatDisplay}

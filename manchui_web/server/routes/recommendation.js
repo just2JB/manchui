@@ -8,7 +8,10 @@ const {
   parseHashtagString,
   normalizeTagArray,
 } = require("../utils/parseHashtags");
-const { fetchOpenGraphImage } = require("../utils/fetchOpenGraphImage");
+const {
+  fetchOpenGraphImage,
+  fetchLinkPreview,
+} = require("../utils/fetchOpenGraphImage");
 
 const router = express.Router();
 
@@ -298,6 +301,101 @@ router.get("/", optionalAuth, async (req, res) => {
     res.json({ items });
   } catch (e) {
     res.status(500).json({ message: "목록을 불러오지 못했습니다." });
+  }
+});
+
+/** 등록 화면: 링크를 붙이면 제목 · 썸네일을 미리 가져온다 (+ 같은 링크가 이미 올라왔는지) */
+router.get("/preview", requireAuth, async (req, res) => {
+  try {
+    const url = String(req.query.url || "").trim();
+    if (!isHttpUrl(url) || url.length > 2000) {
+      return res.status(400).json({ message: "http(s) 링크가 아닙니다." });
+    }
+    const [preview, duplicate] = await Promise.all([
+      fetchLinkPreview(url).catch(() => null),
+      SongRecommendation.findOne({ videoUrl: url }).select("_id title").lean(),
+    ]);
+    res.json({
+      title: preview?.title ?? null,
+      author: preview?.author ?? null,
+      thumbnailUrl: preview?.thumbnailUrl ?? null,
+      siteName: preview?.siteName ?? null,
+      duplicate: duplicate
+        ? { _id: String(duplicate._id), title: duplicate.title }
+        : null,
+    });
+  } catch (e) {
+    res.status(500).json({ message: "미리보기를 가져오지 못했습니다." });
+  }
+});
+
+/** 목록 · 등록 화면의 태그 칩: 많이 쓴 태그 순 */
+router.get("/tags/popular", optionalAuth, async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 12, 1), 30);
+    const rows = await SongRecommendation.aggregate([
+      { $unwind: "$tags" },
+      { $group: { _id: { $toLower: "$tags" }, tag: { $first: "$tags" }, count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } },
+      { $limit: limit },
+    ]);
+    res.json({ tags: rows.map((r) => ({ tag: r.tag, count: r.count })) });
+  } catch (e) {
+    res.status(500).json({ message: "태그를 불러오지 못했습니다." });
+  }
+});
+
+/** 목록 · 상세의 '랜덤으로 보기': 아무 글 하나 (exclude 는 빼고) */
+router.get("/random", optionalAuth, async (req, res) => {
+  try {
+    const match = {};
+    const exclude = String(req.query.exclude || "");
+    if (mongoose.Types.ObjectId.isValid(exclude)) {
+      match._id = { $ne: new mongoose.Types.ObjectId(exclude) };
+    }
+    const [doc] = await SongRecommendation.aggregate([
+      { $match: match },
+      { $sample: { size: 1 } },
+      { $project: { _id: 1 } },
+    ]);
+    if (!doc) return res.status(404).json({ message: "추천이 없습니다." });
+    res.json({ id: String(doc._id) });
+  } catch (e) {
+    res.status(500).json({ message: "불러오지 못했습니다." });
+  }
+});
+
+/** 상세 아래 '다음 추천': 목록과 같은 정렬 · 검색 조건에서 앞뒤 글 (끝이면 처음으로 돈다) */
+router.get("/:id/adjacent", optionalAuth, async (req, res) => {
+  try {
+    const recId = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(recId)) {
+      return res.status(400).json({ message: "잘못된 ID입니다." });
+    }
+    const searchF = buildCombinedSearchFilter(req.query.q);
+    const ids = await SongRecommendation.find(searchF || {})
+      .sort({ ...sortFromQuery(req.query.sort), _id: -1 })
+      .select("_id")
+      .limit(3000)
+      .lean();
+    let idx = ids.findIndex((d) => String(d._id) === recId);
+    // 지금 글이 조건 밖이면(검색 후 다른 글로 넘어온 경우 등) 전체 최신순에서 찾는다
+    let list = ids;
+    if (idx < 0) {
+      list = await SongRecommendation.find({}).sort({ createdAt: -1, _id: -1 }).select("_id").limit(3000).lean();
+      idx = list.findIndex((d) => String(d._id) === recId);
+    }
+    if (idx < 0 || list.length < 2) return res.json({ next: null, prev: null, index: idx, total: list.length });
+    const pick = async (i) => {
+      const d = await SongRecommendation.findById(list[(i + list.length) % list.length]._id)
+        .select("_id title videoUrl thumbnailUrl tags likeCount")
+        .lean();
+      return d ? { ...d, _id: String(d._id) } : null;
+    };
+    const [next, prev] = await Promise.all([pick(idx + 1), pick(idx - 1)]);
+    res.json({ next, prev, index: idx, total: list.length, wrapped: idx === list.length - 1 });
+  } catch (e) {
+    res.status(500).json({ message: "불러오지 못했습니다." });
   }
 });
 

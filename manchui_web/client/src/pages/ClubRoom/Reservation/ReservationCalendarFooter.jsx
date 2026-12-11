@@ -1,5 +1,4 @@
 import React from "react";
-import { LoadingHint } from "../../../components/Loading/Loading";
 
 export default function ReservationCalendarFooter({
   loading,
@@ -9,9 +8,8 @@ export default function ReservationCalendarFooter({
 }) {
   return (
     <div className="reservation__calendarFooter">
-      {loading ? (
-        <LoadingHint className="reservation__calendarLoadingHint" />
-      ) : hint ? (
+      {/* 불러오는 중 문구는 띄우지 않는다: 떴다 사라지며 아래가 들썩였다 */}
+      {!loading && hint ? (
         <p className="reservation__hint">{hint}</p>
       ) : (
         <span />

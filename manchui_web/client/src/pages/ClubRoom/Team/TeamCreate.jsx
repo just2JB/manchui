@@ -82,7 +82,7 @@ const TeamCreate = () => {
           <TeamColorPicker value={teamColor} onChange={setTeamColor} />
         </section>
 
-        <div className="tEd__dock">
+        <div className="tEd__dock tEd__dock--flow">
           <button type="submit" className="tEd__primary" disabled={!canSubmit}>
             {submitting ? "만드는 중…" : name.trim() ? `'${name.trim()}' 만들기` : "팀 이름을 써 주세요"}
           </button>

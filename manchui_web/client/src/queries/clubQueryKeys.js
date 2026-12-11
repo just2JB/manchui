@@ -21,6 +21,8 @@ export const clubKeys = {
     "recommendations",
     { sort, q },
   ],
+  /** 많이 쓴 추천 태그 (recommendations 아래라 같이 무효화된다) */
+  recommendTags: () => [...clubKeys.all, "recommendations", "popularTags"],
 };
 
 export function teamIdsKey(teams) {

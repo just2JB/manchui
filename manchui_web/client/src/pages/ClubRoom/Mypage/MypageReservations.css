@@ -1,0 +1,402 @@
+/* 마이페이지 · 내 예약 (새 화면). 색은 무채색 + 상태 배지만 */
+
+.mypageHub.myRes {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 16px 32px;
+  box-sizing: border-box;
+}
+
+/* —— 위: 뒤로 · 제목 · 이용 수칙 —— */
+.myRes__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.myRes__back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text, var(--text-primary));
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.myRes__back:hover {
+  background: var(--club-surface, rgba(255, 255, 255, 0.06));
+}
+.myRes__title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* —— 예약 가능 건수: 한 줄 —— */
+.myRes__quota {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -8px;
+}
+.myRes__quotaText {
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--club-text-muted, var(--text-more));
+  white-space: nowrap;
+}
+.myRes__quotaText strong {
+  color: var(--club-text, var(--text-primary));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.myRes__quotaBar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.1));
+}
+.myRes__quotaBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--club-text, #fff);
+  transition: width 0.4s ease;
+}
+
+/* —— 구역 제목 —— */
+.myRes__section {
+  display: grid;
+  gap: 10px;
+  animation: myResIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.myRes__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--club-text-muted, var(--text-more));
+}
+.myRes__count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— 날짜 칸 —— */
+.myRes__dateTile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: none;
+  width: 52px;
+  padding: 6px 0;
+  border-radius: 10px;
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.08));
+  line-height: 1.1;
+}
+.myRes__dateMonth,
+.myRes__dateWeek {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--club-text-muted, var(--text-more));
+}
+.myRes__dateWeek--weekend {
+  color: var(--club-danger, #ff8992);
+}
+.myRes__dateDay {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.myRes__dateTile--lg {
+  width: 72px;
+  padding: 10px 0;
+  border-radius: 14px;
+  background: var(--club-bg, #000);
+}
+.myRes__dateTile--lg .myRes__dateDay {
+  font-size: 1.9rem;
+}
+
+/* —— 상태 배지 —— */
+.myRes__badge {
+  justify-self: start;
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px var(--club-border, rgba(255, 255, 255, 0.15));
+  color: var(--club-text-muted, var(--text-more));
+}
+.myRes__badge--soon {
+  box-shadow: none;
+  background: var(--club-text, #fff);
+  color: var(--club-bg, #000);
+}
+.myRes__badge--live {
+  box-shadow: none;
+  background: var(--club-ok, #22c55e);
+  color: #fff;
+}
+
+/* —— 다음 예약 (크게) —— */
+.myRes__hero {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--club-surface, rgba(255, 255, 255, 0.05));
+}
+.myRes__heroMain {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.myRes__heroBody {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.myRes__heroTime {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--club-text, var(--text-primary));
+}
+.myRes__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.82rem;
+  color: var(--club-text-muted, var(--text-more));
+}
+.myRes__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.myRes__heroActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-top: 1px solid var(--club-border, rgba(255, 255, 255, 0.08));
+}
+.myRes__ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text, var(--text-primary));
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.myRes__ghost:hover {
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.08));
+}
+
+/* —— 공유 · 취소 아이콘 —— */
+.myRes__iconGroup {
+  display: inline-flex;
+  gap: 2px;
+  flex: none;
+}
+.myRes__iconBtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted, var(--text-more));
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.myRes__iconBtn:hover {
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.08));
+  color: var(--club-text, var(--text-primary));
+}
+.myRes__iconBtn--danger:hover {
+  color: var(--club-danger, #ff8992);
+}
+
+/* —— 이후 예약 목록 —— */
+.myRes__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--club-surface, rgba(255, 255, 255, 0.05));
+}
+.myRes__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+  border-radius: 10px;
+  animation: myResIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(60ms + var(--row-i, 0) * 40ms);
+}
+.myRes__row:hover {
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.06));
+}
+.myRes__rowMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.myRes__rowBody {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.myRes__rowTime {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.myRes__rowSub {
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--club-text-muted, var(--text-more));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* —— 새 예약 · 빈 화면 —— */
+.myRes__newBtn,
+.myRes__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.myRes__newBtn {
+  border: 1px dashed var(--club-border, rgba(255, 255, 255, 0.2));
+  color: var(--club-text-muted, var(--text-more));
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.myRes__newBtn:hover {
+  border-color: var(--club-text-muted, var(--text-more));
+  color: var(--club-text, var(--text-primary));
+}
+.myRes__primary {
+  padding: 0 22px;
+  background: var(--club-primary, #fff);
+  color: var(--club-on-primary, #000);
+}
+.myRes__empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 20px;
+  border-radius: 16px;
+  background: var(--club-surface, rgba(255, 255, 255, 0.05));
+  text-align: center;
+  animation: myResIn 0.3s ease both;
+}
+.myRes__emptyIcon {
+  margin-bottom: 6px;
+  font-size: 2.2rem;
+  color: var(--club-text-muted, var(--text-more));
+}
+.myRes__emptyTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.myRes__emptyText {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: var(--club-text-muted, var(--text-more));
+}
+
+/* —— 불러오는 중 —— */
+.myRes__skeleton {
+  display: grid;
+  gap: 12px;
+}
+.myRes__skelHero,
+.myRes__skelRow {
+  border-radius: 16px;
+  background: var(--club-surface, rgba(255, 255, 255, 0.05));
+  animation: myResPulse 1.2s ease-in-out infinite;
+}
+.myRes__skelHero {
+  height: 168px;
+}
+.myRes__skelRow {
+  height: 68px;
+}
+
+@keyframes myResIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes myResPulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .myRes__section,
+  .myRes__row,
+  .myRes__empty,
+  .myRes__skelHero,
+  .myRes__skelRow {
+    animation: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mypageHub.myRes {
+    padding: 32px 24px 48px;
+  }
+}

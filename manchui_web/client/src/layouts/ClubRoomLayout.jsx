@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import ClubRoomNavbar from "../pages/ClubRoom/ClubRoomNavbar";
 import "../pages/ClubRoom/clubMinimalTheme.css";
@@ -78,13 +78,39 @@ const ClubRoomLayout = () => {
 
   /** 홈과 같은 룩(clubLookNext.css)을 쓰는 페이지: body 에 표시해서 모달·시트(portal)까지 같이 바뀌게 한다 */
   const nextLook = !shareOnly && isNextLookPath(location.pathname);
-  useEffect(() => {
-    if (!nextLook) return undefined;
-    document.body.dataset.clubLook = "next";
+  /*
+   * 룩 표시(body[data-club-look])는 화면을 그리기 전에 바꾼다.
+   * 홈 · 팀(다른 룩) → 예약 · 추천 · 마이로 오면 룩이 바뀌는데, 자식(하단 탭 알약 위치 계산 등)의
+   * layout effect 가 먼저 돌며 새 화면 스타일을 옛 룩으로 한 번 계산해 버린다. 그 뒤 룩이 바뀌면
+   * 버튼 · 칸의 transition 이 돌아 빨강 → 흰색으로 번지며 튀었다.
+   * 그래서 룩이 바뀌는 순간에만 전환 효과를 끈다(data-club-look-switching, 두 프레임 뒤 해제).
+   */
+  useLayoutEffect(() => {
+    const body = document.body;
+    const has = body.dataset.clubLook === "next";
+    if (has === nextLook) return undefined;
+    body.dataset.clubLookSwitching = "";
+    if (nextLook) body.dataset.clubLook = "next";
+    else delete body.dataset.clubLook;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        delete body.dataset.clubLookSwitching;
+      });
+    });
     return () => {
-      delete document.body.dataset.clubLook;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      delete body.dataset.clubLookSwitching;
     };
   }, [nextLook]);
+  // 어시스턴트를 떠나면 룩 표시를 지운다
+  useLayoutEffect(
+    () => () => {
+      delete document.body.dataset.clubLook;
+    },
+    [],
+  );
 
   /** 모바일: 하단 탭 / PC(1024px+): 왼쪽 사이드바 */
   const showNav = assistantEnabled && !hideBottomNav;

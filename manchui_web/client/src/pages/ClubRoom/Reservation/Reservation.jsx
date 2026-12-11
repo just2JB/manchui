@@ -3,22 +3,23 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { serverUrl } from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
-import {
-  IoCloseOutline,
-  IoMapOutline,
-  IoShareSocialOutline,
-} from "react-icons/io5";
+import { useSearchParams } from "react-router-dom";
+import { IoCloseOutline, IoMapOutline } from "react-icons/io5";
 import ClubRoomLocationModal from "../../../components/ClubRoomMapEmbed/ClubRoomLocationModal";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import "./Reservation.css";
-import { formatReservationTimeRange } from "./reservationTimeFormat";
+import {
+  formatReservationDateLabel as formatDateLabel,
+  formatReservationTimeRange,
+  sortReservationsByDate as sortByDateThenStart,
+} from "./reservationTimeFormat";
 import ClubRoomRulesBar from "./ClubRoomRulesBar";
 import ReservedSlotDetailModal from "./ReservedSlotDetailModal";
 import ReservationDayTimeline from "./ReservationDayTimeline";
 import ReservationDoneModal from "./ReservationDoneModal";
 import ReservationMyListSkeleton from "./ReservationMyListSkeleton";
+import ReservationMyList from "./ReservationMyList";
 import {
-  calendarDayLoadingClass,
   calendarGridLoadingClass,
 } from "./reservationCalendarLoading";
 import ReservationCalendarSlide from "./ReservationCalendarSlide";
@@ -30,7 +31,6 @@ import {
   filterVisibleReservations,
 } from "./reservationRetention";
 import { useReservationNow } from "./useReservationLiveSync";
-import { getReservationBookerName } from "./reservationLookup";
 import {
   readLastTeamName,
   writeLastTeamName,
@@ -65,14 +65,6 @@ function formatDateKey(d) {
   return `${y}-${m}-${day}`;
 }
 
-/** "2026-10-29" → "10월 29일 (목)" */
-function formatDateLabel(dateKey) {
-  const [y, m, d] = String(dateKey).split("-").map(Number);
-  if (!y || !m || !d) return dateKey;
-  const w = WEEK_LABELS[new Date(y, m - 1, d).getDay()];
-  return `${m}월 ${d}일 (${w})`;
-}
-
 function startOfMonth(d) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
@@ -94,11 +86,18 @@ function buildMonthGrid(viewMonth) {
   return cells;
 }
 
-function sortByDateThenStart(list) {
-  return [...list].sort((a, b) => {
-    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-    return Math.min(...a.time.map(Number)) - Math.min(...b.time.map(Number));
-  });
+/** flag 가 0.25초 넘게 이어질 때만 true */
+function useSlowFlag(flag, ms = 250) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!flag) {
+      setSlow(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setSlow(true), ms);
+    return () => clearTimeout(t);
+  }, [flag, ms]);
+  return slow;
 }
 
 const Reservation = () => {
@@ -106,12 +105,20 @@ const Reservation = () => {
   const modal = useManchuiModal();
   const userId = user?._id;
 
-  const [viewMonth, setViewMonth] = useState(() => startOfMonth(new Date()));
+  /** 마이페이지 등에서 ?date=YYYY-MM-DD 로 들어오면 그 날짜를 연다 (지난 날짜는 무시) */
+  const [searchParams] = useSearchParams();
+  const [initialDateKey] = useState(() => {
+    const q = searchParams.get("date");
+    const today = formatDateKey(new Date());
+    return q && /^\d{4}-\d{2}-\d{2}$/.test(q) && q >= today ? q : today;
+  });
+  const [viewMonth, setViewMonth] = useState(() => {
+    const [y, m] = initialDateKey.split("-").map(Number);
+    return new Date(y, m - 1, 1);
+  });
   const [sheetOpen, setSheetOpen] = useState(false);
   /** 캘린더에서 고른 날짜 — 처음엔 오늘, 해당일 예약 현황을 아래에 표시 */
-  const [selectedDateKey, setSelectedDateKey] = useState(() =>
-    formatDateKey(new Date()),
-  );
+  const [selectedDateKey, setSelectedDateKey] = useState(initialDateKey);
 
   const [selectedHours, setSelectedHours] = useState([]);
   const [teamName, setTeamName] = useState(() => readLastTeamName());
@@ -124,8 +131,7 @@ const Reservation = () => {
 
   const allQuery = useAllReservationsQuery();
   const mineQuery = useMyReservationsQuery(userId);
-  const { createReservation, deleteReservation } =
-    useReservationMutations();
+  const { createReservation } = useReservationMutations();
   const invalidateReservations = useInvalidateClubReservations(userId);
   useRefreshOnFocus(invalidateReservations);
 
@@ -137,7 +143,10 @@ const Reservation = () => {
   const reservationLimit = mineData.quota.limit;
 
   const loading = isClubInitialLoading(allQuery);
+  /** 짧은 로딩(미리 받아 둔 경우 등)에는 로딩 모양을 아예 보이지 않는다: 0.25초 넘게 걸릴 때만 */
+  const slowLoading = useSlowFlag(loading);
   const mineLoading = isClubInitialLoading(mineQuery);
+  const mineSlow = useSlowFlag(mineLoading);
 
   const now = useReservationNow();
 
@@ -350,51 +359,6 @@ const Reservation = () => {
     setSelectedDateKey(dateKey);
   };
 
-  const handleDeleteMine = async (id) => {
-    if (!serverUrl) return;
-    const ok = await modal("이 예약을 취소할까요?", "confirm");
-    if (!ok) return;
-    try {
-      await deleteReservation.mutateAsync(id);
-      await modal("예약이 취소되었습니다.", "alert");
-    } catch (err) {
-      const msg =
-        err.response?.data?.message || err.message || "취소에 실패했습니다.";
-      await modal(msg, "alert");
-    }
-  };
-
-  const buildShareUrl = (reservationId) => {
-    const base = typeof window !== "undefined" ? window.location.origin : "";
-    return `${base}/club/reservation/share/${reservationId}`;
-  };
-
-  const handleShareReservation = async (reservationId) => {
-    const url = buildShareUrl(reservationId);
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({
-          title: "동아리방 예약",
-          text: "예약 정보를 확인해 주세요.",
-          url,
-        });
-        return;
-      }
-    } catch (e) {
-      if (e && e.name === "AbortError") return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      await modal("공유 링크를 복사했습니다.", "alert");
-    } catch {
-      try {
-        window.prompt("아래 링크를 복사해 주세요:", url);
-      } catch {
-        await modal("링크 복사에 실패했습니다.", "alert");
-      }
-    }
-  };
-
   const grid = useMemo(() => buildMonthGrid(viewMonth), [viewMonth]);
   const {
     slideDir,
@@ -465,7 +429,7 @@ const Reservation = () => {
 
       <div className="reservation__layout">
         <section
-          className={`reservation__calendarSection${loading ? " reservation__calendarSection--loading" : ""}`}
+          className={`reservation__calendarSection${slowLoading ? " reservation__calendarSection--loading" : ""}`}
           aria-label="예약 캘린더"
           aria-busy={loading}
         >
@@ -494,7 +458,7 @@ const Reservation = () => {
             </div>
 
             <div
-              className={`reservation__dayGrid${calendarGridLoadingClass(loading)}`}
+              className={`reservation__dayGrid${calendarGridLoadingClass(loading)}${slowLoading ? " reservation__dayGrid--dim" : ""}`}
             >
               {grid.map((cell) => {
                 if (!cell.date) {
@@ -517,7 +481,7 @@ const Reservation = () => {
                     disabled={isPast || loading}
                     aria-pressed={isSelected}
                     aria-label={`${formatDateLabel(key)}${count ? `, 예약 ${count}건` : ""}`}
-                    className={`reservation__day${isToday ? " reservation__day--today" : ""}${isSelected ? " reservation__day--selected" : ""}${isPast ? " reservation__day--past" : ""}${calendarDayLoadingClass(loading)}`}
+                    className={`reservation__day${isToday ? " reservation__day--today" : ""}${isSelected ? " reservation__day--selected" : ""}${isPast ? " reservation__day--past" : ""}`}
                     onClick={() => {
                       if (consumeClickAfterSwipe()) return;
                       if (!isPast && !loading) setSelectedDateKey(key);
@@ -565,30 +529,29 @@ const Reservation = () => {
                   <span className="reservation__todayBadge">오늘</span>
                 ) : null}
               </h2>
-              <span className="reservation__dayCount">
+              <span className="reservation__dayCount" key={loading ? "loading" : "ready"}>
                 {loading ? "" : `예약 ${selectedDayReservations.length}건`}
               </span>
             </div>
 
-            {loading ? (
-              <>
-                <ReservationMyListSkeleton count={1} />
-                {reserveButton}
-              </>
-            ) : (
+            {/* 불러오는 중에도 같은 시간 막대를 그려 둔다: 스켈레톤 → 막대로 바뀌며 높이가 튀지 않게 */}
+            <div
+              className={`reservation__dayBody${slowLoading ? " reservation__dayBody--loading" : ""}`}
+              aria-busy={loading}
+            >
               <ReservationDayTimeline
-                reservations={selectedDayReservations}
+                reservations={loading ? [] : selectedDayReservations}
                 myIds={myReservationIds}
                 isToday={selectedDateKey === todayKey}
                 now={now}
                 onSelect={setViewingReservation}
-                selectable={!quotaFull}
+                selectable={!loading && !quotaFull}
                 selectedHours={selectedHours}
                 isHourBlocked={isHourBlocked}
                 onSelectHour={(h) => void handleHourClick(h)}
                 footer={reserveButton}
               />
-            )}
+            </div>
 
           </section>
 
@@ -610,54 +573,15 @@ const Reservation = () => {
               ) : null}
             </div>
             {mineLoading ? (
-              <ReservationMyListSkeleton count={2} />
+              mineSlow ? <ReservationMyListSkeleton count={2} /> : null
             ) : myReservations.length === 0 ? (
               <p className="reservation__empty">예약 내역이 없습니다.</p>
             ) : (
-              <ul className="reservation__myList">
-                {myReservations.map((r) => (
-                  <li key={r._id} className="reservation__myCard">
-                    <button
-                      type="button"
-                      className="reservation__myMain"
-                      onClick={() => showDate(r.date)}
-                      aria-label={`${formatDateLabel(r.date)} 예약 현황 보기`}
-                    >
-                      <span className="reservation__myDate">
-                        {formatDateLabel(r.date)}
-                      </span>
-                      <span className="reservation__myTime">
-                        {formatReservationTimeRange(r.time)}
-                      </span>
-                      <span className="reservation__myMeta">
-                        {getReservationBookerName(r)}
-                        {r.headcount != null ? ` · ${r.headcount}명` : ""}
-                      </span>
-                    </button>
-                    <div className="reservation__myActions">
-                      <button
-                        type="button"
-                        className="reservation__shareBtn"
-                        onClick={() => handleShareReservation(r._id)}
-                        aria-label="예약 공유"
-                        title="공유"
-                      >
-                        <IoShareSocialOutline
-                          className="reservation__shareBtnIcon"
-                          aria-hidden
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        className="reservation__cancelBtn"
-                        onClick={() => handleDeleteMine(r._id)}
-                      >
-                        취소
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <ReservationMyList
+                reservations={myReservations}
+                now={now}
+                onOpen={(r) => showDate(r.date)}
+              />
             )}
           </section>
         </aside>

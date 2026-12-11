@@ -13,6 +13,7 @@ import {
   fetchMyReservations,
   fetchPracticesForTeams,
   fetchRecommendationsPage,
+  fetchPopularRecommendTags,
   fetchTeamDetail,
   fetchTeamPractices,
   fetchUserTeams,
@@ -123,8 +124,9 @@ export function useAllReservationsQuery() {
 export function useRecommendationsInfiniteQuery(sort, q) {
   return useInfiniteQuery({
     queryKey: clubKeys.recommendations(sort, q),
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       fetchRecommendationsPage({
+        signal,
         sort,
         q,
         skip: pageParam,
@@ -239,4 +241,38 @@ export function usePrefetchTeam() {
     },
     [queryClient],
   );
+}
+
+export function usePopularRecommendTagsQuery() {
+  return useQuery({
+    queryKey: clubKeys.recommendTags(),
+    queryFn: fetchPopularRecommendTags,
+    enabled: Boolean(serverUrl),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * 추천 하나의 좋아요 · 스크랩을 바꾸면: 모든 목록 캐시(정렬 · 검색별)에 같이 반영하고,
+ * 지금 화면이 아닌 목록은 다음에 열 때 다시 받게 한다 (인기순 순서가 바뀔 수 있음).
+ */
+export function patchRecommendationInLists(queryClient, id, patch, { refetchOthers = true } = {}) {
+  const isList = (query) => {
+    const key = query.queryKey;
+    return key[1] === "recommendations" && key[2] && typeof key[2] === "object" && "sort" in key[2];
+  };
+  queryClient.setQueriesData({ predicate: isList }, (old) => {
+    if (!old?.pages) return old;
+    return {
+      ...old,
+      pages: old.pages.map((page) => ({
+        ...page,
+        items: page.items.map((it) => (String(it._id) === String(id) ? { ...it, ...patch } : it)),
+      })),
+    };
+  });
+  if (refetchOthers) {
+    // 보고 있는 목록은 그대로(낙관적 반영), 안 보이는 목록만 낡음 표시 → 열 때 새로 받음
+    void queryClient.invalidateQueries({ predicate: isList, refetchType: "none" });
+  }
 }

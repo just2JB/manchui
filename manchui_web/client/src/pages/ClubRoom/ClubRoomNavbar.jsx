@@ -1,4 +1,6 @@
-import React, { useLayoutEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { prefetchClubTab, whenIdle } from "./clubTabPrefetch";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./ClubRoomNavbar.css";
 import { IoPersonOutline, IoArrowBackOutline } from "react-icons/io5";
@@ -125,6 +127,15 @@ const ClubRoomNavbar = () => {
   const activeIndex = NAV_ITEMS.findIndex((item) => item.isActive(location.pathname));
   const hidden = location.pathname.includes("/club/team/join");
   useSlidingPill(bottomNavRef, pillRef, activeIndex, hidden);
+  const queryClient = useQueryClient();
+  const userId = user?._id;
+
+  /** 다른 탭에 있는 동안 한가할 때 예약 탭 코드 · 데이터를 미리 받아 둔다 */
+  useEffect(() => {
+    if (location.pathname.startsWith("/club/reservation")) return undefined;
+    return whenIdle(() => prefetchClubTab("/club/reservation", queryClient, userId));
+  }, [location.pathname, queryClient, userId]);
+  const warmTab = (path) => prefetchClubTab(path, queryClient, userId);
 
   if (hidden) {
     return <div className="ClubRoomNavbar ClubRoomNavbar--joinOnly" />;
@@ -163,6 +174,8 @@ const ClubRoomNavbar = () => {
               type="button"
               className={itemClass("ClubRoomBottomNav__item", item)}
               onClick={() => void goTab(item.path)}
+              onPointerEnter={() => warmTab(item.path)}
+              onTouchStart={() => warmTab(item.path)}
               aria-label={item.label}
               aria-current={item.active ? "page" : undefined}
               aria-disabled={item.limited || undefined}
@@ -200,6 +213,8 @@ const ClubRoomNavbar = () => {
                   type="button"
                   className={itemClass("ClubRoomSideNav__item", item)}
                   onClick={() => void goTab(item.path)}
+              onPointerEnter={() => warmTab(item.path)}
+              onTouchStart={() => warmTab(item.path)}
                   aria-current={item.active ? "page" : undefined}
                   aria-disabled={item.limited || undefined}
                 >

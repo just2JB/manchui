@@ -1035,31 +1035,48 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
 .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__progressSection {
   display: none;
 }
+/* PC: 로그인 · 회원가입 같은 모양 — 입력 박스는 가운데 기준으로 늘어나고, 버튼은 박스 밖 오른쪽 */
 @media (min-width: 900px) {
-  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "form";
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel {
+    display: grid;
+    grid-template-columns: 440px 260px;
+    grid-template-areas: "form side";
     grid-template-rows: auto;
-    width: min(460px, calc(100% - 64px));
-    margin-top: 0;
-    padding: 32px 0;
-  }
-  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__stateBar {
-    grid-area: auto;
+    column-gap: 32px;
+    align-items: center;
+    width: auto;
+    margin: 0;
     padding: 0;
-    height: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
-  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__form {
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__stateBar {
     grid-area: form;
-    grid-row: auto;
-    padding: 0 32px;
-  }
-  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__side {
-    position: absolute;
-    top: calc(100% + 20px);
-    left: 0;
-    right: 0;
+    align-self: start;
+    height: 0;
     padding: 0;
-    border-left: 0;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__brand {
+    left: 220px;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__form {
+    grid-area: form;
+    align-self: center;
+    margin: 0;
+    padding: 28px 32px;
+    border: 1px solid var(--club-surface-2);
+    border-radius: 16px;
+    background: var(--club-surface);
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__inputbox--first {
+    margin-top: 0;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__side {
+    grid-area: side;
+    position: static;
+    align-self: center;
+    padding: 0;
+    border: 0;
   }
 }

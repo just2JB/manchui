@@ -632,7 +632,8 @@ const FormationStage = ({
     return (
       <g
         key={key}
-        className={`fmStage__dist${on ? " fmStage__dist--on" : ""}`}
+        className={`fmStage__dist${on ? " fmStage__dist--on" : ""}${pinned ? " fmStage__dist--pinned" : ""}`}
+        aria-pressed={pinned}
         onPointerEnter={(e) => e.pointerType === "mouse" && setDistHover({ axis, at })}
         onPointerLeave={() => setDistHover(null)}
         onPointerDown={(e) => {

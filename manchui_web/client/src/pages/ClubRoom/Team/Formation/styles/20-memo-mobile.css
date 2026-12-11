@@ -391,3 +391,15 @@
   text-anchor: middle;
   dominant-baseline: middle;
 }
+/* 눌러서 고정한 거리 숫자: 숫자 칸을 채운 동그라미로 (눌러진 상태가 보이게) */
+.fmStage__dist--pinned .fmStage__distHit {
+  fill: var(--club-text);
+}
+.fmStage__dist--pinned text {
+  fill: var(--club-bg);
+  font-weight: 800;
+}
+.fmStage__dist--pinned line {
+  stroke: var(--club-text);
+  stroke-width: 0.03;
+}

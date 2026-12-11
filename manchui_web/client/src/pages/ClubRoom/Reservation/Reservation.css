@@ -1960,9 +1960,10 @@ body[data-club-theme] :is(.reservation, .reservation__sheet) .reservation__btn--
   }
 }
 
-/* —— 이용 수칙 버튼: 모든 화면(예약 · 마이페이지 · 예약 공유) 같은 둥근 알약 모양 ——
+/* —— 이용 수칙 · 위치 안내 버튼: 모든 화면(예약 · 마이페이지 · 예약 공유) 같은 둥근 알약 모양 ——
    테마별 덮어쓰기(clubMinimalTheme, clubLookNext)보다 앞서도록 클래스를 두 번 적는다 */
-html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn {
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn,
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1980,13 +1981,16 @@ html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBt
   letter-spacing: -0.01em;
   transition: background 0.15s ease, transform 0.12s ease;
 }
-html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:hover {
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:hover,
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn:hover {
   background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
 }
-html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:active {
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:active,
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn:active {
   transform: scale(0.96);
 }
-html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenIcon.reservation__rulesOpenIcon {
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenIcon.reservation__rulesOpenIcon,
+html body .reservation__mapBtn .reservation__mapBtnIcon.reservation__mapBtnIcon {
   width: 1rem;
   height: 1rem;
   color: var(--club-text-muted, var(--text-gray));
@@ -1998,4 +2002,7 @@ html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenIc
     gap: 0;
     font-size: 0;
   }
+}
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn .reservation__mapBtnText {
+  display: inline;
 }

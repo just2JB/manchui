@@ -233,11 +233,47 @@ function serializeSummary(doc, names) {
     _id: String(doc._id),
     title: doc.title,
     dancerCount: Array.isArray(doc.dancers) ? doc.dancers.length : 0,
-    formationCount: Array.isArray(doc.formations) ? doc.formations.length : 0,
+    formationCount: doc.formationCount ?? (Array.isArray(doc.formations) ? doc.formations.length : 0),
     updatedAt: doc.updatedAt,
     updatedByName: names.get(String(doc.updatedBy ?? doc.createdBy)) || "",
+    ...(doc.first !== undefined ? { preview: previewOf(doc) } : {}),
   };
 }
+
+/** 카드 미리보기: 첫 대형의 무대 크기와 점(위치 · 색)만 */
+function previewOf(doc) {
+  const w = Number(doc.stage?.width) || 10;
+  const h = Number(doc.stage?.depth) || 8;
+  const positions = doc.first?.positions || {};
+  const round = (v) => Math.round(Number(v) * 100) / 100;
+  const dots = (doc.dancers || [])
+    .map((d) => {
+      const p = positions[d.id];
+      if (!p || !Number.isFinite(Number(p.x)) || !Number.isFinite(Number(p.y))) return null;
+      return { x: round(p.x), y: round(p.y), c: d.color || null };
+    })
+    .filter(Boolean);
+  return { w, h, dots };
+}
+
+/** 목록용: 대형 전부 대신 개수와 첫 대형만 (미리보기) */
+const SUMMARY_PROJECT = {
+  title: 1,
+  teamId: 1,
+  ownerId: 1,
+  shareKey: 1,
+  updatedAt: 1,
+  updatedBy: 1,
+  createdBy: 1,
+  stage: 1,
+  dancers: { $map: { input: { $ifNull: ["$dancers", []] }, as: "d", in: { id: "$$d.id", color: "$$d.color" } } },
+  formationCount: { $size: { $ifNull: ["$formations", []] } },
+  first: { $ifNull: [{ $arrayElemAt: ["$formations", 0] }, null] },
+};
+function findSummaries(match) {
+  return Choreography.aggregate([{ $match: match }, { $sort: { updatedAt: -1 } }, { $project: SUMMARY_PROJECT }]);
+}
+const toObjectId = (id) => new mongoose.Types.ObjectId(String(id));
 
 /** viewerId 가 주인일 때만 공유 키를 알려 준다 */
 function serializeFull(doc, viewerId = null) {
@@ -266,10 +302,7 @@ router.get("/team/:teamId", requireAuth, async (req, res) => {
   try {
     const team = await loadTeamForMember(req, res, req.params.teamId);
     if (!team) return;
-    const docs = await Choreography.find({ teamId: team._id })
-      .select("title dancers.id formations.id updatedAt updatedBy createdBy")
-      .sort({ updatedAt: -1 })
-      .lean();
+    const docs = await findSummaries({ teamId: team._id });
     const names = await userNameMap(docs.map((d) => d.updatedBy ?? d.createdBy));
     res.json({
       choreographies: docs.map((d) => serializeSummary(d, names)),
@@ -417,12 +450,30 @@ async function removeChoreography(id) {
   await deleteChoreographyAudio(id);
 }
 
+/** 대형 서비스 홈: 내가 속한 모든 팀의 대형을 한 번에 (팀 이름 · 색 · 편집 권한 함께) */
+router.get("/my-teams", requireAuth, async (req, res) => {
+  try {
+    const teams = await Team.find({ members: { $in: [toObjectId(req.userId), String(req.userId)] } }).lean();
+    const docs = teams.length ? await findSummaries({ teamId: { $in: teams.map((t) => t._id) } }) : [];
+    const names = await userNameMap(docs.map((d) => d.updatedBy ?? d.createdBy));
+    res.json({
+      teams: teams.map((t) => ({
+        _id: String(t._id),
+        name: t.name,
+        teamColor: t.teamColor ?? null,
+        canEdit: canEditChoreography(t, req.userId),
+      })),
+      choreographies: docs.map((d) => ({ ...serializeSummary(d, names), teamId: String(d.teamId) })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "팀 대형을 불러오지 못했어요." });
+  }
+});
+
 router.get("/personal", requireAuth, async (req, res) => {
   try {
-    const docs = await Choreography.find({ ownerId: req.userId, teamId: null })
-      .select("title dancers.id formations.id updatedAt updatedBy createdBy shareKey")
-      .sort({ updatedAt: -1 })
-      .lean();
+    const docs = await findSummaries({ ownerId: toObjectId(req.userId), teamId: null });
     const names = await userNameMap(docs.map((d) => d.updatedBy ?? d.createdBy));
     res.json({
       choreographies: docs.map((d) => ({ ...serializeSummary(d, names), shareKey: d.shareKey ?? null })),

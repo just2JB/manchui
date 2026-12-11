@@ -17,6 +17,7 @@ import {
   fetchTeamChoreographies,
 } from "../../../../api/choreographyApi";
 import StageMenu from "./StageMenu";
+import FormationCard from "./FormationCard";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
@@ -34,19 +35,6 @@ function uniqueTitle(base, list) {
 }
 import "./Formation.css";
 
-function timeAgo(value) {
-  const t = new Date(value).getTime();
-  if (!Number.isFinite(t)) return "";
-  const diff = Math.max(0, Date.now() - t);
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return "방금";
-  if (min < 60) return `${min}분 전`;
-  const hour = Math.floor(min / 60);
-  if (hour < 24) return `${hour}시간 전`;
-  const day = Math.floor(hour / 24);
-  if (day < 30) return `${day}일 전`;
-  return new Date(t).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
-}
 
 /** 꾹 누르기로 메뉴를 여는 시간 · 손가락이 이만큼 움직이면 취소 (px) */
 const LONG_PRESS_MS = 480;
@@ -280,53 +268,18 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       ) : (
         <ul className="fmTab__grid">
           {list.map((item) => (
-            <li key={item._id} className="fmCard" {...pressHandlers(item)}>
-              <button
-                type="button"
-                className="fmCard__open"
-                onClick={() => openEditor(item._id, canEdit ? "?mode=edit" : "")}
-                aria-label={`${item.title} ${canEdit ? "편집" : "보기"}`}
-              >
-                <span className="fmCard__icon" aria-hidden="true">
-                  <IoPlay />
-                </span>
-                <strong className="fmCard__title">{item.title}</strong>
-                <span className="fmCard__stats">
-                  <span>인원 {item.dancerCount}</span>
-                  <span>대형 {item.formationCount}</span>
-                </span>
-                {item.updatedAt ? (
-                  <span className="fmCard__time">
-                    {timeAgo(item.updatedAt)}
-                    {item.updatedByName ? ` · ${item.updatedByName}` : ""}
-                  </span>
-                ) : null}
-              </button>
-              {/* 재생 모드는 재생 모양 버튼으로 (카드 아이콘 자리에 겹쳐 둔다) */}
-              <button
-                type="button"
-                className="fmCard__play"
-                onClick={() => openEditor(item._id)}
-                aria-label={`${item.title} 재생`}
-                title="재생 모드"
-              >
-                <IoPlay aria-hidden />
-              </button>
-              {canEdit ? (
-                <div className="fmCard__actions">
-                  <button
-                    type="button"
-                    className="fmCard__copy"
-                    onClick={() => void handleCopy(item)}
-                    disabled={busy != null}
-                    aria-label={`${item.title} 복사`}
-                    title="대형 복사"
-                  >
-                    {busy === item._id ? "…" : <IoCopyOutline aria-hidden />}
-                  </button>
-                </div>
-              ) : null}
-            </li>
+            <FormationCard
+              key={item._id}
+              item={item}
+              liProps={pressHandlers(item)}
+              onOpen={() => openEditor(item._id, canEdit ? "?mode=edit" : "")}
+              onPlay={() => openEditor(item._id)}
+              busy={busy === item._id}
+              onMenu={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setCardMenu({ item, x: r.left + r.width / 2, y: r.bottom });
+              }}
+            />
           ))}
           {createTile}
         </ul>

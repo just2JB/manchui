@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IoAdd,
   IoCopyOutline,
-  IoEllipsisHorizontal,
   IoLinkOutline,
   IoPeopleOutline,
   IoPlay,
@@ -17,9 +16,11 @@ import {
   fetchPersonalChoreographies,
   setChoreographyShare,
 } from "../../api/choreographyApi";
+import { apiClient } from "../../api/apiClient";
 import { clubKeys } from "../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import StageMenu from "../ClubRoom/Team/Formation/StageMenu";
+import FormationCard from "../ClubRoom/Team/Formation/FormationCard";
 import { TITLE_MAX, createInitialDoc } from "../ClubRoom/Team/Formation/formationModel";
 import "../ClubRoom/Team/Formation/Formation.css";
 
@@ -37,7 +38,7 @@ function uniqueTitle(base, list) {
 const shareUrl = (item) => `${window.location.origin}/formation/me/${item._id}?key=${encodeURIComponent(item.shareKey)}`;
 
 /** 대형 서비스 홈 '내 대형': 나만 편집하는 개인 대형 · 링크로 보기 공유 · 팀으로 복사 */
-const PersonalFormations = ({ teams }) => {
+const PersonalFormations = () => {
   const nav = useNavigate();
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
@@ -45,6 +46,13 @@ const PersonalFormations = ({ teams }) => {
   const [menu, setMenu] = useState(null); // { item, x, y, step: "main" | "team" }
   const closeMenu = useCallback(() => setMenu(null), []);
 
+  // 팀으로 복사: 편집할 수 있는 팀만 (홈 '팀 대형'과 같은 목록)
+  const teamsQuery = useQuery({
+    queryKey: ["formation", "my-teams"],
+    queryFn: async () => (await apiClient.get("/api/choreography/my-teams")).data,
+    staleTime: 10_000,
+  });
+  const teams = (teamsQuery.data?.teams ?? []).filter((t) => t.canEdit);
   const query = useQuery({
     queryKey: personalListKey,
     queryFn: fetchPersonalChoreographies,
@@ -114,6 +122,7 @@ const PersonalFormations = ({ teams }) => {
       async () => {
         await copyChoreography(item._id, { teamId: team._id });
         void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(team._id) });
+        void queryClient.invalidateQueries({ queryKey: ["formation", "my-teams"] });
         await modal(`'${item.title}'을(를) ${team.name} 팀 대형으로 복사했어요.`);
       },
       "팀으로 복사하지 못했어요.",
@@ -185,37 +194,16 @@ const PersonalFormations = ({ teams }) => {
       ) : (
         <ul className="fmTab__grid">
           {list.map((item) => (
-            <li key={item._id} className="fmCard" onContextMenu={(e) => openMenu(item, e)}>
-              <button
-                type="button"
-                className="fmCard__open"
-                onClick={() => open(item._id, "?mode=edit")}
-                aria-label={`${item.title} 편집`}
-              >
-                <span className="fmCard__icon" aria-hidden="true">
-                  <IoPlay />
-                </span>
-                <strong className="fmCard__title">{item.title}</strong>
-                <span className="fmCard__stats">
-                  <span>인원 {item.dancerCount}</span>
-                  <span>대형 {item.formationCount}</span>
-                  {item.shareKey ? <span>링크 공유 중</span> : null}
-                </span>
-              </button>
-              <div className="fmCard__actions">
-                <button
-                  type="button"
-                  className="fmCard__copy"
-                  onClick={(e) => openMenu(item, e)}
-                  disabled={busy != null}
-                  aria-haspopup="menu"
-                  aria-label={`${item.title} 메뉴`}
-                  title="메뉴"
-                >
-                  {busy === item._id ? "…" : <IoEllipsisHorizontal aria-hidden />}
-                </button>
-              </div>
-            </li>
+            <FormationCard
+              key={item._id}
+              item={item}
+              tag={item.shareKey ? "링크 공유 중" : null}
+              onOpen={() => open(item._id, "?mode=edit")}
+              onPlay={() => open(item._id)}
+              busy={busy === item._id}
+              onMenu={(e) => openMenu(item, e)}
+              liProps={{ onContextMenu: (e) => openMenu(item, e) }}
+            />
           ))}
           <li className="fmCard">
             <button

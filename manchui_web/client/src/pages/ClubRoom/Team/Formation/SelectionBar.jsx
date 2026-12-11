@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   IoClipboardOutline,
   IoCopyOutline,
@@ -298,3 +299,33 @@ const BarButton = ({ icon, label, on, disabled, onClick }) => (
 );
 
 export default SelectionBar;
+
+/**
+ * 폰: 고른 사람 메뉴를 아래 재생바 자리(target)에 띄우는 칸.
+ * 닫힐 때도 마지막 모습을 잠깐 남겨 아래로 내려가며 사라지게 한다 (재생바가 툭 튀어나오지 않게).
+ */
+const SEL_DOCK_OUT_MS = 180;
+export const SelDock = ({ open, strip, target, children }) => {
+  const lastRef = useRef(children);
+  const [closing, setClosing] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setClosing(!open);
+  }
+  useEffect(() => {
+    if (open) lastRef.current = children;
+  });
+  useEffect(() => {
+    if (!closing) return undefined;
+    const t = window.setTimeout(() => setClosing(false), SEL_DOCK_OUT_MS);
+    return () => window.clearTimeout(t);
+  }, [closing]);
+  if (!target || (!open && !closing)) return null;
+  return createPortal(
+    <div className={`fmSelDock${strip ? " fmSelDock--strip" : ""}${open ? "" : " fmSelDock--out"}`} inert={!open}>
+      {open ? children : lastRef.current}
+    </div>,
+    target,
+  );
+};

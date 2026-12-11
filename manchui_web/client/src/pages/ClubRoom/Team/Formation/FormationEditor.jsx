@@ -59,7 +59,7 @@ import PlaybackSettings from "./PlaybackSettings";
 import { LoopQuick, RateQuick } from "./QuickControls";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
-import SelectionBar from "./SelectionBar";
+import SelectionBar, { SelDock } from "./SelectionBar";
 import StageSettings from "./StageSettings";
 import BackupPanel from "./BackupPanel";
 import MarkBar from "./MarkBar";
@@ -270,10 +270,6 @@ const FormationEditor = () => {
   // 폰: 고른 사람 메뉴는 무대 위가 아니라 아래 재생바 · 타임라인 자리에 따로 (무대를 가리지 않게).
   // 세로는 넉넉한 칸, 가로는 재생 줄 자리에 한 줄로.
   const selDocked = narrow && !stageFocus && Boolean(audioSlot);
-  const withSelDock = (el) =>
-    selDocked
-      ? createPortal(<div className={`fmSelDock${landscape ? " fmSelDock--strip" : ""}`}>{el}</div>, audioSlot)
-      : el;
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
   // 뒤집기 · 회전 · 붙여넣기처럼 한 번에 자리가 바뀔 때 잠깐 부드럽게 옮겨 보인다
   const [tween, setTween] = useState(0);
@@ -2155,6 +2151,25 @@ const FormationEditor = () => {
           onDownload={(id) => void handleDownloadAudio(id)}
         />
   );
+  const selectionBar = editSelShown ? (
+    <SelectionBar
+      doc={doc}
+      index={currentIndex}
+      ids={[...visibleSelection]}
+      canPaste={Boolean(posClipboard)}
+      onCopy={copyPositions}
+      onPaste={pastePositions}
+      onOpenDancer={(rect) =>
+        setDancerMenu({ ids: [...visibleSelection], x: rect.left + rect.width / 2, y: rect.top })
+      }
+      onPreview={history.preview}
+      onFinish={history.finishPreview}
+      onCommit={commit}
+      onAnimate={animateNext}
+      onTemplate={() => setTemplateIds([...visibleSelection])}
+    />
+  ) : null;
+
   return (
     <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}${selDocked && editSelShown ? " fmEditor--selDocked" : ""}`}>
       {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
@@ -2363,24 +2378,7 @@ const FormationEditor = () => {
                 onDone={stopMarking}
               />
             ) : null}
-            {editSelShown && (selDocked || !dragging) ? (
-              withSelDock(<SelectionBar
-                doc={doc}
-                index={currentIndex}
-                ids={[...visibleSelection]}
-                canPaste={Boolean(posClipboard)}
-                onCopy={copyPositions}
-                onPaste={pastePositions}
-                onOpenDancer={(rect) =>
-                  setDancerMenu({ ids: [...visibleSelection], x: rect.left + rect.width / 2, y: rect.top })
-                }
-                onPreview={history.preview}
-                onFinish={history.finishPreview}
-                onCommit={commit}
-                onAnimate={animateNext}
-                onTemplate={() => setTemplateIds([...visibleSelection])}
-              />)
-            ) : null}
+            {editSelShown && !selDocked && !dragging ? selectionBar : null}
             {focusOverlay}
             {beatDisplay}
             {countdown != null ? (
@@ -2453,6 +2451,9 @@ const FormationEditor = () => {
         </main>
       </div>
       <div className="fmAudioDock" ref={setAudioSlot} />
+      <SelDock open={selDocked && editSelShown} strip={landscape} target={audioSlot}>
+        {selectionBar}
+      </SelDock>
 
       {addMenu ? (
         <AddFormationMenu

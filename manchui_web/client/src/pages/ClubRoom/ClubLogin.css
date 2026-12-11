@@ -680,8 +680,9 @@
   padding: 0 14px;
   border: 0;
   border-radius: 14px;
-  background: rgba(var(--cl-ink), 0.06);
-  box-shadow: inset 0 0 0 1px rgba(var(--cl-ink), 0.08);
+  /* 배경 글자가 비치지 않게 꽉 찬 면 + 또렷한 테두리 */
+  background: var(--club-surface, #17171a);
+  box-shadow: inset 0 0 0 1px rgba(var(--cl-ink), 0.22);
   font-size: 1rem;
 }
 .clubLoginForm--card .clubLoginForm__input:focus {
@@ -736,7 +737,7 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
 .clubLoginForm--card .clubLoginForm__kakaoButton {
   height: 50px;
   border-radius: 999px;
-  background: rgba(var(--cl-ink), 0.08);
+  background: var(--club-surface-2, #222226);
   box-shadow: none;
   color: var(--club-text, var(--text-primary));
   font-size: 0.9375rem;
@@ -760,12 +761,15 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
 /* ───────── 배경 타이포: 큰 'MANCHUI · 만취' 줄이 번갈아 흐름 ───────── */
 .clubLoginBackdrop {
   position: fixed;
-  inset: 0;
+  /* 사선으로 기울여도 모서리가 비지 않게 화면보다 크게 */
+  inset: -30vh -40vw;
   z-index: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-around;
+  justify-content: center;
+  gap: 0.1em;
   overflow: hidden;
+  transform: rotate(-14deg);
   pointer-events: none;
   user-select: none;
 }
@@ -807,4 +811,12 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
   .clubLoginBackdrop__row {
     animation: none;
   }
+}
+/* 카드 형식: 단계 설명 문구는 빼고 입력칸 이름만 (오류 문구는 그대로) */
+.clubLoginForm--card .clubLoginForm__headline,
+.clubLoginForm--card .clubLoginForm__prompt {
+  display: none;
+}
+.clubLoginForm--card .clubLoginForm__brand {
+  margin-bottom: 4px;
 }

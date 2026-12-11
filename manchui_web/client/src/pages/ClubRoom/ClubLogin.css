@@ -994,6 +994,9 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
     padding-top: 20px;
   }
   .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__inputbox {
+    margin-top: 16px;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__inputbox--first {
     margin-top: 0;
   }
   .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__stateBar {
@@ -1001,5 +1004,29 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
   }
   .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__progressSection {
     margin-bottom: 0;
+  }
+}
+
+/* 회원가입 정리: 진행 막대는 흑백, 칸 간격은 고정 (움직이지 않게), 폰에서는 이름 아래에 막대 */
+.clubLoginForm--card .clubLoginForm__progressBar {
+  height: 4px;
+  background: rgba(var(--cl-ink), 0.12);
+}
+.clubLoginForm--card .clubLoginForm__progressFill {
+  background: var(--club-text, #f4f5f7);
+  box-shadow: none;
+}
+.clubLoginForm--card.clubLoginForm--steps .clubLoginForm__inputbox {
+  transition: none;
+}
+@media (max-width: 899px) {
+  .clubLoginForm--card .clubLoginForm__stateBar {
+    flex-direction: column;
+  }
+  .clubLoginForm--card .clubLoginForm__stateBarRow {
+    order: -1;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__progressSection {
+    margin: 10px 20px 4px;
   }
 }

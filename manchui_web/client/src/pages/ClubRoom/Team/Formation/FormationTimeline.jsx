@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoAdd, IoCopyOutline, IoRemove, IoTrashOutline } from "react-icons/io5";
+import { IoAdd, IoCopyOutline, IoPlaySkipForward, IoTrashOutline } from "react-icons/io5";
 import {
   MIN_HOLD_MS,
   NAME_MAX,
@@ -130,6 +130,7 @@ const FormationTimeline = ({
   }, []);
 
   const times = formationTimes(doc);
+  const lastEndMs = times[times.length - 1]?.end ?? 0;
   const contentWidth = Math.max(durationMs, 1000) * pxPerMs;
 
   // 앞뒤 여백 = 화면 반 폭 → 시간 0 과 끝이 가운데 선까지 온다
@@ -604,26 +605,17 @@ const FormationTimeline = ({
         </div>
       </div>
       <div className="fmTl__playhead" aria-hidden="true" />
-      <div className="fmTlZoom" role="group" aria-label="타임라인 확대·축소">
+      {/* 마지막 대형 끝으로 (확대·축소는 Ctrl+휠 · 두 손가락) */}
+      <div className="fmTlZoom">
         <button
           type="button"
           className="fmTlZoom__btn"
-          onClick={() => zoomTo(pxPerMs / ZOOM_STEP)}
-          disabled={pxPerMs <= ZOOM_MIN}
-          aria-label="타임라인 축소"
-          title="축소 (Ctrl+휠 · 두 손가락)"
+          onClick={() => onScrub(lastEndMs)}
+          disabled={times.length === 0 || timeMs >= lastEndMs - 1}
+          aria-label="마지막 대형 끝으로"
+          title="마지막 대형 끝으로"
         >
-          <IoRemove aria-hidden />
-        </button>
-        <button
-          type="button"
-          className="fmTlZoom__btn"
-          onClick={() => zoomTo(pxPerMs * ZOOM_STEP)}
-          disabled={pxPerMs >= ZOOM_MAX}
-          aria-label="타임라인 확대"
-          title="확대 (Ctrl+휠 · 두 손가락)"
-        >
-          <IoAdd aria-hidden />
+          <IoPlaySkipForward aria-hidden />
         </button>
       </div>
 

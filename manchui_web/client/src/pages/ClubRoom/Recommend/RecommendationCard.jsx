@@ -17,6 +17,10 @@ const RecommendationCard = ({
   onToggleScrap,
   onTagClick,
   showMeta = true,
+  linkState,
+  flipId,
+  className = "",
+  style,
 }) => {
   const navigate = useNavigate();
   const detailTo = `/club/recommend/${item._id}`;
@@ -35,13 +39,19 @@ const RecommendationCard = ({
   const handleCardClick = (e) => {
     const t = e.target;
     if (t.closest("a[href]") || t.closest("button")) return;
-    navigate(detailTo);
+    navigate(detailTo, { state: linkState });
   };
 
   return (
-    <article className="recCard" onClick={handleCardClick}>
+    <article
+      className={`recCard ${className}`.trim()}
+      style={style}
+      data-flip-id={flipId}
+      onClick={handleCardClick}
+    >
       <Link
         to={detailTo}
+        state={linkState}
         className="recCard__thumbWrap recCard__thumbLink"
         aria-label="상세 보기"
         onClick={(e) => e.stopPropagation()}
@@ -57,6 +67,7 @@ const RecommendationCard = ({
         <div className="recCard__topRow">
           <Link
             to={detailTo}
+            state={linkState}
             className="recCard__titleTap"
             aria-label={`${item.title} 상세`}
             onClick={(e) => e.stopPropagation()}

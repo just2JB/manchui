@@ -99,54 +99,199 @@ async function fetchPublic(urlString, init) {
   return null;
 }
 
-function extractOgImage(html) {
-  if (!html || typeof html !== "string") return null;
-  const patterns = [
-    /<meta[^>]*property=["']og:image(?::url)?["'][^>]*content=["']([^"']+)["'][^>]*>/i,
-    /<meta[^>]*content=["']([^"']+)["'][^>]*property=["']og:image(?::url)?["'][^>]*>/i,
-    /<meta[^>]*name=["']twitter:image(?::src)?["'][^>]*content=["']([^"']+)["'][^>]*>/i,
-    /<meta[^>]*content=["']([^"']+)["'][^>]*name=["']twitter:image(?::src)?["'][^>]*>/i,
-  ];
-  for (const re of patterns) {
-    const m = html.match(re);
-    if (m && m[1]) return m[1].trim();
+/** &amp; &#39; &#x27; 같은 HTML 엔티티를 글자로 */
+function decodeEntities(str) {
+  return String(str)
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+}
+
+/** <meta property|name="key" content="..."> (속성 순서 · 따옴표 종류 무관) */
+function readMeta(html, keys) {
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
+  for (const key of keys) {
+    for (const tag of tags) {
+      const nameM = tag.match(/\b(?:property|name|itemprop)\s*=\s*(["'])(.*?)\1/i);
+      if (!nameM || nameM[2].trim().toLowerCase() !== key) continue;
+      const contentM = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
+      const value = contentM ? decodeEntities(contentM[2]).trim() : "";
+      if (value) return value;
+    }
   }
   return null;
 }
 
-/**
- * https://developer.spotify.com/documentation/widgets/oembed/
- * 인증 없이 thumbnail_url 제공 (트랙·앨범·플레이리스트 등 open.spotify 링크).
- */
-async function fetchSpotifyOEmbedThumbnail(pageUrl) {
-  let host;
-  try {
-    host = new URL(pageUrl).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-  if (!host.includes("spotify.com")) return null;
+function extractOgImage(html) {
+  if (!html || typeof html !== "string") return null;
+  return readMeta(html, ["og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"]);
+}
 
+function extractTitle(html) {
+  if (!html || typeof html !== "string") return null;
+  const og = readMeta(html, ["og:title", "twitter:title"]);
+  if (og) return og;
+  const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  return m ? decodeEntities(m[1]).replace(/\s+/g, " ").trim() || null : null;
+}
+
+function cleanText(value, max = 200) {
+  if (!value || typeof value !== "string") return null;
+  const v = value.replace(/\s+/g, " ").trim();
+  return v ? v.slice(0, max) : null;
+}
+
+function safeThumb(value) {
+  return value && typeof value === "string" && isPublicHttpUrl(value) ? value : null;
+}
+
+const MAX_BODY_BYTES = 1024 * 1024;
+
+/** 응답 본문을 최대 maxBytes 까지만 읽는다 (아주 큰 응답으로 메모리를 잡아먹지 않게) */
+async function readCapped(res, maxBytes = MAX_BODY_BYTES) {
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes * 4) return null;
+  if (!res.body || typeof res.body.getReader !== "function") {
+    return (await res.text()).slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (total < maxBytes) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    total += value.byteLength;
+  }
+  try {
+    await reader.cancel();
+  } catch {
+    /* 이미 끝남 */
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c))).subarray(0, maxBytes).toString("utf8");
+}
+
+/** oEmbed JSON 요청: 리디렉션도 공인 주소인지 매번 확인 (fetchPublic) */
+async function fetchJson(url, ms = 7000) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-
+  const timeout = setTimeout(() => controller.abort(), ms);
   try {
-    const api = `https://open.spotify.com/oembed?url=${encodeURIComponent(pageUrl)}`;
-    const res = await fetch(api, {
+    const fetched = await fetchPublic(url, {
       signal: controller.signal,
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", "User-Agent": DEFAULT_UA },
     });
-    clearTimeout(timeout);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const thumb = data?.thumbnail_url;
-    if (!thumb || typeof thumb !== "string") return null;
-    if (!isPublicHttpUrl(thumb)) return null;
-    return thumb;
+    if (!fetched || !fetched.res.ok) return null;
+    const text = await readCapped(fetched.res, 256 * 1024);
+    return text ? JSON.parse(text) : null;
   } catch {
-    clearTimeout(timeout);
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
+}
+
+function hostOf(pageUrl) {
+  try {
+    return new URL(pageUrl).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * oEmbed 가 있는 곳은 공식 oEmbed 로 (제목 · 채널/아티스트 · 썸네일).
+ * https://developer.spotify.com/documentation/embeds/reference/oembed
+ */
+async function fetchOEmbedPreview(pageUrl) {
+  const host = hostOf(pageUrl);
+  let api = null;
+  let siteName = null;
+  if (host === "youtu.be" || host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+    api = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(pageUrl)}`;
+    siteName = "YouTube";
+  } else if (host.endsWith("spotify.com")) {
+    api = `https://open.spotify.com/oembed?url=${encodeURIComponent(pageUrl)}`;
+    siteName = "Spotify";
+  } else if (host === "vimeo.com" || host === "player.vimeo.com") {
+    api = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(pageUrl)}`;
+    siteName = "Vimeo";
+  } else if (host === "soundcloud.com" || host === "m.soundcloud.com") {
+    api = `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(pageUrl)}`;
+    siteName = "SoundCloud";
+  }
+  if (!api) return null;
+  const data = await fetchJson(api);
+  if (!data) return null;
+  return {
+    title: cleanText(data.title),
+    author: cleanText(data.author_name, 100),
+    thumbnailUrl: safeThumb(data.thumbnail_url),
+    siteName,
+  };
+}
+
+/** 그 외: 페이지 HTML 의 og:title · og:image · og:site_name */
+async function fetchHtmlPreview(urlStr) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const fetched = await fetchPublic(urlStr, {
+      method: "GET",
+      signal: controller.signal,
+      headers: {
+        "User-Agent": DEFAULT_UA,
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+      },
+    });
+    if (!fetched) return null;
+    const { res, finalUrl } = fetched;
+    if (!res.ok) return null;
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+    if (!contentType.includes("text/html") && !contentType.includes("application/xhtml")) {
+      return null;
+    }
+    // 아주 큰 페이지는 앞부분(head)만 보면 충분하다
+    const html = await readCapped(res);
+    if (!html) return null;
+    let thumbnailUrl = null;
+    const raw = extractOgImage(html);
+    if (raw) {
+      try {
+        thumbnailUrl = safeThumb(new URL(raw, finalUrl).href);
+      } catch {
+        thumbnailUrl = null;
+      }
+    }
+    return {
+      title: cleanText(extractTitle(html)),
+      author: cleanText(readMeta(html, ["music:musician_description", "og:music:musician", "author"]), 100),
+      thumbnailUrl,
+      siteName: cleanText(readMeta(html, ["og:site_name"]), 60),
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * 링크 미리보기: 제목 · 만든 사람 · 썸네일 · 사이트 이름 (모르면 null).
+ * @param {string} pageUrl
+ * @returns {Promise<{title: string|null, author: string|null, thumbnailUrl: string|null, siteName: string|null} | null>}
+ */
+async function fetchLinkPreview(pageUrl) {
+  const urlStr = String(pageUrl || "").trim();
+  if (!urlStr || !isPublicHttpUrl(urlStr)) return null;
+  const viaOEmbed = await fetchOEmbedPreview(urlStr);
+  if (viaOEmbed && (viaOEmbed.title || viaOEmbed.thumbnailUrl)) return viaOEmbed;
+  return fetchHtmlPreview(urlStr);
 }
 
 /**
@@ -154,58 +299,8 @@ async function fetchSpotifyOEmbedThumbnail(pageUrl) {
  * @returns {Promise<string|null>}
  */
 async function fetchOpenGraphImage(pageUrl) {
-  const urlStr = String(pageUrl || "").trim();
-  if (!urlStr || !isPublicHttpUrl(urlStr)) return null;
-
-  const spotifyThumb = await fetchSpotifyOEmbedThumbnail(urlStr);
-  if (spotifyThumb) return spotifyThumb;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 9000);
-
-  try {
-    const fetched = await fetchPublic(urlStr, {
-      method: "GET",
-      signal: controller.signal,
-      headers: {
-        "User-Agent": DEFAULT_UA,
-        Accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
-      },
-    });
-
-    clearTimeout(timeout);
-
-    if (!fetched) return null;
-    const { res, finalUrl } = fetched;
-    if (!res.ok) return null;
-
-    const contentType = (res.headers.get("content-type") || "").toLowerCase();
-    if (
-      !contentType.includes("text/html") &&
-      !contentType.includes("application/xhtml")
-    ) {
-      return null;
-    }
-
-    const html = await res.text();
-    const raw = extractOgImage(html);
-    if (!raw) return null;
-
-    let absolute;
-    try {
-      absolute = new URL(raw, finalUrl).href;
-    } catch {
-      return null;
-    }
-
-    if (!isPublicHttpUrl(absolute)) return null;
-    return absolute;
-  } catch {
-    clearTimeout(timeout);
-    return null;
-  }
+  const preview = await fetchLinkPreview(pageUrl);
+  return preview?.thumbnailUrl ?? null;
 }
 
-module.exports = { fetchOpenGraphImage };
+module.exports = { fetchOpenGraphImage, fetchLinkPreview, extractTitle, extractOgImage };

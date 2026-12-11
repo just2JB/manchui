@@ -66,6 +66,7 @@ export async function fetchRecommendationsPage({
   q,
   skip = 0,
   limit = 16,
+  signal,
 }) {
   if (!serverUrl) {
     return { items: [], hasMore: false };
@@ -76,6 +77,8 @@ export async function fetchRecommendationsPage({
   p.set("limit", String(limit));
   p.set("skip", String(skip));
   const res = await apiClient.get(`/api/recommendations?${p}`, {
+    // 검색어가 바뀌면 이전 요청은 끊는다
+    signal,
     withCredentials: true,
   });
   return {
@@ -107,4 +110,11 @@ export async function fetchTeamDetail(teamId) {
 export async function fetchTeamPractices(teamId) {
   const res = await apiClient.get(`/api/practice/teamPractice/${teamId}`);
   return Array.isArray(res.data?.teamPractice) ? res.data.teamPractice : [];
+}
+
+/** 많이 쓴 추천 태그 [{ tag, count }] */
+export async function fetchPopularRecommendTags() {
+  if (!serverUrl) return [];
+  const res = await apiClient.get("/api/recommendations/tags/popular?limit=12");
+  return Array.isArray(res.data?.tags) ? res.data.tags : [];
 }

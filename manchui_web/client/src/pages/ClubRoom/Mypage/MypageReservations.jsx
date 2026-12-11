@@ -1,182 +1,106 @@
 import { useRefreshOnFocus } from "../../../hooks/useRefreshOnFocus";
 import React, { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { IoShareSocialOutline } from "react-icons/io5";
-import { serverUrl } from "../../../api/apiClient";
+import { IoAdd, IoCalendarClearOutline, IoChevronBack } from "react-icons/io5";
 import { useAuth } from "../../../context/AuthContext";
-import { useManchuiModal } from "../../../hooks/ManchuiModal";
-import { formatReservationTimeRange } from "../Reservation/reservationTimeFormat";
+import { sortReservationsByDate } from "../Reservation/reservationTimeFormat";
+import MyReservationCards from "../Reservation/MyReservationCards";
 import {
   countActiveReservations,
   filterVisibleReservations,
 } from "../Reservation/reservationRetention";
 import { useReservationNow } from "../Reservation/useReservationLiveSync";
 import ClubRoomRulesBar from "../Reservation/ClubRoomRulesBar";
-import ReservationMyListSkeleton from "../Reservation/ReservationMyListSkeleton";
 import {
   emptyReservationsMine,
   isClubInitialLoading,
   useInvalidateClubReservations,
   useMyReservationsQuery,
-  useReservationMutations,
 } from "../../../queries/useClubQueries";
 import "../Reservation/Reservation.css";
 import "./Mypage.css";
 
+
+/** 마이페이지 · 내 예약: 다음 예약을 크게, 나머지는 날짜 칸 목록으로 */
 const MypageReservations = () => {
   const nav = useNavigate();
   const { user } = useAuth();
-  const modal = useManchuiModal();
   const userId = user?._id;
 
   const mineQuery = useMyReservationsQuery(userId);
-  const { deleteReservation } = useReservationMutations();
   const invalidateReservations = useInvalidateClubReservations(userId);
   useRefreshOnFocus(invalidateReservations);
 
   const mineData = mineQuery.data ?? emptyReservationsMine();
   const myReservations = mineData.reservations;
-  const reservationLimit = mineData.quota.limit;
+  const limit = mineData.quota.limit;
   const loading = isClubInitialLoading(mineQuery);
-
   const now = useReservationNow();
 
-  const visibleReservations = useMemo(
-    () => filterVisibleReservations(myReservations, now),
+  const upcoming = useMemo(
+    () => sortReservationsByDate(filterVisibleReservations(myReservations, now)),
     [myReservations, now],
   );
-
   const activeCount = useMemo(
     () => countActiveReservations(myReservations, now),
     [myReservations, now],
   );
+  const left = Math.max(0, limit - activeCount);
 
-  const handleDeleteMine = async (id) => {
-    if (!serverUrl) return;
-    const ok = await modal("이 예약을 취소할까요?", "confirm");
-    if (!ok) return;
-    try {
-      await deleteReservation.mutateAsync(id);
-      await modal("예약이 취소되었습니다.", "alert");
-    } catch (err) {
-      const msg =
-        err.response?.data?.message || err.message || "취소에 실패했습니다.";
-      await modal(msg, "alert");
-    }
-  };
-
-  const buildShareUrl = (reservationId) => {
-    const base = typeof window !== "undefined" ? window.location.origin : "";
-    return `${base}/club/reservation/share/${reservationId}`;
-  };
-
-  const handleShareReservation = async (reservationId) => {
-    const url = buildShareUrl(reservationId);
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({
-          title: "동아리방 예약",
-          text: "예약 정보를 확인해 주세요.",
-          url,
-        });
-        return;
-      }
-    } catch (e) {
-      if (e && e.name === "AbortError") return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      await modal("공유 링크를 복사했습니다.", "alert");
-    } catch {
-      try {
-        window.prompt("아래 링크를 복사해 주세요:", url);
-      } catch {
-        await modal("링크 복사에 실패했습니다.", "alert");
-      }
-    }
-  };
+  const openDay = (r) => nav(`/club/reservation?date=${r.date}`);
+  const first = upcoming[0];
 
   return (
-    <div className="mypageHub mypageReservations">
-      <button
-        type="button"
-        className="mypageSaved__back"
-        onClick={() => nav("/club/mypage")}
-      >
-        ← 마이페이지
-      </button>
-      <div className="mypageReservations__head">
-        <h1 className="mypageHub__pageTitle">내 예약</h1>
+    <div className="mypageHub myRes">
+      <header className="myRes__top">
+        <button
+          type="button"
+          className="myRes__back"
+          onClick={() => nav("/club/mypage")}
+          aria-label="마이페이지로"
+        >
+          <IoChevronBack aria-hidden />
+        </button>
+        <h1 className="myRes__title">내 예약</h1>
         <ClubRoomRulesBar inline />
-      </div>
+      </header>
 
-      <div className="mypageReservations__content">
+      {/* 예약 가능 건수: 한 줄 + 얇은 막대 */}
+      <section className="myRes__quota" aria-label="예약 가능 건수" aria-busy={loading}>
+        <span className="myRes__quotaText">
+          예약 <strong>{loading ? "–" : activeCount}/{limit}</strong>
+          {!loading ? <span> · {left > 0 ? `${left}건 남음` : "모두 사용"}</span> : null}
+        </span>
+        <span className="myRes__quotaBar" aria-hidden>
+          <span style={{ width: `${loading || !limit ? 0 : Math.min(100, (activeCount / limit) * 100)}%` }} />
+        </span>
+      </section>
+
       {loading ? (
-        <ReservationMyListSkeleton count={2} />
-      ) : (
-        <>
-      <p className="reservation__quotaNote" aria-live="polite">
-        계정당 예약 최대 {reservationLimit}건 (현재 {activeCount}/
-        {reservationLimit})
-      </p>
-      {visibleReservations.length === 0 ? (
-        <div className="mypageReservations__empty">
-          <p className="reservation__empty">예약 내역이 없습니다.</p>
-          <Link className="mypageReservations__reserveLink" to="/club/reservation">
+        <div className="myRes__skeleton" aria-hidden>
+          <div className="myRes__skelHero" />
+          <div className="myRes__skelRow" />
+        </div>
+      ) : !first ? (
+        <section className="myRes__empty">
+          <IoCalendarClearOutline className="myRes__emptyIcon" aria-hidden />
+          <p className="myRes__emptyTitle">예정된 예약이 없어요</p>
+          <p className="myRes__emptyText">날짜와 시간만 고르면 바로 예약돼요.</p>
+          <Link className="myRes__primary" to="/club/reservation">
             동아리방 예약하기
           </Link>
-        </div>
+        </section>
       ) : (
-        <ul className="reservation__myList mypageReservations__list">
-          {visibleReservations.map((r) => (
-            <li key={r._id} className="reservation__myCard">
-              <div className="reservation__myMain">
-                <span className="reservation__myDate">{r.date}</span>
-                <span className="reservation__myTime">
-                  {formatReservationTimeRange(r.time)}
-                </span>
-                <span className="reservation__myMeta">
-                  팀 {r.teamName ?? "—"}
-                  {r.headcount != null ? ` · 인원 ${r.headcount}명` : ""}
-                </span>
-              </div>
-              <div className="reservation__myActions">
-                <button
-                  type="button"
-                  className="reservation__shareBtn"
-                  onClick={() => void handleShareReservation(r._id)}
-                  aria-label="예약 공유"
-                  title="공유"
-                >
-                  <IoShareSocialOutline
-                    className="reservation__shareBtnIcon"
-                    aria-hidden
-                  />
-                </button>
-                <button
-                  type="button"
-                  className="reservation__cancelBtn"
-                  onClick={() => void handleDeleteMine(r._id)}
-                >
-                  취소
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+        <>
+          <MyReservationCards reservations={upcoming} now={now} onOpen={openDay} />
 
-      {visibleReservations.length > 0 ? (
-        <Link
-          className="mypageReservations__reserveLink mypageReservations__reserveLink--compact"
-          to="/club/reservation"
-        >
-          새 예약하기
-        </Link>
-      ) : null}
+          {left > 0 ? (
+            <Link className="myRes__newBtn" to="/club/reservation">
+              <IoAdd aria-hidden /> 새 예약하기
+            </Link>
+          ) : null}
         </>
       )}
-      </div>
     </div>
   );
 };

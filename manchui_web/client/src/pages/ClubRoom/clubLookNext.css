@@ -134,8 +134,7 @@ body[data-club-look="next"] .recommend .recommend__title {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-body[data-club-look="next"] .recommend .recommend__searchWrap,
-body[data-club-look="next"] .recommend .recommend__sortTrigger {
+body[data-club-look="next"] .recommend .recommend__searchWrap {
   border-color: transparent;
   border-radius: var(--club-radius-sm);
   background: var(--club-surface);
@@ -405,4 +404,13 @@ body[data-club-look="next"] .reservation__monthPicker {
   transform: none;
   border: 0;
   background: var(--club-surface-2);
+}
+
+/* 룩이 바뀌는 그 순간(두 프레임)만 모든 전환 효과를 끈다: 옛 색에서 새 색으로 번지며 튀지 않게 (ClubRoomLayout) */
+/* 하단 탭 · 사이드바는 빼고 본문만 (탭 알약이 미끄러지는 효과는 그대로) */
+body[data-club-look-switching] .clubRoombody,
+body[data-club-look-switching] .clubRoombody *,
+body[data-club-look-switching] .clubRoombody *::before,
+body[data-club-look-switching] .clubRoombody *::after {
+  transition: none !important;
 }

@@ -148,179 +148,143 @@
 }
 
 /* 정렬: 커스텀 드롭다운 */
-.recommend__sort {
+/* 정렬(최신 · 인기 · 가나다) + 많이 쓴 태그: 검색창 아래 한 줄, 넘치면 가로로 밀기 */
+.recommend__filterRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  min-width: 0;
+}
+/* 정렬: 고른 칸 뒤로 알약이 미끄러져 간다 */
+.recommend__sortSeg {
   position: relative;
-  flex-shrink: 0;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  max-width: min(46%, 11.75rem);
-  z-index: 55;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-n, 3), minmax(0, 1fr));
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--club-surface, var(--box-1));
 }
-
-.recommend__sortTrigger {
-  flex: 1;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  min-height: 40px;
-  padding: 6px 10px 6px 11px;
-  border-radius: var(--club-radius-sm);
-  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
-  background: var(--box-1);
-  color: var(--text-primary);
-  font: inherit;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.recommend__sortTrigger:hover {
-  border-color: rgba(var(--club-accent-rgb, 255, 69, 58), 0.35);
-}
-
-.recommend__sortTrigger:focus-visible {
-  outline: 2px solid rgba(var(--club-accent-rgb, 255, 69, 58), 0.45);
-  outline-offset: 2px;
-}
-
-.recommend__sortTrigger[aria-expanded="true"] {
-  border-color: rgba(var(--club-accent-rgb, 255, 69, 58), 0.42);
-  box-shadow: 0 0 0 1px rgba(var(--club-accent-rgb, 255, 69, 58), 0.2);
-}
-
-.recommend__sortTriggerInner {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-  min-width: 0;
-  flex: 1;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.recommend__sortTriggerHint {
-  flex-shrink: 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-more);
-  opacity: 0.9;
-  line-height: 1;
-}
-
-.recommend__sortTriggerSep {
-  flex-shrink: 0;
-  color: var(--text-more);
-  opacity: 0.55;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.recommend__sortTriggerValue {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.recommend__sortChev {
-  flex-shrink: 0;
-  width: 1.1rem;
-  height: 1.1rem;
-  color: var(--text-more);
-  opacity: 0.92;
-  transition: transform 0.22s ease;
-}
-
-.recommend__sortChev--open {
-  transform: rotate(180deg);
-  color: var(--club-text-muted);
-}
-
-.recommend__sortMenu {
+.recommend__sortSegThumb {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  left: auto;
-  margin: 0;
-  padding: 5px;
-  list-style: none;
-  border-radius: var(--club-radius);
-  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
-  background: var(--box-1);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-  /* 트리거보다 넓게: 긴 옵션 라벨 한 줄 표시 (오른쪽은 트리거와 정렬) */
-  min-width: 100%;
-  width: max-content;
-  max-width: min(19.5rem, 100%);
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--seg-n, 3));
+  border-radius: 999px;
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
+  transform: translateX(calc(100% * var(--seg-i, 0)));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-.recommend__sortItem {
-  margin: 0;
-  padding: 0;
-}
-
-.recommend__sortOption {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 9px 11px;
-  border: none;
-  border-radius: var(--club-radius-sm);
+.recommend__sortSegBtn {
+  position: relative;
+  z-index: 1;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
   background: transparent;
-  color: var(--text-gray);
+  color: var(--club-text-muted, var(--text-more));
   font: inherit;
-  font-size: 0.86rem;
-  font-weight: 500;
-  text-align: left;
-  white-space: nowrap;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  font-weight: 700;
   cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
+  white-space: nowrap;
 }
-
-.recommend__sortOption:hover {
-  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.06);
-  color: var(--text-primary);
+.recommend__sortSegBtn {
+  transition: color 0.2s ease;
 }
-
-.recommend__sortOption:focus-visible {
-  outline: 2px solid rgba(var(--club-accent-rgb, 255, 69, 58), 0.45);
-  outline-offset: 0;
+.recommend__sortSegBtn--on {
+  color: var(--club-text, var(--text-primary));
 }
-
-.recommend__sortOption--active {
-  background: var(--club-active-bg);
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.recommend__list {
+.recommend__tagRail {
   display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-top: 2px;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+.recommend__tagRail::-webkit-scrollbar {
+  display: none;
+}
+.recommend__tagRailChip {
+  flex: none;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-surface-2, var(--box-2));
+  color: var(--club-text-muted, var(--text-more));
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.recommend__tagRailChip:hover {
+  color: var(--club-text, var(--text-primary));
+}
+/* 고른 태그: 채우지 않고 테두리 + 진한 글자만 */
+.recommend__tagRailChip {
+  transition: color 0.15s ease, box-shadow 0.15s ease;
+}
+.recommend__tagRailChip--on,
+.recommend__tagRailChip--on:hover {
+  background: var(--club-surface-2, var(--box-2));
+  color: var(--club-text, var(--text-primary));
+  box-shadow: inset 0 0 0 1.5px var(--club-text-muted, var(--text-more));
+}
+.recommend__tagRailChip:last-child {
+  margin-right: 20px;
+}
+.recommend__searchClear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--club-text-muted, var(--text-more));
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.recommend__searchClear:hover {
+  color: var(--club-text, var(--text-primary));
+}
+/* 검색창의 기본 x 는 숨기고 위 버튼 하나만 */
+.recommend__search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.recommend__emptyTitle {
+  margin: 0 0 4px;
+  color: var(--club-text, var(--text-primary));
+  font-size: 1rem;
+  font-weight: 700;
+}
+.recommend__emptyText {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.recommend__emptyBtn {
+  margin-top: 14px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--club-radius-sm, 8px);
+  background: var(--club-primary, #fff);
+  color: var(--club-on-primary, #000);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .recommend__empty {
@@ -1129,5 +1093,217 @@ button.recCard__hashtag--clickable {
 
   .recommend.recommendDetail {
     max-width: 760px;
+  }
+}
+
+/* 랜덤 보기 */
+.recommend__randomBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface, var(--box-1));
+  color: var(--club-text, var(--text-primary));
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.recommend__randomBtn svg {
+  font-size: 1.05rem;
+  transition: transform 0.35s ease;
+}
+.recommend__randomBtn:hover {
+  background: var(--club-surface-2, var(--box-2));
+}
+.recommend__randomBtn:hover svg {
+  transform: rotate(-12deg) scale(1.08);
+}
+.recommend__randomBtn:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 420px) {
+  .recommend__randomBtn span {
+    display: none;
+  }
+}
+
+/* 정렬 · 검색이 바뀔 때: 지금 목록은 흐려지며 빠지고, 새 목록 카드가 차례로 들어온다 */
+.recommend__list {
+  transition: opacity 0.18s ease, transform 0.18s ease, filter 0.18s ease;
+}
+.recommend__list--leaving {
+  opacity: 0.35;
+  transform: translateY(4px);
+  filter: blur(1px);
+  pointer-events: none;
+}
+.recCard--enter {
+  animation: recCardIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--enter-i, 0) * 28ms);
+}
+@keyframes recCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recommend__sortSegThumb,
+  .recommend__list {
+    transition: none;
+  }
+  .recCard--enter {
+    animation: none;
+  }
+}
+
+/* —— 보기 방식 전환 (목록 · 그리드) —— */
+.recommend__viewToggle {
+  flex: none;
+  display: inline-flex;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--club-surface, var(--box-1));
+}
+.recommend__viewBtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted, var(--text-more));
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.recommend__viewBtn--on {
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.12));
+  color: var(--club-text, var(--text-primary));
+}
+/* 보기를 바꾸면 목록이 제자리에서 새로 나타난다 */
+.recommend__list--swap {
+  animation: recListSwap 0.28s ease both;
+}
+@keyframes recListSwap {
+  from {
+    opacity: 0;
+  }
+}
+
+/* —— 그리드 보기: 상세의 이전 · 다음 카드처럼 썸네일 위 · 제목 아래 ——
+   (clubLookNext.css 의 body[data-club-look] .recommend .recommend__list 보다 강하게 html body 로 시작) */
+html body .recommend .recommend__list.recommend__list--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding: 0;
+  background: transparent;
+}
+html body .recommend .recommend__list--grid > .recommend__loadMoreSentinel,
+html body .recommend .recommend__list--grid > .recommend__empty {
+  grid-column: 1 / -1;
+}
+html body .recommend .recommend__list--grid .recCard {
+  flex-direction: column;
+  gap: 8px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 8px 8px 10px;
+  border-radius: var(--club-radius, 10px);
+  background: var(--club-surface, var(--box-1));
+  box-shadow: none;
+}
+html body .recommend .recommend__list--grid .recCard:hover {
+  background: var(--club-surface-2, var(--box-2));
+}
+html body .recommend .recommend__list--grid .recCard__thumbWrap {
+  align-self: stretch;
+  width: 100%;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+}
+html body .recommend .recommend__list--grid .recCard__thumbIcon {
+  width: 26px;
+  height: 26px;
+}
+html body .recommend .recommend__list--grid .recCard__main {
+  gap: 8px;
+  height: auto;
+  padding: 0 2px;
+}
+html body .recommend .recommend__list--grid .recCard__topRow {
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+}
+html body .recommend .recommend__list--grid .recCard__title {
+  -webkit-line-clamp: 2;
+  max-height: calc(1.3em * 2);
+  min-height: calc(1.3em * 2);
+  line-height: 1.3;
+  font-size: 0.9rem;
+}
+html body .recommend .recommend__list--grid .recCard__listDate {
+  font-size: 0.7rem;
+}
+html body .recommend .recommend__list--grid .recCard__foot {
+  margin-top: auto;
+}
+@media (min-width: 640px) {
+  html body .recommend .recommend__list.recommend__list--grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  html body .recommend .recommend__list.recommend__list--grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recommend__list--swap {
+    animation: none;
+  }
+}
+
+/* —— 모바일 세로: 정렬 · 보기 전환은 윗줄 양끝, 태그 칩은 아랫줄 전체 폭 —— */
+@media (max-width: 640px) {
+  .recommend__filterRow {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .recommend__tagRail {
+    order: 3;
+    flex: 1 0 100%;
+    /* 화면 끝까지 밀어 볼 수 있게 페이지 좌우 여백(14px)만큼 넓힌다 */
+    margin-inline: -14px;
+    padding-inline: 14px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .recommend__sortSegBtn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+  .recommend__viewBtn {
+    width: 30px;
+    height: 28px;
+    font-size: 1rem;
+  }
+  .recommend__tagRailChip {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.78rem;
   }
 }

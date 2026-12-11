@@ -138,50 +138,104 @@
 }
 .recommendEditor__input--url {
   padding-left: 42px;
+  padding-right: 108px;
+}
+/* 입력칸 오른쪽: 비었으면 '붙여넣기', 적었으면 지우기 */
+.recommendEditor__urlAction {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-more);
+  font: inherit;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.recommendEditor__urlAction:hover {
+  color: var(--text-primary);
+}
+.recommendEditor__urlAction--paste {
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.recommendEditor__urlAction--paste svg {
+  font-size: 1rem;
 }
 
-/* 링크 미리보기 */
+/* 링크 미리보기: 썸네일 + 사이트 · 가져온 제목 */
 .recommendEditor__preview {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   padding: 10px;
   border-radius: 12px;
   background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.05);
+  animation: recEdIn 0.2s ease;
 }
-.recommendEditor__previewImg {
-  flex: none;
-  width: 96px;
-  aspect-ratio: 16 / 9;
-  border-radius: 8px;
-  object-fit: cover;
-  background: rgba(0, 0, 0, 0.3);
-}
-.recommendEditor__previewIcon {
+.recommendEditor__previewMedia {
   flex: none;
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 10px;
+  width: 128px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
   background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
-  font-size: 1.4rem;
+}
+.recommendEditor__previewImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.recommendEditor__previewIcon {
+  font-size: 1.5rem;
   color: var(--text-more);
 }
 .recommendEditor__previewText {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 .recommendEditor__previewText strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-size: 0.92rem;
+  line-height: 1.35;
 }
 .recommendEditor__previewText small {
-  font-size: 0.78rem;
+  overflow: hidden;
+  font-size: 0.76rem;
   color: var(--text-more);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.recommendEditor__preview:not([data-known]) .recommendEditor__previewText strong {
+.recommendEditor__previewSite {
+  font-weight: 700;
+}
+.recommendEditor__preview--loading .recommendEditor__previewMedia,
+.recommendEditor__preview--loading strong {
+  animation: recEdPulse 1.2s ease-in-out infinite;
+}
+.recommendEditor__preview--loading strong {
   color: var(--text-more);
+  font-weight: 600;
+}
+@media (max-width: 420px) {
+  .recommendEditor__previewMedia {
+    width: 104px;
+  }
 }
 
 .recommendEditor__hint {
@@ -189,6 +243,47 @@
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text-more);
+}
+.recommendEditor__hint--warn {
+  color: var(--club-danger, #ff8992);
+}
+.recommendEditor__dup {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--club-warning, #e0a400);
+}
+.recommendEditor__dupLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.recommendEditor__field--reveal {
+  animation: recEdIn 0.22s ease;
+}
+@keyframes recEdIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes recEdPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recommendEditor__preview,
+  .recommendEditor__field--reveal,
+  .recommendEditor__preview--loading .recommendEditor__previewMedia,
+  .recommendEditor__preview--loading strong {
+    animation: none;
+  }
 }
 
 /* 태그: 확정된 태그와 입력칸이 한 상자 안에 */
@@ -227,8 +322,9 @@
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
-  background: var(--text-primary);
-  color: var(--background-dark);
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
+  box-shadow: inset 0 0 0 1.5px var(--club-text-muted, var(--text-more));
+  color: var(--text-primary);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 700;
@@ -258,7 +354,8 @@
   color: var(--text-primary);
 }
 .recommendEditor__tagChip--active {
-  border-color: var(--text-primary);
+  border-color: var(--club-text-muted, var(--text-more));
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
   color: var(--text-primary);
 }
 

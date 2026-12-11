@@ -1,15 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { patchRecommendationInLists } from "../../../queries/useClubQueries";
 import apiClient, { serverUrl } from "../../../api/apiClient";
+import { clubKeys } from "../../../queries/clubQueryKeys";
+import RecommendCardThumb from "./RecommendCardThumb";
 import { useAuth } from "../../../context/AuthContext";
 import {
   IoBookmark,
   IoBookmarkOutline,
   IoChevronBack,
+  IoChevronForward,
   IoEllipsisVertical,
   IoHeart,
   IoHeartOutline,
   IoOpenOutline,
+  IoShareSocialOutline,
 } from "react-icons/io5";
 import InstagramLinkArt from "./InstagramLinkArt";
 import {
@@ -31,10 +37,40 @@ import "./RecommendDetail.css";
 const RecommendDetail = () => {
   const { id } = useParams();
   const nav = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  /** 목록에서 왔으면 뒤로 가기(검색 조건 유지), 주소로 바로 왔으면 목록으로 */
+  const goBack = () => {
+    if (location.key !== "default" && window.history.length > 1) nav(-1);
+    else nav("/club/recommend");
+  };
+  const goTag = (label) => nav(`/club/recommend?tag=${encodeURIComponent(label)}`);
+
+  /** 목록에서 넘겨준 정렬 · 검색 조건 (없으면 최신순 전체) — 다음 글로 넘어가도 그대로 이어 간다 */
+  const listCtx = location.state?.listCtx ?? { sort: "latest", q: "" };
+  const adjacentQuery = useQuery({
+    queryKey: [...clubKeys.all, "recommendations", "adjacent", id, listCtx.sort, listCtx.q],
+    queryFn: async () => {
+      const res = await apiClient.get(`/api/recommendations/${id}/adjacent`, {
+        params: { sort: listCtx.sort, q: listCtx.q || undefined },
+      });
+      return res.data;
+    },
+    enabled: Boolean(serverUrl && id),
+    staleTime: 60 * 1000,
+  });
+  const nextItem = adjacentQuery.data?.next ?? null;
+  const prevItem = adjacentQuery.data?.prev ?? null;
+  /** 앞뒤 글로는 기록을 쌓지 않고 바꾼다: 뒤로 가기는 늘 목록으로 */
+  const goTo = (targetId) =>
+    nav(`/club/recommend/${targetId}`, { replace: true, state: { ...location.state, listCtx } });
+
   const modal = useManchuiModal();
 
   const [item, setItem] = useState(null);
+  const itemRef = useRef(null);
+  itemRef.current = item;
+  const [switching, setSwitching] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [busyAction, setBusyAction] = useState(null);
@@ -47,7 +83,10 @@ const RecommendDetail = () => {
       setError("잘못된 경로입니다.");
       return;
     }
-    setLoading(true);
+    // 이미 글이 떠 있으면(다음 · 랜덤으로 넘어갈 때) 스켈레톤 대신 지금 글을 흐리게 두고 바꾼다
+    const switching = itemRef.current != null;
+    if (switching) setSwitching(true);
+    else setLoading(true);
     setError(null);
     try {
       const res = await apiClient.get(`/api/recommendations/${id}`, {
@@ -60,11 +99,13 @@ const RecommendDetail = () => {
         return;
       }
       setItem(it);
+      if (switching) window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setItem(null);
       setError(e?.response?.data?.message || "추천을 불러오지 못했습니다.");
     } finally {
       setLoading(false);
+      setSwitching(false);
     }
   }, [id]);
 
@@ -94,8 +135,11 @@ const RecommendDetail = () => {
     };
   }, [manageMenuOpen]);
 
+  const queryClient = useQueryClient();
+  /** 상세에서 누른 좋아요 · 스크랩도 목록 캐시에 같이 반영 */
   const patchItem = (patch) => {
     setItem((prev) => (prev ? { ...prev, ...patch } : prev));
+    if (id) patchRecommendationInLists(queryClient, id, patch);
   };
 
   const handleToggleLike = async () => {
@@ -178,10 +222,91 @@ const RecommendDetail = () => {
   const hasVideoLink = Boolean(item?.videoUrl && String(item.videoUrl).trim());
   const showManage = Boolean(item?.canEdit);
 
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: item?.title || "곡 추천", url });
+        return;
+      }
+    } catch (e) {
+      if (e?.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      await modal("링크를 복사했습니다.");
+    } catch {
+      await modal("링크 복사에 실패했습니다.");
+    }
+  };
+
+  const header = (
+    <header className="recommendDetail__header">
+      <button
+        type="button"
+        className="recommendDetail__back"
+        onClick={goBack}
+        aria-label="뒤로"
+      >
+        <IoChevronBack size={22} aria-hidden />
+      </button>
+      <h1 className="recommendDetail__title">곡 추천</h1>
+      {item && showManage ? (
+        <div className="recommendDetail__moreWrap" ref={manageMenuRef}>
+          <button
+            type="button"
+            className="recommendDetail__moreBtn"
+            aria-label="더보기"
+            aria-expanded={manageMenuOpen}
+            aria-haspopup="menu"
+            onClick={() => setManageMenuOpen((v) => !v)}
+          >
+            <IoEllipsisVertical size={20} aria-hidden />
+          </button>
+          {manageMenuOpen ? (
+            <ul className="recommendDetail__moreMenu" role="menu" aria-label="글 관리">
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="recommendDetail__moreItem"
+                  onClick={() => {
+                    setManageMenuOpen(false);
+                    nav(`/club/recommend/${item._id}/edit`);
+                  }}
+                >
+                  수정
+                </button>
+              </li>
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="recommendDetail__moreItem recommendDetail__moreItem--danger"
+                  onClick={() => {
+                    setManageMenuOpen(false);
+                    void handleDelete();
+                  }}
+                >
+                  삭제
+                </button>
+              </li>
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </header>
+  );
+
   if (loading) {
     return (
-      <div className="recommend recommendDetail">
-        <div className="recommend__loading">불러오는 중…</div>
+      <div className="recommend recommendDetail" aria-busy="true">
+        {header}
+        <article className="recommendDetail__card">
+          <div className="recommendDetail__mediaSkeleton" aria-hidden />
+          <div className="recommendDetail__lineSkeleton" aria-hidden />
+          <div className="recommendDetail__lineSkeleton recommendDetail__lineSkeleton--short" aria-hidden />
+        </article>
       </div>
     );
   }
@@ -189,16 +314,7 @@ const RecommendDetail = () => {
   if (error || !item) {
     return (
       <div className="recommend recommendDetail">
-        <header className="recommendDetail__header">
-          <button
-            type="button"
-            className="recommendDetail__back"
-            onClick={() => nav("/club/recommend")}
-            aria-label="목록으로"
-          >
-            <IoChevronBack size={22} aria-hidden />
-          </button>
-        </header>
+        {header}
         <p className="recommendDetail__error">{error || "없음"}</p>
         <button
           type="button"
@@ -211,73 +327,22 @@ const RecommendDetail = () => {
     );
   }
 
+  const dateLabel = item.createdAt
+    ? new Date(item.createdAt).toLocaleDateString("ko-KR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : null;
+
   return (
     <div className="recommend recommendDetail">
-      <header className="recommendDetail__header">
-        <button
-          type="button"
-          className="recommendDetail__back"
-          onClick={() => nav("/club/recommend")}
-          aria-label="목록으로"
-        >
-          <IoChevronBack size={22} aria-hidden />
-        </button>
-        <h1 className="recommendDetail__title">곡 추천</h1>
-      </header>
+      {header}
 
-      <article className="recommendDetail__card">
-        <div className="recommendDetail__titleRow">
-          <h2 className="recommendDetail__songTitle">{item.title}</h2>
-          {showManage ? (
-            <div className="recommendDetail__moreWrap" ref={manageMenuRef}>
-              <button
-                type="button"
-                className="recommendDetail__moreBtn"
-                aria-label="더보기"
-                aria-expanded={manageMenuOpen}
-                aria-haspopup="menu"
-                onClick={() => setManageMenuOpen((v) => !v)}
-              >
-                <IoEllipsisVertical size={22} aria-hidden />
-              </button>
-              {manageMenuOpen ? (
-                <ul
-                  className="recommendDetail__moreMenu"
-                  role="menu"
-                  aria-label="글 관리"
-                >
-                  <li role="none">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="recommendDetail__moreItem"
-                      onClick={() => {
-                        setManageMenuOpen(false);
-                        nav(`/club/recommend/${item._id}/edit`);
-                      }}
-                    >
-                      수정
-                    </button>
-                  </li>
-                  <li role="none">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="recommendDetail__moreItem recommendDetail__moreItem--danger"
-                      onClick={() => {
-                        setManageMenuOpen(false);
-                        void handleDelete();
-                      }}
-                    >
-                      삭제
-                    </button>
-                  </li>
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
+      <article
+        key={item._id}
+        className={`recommendDetail__card recommendDetail__card--in${switching ? " recommendDetail__card--switching" : ""}`}
+      >
         {youtubeId ? (
           <div className="recommendDetail__videoWrap">
             <iframe
@@ -317,22 +382,18 @@ const RecommendDetail = () => {
           </a>
         ) : null}
 
-        <div className="recommendDetail__tagsRow">
-          <div className="recommendDetail__tagsWrap">
-            {tags.length > 0 ? (
-              <div className="recCard__tags recommendDetail__tags">
-                {tags.map((t) => {
-                  const label = String(t).replace(/^#+/, "").trim();
-                  if (!label) return null;
-                  return (
-                    <span key={label} className="recCard__hashtag">
-                      #{label}
-                    </span>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
+        <div className="recommendDetail__head">
+          <h2 className="recommendDetail__songTitle">{item.title}</h2>
+          {item.authorName || dateLabel ? (
+            <p className="recommendDetail__byline">
+              {item.authorName ? <span className="recommendDetail__author">{item.authorName}</span> : null}
+              {item.authorName && dateLabel ? <span aria-hidden> · </span> : null}
+              {dateLabel ? <time dateTime={new Date(item.createdAt).toISOString()}>{dateLabel}</time> : null}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="recommendDetail__actionBar">
           <div className="recommendDetail__actions">
             <div className="recCard__stat">
               <button
@@ -372,73 +433,94 @@ const RecommendDetail = () => {
                 {item.scrapCount ?? 0}
               </span>
             </div>
-          </div>
-        </div>
-
-        <section
-          className="recommendDetail__section"
-          aria-labelledby="detail-body"
-        >
-          <hr className="recommendDetail__divider" aria-hidden="true" />
-          <h3 id="detail-body" className="recCard__detailHeading">
-            추천 설명
-          </h3>
-          {hasBody ? (
-            <p className="recCard__body recCard__body--detail">{item.body}</p>
-          ) : (
-            <p
-              className="recCard__body recCard__body--empty recCard__body--detail"
-              style={{ color: "var(--text-more)" }}
+            <button
+              type="button"
+              className="recCard__iconBtn"
+              title="공유"
+              aria-label="공유"
+              onClick={() => void handleShare()}
             >
-              추천 설명이 없습니다.
-            </p>
-          )}
-        </section>
-
-        {hasVideoLink ? (
-          <section className="recommendDetail__section">
-            <h3 className="recCard__detailHeading">링크</h3>
+              <IoShareSocialOutline aria-hidden />
+            </button>
+          </div>
+          {hasVideoLink ? (
             <a
               href={item.videoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="recCard__detailLink"
+              className="recommendDetail__openBtn"
             >
-              <span className="recCard__detailLinkLabel">
-                영상·음원 페이지로 이동
-              </span>
-              <IoOpenOutline className="recCard__detailLinkIcon" aria-hidden />
+              원본 열기
+              <IoOpenOutline aria-hidden />
             </a>
-          </section>
+          ) : null}
+        </div>
+
+        {tags.length > 0 ? (
+          <div className="recCard__tags recommendDetail__tags" aria-label="태그 (누르면 같은 태그 추천 보기)">
+            {tags.map((t) => {
+              const label = String(t).replace(/^#+/, "").trim();
+              if (!label) return null;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className="recCard__hashtag recCard__hashtag--clickable"
+                  onClick={() => goTag(label)}
+                >
+                  #{label}
+                </button>
+              );
+            })}
+          </div>
         ) : null}
 
-        {(item.authorName || item.createdAt) && (
-          <div className="recCard__detailMetaRow recommendDetail__metaRow">
-            <div className="recCard__detailMetaLeft">
-              {item.authorName ? (
-                <span className="recCard__author recCard__author--detail">
-                  작성자{" "}
-                  <span className="recCard__authorName">{item.authorName}</span>
-                </span>
-              ) : null}
-              {item.authorName && item.createdAt ? (
-                <span className="recCard__detailMetaSep" aria-hidden>
-                  ·
-                </span>
-              ) : null}
-              {item.createdAt ? (
-                <span className="recCard__meta recCard__meta--detail">
-                  등록{" "}
-                  {new Date(item.createdAt).toLocaleString("ko-KR", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </span>
-              ) : null}
-            </div>
-          </div>
-        )}
+        {hasBody ? (
+          <section className="recommendDetail__section" aria-label="추천하는 이유">
+            <p className="recCard__body recCard__body--detail">{item.body}</p>
+          </section>
+        ) : null}
       </article>
+
+      {/* 이전 · 다음 추천: 목록과 같은 순서로 이어 보기 (같은 크기 카드 두 개) */}
+      {adjacentQuery.isLoading ? (
+        <nav className="recommendDetail__nextNav" aria-hidden>
+          <div className="recommendDetail__adj recommendDetail__adj--loading" />
+          <div className="recommendDetail__adj recommendDetail__adj--loading" />
+        </nav>
+      ) : nextItem || prevItem ? (
+        <nav className="recommendDetail__nextNav" aria-label="이전 · 다음 추천">
+          {[
+            { dir: "prev", it: prevItem, label: "이전 추천" },
+            {
+              dir: "next",
+              it: nextItem,
+              label: adjacentQuery.data?.wrapped ? "처음으로" : "다음 추천",
+            },
+          ].map(({ dir, it, label }) =>
+            it ? (
+              <button
+                key={dir}
+                type="button"
+                className={`recommendDetail__adj recommendDetail__adj--${dir}`}
+                onClick={() => goTo(it._id)}
+              >
+                <span className="recommendDetail__adjThumb">
+                  <RecommendCardThumb videoUrl={it.videoUrl} thumbnailUrl={it.thumbnailUrl} itemId={it._id} />
+                </span>
+                <span className="recommendDetail__adjLabel">
+                  {dir === "prev" ? <IoChevronBack aria-hidden /> : null}
+                  {label}
+                  {dir === "next" ? <IoChevronForward aria-hidden /> : null}
+                </span>
+                <strong className="recommendDetail__adjTitle">{it.title}</strong>
+              </button>
+            ) : (
+              <span key={dir} className="recommendDetail__adj recommendDetail__adj--empty" aria-hidden />
+            ),
+          )}
+        </nav>
+      ) : null}
     </div>
   );
 };

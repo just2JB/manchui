@@ -203,6 +203,12 @@ textarea.tId__intro:focus {
   bottom: calc(var(--club-room-bottom-nav, 0px) + 12px);
   z-index: 5;
 }
+/* 팀 만들기: 모바일에서는 버튼을 띄우지 않고 폼 맨 아래에 둔다 (떠 있으면 색 고르기 등 위 요소를 가림) */
+@media (max-width: 1023px) {
+  .tEd__dock--flow {
+    position: static;
+  }
+}
 .tEd__primary {
   width: 100%;
   height: 52px;

@@ -528,8 +528,28 @@
 }
 
 .reservation__myDate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 700;
   font-size: 0.95rem;
+}
+
+/* 오늘 · 내일 · D-n */
+.reservation__myBadge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--club-surface, rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 0 0 1px var(--club-border, rgba(255, 255, 255, 0.12));
+  color: var(--text-more);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.reservation__myBadge--soon {
+  box-shadow: none;
+  background: var(--club-action, var(--club-accent));
+  color: var(--club-on-action, #fff);
 }
 
 .reservation__myTime {
@@ -1796,6 +1816,30 @@ button.reservation__myMain:hover .reservation__myDate {
   min-height: 50px;
 }
 
+/* 예약 버튼 · 시트의 예약하기: 어느 화면에서 들어와도 빨간색이 되지 않게 무채색(반전) 토큰을 직접 쓴다.
+   clubPalette.css 의 body[data-club-theme] .reservation__btn--primary(빨강 --club-action)보다 강하게 */
+body[data-club-theme] :is(.reservation, .reservation__sheet) .reservation__btn--primary {
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+  /* 색 토큰이 바뀌는 순간 색이 번지며 바뀌지 않게 배경 전환 효과는 끈다 */
+  transition: transform 0.15s ease;
+}
+body[data-club-theme] :is(.reservation, .reservation__sheet) .reservation__btn--primary:hover:not(:disabled) {
+  background: var(--club-primary-hover);
+}
+body[data-club-theme] :is(.reservation, .reservation__sheet) .reservation__btn--primary:disabled {
+  opacity: 1;
+  background: var(--club-surface-2);
+  color: var(--club-text-muted);
+  cursor: default;
+}
+
+/* 예약 현황을 불러오는 동안: 막대는 그대로 두고 흐리게 */
+.reservation__dayBody--loading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 @media (min-width: 1200px) {
   .reservation__side {
     gap: 16px;
@@ -1878,4 +1922,87 @@ button.reservation__myMain:hover .reservation__myDate {
 }
 .reservation__doneLocationBtn:hover {
   background: var(--club-hover);
+}
+
+/* 탭으로 들어올 때: 화면은 제자리에 그대로 두고, 데이터로 채워지는 부분만 제자리에서 서서히 나타난다.
+   (로딩이 0.25초 넘게 걸릴 때만 달력 · 시간 막대를 살짝 흐리게 — 반짝이는 로딩 칸은 쓰지 않음) */
+.reservation__dayGrid .reservation__day {
+  transition: opacity 0.3s ease;
+}
+.reservation__dayGrid--dim .reservation__day {
+  opacity: 0.45;
+}
+.reservation__dayBody {
+  transition: opacity 0.3s ease;
+}
+.reservation__dayBody--loading {
+  opacity: 0.45;
+}
+.reservation__dayDots,
+.dayTimeline__block,
+.reservation__dayCount,
+.reservation__mySection .reservation__myList,
+.reservation__mySection .reservation__empty {
+  animation: reservationFadeIn 0.35s ease both;
+}
+@keyframes reservationFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reservation__dayDots,
+  .dayTimeline__block,
+  .reservation__dayCount,
+  .reservation__mySection .reservation__myList,
+  .reservation__mySection .reservation__empty {
+    animation: none;
+  }
+}
+
+/* —— 이용 수칙 · 위치 안내 버튼: 모든 화면(예약 · 마이페이지 · 예약 공유) 같은 둥근 알약 모양 ——
+   테마별 덮어쓰기(clubMinimalTheme, clubLookNext)보다 앞서도록 클래스를 두 번 적는다 */
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn,
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
+  color: var(--club-text, var(--text-primary));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:hover,
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn:hover {
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
+}
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:active,
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn:active {
+  transform: scale(0.96);
+}
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenIcon.reservation__rulesOpenIcon,
+html body .reservation__mapBtn .reservation__mapBtnIcon.reservation__mapBtnIcon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--club-text-muted, var(--text-gray));
+}
+@media (max-width: 420px) {
+  html body .reservation__titleActions .reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn {
+    width: 34px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+}
+html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn .reservation__mapBtnText {
+  display: inline;
 }

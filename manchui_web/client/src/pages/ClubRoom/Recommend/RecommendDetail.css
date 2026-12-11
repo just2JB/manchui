@@ -249,3 +249,190 @@
 .recommendDetail__errorBtn:hover {
   background: var(--box-2);
 }
+
+/* —— 상세 새 배치: 영상 → 제목 · 작성자 → 반응 · 원본 열기 → 태그 → 설명 —— */
+.recommendDetail__header .recommendDetail__title {
+  flex: 1;
+  min-width: 0;
+}
+.recommendDetail__head {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 14px;
+}
+.recommendDetail__songTitle {
+  font-size: 1.35rem;
+}
+.recommendDetail__byline {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--club-text-muted, var(--text-more));
+}
+.recommendDetail__author {
+  font-weight: 600;
+  color: var(--club-text, var(--text-primary));
+}
+.recommendDetail__actionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  margin-bottom: 14px;
+  border-block: 1px solid var(--club-border, rgba(255, 255, 255, 0.1));
+}
+.recommendDetail__actionBar .recommendDetail__actions {
+  justify-content: flex-start;
+}
+.recommendDetail__openBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--club-radius-sm, 8px);
+  background: var(--club-primary, #fff);
+  color: var(--club-on-primary, #000);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.recommendDetail__openBtn:hover {
+  background: var(--club-primary-hover, #e6e6e6);
+}
+.recommendDetail__tags {
+  margin-bottom: 16px;
+}
+.recommendDetail__section .recCard__body--detail {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.recommendDetail__mediaSkeleton,
+.recommendDetail__lineSkeleton {
+  border-radius: var(--club-radius-sm, 8px);
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.08));
+  animation: recDetailPulse 1.2s ease-in-out infinite;
+}
+.recommendDetail__mediaSkeleton {
+  aspect-ratio: 16 / 9;
+  margin-bottom: 16px;
+}
+.recommendDetail__lineSkeleton {
+  height: 22px;
+  width: 70%;
+  margin-bottom: 10px;
+}
+.recommendDetail__lineSkeleton--short {
+  width: 35%;
+  height: 14px;
+}
+@keyframes recDetailPulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recommendDetail__mediaSkeleton,
+  .recommendDetail__lineSkeleton {
+    animation: none;
+  }
+}
+
+/* 다음 · 랜덤으로 넘어갈 때: 지금 글은 흐려지고 새 글이 올라온다 */
+.recommendDetail__card--in {
+  animation: recDetailIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.recommendDetail__card--switching {
+  opacity: 0.4;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+@keyframes recDetailIn {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+/* 이전 · 다음 추천: 같은 크기 카드 두 칸 */
+.recommendDetail__nextNav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--club-border, rgba(255, 255, 255, 0.1));
+}
+.recommendDetail__adj {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 8px 12px;
+  border: 0;
+  border-radius: var(--club-radius, 10px);
+  background: var(--club-surface, rgba(255, 255, 255, 0.05));
+  color: var(--club-text, var(--text-primary));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.recommendDetail__adj:hover {
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.09));
+}
+.recommendDetail__adj--empty {
+  background: transparent;
+  cursor: default;
+}
+.recommendDetail__adj--loading {
+  min-height: 150px;
+  cursor: default;
+  animation: recDetailPulse 1.2s ease-in-out infinite;
+}
+.recommendDetail__adjThumb {
+  /* 썸네일 이미지 · 아이콘이 absolute 라서 이 칸 안에 가둬야 한다 */
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.08));
+  color: var(--club-text-muted, var(--text-more));
+}
+.recommendDetail__adjThumb .recCard__thumbIcon {
+  width: 24px;
+  height: 24px;
+}
+.recommendDetail__adjLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--club-text-muted, var(--text-more));
+}
+.recommendDetail__adj--next .recommendDetail__adjLabel {
+  justify-self: end;
+}
+.recommendDetail__adjTitle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.recommendDetail__adj--next .recommendDetail__adjTitle {
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recommendDetail__card--in,
+  .recommendDetail__adj--loading {
+    animation: none;
+  }
+}

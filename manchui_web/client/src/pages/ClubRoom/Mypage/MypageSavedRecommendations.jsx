@@ -11,6 +11,8 @@ import {
 } from "../Recommend/recommendationReactions";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { useAuth } from "../../../context/AuthContext";
+import { useQueryClient } from "@tanstack/react-query";
+import { patchRecommendationInLists } from "../../../queries/useClubQueries";
 import "../Recommend/Recommend.css";
 import "./Mypage.css";
 
@@ -24,6 +26,7 @@ const MypageSavedRecommendations = () => {
   const nav = useNavigate();
   const { user } = useAuth();
   const modal = useManchuiModal();
+  const queryClient = useQueryClient();
 
   const validKind = kind === "likes" || kind === "scraps";
   const title = validKind ? TITLES[kind] : "";
@@ -59,6 +62,9 @@ const MypageSavedRecommendations = () => {
   }, [load]);
 
   const patchOrRemove = (id, patch) => {
+    // 곡 추천 목록 캐시에도 반영 (여기서 좋아요를 빼도 목록에서 바로 보이게)
+    const { remove: _remove, ...listPatch } = patch;
+    patchRecommendationInLists(queryClient, id, listPatch);
     if (patch.remove) {
       setItems((prev) => prev.filter((it) => String(it._id) !== String(id)));
       return;

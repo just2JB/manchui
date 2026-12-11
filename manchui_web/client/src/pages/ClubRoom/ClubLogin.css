@@ -1124,8 +1124,8 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
   .clubLoginForm.clubLoginForm--card.clubLoginForm--steps {
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    padding-top: max(80px, 22vh);
+    justify-content: center;
+    padding-top: 48px;
   }
   .clubLoginForm.clubLoginForm--card .clubLoginForm__panel {
     align-items: start;

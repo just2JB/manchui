@@ -360,39 +360,22 @@
   stroke: rgba(var(--club-ink-rgb), 0.1);
   stroke-width: 0.4;
 }
-/* 한 줄 → V → 물음표: 끌어다 놓듯 살짝 지나쳤다가 칸에 딱 (편집기 여는 중과 같은 움직임) */
+/* 두 줄 → 물음표: 끌어다 놓듯 살짝 지나쳤다가 칸에 딱 (편집기 여는 중과 같은 움직임) */
 .fmSplash__dot {
   fill: var(--club-text);
-  transform: translate(calc(var(--x2) * 1px), calc(var(--y2) * 1px));
-  animation: fmSplashMove 1.5s cubic-bezier(0.5, 1.6, 0.4, 1) both;
-}
-.fmSplash__ring {
-  fill: none;
-  stroke: var(--club-text);
-  stroke-width: 0.8;
-  stroke-dasharray: 2 1.4;
-  animation:
-    fmSplashRingIn 0.3s 1.35s ease-out both,
-    fmSplashSpin 2.4s linear infinite;
+  transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px));
+  animation: fmSplashMove 0.7s calc(0.25s + var(--i) * 0.04s) cubic-bezier(0.5, 1.6, 0.4, 1) both;
 }
 @keyframes fmSplashMove {
-  0%, 18% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
-  38%, 56% { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)); }
-  80%, 100% { transform: translate(calc(var(--x2) * 1px), calc(var(--y2) * 1px)); }
-}
-@keyframes fmSplashRingIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes fmSplashSpin {
-  to { transform: rotate(360deg); }
+  from { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+  to { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)); }
 }
 .fmSplash__name {
   margin: 0;
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  animation: fmSplashUp 0.4s 1.3s ease-out both;
+  animation: fmSplashUp 0.4s 1s ease-out both;
 }
 @keyframes fmSplashUp {
   from {
@@ -490,12 +473,29 @@
 }
 .fmAbout__item {
   display: grid;
-  gap: 6px;
   align-content: start;
-  padding: 16px;
+  overflow: hidden;
   border: 1px solid var(--club-surface-2);
   border-radius: var(--club-radius);
   background: var(--club-surface);
+}
+.fmAbout__demo {
+  padding: 12px;
+  border-bottom: 1px solid var(--club-surface-2);
+  background: rgba(var(--club-ink-rgb), 0.03);
+}
+.fmAbout__text {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+.fmAbout__badge {
+  margin: 4px 0 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 .fmAbout__item strong {
   font-size: 0.9375rem;
@@ -506,19 +506,199 @@
   font-size: 0.8125rem;
   line-height: 1.55;
 }
-.fmAbout__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--club-radius-sm);
-  background: rgba(var(--club-ink-rgb), 0.07);
-  font-size: 1.05rem;
+
+/* ───────── 소개 시연 (FormationDemos) ───────── */
+.fmDemo {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--club-text);
 }
-.fmAbout__note {
-  margin: 0;
-  color: var(--club-text-muted);
-  font-size: 0.8125rem;
-  text-align: center;
+.fmDemo--off,
+.fmDemo--off * {
+  animation-play-state: paused !important;
+}
+.fmDemo__floor {
+  fill: rgba(var(--club-ink-rgb), 0.04);
+  stroke: rgba(var(--club-ink-rgb), 0.14);
+  stroke-width: 0.5;
+}
+.fmDemo__grid line {
+  stroke: rgba(var(--club-ink-rgb), 0.08);
+  stroke-width: 0.35;
+}
+.fmDemo__front {
+  fill: var(--club-text-muted);
+  font-size: 3.6px;
+  text-anchor: middle;
+}
+.fmDemo__dot {
+  fill: var(--club-text);
+}
+.fmDemo__num {
+  fill: var(--club-bg);
+  font-size: 4.4px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.fmDemo__ring {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 0.7;
+  stroke-dasharray: 2 1.3;
+}
+.fmDemo__cursor {
+  fill: var(--club-text);
+  stroke: var(--club-bg);
+  stroke-width: 0.6;
+}
+/* 대형 짜기: 무대 밖에서 끌어와 칸에 딱 (살짝 지나쳤다가) → 고른 표시 */
+.fmDemo__drag {
+  animation: fmDemoDrag 3.6s infinite;
+}
+.fmDemo__drag .fmDemo__ring {
+  animation: fmDemoRing 3.6s infinite;
+}
+.fmDemo__drag .fmDemo__cursor {
+  animation: fmDemoCursor 3.6s infinite;
+}
+@keyframes fmDemoDrag {
+  0% { transform: translate(110px, 64px); opacity: 0; }
+  10% { transform: translate(110px, 64px); opacity: 1; animation-timing-function: cubic-bezier(0.5, 1.5, 0.4, 1); }
+  45%, 88% { transform: translate(76px, 36px); opacity: 1; }
+  100% { transform: translate(76px, 36px); opacity: 0; }
+}
+@keyframes fmDemoRing {
+  0%, 46% { opacity: 0; }
+  52%, 100% { opacity: 1; }
+}
+@keyframes fmDemoCursor {
+  0%, 48% { opacity: 1; }
+  58%, 100% { opacity: 0; }
+}
+/* 동선 재생 */
+.fmDemo__path {
+  fill: none;
+  stroke: var(--club-text-muted);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 2.4;
+}
+.fmDemo__block {
+  fill: rgba(var(--club-ink-rgb), 0.16);
+}
+.fmDemo__move {
+  fill: rgba(var(--club-ink-rgb), 0.1);
+}
+.fmDemo__head {
+  stroke: var(--club-text);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+/* 음원: 박자선은 초록 (편집기와 같은 뜻) */
+.fmDemo__wave {
+  fill: rgba(var(--club-ink-rgb), 0.28);
+}
+.fmDemo__beat {
+  stroke: #16a34a;
+  stroke-width: 0.45;
+  opacity: 0.55;
+}
+.fmDemo__beat--bar {
+  stroke-width: 0.8;
+  opacity: 0.9;
+}
+.fmDemo__count {
+  fill: #16a34a;
+}
+.fmDemo__countNum {
+  fill: #fff;
+  font-size: 4.4px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+/* 템플릿: 줄 → V → 원 (편집기 여는 중과 같은 움직임) */
+.fmDemo__shape {
+  transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px));
+  animation: fmDemoShape 4.2s cubic-bezier(0.5, 1.4, 0.4, 1) infinite;
+}
+@keyframes fmDemoShape {
+  0%, 22% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+  33%, 55% { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)); }
+  66%, 88% { transform: translate(calc(var(--x2) * 1px), calc(var(--y2) * 1px)); }
+  100% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+}
+.fmDemo__chipOn {
+  fill: var(--club-text);
+  animation: fmDemoChip 4.2s cubic-bezier(0.5, 1.4, 0.4, 1) infinite;
+}
+@keyframes fmDemoChip {
+  0%, 22% { transform: translateX(0); }
+  33%, 55% { transform: translateX(23px); }
+  66%, 88% { transform: translateX(46px); }
+  100% { transform: translateX(0); }
+}
+.fmDemo__chip {
+  fill: var(--club-text-muted);
+  font-size: 4.6px;
+  font-weight: 700;
+  text-anchor: middle;
+  mix-blend-mode: difference;
+}
+/* 무대 전체 보기 · 메모 */
+.fmDemo__bar {
+  fill: rgba(var(--club-ink-rgb), 0.14);
+}
+.fmDemo__bar--top {
+  animation: fmDemoBarTop 4.4s ease-in-out infinite;
+}
+.fmDemo__bar--bottom {
+  animation: fmDemoBarBottom 4.4s ease-in-out infinite;
+}
+@keyframes fmDemoBarTop {
+  0%, 20%, 92%, 100% { transform: none; opacity: 1; }
+  32%, 80% { transform: translateY(-6px); opacity: 0; }
+}
+@keyframes fmDemoBarBottom {
+  0%, 20%, 92%, 100% { transform: none; opacity: 1; }
+  32%, 80% { transform: translateY(6px); opacity: 0; }
+}
+.fmDemo__inner {
+  fill: rgba(var(--club-ink-rgb), 0.05);
+  stroke: rgba(var(--club-ink-rgb), 0.16);
+  stroke-width: 0.4;
+}
+.fmDemo__zoom {
+  transform-box: view-box;
+  transform-origin: 60px 36px;
+  animation: fmDemoZoom 4.4s ease-in-out infinite;
+}
+@keyframes fmDemoZoom {
+  0%, 20%, 92%, 100% { transform: none; }
+  32%, 80% { transform: scale(1.32); }
+}
+.fmDemo__memo path {
+  fill: var(--club-text);
+}
+.fmDemo__memo text {
+  fill: var(--club-bg);
+  font-size: 4.2px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.fmDemo__memo {
+  transform-box: fill-box;
+  transform-origin: 30% 100%;
+  animation: fmDemoMemo 4.4s ease-out infinite;
+}
+@keyframes fmDemoMemo {
+  0%, 40% { opacity: 0; transform: scale(0.6); }
+  48%, 78% { opacity: 1; transform: none; }
+  86%, 100% { opacity: 0; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmDemo,
+  .fmDemo * {
+    animation: none !important;
+  }
 }

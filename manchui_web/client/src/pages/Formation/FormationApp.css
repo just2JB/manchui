@@ -1,0 +1,326 @@
+/* 대형 서비스(/formation) 바탕 · 로그인 · 홈 · 팀 화면. 색은 동아리방 팔레트(--club-*)를 그대로 쓴다 */
+
+.fmApp {
+  min-height: 100dvh;
+  background: var(--club-bg);
+  color: var(--club-text);
+}
+
+/* ───────── 표시 ───────── */
+.fmMark__floor {
+  fill: rgba(var(--club-ink-rgb), 0.08);
+  stroke: rgba(var(--club-ink-rgb), 0.2);
+}
+.fmMark__dot {
+  fill: var(--club-text);
+}
+
+/* ───────── 위쪽 줄 ───────── */
+.fmAppBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  background: color-mix(in srgb, var(--club-bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(var(--club-ink-rgb), 0.08);
+}
+.fmAppBar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.fmAppBar__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fmAppBar__icon,
+.fmAppBar__meBtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.fmAppBar__icon:hover,
+.fmAppBar__meBtn:hover {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmAppBar__me {
+  position: relative;
+}
+.fmAppBar__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--club-surface);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.1),
+    0 16px 36px -16px rgba(0, 0, 0, 0.6);
+}
+.fmAppBar__menuName {
+  margin: 0;
+  padding: 8px 10px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmAppBar__menuItem {
+  display: block;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fmAppBar__menuItem:hover {
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmAppBar__menuItem--danger {
+  color: #ef4444;
+}
+
+/* ───────── 홈 · 팀 ───────── */
+.fmHome {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom, 0px));
+}
+.fmHome__section {
+  display: grid;
+  gap: 12px;
+}
+.fmHome__section + .fmHome__section {
+  margin-top: 32px;
+}
+.fmHome__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmHome__empty {
+  margin: 0;
+  padding: 24px 16px;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.fmHome__teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .fmHome__teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fmHome__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.fmHome__back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.fmHome__back:hover {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmHome__teamName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmHome__teamDot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--team-accent, var(--club-text));
+}
+
+/* ───────── 로그인 ───────── */
+.fmAuth {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+.fmAuth__card {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 380px;
+}
+.fmAuth__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.fmAuth__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.fmAuth__sub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+}
+.fmAuth__form {
+  display: grid;
+  gap: 12px;
+}
+.fmAuth__field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmAuth__field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  box-shadow: inset 0 0 0 1px rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.fmAuth__field input:focus {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--club-ink-rgb), 0.45);
+}
+.fmAuth__pw {
+  position: relative;
+}
+.fmAuth__pw input {
+  padding-right: 48px;
+}
+.fmAuth__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 1.1rem;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.fmAuth__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #ef4444;
+}
+.fmAuth__primary,
+.fmAuth__kakao {
+  height: 50px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fmAuth__primary {
+  margin-top: 4px;
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmAuth__primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fmAuth__kakao {
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+}
+.fmAuth__kakao:hover {
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmAuth__or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmAuth__or::before,
+.fmAuth__or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--club-ink-rgb), 0.1);
+}
+.fmAuth__foot {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+  text-align: center;
+}
+.fmAuth__foot a {
+  color: var(--club-text);
+  font-weight: 700;
+}

@@ -45,8 +45,12 @@ const LONG_PRESS_MS = 480;
 const LONG_PRESS_SLOP = 8;
 
 /** 팀 메인 '대형' 탭: 안무 목록 + 새로 만들기 (대형 = 안무 하나) */
-const TeamFormationTab = ({ teamId, members }) => {
+/** backTo: 편집기에서 뒤로 가면 돌아올 곳 (동아리방 팀 화면 / 대형 서비스 팀 화면) */
+const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=formation` }) => {
   const nav = useNavigate();
+  // 대형 편집기는 대형 서비스(/formation) 안에서 연다
+  const openEditor = (id, query = "", extraState = {}) =>
+    nav(`/formation/team/${teamId}/${id}${query}`, { state: { back: backTo, ...extraState } });
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(null); // "create" | 복사·삭제 중인 안무 id
@@ -74,7 +78,7 @@ const TeamFormationTab = ({ teamId, members }) => {
       const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
       const created = await createChoreography(teamId, createInitialDoc(uniqueTitle("새 대형", list), people));
       void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      nav(`/club/team/${teamId}/formation/${created._id}?mode=edit`, { state: { isNew: true } });
+      openEditor(created._id, "?mode=edit", { isNew: true });
     } catch (error) {
       await modal(error.response?.data?.message ?? "대형을 만들지 못했어요.");
     } finally {
@@ -94,7 +98,7 @@ const TeamFormationTab = ({ teamId, members }) => {
         title: uniqueTitle(source.title.slice(0, TITLE_MAX), list),
       });
       void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      nav(`/club/team/${teamId}/formation/${created._id}?mode=edit`);
+      openEditor(created._id, "?mode=edit");
     } catch (error) {
       await modal(error.response?.data?.message ?? error.message ?? "파일을 가져오지 못했어요.");
     } finally {
@@ -259,7 +263,7 @@ const TeamFormationTab = ({ teamId, members }) => {
               <button
                 type="button"
                 className="fmCard__open"
-                onClick={() => nav(`/club/team/${teamId}/formation/${item._id}${canEdit ? "?mode=edit" : ""}`)}
+                onClick={() => openEditor(item._id, canEdit ? "?mode=edit" : "")}
                 aria-label={`${item.title} ${canEdit ? "편집" : "보기"}`}
               >
                 <span className="fmCard__icon" aria-hidden="true">
@@ -281,7 +285,7 @@ const TeamFormationTab = ({ teamId, members }) => {
               <button
                 type="button"
                 className="fmCard__play"
-                onClick={() => nav(`/club/team/${teamId}/formation/${item._id}`)}
+                onClick={() => openEditor(item._id)}
                 aria-label={`${item.title} 재생`}
                 title="재생 모드"
               >
@@ -336,7 +340,7 @@ const TeamFormationTab = ({ teamId, members }) => {
               key: "play",
               icon: <IoPlay aria-hidden />,
               label: "재생",
-              onClick: () => nav(`/club/team/${teamId}/formation/${cardMenu.item._id}`),
+              onClick: () => openEditor(cardMenu.item._id),
             },
             ...(canEdit
               ? [
@@ -344,7 +348,7 @@ const TeamFormationTab = ({ teamId, members }) => {
                     key: "edit",
                     icon: <IoCreateOutline aria-hidden />,
                     label: "편집",
-                    onClick: () => nav(`/club/team/${teamId}/formation/${cardMenu.item._id}?mode=edit`),
+                    onClick: () => openEditor(cardMenu.item._id, "?mode=edit"),
                   },
                   {
                     key: "copy",

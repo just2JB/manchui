@@ -1,7 +1,8 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-const ProtectedRoute = () => {
+/** loginPath: 로그인 안 됐을 때 보낼 화면 (대형 서비스는 /formation/login) */
+const ProtectedRoute = ({ loginPath = "/club/login" }) => {
   const { user, sessionReady } = useAuth();
   const location = useLocation();
 
@@ -17,7 +18,7 @@ const ProtectedRoute = () => {
     const from = `${location.pathname}${location.search}`;
     return (
       <Navigate
-        to={`/club/login?from=${encodeURIComponent(from)}`}
+        to={`${loginPath}?from=${encodeURIComponent(from)}`}
         replace
       />
     );

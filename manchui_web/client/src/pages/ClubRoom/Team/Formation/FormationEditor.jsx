@@ -182,6 +182,12 @@ const FormationEditor = () => {
   const { teamId, choreoId } = useParams();
   const nav = useNavigate();
   const location = useLocation();
+  // 뒤로 가면 돌아갈 곳: 열어 준 화면(동아리방 팀 화면 · 대형 서비스 팀 화면), 없으면 대형 서비스 팀 화면
+  const stateBack = location.state?.back;
+  const backTo =
+    typeof stateBack === "string" && stateBack.startsWith("/") && !stateBack.startsWith("//")
+      ? stateBack
+      : `/formation/team/${teamId}`;
   // 방금 만든 안무면 이름 칸을 골라 둬서 바로 이름을 쓸 수 있게
   const focusTitleRef = useRef(Boolean(location.state?.isNew));
   const modal = useManchuiModal();
@@ -473,8 +479,8 @@ const FormationEditor = () => {
       // 나가기로 했으면 떠날 때 다시 보내지 않게 한다
       if (!ok) savedDocRef.current = doc;
     }
-    nav(`/club/team/${teamId}?tab=formation`, { replace: true });
-  }, [dirty, canEdit, saveState, saveNow, doc, modal, nav, teamId]);
+    nav(backTo, { replace: true });
+  }, [dirty, canEdit, saveState, saveNow, doc, modal, nav, backTo]);
 
   /* ───────── 시간 · 재생 ───────── */
   const audioInfo = useChoreoAudio(doc?.audioAssetId ?? null);
@@ -1779,7 +1785,7 @@ const FormationEditor = () => {
     return (
       <div className="fmEditor fmEditor--message">
         <p>{loadError}</p>
-        <button type="button" className="fmBtn" onClick={() => nav(`/club/team/${teamId}?tab=formation`)}>
+        <button type="button" className="fmBtn" onClick={() => nav(backTo)}>
           돌아가기
         </button>
       </div>
@@ -2648,7 +2654,7 @@ const FormationEditor = () => {
                     await deleteChoreography(choreoId);
                     savedDocRef.current = doc;
                     void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-                    nav(`/club/team/${teamId}?tab=formation`, { replace: true });
+                    nav(backTo, { replace: true });
                   } catch (error) {
                     await modal(error.response?.data?.message ?? "삭제하지 못했어요.");
                   }

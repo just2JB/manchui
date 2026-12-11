@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { IoChevronBack, IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import Cup, { CUP_TYPES } from "../../components/Cup/Cup";
 import "./ClubLogin.css";
-import ClubLoginBackdrop from "./ClubLoginBackdrop";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import {
   loginClubRoom,
@@ -853,7 +852,6 @@ const ClubLogin = () => {
 
   return (
     <div className={`clubLoginForm clubLoginForm--card${isSignUpMode || isKakaoSignupMode ? " clubLoginForm--steps" : ""}`}>
-      <ClubLoginBackdrop />
       <div className="clubLoginForm__stateBar">
         <Link
           to="/"

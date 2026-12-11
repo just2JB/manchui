@@ -1,0 +1,286 @@
+/* 고른 사람 메뉴 (무대 위 막대) */
+/* ───────── 고른 사람 메뉴: 무대 아래쪽에 떠 있는 막대 ───────── */
+.fmSelBar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  transform: translateX(-50%);
+  animation: fmSelBarIn 0.16s ease-out;
+}
+@keyframes fmSelBarIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+.fmSelBar__row,
+.fmSelBar__slider {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--club-surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.08),
+    0 12px 28px -12px rgba(0, 0, 0, 0.55);
+}
+.fmSelBar__row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fmSelBar__row::-webkit-scrollbar {
+  display: none;
+}
+.fmSelBar__count {
+  flex: none;
+  padding: 0 8px 0 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmSelBar__btn {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 54px;
+  padding: 6px 8px 5px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmSelBar__btn:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmSelBar__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fmSelBar__btn--on {
+  background: var(--team-accent, var(--club-text));
+  color: var(--club-bg);
+}
+.fmSelBar__btn--on:hover:not(:disabled) {
+  background: var(--team-accent, var(--club-text));
+}
+.fmSelBar__icon {
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+}
+.fmSelBar__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fmSelBar__sep {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  margin: 0 4px;
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmSelBar__slider {
+  gap: 8px;
+  width: min(360px, 100%);
+  padding: 6px 10px;
+}
+/* 앞뒤 회전 · 좌우 반전 전환: 짝 · 홀로 이름을 바꿔 매번 다시 재생 */
+.fmStage--animRot0 { animation: fmStageRot0 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animRot1 { animation: fmStageRot1 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animMir0 { animation: fmStageMir0 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fmStage--animMir1 { animation: fmStageMir1 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes fmStageRot0 { from { transform: rotate(-180deg); } to { transform: none; } }
+@keyframes fmStageRot1 { from { transform: rotate(-180deg); } to { transform: none; } }
+@keyframes fmStageMir0 { from { transform: scaleX(-1); } to { transform: none; } }
+@keyframes fmStageMir1 { from { transform: scaleX(-1); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .fmStage--animRot0, .fmStage--animRot1, .fmStage--animMir0, .fmStage--animMir1 { animation: none; }
+}
+.fmSelBar__slider.fmSelBar__align {
+  width: auto;
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+}
+.fmSelBar__alignBtn {
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fmSelBar__alignBtn:hover {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmSelBar__alignBtn:active {
+  background: rgba(var(--club-ink-rgb), 0.14);
+}
+.fmSelBar__sliderName {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmSelBar__range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--team-accent, var(--club-text));
+}
+.fmSelBar__value {
+  flex: none;
+  min-width: 72px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.fmSelBar__step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.fmSelBar__step:hover {
+  background: rgba(var(--club-ink-rgb), 0.13);
+}
+.fmSelBar__ccw {
+  transform: scaleX(-1);
+}
+/* 좁은 화면: 오른쪽 아래 확대 버튼과 겹치지 않게 조금 위로 */
+/* 위치 복사 · 붙여넣기 묶음: '위치' 이름표로 무엇을 복사하는지 보이게 */
+.fmSelBar__group {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px 0 8px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+}
+.fmSelBar__groupName {
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmSelBar__notice {
+  justify-self: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: fmSelBarIn 0.16s ease-out;
+}
+/* 모바일: 가로로 길고 얇은 한 줄 (아이콘만, 칸을 고르게 나눠 채운다) */
+@media (max-width: 599px) {
+  .fmSelBar {
+    left: 8px;
+    right: 8px;
+    bottom: 44px;
+    max-width: none;
+    justify-items: stretch;
+    transform: none;
+  }
+  @keyframes fmSelBarIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .fmSelBar__row {
+    gap: 0;
+    padding: 3px;
+  }
+  .fmSelBar__count {
+    padding: 0 6px 0 8px;
+    font-size: 0.6875rem;
+  }
+  .fmSelBar__btn {
+    flex: 1 1 0;
+    min-width: 34px;
+    height: 34px;
+    padding: 0;
+    place-items: center;
+    border-radius: 999px;
+  }
+  .fmSelBar__icon {
+    font-size: 1.05rem;
+  }
+  .fmSelBar__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .fmSelBar__sep {
+    height: 20px;
+    margin: 0 2px;
+  }
+  .fmSelBar__group {
+    flex: 2 1 0;
+    padding-left: 8px;
+  }
+  .fmSelBar__notice {
+    font-size: 0.6875rem;
+  }
+  /* 한 명일 때는 버튼이 적으니 가운데에 작게 */
+  .fmSelBar--single {
+    justify-items: center;
+  }
+  .fmSelBar--single .fmSelBar__btn {
+    flex: none;
+    width: 40px;
+  }
+  .fmSelBar--single .fmSelBar__group {
+    flex: none;
+  }
+  .fmSelBar__slider {
+    width: auto;
+    padding: 3px 8px;
+  }
+  .fmSelBar__step {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* 뒤집기 · 회전 · 붙여넣기: 자리 바뀜을 잠깐 부드럽게 */
+.fmStage--tween .fmDancer {
+  transition: transform 0.38s cubic-bezier(0.33, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmStage--tween .fmDancer {
+    transition: none;
+  }
+}

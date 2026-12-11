@@ -1,0 +1,312 @@
+/* 인원 찾기 · 무대 설정 */
+/* ───────── 인원 찾기 · 골라서 추가 ───────── */
+.fmFind {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.fmFind__icon {
+  position: absolute;
+  left: 12px;
+  color: var(--club-text-muted);
+  pointer-events: none;
+}
+.fmFind__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 36px 0 36px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.fmFind__input::-webkit-search-cancel-button {
+  display: none;
+}
+.fmFind__input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px rgba(var(--club-ink-rgb), 0.35);
+}
+.fmFind__clear {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  cursor: pointer;
+}
+.fmFind__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 6px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmChip--pick.fmChip--on {
+  background: var(--club-text);
+  border-color: var(--club-text);
+  color: var(--club-bg);
+}
+.fmPanel__addPicked {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmPanel__addPicked:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ───────── 무대 설정 (카드 · − + 버튼 · 작은 무대 그림) ───────── */
+.fmStageSet {
+  display: grid;
+  gap: 10px;
+}
+.fmStageSet .fmPanel__title {
+  margin-bottom: 0;
+}
+.fmStageSet__card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+}
+.fmStageSet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.fmStageSet__head strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.fmStageSet__head > span {
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fmStageSet__presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.fmStageSet__preset {
+  display: grid;
+  gap: 1px;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmStageSet__preset span {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.fmStageSet__preset small {
+  font-size: 0.6875rem;
+  color: var(--club-text-muted);
+}
+.fmStageSet__preset--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmStageSet__preset--on small {
+  color: inherit;
+  opacity: 0.7;
+}
+.fmStageSet__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fmStepper {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.fmStepper__label {
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmStepper__box {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 38px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--club-surface);
+  box-shadow: inset 0 0 0 1px rgba(var(--club-ink-rgb), 0.08);
+}
+.fmStepper__btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmStepper__btn:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.14);
+}
+.fmStepper__btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.fmStepper__input {
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.fmStepper__input::-webkit-outer-spin-button,
+.fmStepper__input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.fmStepper__input:focus {
+  outline: none;
+}
+.fmStepper--compact .fmStepper__label {
+  text-align: center;
+}
+.fmStepper--compact .fmStepper__box {
+  height: 34px;
+}
+.fmStepper--compact .fmStepper__btn {
+  width: 28px;
+  height: 28px;
+}
+
+/* 무대 아래 공간: 작은 무대 그림을 가운데 두고 네 방향 */
+.fmStageSet__cross {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas:
+    ". back ."
+    "left mini right"
+    ". front .";
+  align-items: center;
+  gap: 8px;
+}
+.fmStageSet__cell--back {
+  grid-area: back;
+}
+.fmStageSet__cell--left {
+  grid-area: left;
+}
+.fmStageSet__cell--right {
+  grid-area: right;
+}
+.fmStageSet__cell--front {
+  grid-area: front;
+}
+.fmStageSet__cell--mini {
+  grid-area: mini;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.fmStageSet__audience {
+  font-size: 0.6875rem;
+  color: var(--club-text-muted);
+}
+.fmStageMini {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.fmStageMini__floor {
+  fill: rgba(var(--club-ink-rgb), 0.14);
+  stroke: rgba(var(--club-ink-rgb), 0.55);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.fmStageMini .fmThumbFront {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1;
+}
+
+/* 돌출 무대 위치 */
+.fmStageSet__slide {
+  display: grid;
+  gap: 6px;
+}
+.fmStageSet__slideHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmStageSet__slideValue {
+  color: var(--club-text);
+  font-weight: 700;
+}
+.fmStageSet__range {
+  width: 100%;
+  accent-color: var(--club-text);
+}
+.fmStageSet__ends {
+  display: flex;
+  justify-content: space-between;
+}
+.fmStageSet__ends button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+.fmStageSet__ends button:hover {
+  color: var(--club-text);
+}
+.fmStageSet .fmStageFacing {
+  margin-top: 2px;
+}

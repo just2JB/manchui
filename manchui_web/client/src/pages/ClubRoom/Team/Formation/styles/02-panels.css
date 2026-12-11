@@ -1,0 +1,306 @@
+/* 선택 막대 · 인원/무대 시트 · 옆 패널 */
+/* ───────── 선택 막대 ───────── */
+.fmBtn--on {
+  border-color: var(--club-text-muted);
+  background: var(--club-surface-2);
+}
+
+/* 선택한 인원 옵션 (막대 위로 열림) */
+.fmSelOpts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 6;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.fmSelOpts__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.fmSelOpts__names {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.fmSelOpts__nameRow {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.fmSelOpts__nameRow .fmPanel__nameInput {
+  border-color: var(--club-surface-2);
+}
+.fmSelOpts__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+/* 인원 · 무대 시트 */
+.fmSheet {
+  position: fixed;
+  inset: 0;
+  z-index: 930;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.4);
+}
+.fmSheet__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 80vh;
+  border-radius: 14px 14px 0 0;
+  background: var(--club-bg);
+  color: var(--club-text);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.fmSheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 16px;
+}
+.fmSheet__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.fmSheet__body {
+  overflow-y: auto;
+}
+.fmSheet__body .fmPanel:last-of-type {
+  border-bottom: 0;
+}
+@media (min-width: 900px) {
+  .fmSheet {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .fmSheet__panel {
+    width: 360px;
+    max-height: none;
+    border-radius: 0;
+    border-left: 1px solid var(--club-surface-2);
+  }
+}
+
+.fmSwatch {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.fmSwatch--small {
+  width: 20px;
+  height: 20px;
+}
+.fmSwatch--active {
+  border-color: var(--club-text);
+}
+
+/* ───────── 대형 이름·순서 ───────── */
+
+/* ───────── 옆 패널 ───────── */
+.fmPanel {
+  padding: 14px;
+  border-bottom: 1px solid var(--club-surface-2);
+}
+.fmPanel__title {
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.fmPanel__count {
+  margin-left: 4px;
+  color: var(--club-text-muted);
+  font-weight: 500;
+}
+.fmPanel__empty,
+.fmPanel__hint {
+  margin: 0 0 8px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmPanel__list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.fmPanel__row {
+  display: grid;
+  grid-template-columns: 28px 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: var(--club-radius-sm);
+}
+.fmPanel__row--selected {
+  background: var(--club-active-bg);
+}
+.fmPanel__pick {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-surface-2);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmPanel__row--selected .fmPanel__pick {
+  background: var(--club-accent);
+  color: var(--club-on-accent);
+}
+.fmPanel__color {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.fmPanel__color:disabled {
+  cursor: default;
+}
+.fmPanel__nameInput,
+.fmPanel__nameText {
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+}
+.fmPanel__nameInput:hover {
+  border-color: var(--club-surface-2);
+}
+.fmPanel__nameInput:focus {
+  outline: none;
+  border-color: var(--club-text-muted);
+  background: var(--club-surface);
+}
+.fmPanel__badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+  color: var(--club-text-muted);
+  font-size: 0.6875rem;
+}
+.fmPanel__remove {
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  cursor: pointer;
+}
+.fmPanel__remove:hover {
+  color: var(--club-danger);
+  background: var(--club-hover);
+}
+.fmPanel__swatches {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0 6px 36px;
+}
+
+.fmPanel__add {
+  display: grid;
+  gap: 8px;
+}
+.fmPanel__addHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmPanel__linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--club-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.fmPanel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fmChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 10px 5px 7px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+/* 터치 기기는 누른 뒤에도 :hover 가 남아 고른 칩(fmChip--on)을 덮으므로, 마우스에서만 · 안 고른 칩만 */
+@media (hover: hover) {
+  .fmChip:hover:not(:disabled):not(.fmChip--on) {
+    background: var(--club-hover);
+  }
+}
+.fmPanel__guestBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px;
+  border: 1px dashed var(--club-border);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmChip:disabled,
+.fmPanel__guestBtn:disabled,
+.fmPanel__linkBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fmPanel__danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--club-danger);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}

@@ -1,0 +1,73 @@
+/* 대형 여는 중 */
+/* 대형 불러오는 중: 작은 무대에서 대형이 바뀌는 모습 (편집기 = 칸 위에서 탁탁 자리 잡기, 재생 = 부드럽게 흐르며 재생 바) */
+.fmLoad {
+  gap: 14px;
+}
+.fmLoad__stage {
+  width: min(240px, 64vw);
+  height: auto;
+  overflow: visible;
+}
+.fmLoad__grid line {
+  stroke: rgba(var(--club-ink-rgb), 0.1);
+  stroke-width: 0.4;
+}
+.fmLoad__dot {
+  fill: var(--club-text);
+  transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px));
+  animation: fmLoadMove 3.6s infinite;
+}
+.fmLoad--play .fmLoad__dot {
+  animation-timing-function: ease-in-out;
+}
+.fmLoad--edit .fmLoad__dot {
+  /* 끌어다 놓듯 살짝 지나쳤다가 칸에 딱 */
+  animation-timing-function: cubic-bezier(0.5, 1.6, 0.4, 1);
+}
+.fmLoad__ring {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 1.4;
+  animation: fmLoadSpin 2.4s linear infinite;
+}
+@keyframes fmLoadMove {
+  0%, 22% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+  33%, 55% { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)); }
+  66%, 88% { transform: translate(calc(var(--x2) * 1px), calc(var(--y2) * 1px)); }
+  100% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+}
+@keyframes fmLoadSpin {
+  to { transform: rotate(360deg); }
+}
+.fmLoad__eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 22px;
+}
+.fmLoad__eq span {
+  width: 4px;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--club-text);
+  transform-origin: bottom;
+  animation: fmLoadEq 0.9s ease-in-out infinite;
+}
+.fmLoad__eq span:nth-child(2) { animation-delay: -0.45s; }
+.fmLoad__eq span:nth-child(3) { animation-delay: -0.2s; }
+.fmLoad__eq span:nth-child(4) { animation-delay: -0.65s; }
+.fmLoad__eq span:nth-child(5) { animation-delay: -0.3s; }
+@keyframes fmLoadEq {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+.fmLoad__label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmLoad__dot, .fmLoad__ring, .fmLoad__eq span { animation-duration: 0s; animation-iteration-count: 1; }
+}

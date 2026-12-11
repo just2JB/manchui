@@ -1,0 +1,154 @@
+/* 재생 모드 이름 · 스위치 · 음원 목록 */
+/* 재생 모드: 재생바 위 지금 대형 이름 */
+.fmPlayer__name {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 20px 6px;
+}
+.fmPlayer__nameIdx {
+  flex: none;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--club-text-muted);
+}
+.fmPlayer__nameIdx small {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.fmPlayer__nameText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+@media (min-width: 900px) {
+  .fmPlayer__main {
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas:
+      "stage settings"
+      "name settings"
+      "timeline settings"
+      "transport settings"
+      "note settings";
+  }
+  .fmPlayer__name {
+    grid-area: name;
+  }
+}
+
+/* 색 있는 켜기·끄기 스위치 (박자 카운트) */
+.fmPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.fmPill__text {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmPill--on .fmPill__text {
+  color: var(--club-text);
+}
+.fmPill__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.fmPill__track {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+  transition: background 0.18s ease;
+}
+.fmPill__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s ease;
+}
+.fmPill--on .fmPill__track {
+  background: var(--club-text);
+}
+.fmPill--on .fmPill__thumb {
+  transform: translateX(16px);
+  background: var(--club-bg);
+}
+.fmPill__input:focus-visible + .fmPill__track {
+  outline: 2px solid var(--club-text);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmPill__track,
+  .fmPill__thumb {
+    transition: none;
+  }
+}
+
+/* 좁을 때(모바일 등) 음원 버튼은 아이콘만: 버튼 자리 폭이 기준 */
+.fmAudio__pick {
+  container-type: inline-size;
+}
+@container (max-width: 150px) {
+  .fmAudio__trackName,
+  .fmAudio__chip {
+    display: none;
+  }
+  .fmAudio__track {
+    gap: 0;
+    padding: 6px 9px;
+  }
+  .fmAudio__gear {
+    margin-left: 6px;
+  }
+}
+/* 컨테이너 쿼리를 못 쓰는 오래된 브라우저용 */
+@supports not (container-type: inline-size) {
+  @media (max-width: 420px) {
+    .fmAudio__trackName,
+    .fmAudio__chip {
+      display: none;
+    }
+  }
+}
+
+/* 음원 목록: 줄마다 내려받기 버튼 */
+.fmAudio__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.fmAudio__row .fmAudio__item {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmAudio__download {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--club-text-muted);
+}
+.fmAudio__download:hover {
+  color: var(--club-text);
+}
+/* 재생 모드 메뉴의 '음원 내려받기' */

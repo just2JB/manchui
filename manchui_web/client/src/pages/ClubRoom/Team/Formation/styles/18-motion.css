@@ -1,0 +1,331 @@
+/* 모션 · 경계 · 시트 색 */
+/* ═════════ 모션: 창 · 메뉴가 뜰 때, 누를 때 ═════════
+ * 짧고 가볍게(0.12~0.22초). 동작 줄이기를 켠 기기에서는 모두 끈다.
+ */
+@keyframes fmMotionFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fmMotionPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes fmMotionDrop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+@keyframes fmMotionRise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+@keyframes fmMotionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* 모달 · 시트 바탕은 서서히 */
+.fmPreset,
+.fmSheet {
+  animation: fmMotionFade 0.18s ease-out;
+}
+/* PC 모달(프리셋 · 박자 카운트)은 살짝 커지며 등장 (모바일은 아래에서 올라오는 시트 그대로) */
+@media (min-width: 600px) {
+  .fmPreset__dialog {
+    animation: fmMotionPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+/* 꾹 누르기 · 우클릭 메뉴 */
+.fmMenu {
+  transform-origin: center top;
+  animation: fmMotionPop 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 무대 위에 뜨는 알약들 */
+.fmMarkBar,
+.fmFocusName {
+  animation: fmMotionDrop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fmFocusPlay {
+  animation: fmMotionRise 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 599px) {
+  .fmFocusName {
+    animation-name: fmMotionReveal;
+  }
+}
+.fmSelBar__slider {
+  animation: fmMotionReveal 0.14s ease-out;
+}
+/* 펼쳐지는 칸 (재생 설정 세부, 센터 시간, 돌출 무대 조절) */
+.fmOptDetail,
+.fmCenterStat__list,
+.fmCenterStat__forms,
+.fmStageSet__slide {
+  animation: fmMotionReveal 0.16s ease-out;
+}
+/* 대형 이름이 바뀔 때 */
+.fmFocusName__text {
+  animation: fmMotionFade 0.2s ease-out;
+}
+
+/* 누를 때: 살짝 눌리는 느낌 + 색 바뀜은 부드럽게 */
+:is(
+    .fmIconBtn,
+    .fmSelBar__btn,
+    .fmMarkBar__btn,
+    .fmMarkBar__done,
+    .fmActions__btn,
+    .fmAudio__play,
+    .fmAudio__rewind,
+    .fmFocusPlay__btn,
+    .fmZoom__btn,
+    .fmTile,
+    .fmChip,
+    .fmPs__card,
+    .fmPs__cat,
+    .fmPs__chip,
+    .fmPs__btn,
+    .fmStepper__btn,
+    .fmStageSet__preset,
+    .fmBackup__restore,
+    .fmBackup__saveBtn,
+    .fmMenu__item,
+    .fmStageSet__markBtn,
+    .fmPanel__addPicked
+  ) {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease,
+    transform 0.12s ease;
+}
+:is(
+    .fmIconBtn,
+    .fmSelBar__btn,
+    .fmMarkBar__btn,
+    .fmMarkBar__done,
+    .fmActions__btn,
+    .fmAudio__play,
+    .fmAudio__rewind,
+    .fmFocusPlay__btn,
+    .fmZoom__btn,
+    .fmTile,
+    .fmChip,
+    .fmPs__card,
+    .fmPs__cat,
+    .fmPs__chip,
+    .fmPs__btn,
+    .fmStepper__btn,
+    .fmStageSet__preset,
+    .fmBackup__restore,
+    .fmBackup__saveBtn,
+    .fmStageSet__markBtn,
+    .fmPanel__addPicked
+  ):active:not(:disabled) {
+  transform: scale(0.94);
+}
+.fmMarkBar__color,
+.fmSwatch {
+  transition: box-shadow 0.15s ease, transform 0.12s ease;
+}
+.fmMarkBar__color:active,
+.fmSwatch:active {
+  transform: scale(0.88);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fmPreset,
+  .fmSheet,
+  .fmPreset__dialog,
+  .fmMenu,
+  .fmMarkBar,
+  .fmFocusName,
+  .fmFocusName__text,
+  .fmFocusPlay,
+  .fmSelBar__slider,
+  .fmOptDetail,
+  .fmCenterStat__list,
+  .fmCenterStat__forms,
+  .fmStageSet__slide {
+    animation: none;
+  }
+  :is(.fmIconBtn, .fmSelBar__btn, .fmMarkBar__btn, .fmTile, .fmChip, .fmPs__card, .fmStepper__btn):active:not(:disabled) {
+    transform: none;
+  }
+}
+.fmPlayer__nameText {
+  animation: fmMotionFade 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmPlayer__nameText {
+    animation: none;
+  }
+}
+
+/* 재생 모드 대형 이름: 무대 위 왼쪽 아래에 겹쳐 둔다 (바탕 없이, 칸 차지 없이) */
+.fmPlayer__stage {
+  position: relative;
+}
+.fmPlayer__name {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 2;
+  max-width: calc(100% - 140px);
+  align-items: center; /* 번호 · 이름 · 메모 버튼을 한 줄 가운데에 맞춘다 */
+  gap: 10px;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+.fmPlayer__nameText {
+  font-size: clamp(1.125rem, 4vw, 1.75rem);
+}
+.fmPlayer__nameIdx {
+  font-size: 0.875rem;
+}
+@media (min-width: 900px) {
+  .fmPlayer__main {
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "stage settings"
+      "timeline settings"
+      "transport settings"
+      "note settings";
+  }
+  .fmPlayer__name {
+    grid-area: auto;
+  }
+}
+
+/* 무대 바탕과 화면 바탕의 경계:
+ * 어두운 테마는 무대 칸 바탕을 화면 바탕과 같게(경계 없이),
+ * 밝은 테마는 검은 무대를 둥근 카드로 띄워 경계가 의도된 모양이 되게 */
+body[data-club-theme]:not([data-club-theme="light"]) .fmStageWrap {
+  background: transparent;
+}
+body[data-club-theme="light"] .fmStageWrap {
+  margin: 0 8px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* 점선이 작은 화면에서 깨지지 않게: 굵기 · 점선 간격을 화면 픽셀 기준으로 고정
+ * (무대 단위로 두면 작은 화면에서 1px 보다 가늘어져 점이 끊겨 보인다) */
+.fmStage__path,
+.fmStage__ghost,
+.fmStage__nextPath,
+.fmStage__nextGhost,
+.fmStage__center,
+.fmStage__marquee,
+.fmStage__grid {
+  vector-effect: non-scaling-stroke;
+}
+.fmStage__path {
+  stroke-width: 1.4px;
+  stroke-dasharray: 4px 3px;
+}
+.fmStage__ghost {
+  stroke-width: 1.2px;
+  stroke-dasharray: 3px 3px;
+}
+.fmStage__nextPath {
+  stroke-width: 2.4px;
+  stroke-dasharray: 0.1px 5px;
+}
+.fmStage__nextGhost {
+  stroke-width: 1px;
+}
+.fmStage__center {
+  stroke-width: 1px;
+  stroke-dasharray: 5px 4px;
+}
+.fmStage__marquee {
+  stroke-width: 1px;
+  stroke-dasharray: 4px 3px;
+}
+.fmStage__grid {
+  stroke-width: 1px;
+}
+
+/* ═════════ 모바일 모달 · 시트 경계 ═════════
+ * 어두운 화면에서 패널 바탕이 뒤 화면과 비슷해 경계가 묻혀서,
+ * 바깥은 조금 더 어둡게 하고 패널 테두리에 옅은 선을 둘러 구분한다 */
+@media (max-width: 899px) {
+  .fmSheet,
+  .fmPreset,
+  .fmOptSheet__scrim {
+    background: rgba(0, 0, 0, 0.62);
+  }
+  .fmSheet__panel,
+  .fmPreset__dialog,
+  .fmPreset__dialog.fmPs {
+    box-shadow:
+      0 0 0 1px rgba(var(--club-ink-rgb), 0.12),
+      0 -18px 44px -14px rgba(0, 0, 0, 0.75);
+  }
+  .fmOptCard {
+    box-shadow:
+      0 0 0 1px rgba(var(--club-ink-rgb), 0.12),
+      0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  }
+}
+/* 라이트 테마는 바깥을 너무 어둡게 하지 않는다 */
+@media (max-width: 899px) {
+  body[data-club-theme="light"] :is(.fmSheet, .fmPreset, .fmOptSheet__scrim) {
+    background: rgba(0, 0, 0, 0.42);
+  }
+}
+
+/* ═════════ 시트 · 모달 색 통일 ═════════
+ * 프리셋 · 박자 카운트 · 재생 설정을 인원 설정 · 무대 설정 시트와 같은 색으로:
+ * 바탕 = --club-surface, 안쪽 묶음 = 옅은 카드 (rgba ink 0.04) */
+.fmPreset__dialog,
+.fmPreset__dialog.fmPs {
+  background: var(--club-surface);
+}
+.fmPs__section {
+  background: rgba(var(--club-ink-rgb), 0.04);
+}
+/* 모바일 재생 설정: 카드 묶음 대신 한 장의 시트 */
+.fmOptSheet:not(.fmOptSheet--pop) .fmOptSheet__panel {
+  border-radius: 22px 22px 0 0;
+  background: var(--club-surface);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.12),
+    0 -18px 44px -14px rgba(0, 0, 0, 0.75);
+}
+.fmOptSheet:not(.fmOptSheet--pop) .fmOptCard {
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+  box-shadow: none;
+}
+@media (min-width: 600px) {
+  .fmOptSheet:not(.fmOptSheet--pop) .fmOptSheet__panel {
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+/* 튜토리얼 '다음 · 시작' 버튼: 뒤에 오는 .fmBpm__btn 회색 바탕 · hover 에 덮이지 않게 */
+.fmBpm__btn.fmTapTut__next,
+.fmBpm__btn.fmTapTut__next:hover:not(:disabled) {
+  border-color: var(--club-text);
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .fmBpm__btn.fmTapTut__next:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+}

@@ -1,0 +1,217 @@
+/* PC(1024px+) 배치 */
+/* —— PC(1024px+): 가운데 정렬, 팀 목록은 카드 그리드 —— */
+@media (min-width: 1024px) {
+  .teamPage {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 40px 48px;
+  }
+
+  .teamPage--list {
+    padding-bottom: 48px;
+  }
+
+  .teamPage__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .teamPage--detail {
+    max-width: 1040px;
+  }
+
+  /* 만들기·설정·연습 등록·초대: 폼은 너무 넓지 않게 */
+  .teamPage:not(.teamPage--list):not(.teamPage--detail):not(.teamPage--practiceCreate) {
+    max-width: 760px;
+  }
+}
+
+/* ---------- 팀 메인 상단: 박스 없이 이름 · 설정, 아래 한 줄 메타 ---------- */
+.teamHead {
+  display: grid;
+  gap: 4px;
+  padding: 4px 2px 0;
+}
+.teamHead__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.teamHead__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.teamHead__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--team-accent, var(--club-accent));
+}
+.teamHead__settings {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 20px;
+  cursor: pointer;
+}
+.teamHead__settings:hover {
+  background: var(--club-surface);
+  color: var(--club-text);
+}
+.teamHead__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--club-text-muted);
+}
+.teamHead__share {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.teamHead__share:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 팀 메인 상단: 아이콘 두 개 + 멤버 이니셜 겹친 원 */
+.teamHead__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.teamHead__members {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.teamHead__avatars {
+  display: inline-flex;
+  align-items: center;
+}
+.teamHead__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: -8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--background-dark);
+  background: color-mix(in srgb, var(--team-accent) 30%, var(--club-surface, #141414));
+  color: var(--club-text, var(--text-primary));
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.teamHead__avatar {
+  overflow: hidden;
+}
+.teamHead__avatarImg.userAvatar {
+  background: transparent;
+}
+.teamHead__avatar:first-child {
+  margin-left: 0;
+}
+.teamHead__avatar--more {
+  background: var(--club-surface, #141414);
+  color: var(--club-text-muted, var(--text-more));
+  font-size: 0.7rem;
+}
+.teamHead__members:hover .teamHead__avatar {
+  box-shadow: 0 0 0 2px var(--background-dark), 0 0 0 3px rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
+}
+
+/* ---------- 팀 메인: 섹션 박스 제거 ---------- */
+.teamPage--detail .teamDetailBlock {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.teamPage--detail .teamDetailBlock__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--club-text);
+}
+.teamPage--detail .teamUpcoming__empty {
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+/* 팀 이름 앞: 팀 색 ✦ (홈과 같은 곡선 별) */
+.teamHead__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0Q60 40 100 50Q60 60 50 100Q40 60 0 50Q40 40 50 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0Q60 40 100 50Q60 60 50 100Q40 60 0 50Q40 40 50 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* 다가오는 연습: 다시 박스로 */
+.teamPage--detail .teamDetailBlock.teamUpcoming {
+  padding: 14px 16px 16px;
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+}
+
+/* 다가오는 연습 맨 아래: '연습 추가'(팀장) 전체 폭 버튼 */
+.teamUpcoming__addBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 44px;
+  margin-top: 12px;
+  border: 1px dashed color-mix(in srgb, var(--team-accent) 50%, transparent);
+  border-radius: var(--club-radius-sm);
+  background: color-mix(in srgb, var(--team-accent) 6%, transparent);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.teamUpcoming__addBtn:hover {
+  border-style: solid;
+  background: color-mix(in srgb, var(--team-accent) 14%, transparent);
+}

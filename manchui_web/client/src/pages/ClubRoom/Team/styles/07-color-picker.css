@@ -1,0 +1,153 @@
+/* 팀 색 고르기 */
+/* —— 팀 색 고르기: 추천 12색 + 다른 색 무지개 막대 —— */
+.teamColor {
+  display: grid;
+  gap: 12px;
+}
+.teamColor__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.teamColor__toggle:hover {
+  border-color: rgba(var(--club-ink-rgb), 0.28);
+}
+.teamColor__current {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.teamColor__chev {
+  opacity: 0.6;
+  transition: transform 0.2s ease;
+}
+.teamColor--open .teamColor__chev {
+  transform: rotate(180deg);
+}
+.teamColor__panel {
+  display: grid;
+  gap: 14px;
+  /* 펼칠 때 아래 고정 버튼 위까지 올라오게 */
+  scroll-margin-bottom: calc(var(--club-room-bottom-nav, 0px) + 96px);
+  animation: teamColorIn 0.18s ease;
+}
+@keyframes teamColorIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teamColor__panel { animation: none; }
+  .teamColor__chev { transition: none; }
+}
+.teamColor__swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 420px;
+}
+@media (min-width: 600px) {
+  .teamColor__swatches {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    max-width: 560px;
+  }
+}
+.teamColor__swatch {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 44px;
+  aspect-ratio: 1;
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  color: #fff;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.teamColor__swatch:hover {
+  transform: scale(1.08);
+}
+.teamColor__swatch:active {
+  transform: scale(0.94);
+}
+.teamColor__swatch--on {
+  box-shadow:
+    0 0 0 3px var(--background-dark, #000),
+    0 0 0 5px var(--swatch);
+}
+.teamColor__swatch svg {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.teamColor__hue {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+}
+.teamColor__hueLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-more);
+}
+.teamColor__hueDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.teamColor__hueRange {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    hsl(0 72% 60%), hsl(60 72% 60%), hsl(120 72% 60%), hsl(180 72% 60%),
+    hsl(240 72% 60%), hsl(300 72% 60%), hsl(359 72% 60%)
+  );
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+.teamColor__hue--on .teamColor__hueRange,
+.teamColor__hueRange:hover,
+.teamColor__hueRange:active {
+  opacity: 1;
+}
+.teamColor__hueRange::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+.teamColor__hueRange::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+@keyframes teamSaveBarIn {
+  from { opacity: 0; transform: translateY(8px); }
+}

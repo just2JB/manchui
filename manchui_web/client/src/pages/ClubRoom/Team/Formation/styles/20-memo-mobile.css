@@ -1,0 +1,393 @@
+/* 메모 · 모바일 배치 */
+/* 대형 메모 창 */
+.fmMemo {
+  display: flex;
+  flex-direction: column;
+  max-height: min(70vh, 560px);
+  min-height: 0;
+}
+.fmMemo__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px 12px;
+}
+.fmMemo__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fmMemo__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fmMemo__close {
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.fmMemo__list {
+  flex: 1;
+  min-height: 80px;
+  overflow-y: auto;
+  padding: 2px 4px 10px;
+}
+.fmMemo__empty {
+  margin: 0;
+  padding: 28px 0;
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.fmMemo__item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+}
+.fmMemo__item + .fmMemo__item {
+  border-top: 1px solid rgba(var(--club-ink-rgb), 0.07);
+}
+.fmMemo__avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.fmMemo__item--mine .fmMemo__avatar {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmMemo__body {
+  flex: 1;
+  min-width: 0;
+}
+.fmMemo__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  font-size: 0.8125rem;
+}
+.fmMemo__meta span {
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmMemo__del {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--club-text-muted);
+  cursor: pointer;
+  opacity: 0.6;
+}
+.fmMemo__del:hover {
+  opacity: 1;
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmMemo__text {
+  margin: 2px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fmMemo__composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 20px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmMemo__composer:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--club-text);
+}
+.fmMemo__input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  resize: none;
+}
+.fmMemo__input:focus {
+  outline: none;
+}
+.fmMemo__send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.fmMemo__send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+/* 메모 버튼 (지금 대형) · 메모 있으면 빨간 점. 타임라인 카드에도 점 */
+.fmCmtBtn {
+  position: relative;
+}
+.fmCmtBtn__dot,
+.fmTl__cmtDot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  pointer-events: none;
+}
+
+/* 메모 버튼: 인원 · 무대 설정 줄. 모바일은 그 위 칸에 따로 */
+.fmActions__break {
+  display: none;
+}
+@media (max-width: 899px) {
+  .fmActions {
+    flex-wrap: wrap;
+  }
+  .fmActions__memo {
+    order: -2;
+  }
+  .fmActions__break {
+    display: block;
+    order: -1;
+    flex-basis: 100%;
+    height: 0;
+  }
+}
+/* 모바일: 인원 · 무대 설정을 작게, 확대·축소를 같은 줄 오른쪽에 */
+.fmActions__zoom {
+  display: flex;
+  margin-left: auto;
+}
+.fmActions__zoom:empty {
+  display: none;
+}
+.fmActions__zoom .fmZoom {
+  position: static;
+}
+@media (max-width: 899px) {
+  .fmActions {
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px 2px;
+  }
+  .fmActions__btn {
+    gap: 5px;
+    padding: 3px 10px 3px 3px;
+    font-size: 0.75rem;
+  }
+  .fmActions__btn > svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    padding: 5px;
+  }
+  .fmActions__plus {
+    padding: 1px 6px;
+    font-size: 0.625rem;
+  }
+  .fmActions__zoom .fmZoom__btn,
+  .fmActions__zoom .fmZoom__value {
+    height: 26px;
+  }
+  .fmActions__zoom .fmZoom__btn {
+    width: 26px;
+    font-size: 0.9rem;
+  }
+  .fmActions__zoom .fmZoom__value {
+    min-width: 40px;
+    font-size: 0.6875rem;
+  }
+}
+
+/* 모바일: 재생바는 화면 맨 아래에 붙인다 (편집 화면은 fmAudioDock 으로 옮겨 그림, 재생 화면은 sticky) */
+.fmAudioDock:empty {
+  display: none;
+}
+@media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
+  .fmAudioDock {
+    flex: none;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(var(--club-ink-rgb), 0.08);
+    background: var(--club-bg);
+  }
+  .fmPlayer__transport {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--club-bg);
+  }
+}
+
+/* 모바일 편집 화면 위쪽: 저장 상태 글씨는 빼고, 저장이 안 되면 백업 버튼에 빨간 점 (백업 창 안에 안내) */
+.fmBar__saveDot {
+  display: none;
+}
+@media (max-width: 899px) {
+  .fmBar__status,
+  .fmBar__saveAct {
+    display: none;
+  }
+  .fmBar__saveDot {
+    display: block;
+  }
+}
+.fmSaveAlert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--club-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* 글 입력 칸: 눌렀을 때 브라우저 기본 네모 테두리는 빼고 각 칸 모양(테두리 · 바탕)으로만 */
+:is(.fmEditor, .fmMenu, .fmPreset, .fmSheet, .fmOptSheet, .fmTab) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus {
+  outline: none;
+}
+
+/* 색 있는 스위치 (박자 카운트 켜기처럼 기능 자체를 켜고 끄는 곳) */
+.fmPill--color.fmPill--on .fmPill__text {
+  color: #16a34a;
+}
+.fmPill--color.fmPill--on .fmPill__track {
+  background: #16a34a;
+}
+.fmPill--color.fmPill--on .fmPill__thumb {
+  background: #fff;
+}
+
+/* 반복 구간 표시: 하늘색 (템포 구간 보라 · 박 초록 · 메모 빨강과 구분) */
+.fmTl__loop {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.1);
+}
+.fmTl__loop--on {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.26);
+}
+
+/* 재생 화면: 대형 이름 옆 메모 버튼 */
+.fmPlayer__memo {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.12);
+  color: var(--club-text);
+  font-size: 1rem;
+  text-shadow: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.fmPlayer__memo:hover {
+  background: rgba(var(--club-ink-rgb), 0.2);
+}
+.fmPlayer__memo:disabled {
+  opacity: 0.4;
+}
+
+/* 구간 반복 설정도 반복 구간 표시와 같은 하늘색 */
+.fmTile--loop.fmTile--active .fmTile__icon,
+.fmTile--loop.fmTile--active:hover:not(:disabled) .fmTile__icon {
+  background: #38bdf8;
+  color: #04121c;
+}
+.fmPill--loop.fmPill--on .fmPill__text {
+  color: #38bdf8;
+}
+.fmPill--loop.fmPill--on .fmPill__track {
+  background: #38bdf8;
+}
+.fmPill--loop.fmPill--on .fmPill__thumb {
+  background: #fff;
+}
+
+/* 무대 앞 거리 표기 (센터 0 · 2칸마다) */
+.fmStage__dist line {
+  stroke: rgba(var(--club-ink-rgb), 0.35);
+  stroke-width: 0.02;
+}
+.fmStage__dist {
+  cursor: pointer;
+}
+.fmStage__distHit {
+  fill: transparent;
+}
+.fmStage__dist--on line {
+  stroke: var(--club-text);
+}
+.fmStage__dist--on text {
+  fill: var(--club-text);
+  font-weight: 800;
+}
+/* 거리 숫자를 올리거나 누르면 본무대를 가로지르는 선 */
+.fmStage__distLine {
+  stroke: rgba(var(--club-ink-rgb), 0.7);
+  stroke-width: 0.016;
+  stroke-dasharray: 0.08 0.06;
+}
+.fmStage__dist text {
+  fill: var(--club-text-muted);
+  font-size: 0.19px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}

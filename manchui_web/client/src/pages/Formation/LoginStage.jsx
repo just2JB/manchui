@@ -43,8 +43,15 @@ const LoginStage = () => {
   const [step, setStep] = useState(0);
   const [h, setH] = useState(viewHeight);
 
+  // 폰에서는 주소창이 숨거나 키보드가 올라올 때마다 높이가 바뀌어서 무대가 찌그러졌다.
+  // 가로 폭이 바뀔 때(회전 · 창 크기)만 다시 잰다.
   useEffect(() => {
-    const onResize = () => setH(viewHeight());
+    let lastWidth = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      setH(viewHeight());
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);

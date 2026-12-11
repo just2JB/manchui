@@ -771,7 +771,7 @@ body[data-club-theme="light"] .fmAuth {
   z-index: 1;
 }
 .fmLoginStage {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   width: 100%;

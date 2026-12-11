@@ -786,3 +786,8 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
   position: fixed;
   z-index: 2;
 }
+/* 바깥 동아리방 본문 칸의 아래 여백 때문에 16px 스크롤이 생겨서, 로그인일 때는 없앤다 */
+.clubRoombody:has(> .clubLoginForm--card:not(.clubLoginForm--steps)) {
+  padding-bottom: 0;
+  overflow: hidden;
+}

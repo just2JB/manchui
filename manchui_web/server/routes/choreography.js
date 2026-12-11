@@ -376,11 +376,12 @@ const escapeRegex = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 router.get("/admin/list", requireExecutive, async (req, res) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 50) : "";
-    const type = ["team", "personal"].includes(req.query.type) ? req.query.type : "all";
+    const type = ["team", "personal", "trash"].includes(req.query.type) ? req.query.type : "all";
     const page = Math.max(0, Math.floor(Number(req.query.page) || 0));
     const filter = {};
     if (type === "team") filter.teamId = { $ne: null };
     if (type === "personal") filter.teamId = null;
+    if (type === "trash") filter.deletedAt = { $ne: null };
     if (q) {
       // 대형 이름 · 팀 이름 · 만든 사람(개인 대형 주인) 이름으로 찾기
       const rx = new RegExp(escapeRegex(q), "i");
@@ -397,7 +398,7 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
     const [total, docs] = await Promise.all([
       Choreography.countDocuments(filter),
       Choreography.find(filter)
-        .select("title teamId ownerId dancers.id formations.id audioAssetId shareKey deletedAt updatedAt updatedBy createdBy")
+        .select("title teamId ownerId dancers.id formations.id audioAssetId shareKey deletedAt purgeAt updatedAt updatedBy createdBy")
         .sort({ updatedAt: -1 })
         .skip(page * ADMIN_PAGE_SIZE)
         .limit(ADMIN_PAGE_SIZE)
@@ -419,6 +420,7 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
           hasAudio: Boolean(d.audioAssetId),
           shared: Boolean(d.shareKey),
           trashed: Boolean(d.deletedAt),
+          purgeAt: d.deletedAt ? d.purgeAt ?? null : null,
         };
       }),
       total,

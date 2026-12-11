@@ -56,3 +56,9 @@ a.aList__btn {
     display: none;
   }
 }
+
+/* 휴지통에 있는 대형 */
+.aList__tag.adminFormation__trashTag {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}

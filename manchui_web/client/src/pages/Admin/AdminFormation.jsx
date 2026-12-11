@@ -14,6 +14,13 @@ function formatDate(value) {
 /** 대형 서비스 주소: 팀 대형 / 개인 대형 (임원진은 보기만) */
 const openUrl = (item) => (item.teamId ? `/formation/team/${item.teamId}/${item._id}` : `/formation/me/${item._id}`);
 
+/** 휴지통 남은 날: " · 3일 뒤 삭제" */
+function trashLeft(purgeAt) {
+  const ms = new Date(purgeAt).getTime() - Date.now();
+  if (!Number.isFinite(ms)) return "";
+  return ms <= 86400000 ? " · 곧 삭제" : ` · ${Math.ceil(ms / 86400000)}일 뒤 삭제`;
+}
+
 /** 임원진: 모든 팀 · 개인 대형 목록 · 검색 · 열어 보기 · 삭제 */
 const AdminFormation = () => {
   const modal = useManchuiModal();
@@ -75,6 +82,7 @@ const AdminFormation = () => {
             ["all", "전체"],
             ["team", "팀 대형"],
             ["personal", "개인 대형"],
+            ["trash", "휴지통"],
           ].map(([value, label]) => (
             <button
               key={value}
@@ -131,6 +139,11 @@ const AdminFormation = () => {
                   {item.title}
                   {item.hasAudio ? <span className="aList__tag">음원</span> : null}
                   {item.shared ? <span className="aList__tag">링크 공유</span> : null}
+                  {item.trashed ? (
+                    <span className="aList__tag adminFormation__trashTag" title="휴지통에 있어요. 기간이 지나면 자동으로 완전히 지워져요.">
+                      휴지통{trashLeft(item.purgeAt)}
+                    </span>
+                  ) : null}
                 </span>
                 <span role="cell" className="aList__ellipsis aList__muted adminFormation__owner">
                   {item.teamId ? (
@@ -154,6 +167,7 @@ const AdminFormation = () => {
                   {item.updatedByName ? ` · ${item.updatedByName}` : ""}
                 </span>
                 <span role="cell" className="aList__actions">
+                  {item.trashed ? null : (
                   <a
                     className="aList__btn"
                     href={openUrl(item)}
@@ -163,6 +177,7 @@ const AdminFormation = () => {
                   >
                     열기
                   </a>
+                  )}
                   <button
                     type="button"
                     className="aList__btn aList__btn--danger"

@@ -1,0 +1,38 @@
+/* 팀 메인 상단 탭 */
+/* ───────── 팀 메인 상단 탭 (홈 · 대형) ───────── */
+/* 팀 이름 옆: 연습 · 대형 전환 */
+.teamTabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin-right: auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+}
+.teamTabs__tab {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.teamTabs__tab:hover {
+  color: var(--club-text);
+}
+.teamTabs__tab--active {
+  background: var(--club-surface);
+  color: var(--club-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.teamTabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}

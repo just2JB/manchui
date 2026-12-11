@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoAdd, IoCopyOutline, IoRemove, IoTrashOutline } from "react-icons/io5";
+import { IoAdd, IoCopyOutline, IoPlaySkipForward, IoTrashOutline } from "react-icons/io5";
 import {
   MIN_HOLD_MS,
   NAME_MAX,
@@ -130,6 +130,7 @@ const FormationTimeline = ({
   }, []);
 
   const times = formationTimes(doc);
+  const lastEndMs = times[times.length - 1]?.end ?? 0;
   const contentWidth = Math.max(durationMs, 1000) * pxPerMs;
 
   // 앞뒤 여백 = 화면 반 폭 → 시간 0 과 끝이 가운데 선까지 온다
@@ -157,6 +158,8 @@ const FormationTimeline = ({
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
+    // 숨겨질 때(display: none) 브라우저가 스크롤을 0으로 돌리는 것은 사용자가 끈 게 아니다 → 첫 대형으로 튀지 않게
+    if (el.clientWidth === 0) return;
     const expected = programmaticLeftRef.current;
     if (expected != null && Math.abs(el.scrollLeft - expected) <= 1.5) {
       programmaticLeftRef.current = null;
@@ -602,26 +605,17 @@ const FormationTimeline = ({
         </div>
       </div>
       <div className="fmTl__playhead" aria-hidden="true" />
-      <div className="fmTlZoom" role="group" aria-label="타임라인 확대·축소">
+      {/* 마지막 대형 끝으로 (확대·축소는 Ctrl+휠 · 두 손가락) */}
+      <div className="fmTlZoom">
         <button
           type="button"
           className="fmTlZoom__btn"
-          onClick={() => zoomTo(pxPerMs / ZOOM_STEP)}
-          disabled={pxPerMs <= ZOOM_MIN}
-          aria-label="타임라인 축소"
-          title="축소 (Ctrl+휠 · 두 손가락)"
+          onClick={() => onScrub(lastEndMs)}
+          disabled={times.length === 0 || timeMs >= lastEndMs - 1}
+          aria-label="마지막 대형 끝으로"
+          title="마지막 대형 끝으로"
         >
-          <IoRemove aria-hidden />
-        </button>
-        <button
-          type="button"
-          className="fmTlZoom__btn"
-          onClick={() => zoomTo(pxPerMs * ZOOM_STEP)}
-          disabled={pxPerMs >= ZOOM_MAX}
-          aria-label="타임라인 확대"
-          title="확대 (Ctrl+휠 · 두 손가락)"
-        >
-          <IoAdd aria-hidden />
+          <IoPlaySkipForward aria-hidden />
         </button>
       </div>
 

@@ -1,0 +1,331 @@
+/* 연습 시간 정하기 (생성) */
+/* —— 연습 시간 정하기 (생성) —— */
+.practiceCreate__head {
+  display: grid;
+  gap: 4px;
+}
+.practiceCreate__title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--club-text, var(--text-primary));
+}
+.practiceCreate__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-more);
+}
+.practiceCreate__poll {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--team-accent) 18%, transparent);
+  color: var(--club-text, var(--text-primary));
+  font-weight: 600;
+}
+.teamPage--practiceCreate .teamPracticeGrid {
+  margin-bottom: 0;
+}
+
+/* 일정 종합 고르기: 여러 개 선택 (기본 전체) */
+.practiceCreate__sourcesWrap {
+  display: grid;
+  gap: 8px;
+}
+.practiceCreate__sourcesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.practiceCreate__sourcesLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-more);
+  font-variant-numeric: tabular-nums;
+}
+.practiceCreate__sourcesAll {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.practiceCreate__sources {
+  display: flex;
+  gap: 8px;
+  margin: 0 -14px;
+  padding: 2px 14px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.practiceCreate__sources::-webkit-scrollbar {
+  display: none;
+}
+.practiceCreate__source {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+.practiceCreate__source:not(.practiceCreate__source--on) {
+  opacity: 0.6;
+}
+.practiceCreate__source--on {
+  border-color: rgba(var(--club-ink-rgb, 255, 255, 255), 0.4);
+}
+.practiceCreate__sourceCheck {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.3);
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+.practiceCreate__source--on .practiceCreate__sourceCheck {
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+  color: var(--background-dark);
+}
+.practiceCreate__sourceText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.practiceCreate__sourceTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.practiceCreate__sourceTag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
+  color: var(--text-more);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+.practiceCreate__sourceMeta {
+  font-size: 0.74rem;
+  color: var(--text-more);
+  white-space: nowrap;
+}
+.practiceCreate__warn {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--club-danger, #ff8a80);
+}
+@media (min-width: 1024px) {
+  .practiceCreate__sources {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* 일정 종합을 안 골랐을 때 표 자리 */
+.practiceCreate__empty {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  min-height: 200px;
+  padding: 24px;
+  border: 1px dashed rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
+  border-radius: var(--club-radius);
+  text-align: center;
+}
+.practiceCreate__emptyTitle {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* '선택한 연습' 안 직접 입력 */
+.practiceManual__open {
+  height: 40px;
+  border: 1px dashed rgba(var(--club-ink-rgb, 255, 255, 255), 0.22);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.practiceManual__open:hover {
+  border-style: solid;
+}
+.practiceManual {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
+  border-radius: var(--club-radius-sm);
+}
+.practiceManual__input {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.95rem;
+  color-scheme: dark;
+}
+body[data-club-theme="light"] .practiceManual__input {
+  color-scheme: light;
+}
+.practiceManual__input:focus {
+  outline: none;
+  border-color: var(--text-primary);
+}
+.practiceManual__time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.practiceManual__hour {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: var(--text-more);
+}
+.practiceManual__hour .practiceManual__input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.practiceManual__dash {
+  color: var(--text-more);
+}
+.practiceManual__error {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--club-danger, #ff8a80);
+}
+.practiceManual__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.practiceManual__cancel,
+.practiceManual__add {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--club-radius-sm);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.practiceManual__cancel {
+  border: 0;
+  background: transparent;
+  color: var(--text-more);
+}
+.practiceManual__add {
+  border: 0;
+  background: var(--text-primary);
+  color: var(--background-dark);
+}
+.practiceManual__add:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.teamPracticeGrid__entry--manual {
+  border-left-color: rgba(var(--club-ink-rgb, 255, 255, 255), 0.4);
+}
+
+/* 선택 개수 + 만들기 (PC: 오른쪽 패널 아래, 모바일: 화면 아래에 붙음) */
+.practiceCreate__bar {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
+  border-radius: var(--club-radius);
+  background: var(--club-surface, var(--box-1));
+}
+.practiceCreate__barInfo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--club-text, var(--text-primary));
+}
+.practiceCreate__submit {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: var(--team-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+.practiceCreate__submit:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.practiceCreate__submit:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.practiceCreate__submit:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 모바일: 탭바 없이 화면 맨 아래에 붙는 만들기 바 */
+@media screen and (max-width: 1023px) {
+  .teamPage--practiceCreate {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  .practiceCreate__bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
+    border-radius: 0;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.22);
+  }
+}

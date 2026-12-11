@@ -1,0 +1,246 @@
+/* 첫 박 파형 · 카운트 표시 · 내보내기 */
+/* ═════════ 첫 박 맞추기: 파형 위 박 눈금 ═════════ */
+.fmWave {
+  position: relative;
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+  overflow: hidden;
+}
+.fmWave__canvas {
+  display: block;
+  width: 100%;
+  color: var(--club-text);
+  --wave-accent: #ff655c;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.fmWave__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+  pointer-events: none;
+}
+.fmFirst {
+  display: grid;
+  gap: 10px;
+}
+/* 첫 박 조작 줄: 재생 · 미세 조정 · 여기를 1박으로 */
+.fmFirst__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fmFirst__play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.fmFirst__play--go {
+  background: var(--club-text);
+  color: var(--club-bg, #000);
+}
+.fmFirst__play:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmFirst__nudge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmFirst__nudge > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--club-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmFirst__nudge > span {
+  min-width: 4.2em;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fmFirst__bar > .fmFirst__mark {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+.fmFirst__listen,
+.fmFirst__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-height: 40px;
+  font-weight: 600;
+}
+.fmBpm__btn.fmFirst__listen--go {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmFirst__tap {
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+}
+.fmFirst__tap > summary {
+  padding: 10px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fmFirst__tapBody {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+.fmFirst__how {
+  justify-self: start;
+}
+
+/* 타임라인: 마우스로 끌어 재생 위치 옮기기 */
+@media (hover: hover) and (pointer: fine) {
+  .fmTl__scroll {
+    cursor: grab;
+  }
+}
+.fmTl__scroll--panning,
+.fmTl__scroll--panning * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* ═════════ 카운트 표시 방법 (표시 탭) ═════════ */
+/* 큰 숫자: 점 없이 박 번호를 크게 */
+.fmBeatDock--big .fmBeat__dots {
+  display: none;
+}
+.fmBeatDock--big .fmBeat__num {
+  font-size: 2rem;
+  line-height: 1;
+}
+.fmBeatDock--big .fmBeat__eight {
+  font-size: 0.8125rem;
+}
+/* 작게: 박 번호만 */
+.fmBeatDock--small .fmBeat__dots,
+.fmBeatDock--small .fmBeat__eight {
+  display: none;
+}
+.fmBeatDock--small .fmBeat__num {
+  font-size: 0.875rem;
+}
+/* 1박 깜빡임: 무대 테두리 */
+.fmStageWrap {
+  transition: box-shadow 0.12s ease-out;
+}
+.fmStageWrap--one {
+  box-shadow: inset 0 0 0 3px var(--team-accent, #ff655c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmStageWrap {
+    transition: none;
+  }
+}
+/* 표시 탭: 설명 붙은 켜기·끄기 줄 */
+.fmBeatModal__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.fmBeatModal__row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+
+
+/* 내보내기 */
+.fmExport__opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.fmExport__btn {
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmExport__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* PC: 맨 위 버튼에서 여는 창은 버튼 아래로 */
+@media (min-width: 900px) {
+  .fmOptSheet--pop.fmOptSheet--drop .fmOptSheet__panel {
+    top: var(--pop-top);
+    bottom: auto;
+  }
+}
+
+.fmExport__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  max-height: 46vh;
+  margin-bottom: 10px;
+  overflow: auto;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmExport__preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  align-self: flex-start;
+}
+.fmExport__loading {
+  color: var(--club-text-muted);
+}
+.fmExport__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}

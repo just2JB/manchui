@@ -60,6 +60,9 @@ import { LoopQuick, RateQuick } from "./QuickControls";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
 import SelectionBar from "./SelectionBar";
+import SelDock from "./SelDock";
+import { useMediaQuery } from "./useMediaQuery";
+import { useDismissOutside } from "./useDismissOutside";
 import StageSettings from "./StageSettings";
 import BackupPanel from "./BackupPanel";
 import MarkBar from "./MarkBar";
@@ -92,6 +95,7 @@ import {
   formationTimes,
   formatTime,
   insertFormation,
+  easeInOut,
   interpolatePositions,
   moveFormation,
   pickDoc,
@@ -171,6 +175,7 @@ const SAVE_LABEL = {
 };
 
 const LAND_QUERY = "(orientation: landscape) and (max-height: 500px)";
+const SELECTION_KEEP = '.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]';
 const NARROW_QUERY = `(max-width: 899px), ${LAND_QUERY}`;
 
 const FormationEditor = () => {
@@ -227,14 +232,7 @@ const FormationEditor = () => {
   const [zoomSlot, setZoomSlot] = useState(null); // 모바일: 확대·축소를 인원 · 무대 설정 줄로
   const [audioSlot, setAudioSlot] = useState(null); // 모바일: 재생바를 맨 아래에
   // 좁은 화면 + 폰 가로 화면: 재생바는 맨 아래, 확대·축소는 설정 줄로
-  const [narrow, setNarrow] = useState(() => window.matchMedia?.(NARROW_QUERY).matches ?? false);
-  useEffect(() => {
-    const mq = window.matchMedia?.(NARROW_QUERY);
-    if (!mq) return undefined;
-    const on = () => setNarrow(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const [stageMenu, setStageMenu] = useState(null); // { point, x, y } 빈 무대 꾹 누르기
   // 무대 마킹 편집: 빈 곳 누르면 추가, 끌어서 옮기기, 눌러서 고르기
   const [markMode, setMarkMode] = useState(false);
@@ -255,18 +253,14 @@ const FormationEditor = () => {
     </button>
   );
   // 폰 가로 화면: 타임라인 · 재생 줄을 화면 맨 아래 칸(fmAudioDock)으로 옮겨 그린다
-  const [landscape, setLandscape] = useState(() => window.matchMedia?.(LAND_QUERY).matches ?? false);
-  useEffect(() => {
-    const mq = window.matchMedia?.(LAND_QUERY);
-    if (!mq) return undefined;
-    const on = () => setLandscape(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
+  const landscape = useMediaQuery(LAND_QUERY);
   const toDock = (el) => (landscape && audioSlot ? createPortal(el, audioSlot) : el);
   const [quickSheet, setQuickSheet] = useState(null); // 재생 줄에서 연 설정 창 { kind, anchor }
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
+  // 폰: 고른 사람 메뉴는 무대 위가 아니라 아래 재생바 · 타임라인 자리에 따로 (무대를 가리지 않게).
+  // 세로는 넉넉한 칸, 가로는 재생 줄 자리에 한 줄로.
+  const selDocked = narrow && !stageFocus;
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
   // 뒤집기 · 회전 · 붙여넣기처럼 한 번에 자리가 바뀔 때 잠깐 부드럽게 옮겨 보인다
   const [tween, setTween] = useState(0);
@@ -1082,7 +1076,13 @@ const FormationEditor = () => {
   const nextPath = !showNext || jump
     ? { positions: null, from: null, curves: null }
     : movingFrom
-      ? { positions: currentFormation?.positions ?? null, from: movingFrom, curves: currentFormation?.curves }
+      ? {
+          positions: currentFormation?.positions ?? null,
+          from: movingFrom,
+          curves: currentFormation?.curves,
+          // 지나간 앞부분은 지운다 (댄서가 있는 곳부터 도착 자리까지만)
+          start: easeInOut(view.progress ?? 0),
+        }
       : { positions: nextFormation?.positions ?? null, from: null, curves: nextFormation?.curves };
   const stageEditable = editMode && !view.moving && !playing && countdown == null && !jump;
 
@@ -1140,6 +1140,15 @@ const FormationEditor = () => {
     [doc, currentIndex, view.moving, jump, playing, stagePositions, goToFormation],
   );
 
+  /**
+   * 무대에서 사람을 고를 때. 멈춘 자리가 대형 사이(이동 중)면 고칠 수 없어 메뉴가 안 뜨므로
+   * 도착 대형으로 옮겨 가서 바로 고칠 수 있게 한다.
+   */
+  const handleStageSelection = (next) => {
+    setSelectedIds(next);
+    if (editMode && !playing && view.moving && next.size > 0) selectFormation(currentIndex);
+  };
+
   /** 사용자가 타임라인을 밀 때: 건너뛰기 움직임은 멈춘다 */
   const scrubByUser = useCallback(
     (t) => {
@@ -1156,6 +1165,17 @@ const FormationEditor = () => {
     const next = new Set([...selectedIds].filter((id) => alive.has(id)));
     return next.size === selectedIds.size ? selectedIds : next;
   }, [doc, selectedIds]);
+
+  // 고른 사람 메뉴를 보일 때
+  const editSelShown = stageEditable && !markMode && visibleSelection.size >= 1 && !playing;
+  // 고른 사람이 있을 때 무대 밖(재생 바 · 타임라인 · 아래 옵션 등)을 누르면 고르기를 푼다.
+  // 무대 안은 무대가 직접 처리하고, 위쪽 막대 · 고른 사람 칸 · 떠 있는 창 · 메뉴는 그대로 둔다.
+  const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
+  useDismissOutside(selectedIds.size > 0, {
+    root: ".fmEditor",
+    keep: SELECTION_KEEP,
+    onDismiss: clearSelection,
+  });
 
   const commit = history.commit;
 
@@ -1970,6 +1990,7 @@ const FormationEditor = () => {
               nextCurves={nextPath.curves}
               nextPositions={nextPath.positions}
               nextFrom={nextPath.from}
+              nextStart={nextPath.start}
               flipped={flipped}
               mirrored={mirrored}
               selectedIds={visibleSelection}
@@ -1993,7 +2014,6 @@ const FormationEditor = () => {
                   type="button"
                   className="fmPlayer__memo fmCmtBtn"
                   onClick={(e) => openMemo(e)}
-                  disabled={view.moving}
                   aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
                   title="메모"
                 >
@@ -2131,8 +2151,27 @@ const FormationEditor = () => {
           onDownload={(id) => void handleDownloadAudio(id)}
         />
   );
+  const selectionBar = editSelShown ? (
+    <SelectionBar
+      doc={doc}
+      index={currentIndex}
+      ids={[...visibleSelection]}
+      canPaste={Boolean(posClipboard)}
+      onCopy={copyPositions}
+      onPaste={pastePositions}
+      onOpenDancer={(rect) =>
+        setDancerMenu({ ids: [...visibleSelection], x: rect.left + rect.width / 2, y: rect.top })
+      }
+      onPreview={history.preview}
+      onFinish={history.finishPreview}
+      onCommit={commit}
+      onAnimate={animateNext}
+      onTemplate={() => setTemplateIds([...visibleSelection])}
+    />
+  ) : null;
+
   return (
-    <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}`}>
+    <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}${selDocked && editSelShown ? " fmEditor--selDocked" : ""}`}>
       {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
       <header className="fmBar">
         <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
@@ -2304,12 +2343,13 @@ const FormationEditor = () => {
               onCurveSplit={handleCurveSplit}
               nextPositions={nextPath.positions}
               nextFrom={nextPath.from}
+              nextStart={nextPath.start}
               flipped={flipped}
               selectedIds={visibleSelection}
               canEdit={stageEditable}
               tween={tween > 0 && !playing && !dragging}
               multiSelectMode={multiSelectMode}
-              onSelectionChange={setSelectedIds}
+              onSelectionChange={handleStageSelection}
               onDragStart={handleDragStart}
               onDrag={handleDrag}
               onDragEnd={handleDragEnd}
@@ -2339,24 +2379,7 @@ const FormationEditor = () => {
                 onDone={stopMarking}
               />
             ) : null}
-            {stageEditable && !markMode && visibleSelection.size >= 1 && !playing && !dragging ? (
-              <SelectionBar
-                doc={doc}
-                index={currentIndex}
-                ids={[...visibleSelection]}
-                canPaste={Boolean(posClipboard)}
-                onCopy={copyPositions}
-                onPaste={pastePositions}
-                onOpenDancer={(rect) =>
-                  setDancerMenu({ ids: [...visibleSelection], x: rect.left + rect.width / 2, y: rect.top })
-                }
-                onPreview={history.preview}
-                onFinish={history.finishPreview}
-                onCommit={commit}
-                onAnimate={animateNext}
-                onTemplate={() => setTemplateIds([...visibleSelection])}
-              />
-            ) : null}
+            {editSelShown && !selDocked && !dragging ? selectionBar : null}
             {focusOverlay}
             {beatDisplay}
             {countdown != null ? (
@@ -2386,7 +2409,6 @@ const FormationEditor = () => {
                 type="button"
                 className="fmActions__btn fmCmtBtn fmActions__memo"
                 onClick={(e) => openMemo(e)}
-                disabled={view.moving}
                 aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
               >
                 <IoChatbubbleOutline aria-hidden /> 메모
@@ -2429,6 +2451,9 @@ const FormationEditor = () => {
         </main>
       </div>
       <div className="fmAudioDock" ref={setAudioSlot} />
+      <SelDock open={selDocked && editSelShown} strip={landscape}>
+        {selectionBar}
+      </SelDock>
 
       {addMenu ? (
         <AddFormationMenu

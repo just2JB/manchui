@@ -1,0 +1,252 @@
+/* 편집 모드 다듬기 */
+/* ═════════ 편집 모드 다듬기: 같은 카드 · 둥근 버튼 톤 ═════════ */
+/* 위쪽 바: 선 대신 여백, 상태는 작은 알약 */
+.fmBar {
+  gap: 4px;
+  border-bottom-color: transparent;
+}
+.fmBar__mode {
+  gap: 5px;
+  font-weight: 700;
+}
+.fmBar__status {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.fmBar__group {
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmBar__group .fmIconBtn {
+  width: 32px;
+  height: 32px;
+  font-size: 1.05rem;
+}
+
+/* 무대 도구: 옅게 채운 알약, 켜지면 글자색으로 채움 */
+.fmTools {
+  gap: 6px;
+  padding: 10px 12px 2px;
+}
+.fmTools__label {
+  margin-right: 6px;
+  font-size: 0.8125rem;
+}
+.fmTools__label strong {
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+.fmToggle {
+  gap: 5px;
+  padding: 7px 12px;
+  border: 0;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+.fmToggle:hover {
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmToggle--on,
+.fmToggle--on:hover {
+  border: 0;
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmToggle svg {
+  font-size: 0.95rem;
+}
+
+/* 무대 아래 인원 · 무대 설정: 아이콘 동그라미 + 글자 */
+.fmActions {
+  gap: 8px;
+  padding: 10px 12px 2px;
+}
+.fmActions__btn {
+  gap: 8px;
+  padding: 5px 14px 5px 5px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  font-weight: 600;
+}
+.fmActions__btn:hover {
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmActions__btn > svg {
+  box-sizing: content-box;
+  width: 1.05rem;
+  height: 1.05rem;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--club-surface);
+}
+.fmActions__plus {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+/* 음원 버튼: 점선 대신 옅게 채운 알약 */
+.fmAudio__track {
+  border: 0;
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmAudio__track--on {
+  background: rgba(var(--club-ink-rgb), 0.1);
+}
+.fmAudio__track:hover {
+  background: rgba(var(--club-ink-rgb), 0.13);
+}
+.fmAudio__gear {
+  border-left: 0;
+  padding-left: 2px;
+}
+
+/* 고른 사람 간격 막대 */
+
+/* 메뉴(댄서 · 대형 추가 등): 테두리 없이 둥글게 */
+.fmMenu {
+  padding: 8px;
+  border: 0;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.08),
+    0 18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+.fmMenu__item {
+  padding: 10px 10px;
+  border-radius: 10px;
+}
+.fmMenu__name {
+  border: 0;
+  border-radius: 10px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+
+/* 대형 추가 세 칸: 동그란 아이콘 타일 */
+.fmAddMenu {
+  gap: 6px;
+}
+.fmAddMenu__option {
+  gap: 7px;
+  padding: 12px 4px;
+  border: 0;
+  border-radius: 14px;
+}
+.fmAddMenu__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  font-size: 1.2rem;
+}
+.fmAddMenu__option:hover .fmAddMenu__icon {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+
+/* 인원 · 무대 설정 시트: 카드처럼 둥글게 */
+.fmSheet {
+  background: rgba(0, 0, 0, 0.5);
+}
+.fmSheet__panel {
+  border-radius: 22px 22px 0 0;
+  background: var(--club-surface);
+  box-shadow: 0 -12px 40px -16px rgba(0, 0, 0, 0.6);
+  animation: fmSheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fmSheet__panel::before {
+  content: "";
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.2);
+}
+.fmSheet__head {
+  padding: 10px 10px 4px 18px;
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  .fmSheet {
+    justify-content: center;
+  }
+  .fmSheet__panel {
+    max-width: 520px;
+  }
+}
+/* PC: 왼쪽 벽에 붙는 패널 */
+@media (min-width: 900px) {
+  .fmSheet {
+    justify-content: flex-start;
+  }
+  .fmSheet__panel {
+    border-radius: 0 22px 22px 0;
+    border-left: 0;
+    animation: fmSheetLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fmSheet__panel::before {
+    display: none;
+  }
+}
+@keyframes fmSheetRight {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* 시트 안 묶음: 선 대신 옅은 카드 */
+.fmSheet__body {
+  display: grid;
+  gap: 10px;
+  padding: 6px 12px 14px;
+}
+.fmSheet__body .fmPanel,
+.fmSheet__body .fmPanel:last-of-type {
+  border: 0;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmSheet__panel {
+    animation: none;
+  }
+}
+
+/* ───────── 무대 모양: 무대 아래 공간 · 돌출 무대 ───────── */
+.fmStage__front {
+  fill: rgba(var(--club-ink-rgb), 0.035);
+  stroke: rgba(var(--club-ink-rgb), 0.3);
+  stroke-width: 0.04;
+  stroke-dasharray: 0.18 0.14;
+}
+.fmStage__frontLabel {
+  font-size: 0.26px;
+  fill: var(--club-text-muted);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
+}
+.fmThumbFront {
+  fill: rgba(var(--club-ink-rgb), 0.05);
+  stroke: rgba(var(--club-ink-rgb), 0.3);
+  stroke-width: 0.08;
+  stroke-dasharray: 0.3 0.25;
+}
+/* 숫자 칸이 패널 밖으로 삐져나오지 않게 */

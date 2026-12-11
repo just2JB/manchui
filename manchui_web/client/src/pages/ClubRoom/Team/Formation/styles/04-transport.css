@@ -1,0 +1,318 @@
+/* 재생 줄 · 재생 설정 · 카운트다운 */
+/* ───────── 대형 시간 (유지 · 이동) ───────── */
+.fmBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ───────── 재생 · 음원 ───────── */
+/* 시간 | 처음으로 · 재생 (가운데) | 음원 */
+.fmAudio {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 0;
+}
+.fmAudio__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fmAudio__spacer {
+  visibility: hidden;
+}
+.fmAudio__play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+/* 시간 · 음원 버튼은 재생 버튼 쪽(가운데)으로 붙인다 */
+.fmAudio__time {
+  justify-self: end;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmAudio__time span {
+  color: var(--club-text-muted);
+}
+.fmAudio__pick {
+  min-width: 0;
+  display: flex;
+  justify-content: flex-start;
+}
+.fmAudio__track {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px dashed var(--club-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmAudio__track--on {
+  border-style: solid;
+  color: var(--club-text);
+}
+.fmAudio__track:disabled {
+  cursor: default;
+}
+.fmAudio__trackName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 재생 설정 창: 재생 줄 가운데 위 */
+.fmAudio__menu {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  width: min(300px, 86vw);
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.fmAudio__menuHint {
+  margin: 4px 0 8px;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+}
+.fmAudio__list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.fmAudio__item {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fmAudio__item:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmAudio__item--active {
+  background: var(--club-active-bg);
+  font-weight: 600;
+}
+.fmAudio__menuFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 처음으로 */
+.fmAudio__rewind {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmAudio__rewind:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmAudio__rewind:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fmAudio__play--counting {
+  background: var(--club-accent);
+  color: #fff;
+  animation: fmPulse 1s ease-in-out infinite;
+}
+@keyframes fmPulse {
+  50% {
+    transform: scale(0.92);
+  }
+}
+
+/* 트랙 버튼 옆 작은 표시: 배속 · 반복 · 카운트 */
+.fmAudio__gear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  padding-left: 7px;
+  border-left: 1px solid var(--club-border);
+  font-size: 0.95rem;
+  color: var(--club-text);
+}
+.fmAudio__track:hover .fmAudio__gear,
+.fmAudio__track[aria-expanded="true"] .fmAudio__gear {
+  color: var(--club-accent);
+}
+
+.fmAudio__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(var(--club-accent-rgb), 0.16);
+  color: var(--club-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 재생 설정 메뉴 */
+
+.fmSeg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface-2);
+}
+.fmSeg__btn {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: calc(var(--club-radius-sm) - 2px);
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fmSeg__btn--on {
+  background: var(--club-surface);
+  color: var(--club-text);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* 배속: −/+ · 슬라이더 · 빠른 선택 */
+.fmRate {
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.fmRate .fmIconBtn {
+  width: 32px;
+  height: 32px;
+  font-size: 1rem;
+}
+.fmRate__slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--club-accent);
+}
+
+.fmLoopPoints {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fmLoopPoints__btn {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmLoopPoints__btn:hover {
+  background: var(--club-hover);
+}
+.fmLoopPoints__btn span {
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmLoopPoints__btn strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 재생 전 카운트다운 */
+.fmCountdown {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.fmCountdown__num {
+  color: #fff;
+  font-family: Pretendard, system-ui, sans-serif;
+  font-size: clamp(4rem, 18vw, 9rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  animation: fmCountPop 1s ease-out both;
+}
+@keyframes fmCountPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
+    transform: scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmCountdown__num,
+  .fmAudio__play--counting {
+    animation: none;
+  }
+}

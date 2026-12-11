@@ -1,0 +1,414 @@
+/* 편집기 틀 · 본문 배치 · 무대 · 확대 버튼 */
+/* ───────── 대형 편집기 (전체 화면) ───────── */
+.fmEditor {
+  position: fixed;
+  inset: 0;
+  z-index: 900; /* 하단 탭·사이드바(810) 위, 안내 모달(9999) 아래 */
+  display: flex;
+  flex-direction: column;
+  background: var(--club-bg);
+  color: var(--club-text);
+  font-size: 0.875rem;
+}
+
+.fmEditor--message {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--club-text-muted);
+}
+
+.fmBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+  border-bottom: 1px solid var(--club-surface-2);
+}
+
+.fmBar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+input.fmBar__title:hover {
+  border-color: var(--club-surface-2);
+}
+input.fmBar__title:focus {
+  outline: none;
+  border-color: var(--club-text-muted);
+  background: var(--club-surface);
+}
+
+.fmBar__status {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+  white-space: nowrap;
+}
+.fmBar__status--error,
+.fmBar__status--conflict {
+  color: var(--club-danger);
+}
+.fmBar__status--saving,
+.fmBar__status--dirty {
+  color: var(--club-warning);
+}
+
+.fmBar__group {
+  display: flex;
+  gap: 2px;
+}
+
+.fmIconBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.fmIconBtn:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmIconBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fmBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmBtn:hover {
+  background: var(--club-hover);
+}
+.fmBtn--small {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+
+/* ───────── 본문 배치: 모바일은 위→아래, 넓은 화면은 무대 | 패널 ───────── */
+.fmBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.fmMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .fmBody {
+    flex-direction: row;
+    overflow: hidden;
+  }
+  .fmMain {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.fmTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fmTools__label {
+  flex: none;
+  margin-right: 4px;
+  color: var(--club-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fmTools__label strong {
+  color: var(--club-text);
+}
+
+.fmToggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.fmToggle--on {
+  border-color: var(--club-text-muted);
+  background: var(--club-surface-2);
+  color: var(--club-text);
+}
+
+/* ───────── 무대 ───────── */
+.fmStageWrap {
+  position: relative;
+  flex: none;
+  height: 44vh;
+  min-height: 260px;
+  padding: 6px 8px;
+}
+@media (min-width: 900px) {
+  .fmStageWrap {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.fmStageView {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.fmStage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.fmStage__hit {
+  fill: transparent;
+}
+.fmStage__floor {
+  fill: var(--club-surface);
+  stroke: var(--club-border);
+  stroke-width: 0.03;
+}
+.fmStage__grid {
+  stroke: rgba(var(--club-ink-rgb), 0.08);
+  stroke-width: 0.02;
+}
+.fmStage__center {
+  stroke: rgba(var(--club-ink-rgb), 0.22);
+  stroke-width: 0.025;
+  stroke-dasharray: 0.15 0.12;
+}
+.fmStage__audience {
+  fill: var(--club-text-muted);
+  font-size: 0.32px;
+  letter-spacing: 0.3px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.fmStage__size {
+  fill: var(--club-text-muted);
+  font-size: 0.24px;
+}
+/* 이전 대형 자리 · 이동 경로: 댄서 색의 얇은 점선 (색은 g 의 color 로 받는다) */
+.fmStage__ghost {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.018;
+  stroke-dasharray: 0.05 0.05;
+  opacity: 0.55;
+}
+.fmStage__path {
+  stroke: currentColor;
+  stroke-width: 0.018;
+  stroke-dasharray: 0.06 0.06;
+  opacity: 0.45;
+}
+/* 고른 사람: 같은 얇은 점선, 조금 진하게 + 화살촉 */
+.fmStage__move--selected .fmStage__path,
+.fmStage__move--selected .fmStage__ghost {
+  opacity: 1;
+}
+.fmStage__arrowHead {
+  fill: currentColor;
+}
+.fmStage__path,
+.fmStage__nextPath {
+  fill: none;
+}
+/* 동선 가운데 원: 끌어서 휘기 */
+.fmStage__bend {
+  cursor: grab;
+  touch-action: none;
+}
+.fmStage__bend:active {
+  cursor: grabbing;
+}
+.fmStage__bendHit {
+  fill: transparent;
+}
+.fmStage__bendDot {
+  fill: var(--club-surface);
+  stroke: currentColor;
+  stroke-width: 0.025;
+  opacity: 0.75;
+  transition: r 0.12s ease;
+}
+.fmStage__bend--curved .fmStage__bendDot {
+  fill: currentColor;
+  opacity: 1;
+}
+.fmStage__bend:hover .fmStage__bendDot {
+  r: 0.1;
+  opacity: 1;
+}
+
+/* 다음 대형: 옅게 채운 점 + 동글동글한 점선 + 화살촉 */
+.fmStage__nextGhost {
+  fill: currentColor;
+  fill-opacity: 0.16;
+  stroke: currentColor;
+  stroke-width: 0.018;
+  stroke-opacity: 0.5;
+}
+.fmStage__nextPath {
+  stroke: currentColor;
+  stroke-width: 0.03;
+  stroke-linecap: round;
+  stroke-dasharray: 0.001 0.09;
+  opacity: 0.6;
+}
+.fmStage__next .fmStage__arrowHead {
+  opacity: 0.5;
+}
+.fmStage__next--selected .fmStage__nextPath,
+.fmStage__next--selected .fmStage__arrowHead {
+  opacity: 1;
+}
+.fmStage__next--selected .fmStage__nextGhost {
+  fill-opacity: 0.3;
+  stroke-opacity: 1;
+}
+
+/* 확대·축소 버튼 (무대 오른쪽 아래) */
+.fmZoom {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: var(--club-surface);
+}
+.fmZoom__btn,
+.fmZoom__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmZoom__btn {
+  width: 30px;
+  font-size: 1rem;
+}
+.fmZoom__value {
+  min-width: 48px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmZoom__btn:hover:not(.fmZoom__btn--on),
+.fmZoom__value:hover {
+  background: var(--club-hover);
+}
+.fmStage__marquee {
+  fill: rgba(var(--club-accent-rgb), 0.12);
+  stroke: var(--club-accent);
+  stroke-width: 0.03;
+  stroke-dasharray: 0.1 0.06;
+}
+
+.fmDancer__hit {
+  fill: transparent;
+}
+.fmDancer--draggable {
+  cursor: grab;
+}
+.fmDancer--draggable:active {
+  cursor: grabbing;
+}
+.fmDancer__dot {
+  stroke: rgba(0, 0, 0, 0.28);
+  stroke-width: 0.02;
+}
+/* 점 안쪽 얇은 하이라이트: 평평한 원보다 또렷해 보이게 */
+.fmDancer__shine {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 0.018;
+  pointer-events: none;
+}
+.fmDancer__ring {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 0.03;
+}
+.fmDancer__num {
+  font-family: "Pretendard", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.fmDancer__name {
+  fill: var(--club-text);
+  font-size: 0.26px;
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: hanging;
+  paint-order: stroke;
+  stroke: var(--club-bg);
+  stroke-width: 0.07px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.fmDancer--selected .fmDancer__name {
+  font-weight: 700;
+}

@@ -1,0 +1,182 @@
+/* 재생 모드 */
+/* ═════════ 재생 모드 ═════════ */
+.fmBar__mode {
+  flex: none;
+}
+.fmPlayer__menuWrap {
+  position: relative;
+  margin-left: auto;
+}
+.fmPlayer__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 950;
+  min-width: 230px;
+}
+
+.fmPlayer__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.fmPlayer__stage {
+  flex: none;
+  height: 52vh;
+  min-height: 280px;
+  padding: 8px;
+}
+
+/* 재생 버튼 줄: 가운데 큰 재생 버튼 */
+.fmPlayer__transport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 4px;
+}
+.fmPlayer__time {
+  justify-self: end;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmPlayer__time--end {
+  justify-self: start;
+  color: var(--club-text-muted);
+}
+.fmPlayer__buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fmPlayer__side {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.fmPlayer__side:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.fmPlayer__side:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fmPlayer__play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 1.45rem;
+  cursor: pointer;
+}
+.fmPlayer__play:active {
+  transform: scale(0.95);
+}
+.fmPlayer__play--counting {
+  animation: fmPulse 1s ease-in-out infinite;
+}
+.fmPlayer__audioNote {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+  text-align: center;
+}
+
+/* 재생 설정: 틀 없이 펼쳐 둠. 항목끼리 구분선 없이 여백으로만 나눈다 */
+.fmPlayer__settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px 28px;
+  width: 100%;
+  max-width: 760px;
+  box-sizing: border-box;
+  margin: 8px auto 0;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 넓은 화면: 왼쪽 무대·타임라인, 오른쪽 재생 설정 */
+@media (min-width: 900px) {
+  .fmPlayer__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "stage settings"
+      "timeline settings"
+      "transport settings"
+      "note settings";
+    overflow: hidden;
+  }
+  .fmPlayer__stage {
+    grid-area: stage;
+    height: auto;
+    min-height: 0;
+  }
+  .fmPlayer__main .fmTl {
+    grid-area: timeline;
+  }
+  .fmPlayer__transport {
+    grid-area: transport;
+    padding-bottom: 14px;
+  }
+  .fmPlayer__audioNote {
+    grid-area: note;
+    padding-bottom: 12px;
+  }
+  .fmPlayer__settings {
+    grid-area: settings;
+    align-self: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    max-width: none;
+    margin: 0;
+    padding: 20px 24px 20px 8px;
+    overflow-y: auto;
+  }
+}
+
+/* 보기 설정: 좁은 화면은 위쪽 메뉴 버튼, 넓은 화면은 오른쪽 패널 맨 위에 펼쳐 둠 */
+@media (min-width: 900px) {
+  .fmPlayer__menuWrap {
+    display: none;
+  }
+}
+
+/* 헤더의 '재생 모드' 표시: 제목 바로 옆, 초록으로 채워서 */
+.fmPlayer .fmBar__title {
+  flex: 0 1 auto;
+}
+.fmPlayer__badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fmPlayer__badge svg {
+  font-size: 0.65rem;
+}

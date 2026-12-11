@@ -118,7 +118,7 @@ body[data-club-theme] :is(.teamCalSheet__writeBtn, .teamInvite__acceptBtn, .club
   box-shadow: none;
 }
 body[data-club-theme] :is(.clubHome__linkBtn, .recommendEditor__link) { color: var(--club-secondary); }
-body[data-club-theme] :is(button, a, input, textarea, select):focus-visible {
+body[data-club-theme] :is(button, a):focus-visible {
   outline: 2px solid var(--club-secondary);
   outline-offset: 3px;
 }

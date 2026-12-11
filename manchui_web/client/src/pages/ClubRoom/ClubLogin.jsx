@@ -27,6 +27,12 @@ const LOGIN_STEP_COUNT = 1;
 /* 회원가입도 모든 칸을 한 화면에 (이메일 인증은 칸 옆 버튼) */
 const SIGNUP_STEP_COUNT = 1;
 const KAKAO_SIGNUP_STEP_COUNT = 1;
+/* 폰 회원가입은 세 쪽으로: 이름 · 아이디 / 이메일 · 인증 / 비밀번호 */
+const SU_PAGES = [
+  [0, 1],
+  [2, 3],
+  [4, 5],
+];
 
 const LOGIN_HEADLINES = [
   "이메일을 입력해 주세요.",
@@ -117,6 +123,8 @@ const ClubLogin = () => {
   const nextBlockRef = useRef(null);
   // 넓은 화면: 입력은 왼쪽, 버튼 묶음은 오른쪽 칸에 (좁은 화면은 지금 입력칸 아래로)
   const wide = useMediaQuery("(min-width: 900px)");
+  const [suPage, setSuPage] = useState(0);
+  const paged = isSignUpMode && !isKakaoSignupMode && !wide;
   const sideRef = useRef(null);
   const nextButtonRef = useRef(null);
   const wizardNavKeyRef = useRef(null);
@@ -415,6 +423,14 @@ const ClubLogin = () => {
   };
 
   /** 회원가입 · 카카오 가입: 모든 칸 확인 */
+  const goToSuPage = (next) => {
+    setFieldError(null);
+    setInlineError(null);
+    setSuPage(next);
+    const refs = [suNameRef, suIdRef, suEmailRef, suVerifyRef, suPwRef, suPw2Ref];
+    requestAnimationFrame(() => refs[SU_PAGES[next][0]]?.current?.focus());
+  };
+
   const validateSignupAll = () => {
     const steps = isKakaoSignupMode ? [0, 1] : [0, 1, 2, 4, 5];
     for (const step of steps) {
@@ -594,6 +610,19 @@ const ClubLogin = () => {
   const handleNext = async (e) => {
     e?.preventDefault?.();
     if (loading) return;
+    if (paged && suPage < SU_PAGES.length - 1) {
+      const fields = suPage === 1 ? [2] : SU_PAGES[suPage];
+      for (const step of fields) {
+        if (!validateCurrentStep(step)) return;
+      }
+      if (suPage === 1 && !isCurrentEmailVerified()) {
+        setFieldError("verify");
+        setInlineError("이메일 인증을 완료해 주세요.");
+        return;
+      }
+      goToSuPage(suPage + 1);
+      return;
+    }
     if (isSignUpMode || isKakaoSignupMode) {
       if (!validateSignupAll()) return;
       blurActiveInput();
@@ -710,6 +739,7 @@ const ClubLogin = () => {
       }
     }
     setIsSignUpMode((p) => !p);
+    setSuPage(0);
     setFormStep(0);
     setFieldError(null);
     setInlineError(null);
@@ -734,6 +764,8 @@ const ClubLogin = () => {
     if (!form || !block) return;
     const boxes = form.querySelectorAll(".clubLoginForm__inputbox");
     let idx = Math.max(0, boxes.length - 1);
+    // 숨긴 칸(폰 회원가입의 다른 쪽) 말고 보이는 마지막 칸 아래로
+    while (idx > 0 && boxes[idx].classList.contains("hidden")) idx -= 1;
     /* 로그인 1단계+자동완성: 이메일 → 비밀번호 → 버튼 순으로 보이게 버튼 블록을 비밀번호 칸 아래로 */
     if (!isSignUpMode && !isKakaoSignupMode && boxes.length >= 2) {
       idx = 1;
@@ -754,7 +786,7 @@ const ClubLogin = () => {
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
     // sessionReady: 확인 중 화면에서는 폼이 없어서, 폼이 나타난 뒤 다시 버튼 블록을 옮긴다
-  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, loginForm.email, loginForm.password, sessionReady, wide]);
+  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, loginForm.email, loginForm.password, sessionReady, wide, suPage]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -829,6 +861,7 @@ const ClubLogin = () => {
 
   const nextButtonLabel = (() => {
     if (loading) return "처리 중…";
+    if (paged && suPage < SU_PAGES.length - 1) return `다음 (${suPage + 1}/${SU_PAGES.length})`;
     if (isKakaoSignupMode) {
       return "가입 완료";
     }
@@ -864,7 +897,7 @@ const ClubLogin = () => {
     if (!isSignUpMode && !isKakaoSignupMode && index === 1) {
       vis = formStep > 0 || loginEarlyPasswordRow ? "visible" : "hidden";
     } else {
-      vis = "visible";
+      vis = paged && !SU_PAGES[suPage].includes(index) ? "hidden" : "visible";
     }
     const shake =
       fieldError === errKey ? "clubLoginForm__inputbox--shake" : "";
@@ -1003,6 +1036,11 @@ const ClubLogin = () => {
           >
             {nextButtonLabel}
           </button>
+          {paged && suPage > 0 ? (
+            <button type="button" className="clubLoginForm__backStep" onClick={() => goToSuPage(suPage - 1)}>
+              이전 단계
+            </button>
+          ) : null}
           {!isKakaoSignupMode ? (
             <div className="clubLoginForm__socialBlock">
               <div className="clubLoginForm__divider" aria-hidden="true">

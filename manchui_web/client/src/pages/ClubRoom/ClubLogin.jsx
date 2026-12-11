@@ -22,7 +22,8 @@ import { setAccessToken } from "../../api/tokenStorage";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 import { resolveClubAllowedPath } from "../../config/clubFeatureFlags";
-const LOGIN_STEP_COUNT = 2;
+/* 로그인은 이메일 · 비밀번호를 한 화면에 */
+const LOGIN_STEP_COUNT = 1;
 const SIGNUP_STEP_COUNT = 6;
 const KAKAO_SIGNUP_STEP_COUNT = 2;
 
@@ -332,6 +333,12 @@ const ClubLogin = () => {
           setFieldError("email");
           setInlineError("올바른 이메일 주소를 입력해 주세요.");
           loginEmailRef.current?.focus();
+          return false;
+        }
+        if (!(password || "").trim()) {
+          setFieldError("password");
+          setInlineError("비밀번호를 입력해 주세요.");
+          loginPasswordRef.current?.focus();
           return false;
         }
         return true;
@@ -686,12 +693,7 @@ const ClubLogin = () => {
     let idx = Math.min(formStep, Math.max(0, boxes.length - 1));
     /* 로그인 1단계+자동완성: 이메일 → 비밀번호 → 버튼 순으로 보이게 버튼 블록을 비밀번호 칸 아래로 */
     if (!isSignUpMode && !isKakaoSignupMode && boxes.length >= 2) {
-      const email = (loginEmailRef.current?.value ?? loginForm.email).trim();
-      const password =
-        loginPasswordRef.current?.value ?? loginForm.password;
-      if (formStep === 0 && isValidEmail(email) && password.trim()) {
-        idx = 1;
-      }
+      idx = 1;
     }
     if (wide && sideRef.current) {
       sideRef.current.appendChild(block);
@@ -812,12 +814,8 @@ const ClubLogin = () => {
   })();
 
   const loginUiFields = !isSignUpMode && !isKakaoSignupMode ? getLoginFieldValues() : null;
-  const loginEarlyPasswordRow = Boolean(
-    loginUiFields &&
-      formStep === 0 &&
-      isValidEmail(loginUiFields.email) &&
-      loginUiFields.password.trim(),
-  );
+  // 로그인에서는 비밀번호 칸도 처음부터 보인다
+  const loginEarlyPasswordRow = Boolean(loginUiFields);
 
   const inputboxClass = (index, errKey) => {
     let vis;

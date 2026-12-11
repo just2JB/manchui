@@ -985,3 +985,21 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
     position: static;
   }
 }
+
+/* PC 회원가입: 진행 막대 아래 줄에서 '다음'을 입력칸과 같은 높이로 */
+@media (min-width: 900px) {
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__side {
+    grid-row: 2;
+    align-self: start;
+    padding-top: 20px;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__inputbox {
+    margin-top: 0;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__stateBar {
+    padding-bottom: 16px;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__progressSection {
+    margin-bottom: 0;
+  }
+}

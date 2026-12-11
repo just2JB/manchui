@@ -808,3 +808,121 @@ body[data-club-theme="light"] .fmAuth {
     animation: none;
   }
 }
+
+/* ───────── 휴지통 ───────── */
+.fmTrash__hint {
+  margin: -6px 0 20px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmTrash__section {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.fmTrash__sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fmTrash__sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--club-text);
+}
+.fmTrash__days {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmTrash__days select {
+  padding: 6px 8px;
+  border: 1px solid var(--club-border);
+  border-radius: 8px;
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+}
+.fmTrash__days select:disabled {
+  opacity: 0.6;
+}
+.fmTrash__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fmTrash__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--club-border);
+  border-radius: 14px;
+  background: var(--club-surface);
+}
+.fmTrash__info {
+  flex: 1;
+  min-width: 0;
+}
+.fmTrash__name {
+  margin: 0 0 2px;
+  overflow: hidden;
+  color: var(--club-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmTrash__meta {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmTrash__actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.fmTrash__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 10px;
+  border: 1px solid var(--club-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fmTrash__btn:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmTrash__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fmTrash__btn--danger {
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #ef4444;
+}
+@media (max-width: 560px) {
+  .fmTrash__item {
+    flex-wrap: wrap;
+  }
+  .fmTrash__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

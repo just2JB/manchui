@@ -150,8 +150,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
 
   const handleDelete = async (item) => {
     if (busy) return;
-    const ok = await modal(`'${item.title}'을(를) 지울까요?
-모든 대형 카드가 함께 지워지고 되돌릴 수 없어요.`, "confirm");
+    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?\n휴지통에서 되살릴 수 있고, 보관 기간이 지나면 완전히 지워져요.`, "confirm");
     if (!ok) return;
     setBusy(item._id);
     try {

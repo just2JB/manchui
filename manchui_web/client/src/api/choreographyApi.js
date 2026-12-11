@@ -50,6 +50,29 @@ export async function deleteChoreography(id) {
   await apiClient.delete(`/api/choreography/${id}`);
 }
 
+/* ───────── 휴지통 ───────── */
+
+/** { personal: { days, items }, teams: [{ _id, name, teamColor, days, canSetDays, items }], dayOptions } */
+export async function fetchTrash() {
+  const { data } = await apiClient.get("/api/choreography/trash");
+  return data;
+}
+
+/** teamId 없으면 내 휴지통 보관 기간 */
+export async function setTrashDays({ days, teamId = null }) {
+  const { data } = await apiClient.put("/api/choreography/trash/days", { days, ...(teamId ? { teamId } : {}) });
+  return data;
+}
+
+export async function restoreChoreography(id) {
+  const { data } = await apiClient.post(`/api/choreography/${id}/restore`);
+  return data;
+}
+
+export async function purgeChoreography(id) {
+  await apiClient.delete(`/api/choreography/${id}/purge`);
+}
+
 /** policy: "leaders" | "members" */
 export async function updateFormationEditPolicy(teamId, policy) {
   const { data } = await apiClient.put(`/api/choreography/team/${teamId}/policy`, { policy });

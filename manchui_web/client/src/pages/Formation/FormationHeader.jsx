@@ -65,6 +65,9 @@ const FormationHeader = () => {
                 <Link to="/club" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
                   동아리방으로
                 </Link>
+                <Link to="/formation/trash" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
+                  휴지통
+                </Link>
                 <button
                   type="button"
                   role="menuitem"

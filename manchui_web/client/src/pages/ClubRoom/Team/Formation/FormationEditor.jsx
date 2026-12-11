@@ -2663,7 +2663,7 @@ const FormationEditor = () => {
                 onStartMarking={startMarking}
                 onClearMarks={() => commit(setMarks(doc, []))}
                 onDelete={async () => {
-                  const ok = await modal(`'${doc.title}'을(를) 통째로 지울까요?\n모든 대형 카드가 함께 지워지고 되돌릴 수 없어요.`, "confirm");
+                  const ok = await modal(`'${doc.title}'을(를) 휴지통으로 옮길까요?\n휴지통에서 되살릴 수 있고, 보관 기간이 지나면 완전히 지워져요.`, "confirm");
                   if (!ok) return;
                   try {
                     await deleteChoreography(choreoId);

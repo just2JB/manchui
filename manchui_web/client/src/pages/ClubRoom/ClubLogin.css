@@ -1080,3 +1080,61 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
     border: 0;
   }
 }
+
+/* 이메일 인증: 칸 옆 작은 버튼 */
+.clubLoginForm__codeRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.clubLoginForm__codeRow .clubLoginForm__input {
+  flex: 1;
+  min-width: 0;
+}
+.clubLoginForm__codeButton {
+  flex: none;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgba(var(--club-ink-rgb, 244, 245, 247), 0.22);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--club-text, #f4f5f7);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.clubLoginForm__codeButton:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb, 244, 245, 247), 0.06);
+}
+.clubLoginForm__codeButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.clubLoginForm--card .clubLoginForm__verifyDone {
+  display: flex;
+  align-items: center;
+  height: 48px;
+}
+
+/* PC: 로그인 · 회원가입 버튼 위치가 같도록 위에서부터 놓기 (첫 칸과 버튼 윗선 맞춤) */
+@media (min-width: 900px) {
+  .clubLoginForm.clubLoginForm--card,
+  .clubLoginForm.clubLoginForm--card.clubLoginForm--steps {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: max(80px, 22vh);
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel {
+    align-items: start;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__form,
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__side {
+    align-self: start;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__side {
+    padding-top: 20px;
+  }
+}

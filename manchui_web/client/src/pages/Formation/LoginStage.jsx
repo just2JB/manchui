@@ -64,10 +64,14 @@ const LoginStage = () => {
     return () => window.clearInterval(timer);
   }, []);
 
-  // 대형은 64 높이로 그렸으니 화면 높이에 맞게 세로로 펼친다 (화면 위아래까지)
-  const ky = (h * 0.92) / 64;
-  const oy = (h - 64 * ky) / 2;
-  const place = (shape) => shape.map(([x, y]) => [x, +(oy + y * ky).toFixed(1)]);
+  // 대형은 120 × 64 로 그렸다. 가로 · 세로를 같은 비율로 줄이거나 늘려야 모양이 안 찌그러진다
+  // (세로 화면이면 가로에 맞춰 가운데 띠에, 가로로 낮은 화면이면 높이에 맞춰)
+  const k = Math.min(1, (h * 0.92) / 64);
+  const ox = (120 - 120 * k) / 2;
+  // 세로로 긴 화면이면 무대 띠를 로그인 칸 위쪽 빈 곳에 (가운데면 칸 뒤에 가려진다)
+  const tall = h > 64 * 1.6;
+  const oy = tall ? Math.max(2, h * 0.2 - 32 * k) : (h - 64 * k) / 2;
+  const place = (shape) => shape.map(([x, y]) => [+(ox + x * k).toFixed(1), +(oy + y * k).toFixed(1)]);
   const from = place(SHAPES[(step + SHAPES.length - 1) % SHAPES.length]);
   const to = place(SHAPES[step % SHAPES.length]);
   const paths = useMemo(() => (step === 0 ? [] : to.map((p, i) => curve(from[i], p, i))), [from, to, step]);

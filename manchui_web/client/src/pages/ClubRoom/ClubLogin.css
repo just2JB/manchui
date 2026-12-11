@@ -1138,3 +1138,46 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
     padding-top: 20px;
   }
 }
+
+/* 배경: 흐린 점 무늬 + 위쪽 은은한 빛 (흑백) */
+.clubLoginForm.clubLoginForm--card {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(var(--cl-ink), 0.07), transparent 70%),
+    radial-gradient(rgba(var(--cl-ink), 0.08) 1px, transparent 1.2px) 0 0 / 22px 22px,
+    var(--club-bg, #050505);
+}
+@media (min-width: 900px) {
+  /* 입력 + 버튼을 한 카드에, 오류 글은 버튼 아래 */
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel {
+    grid-template-columns: 380px 300px;
+    grid-template-areas:
+      "form side"
+      "form err";
+    grid-template-rows: auto 1fr;
+    column-gap: 0;
+    padding: 36px 40px;
+    border: 1px solid var(--club-surface-2);
+    border-radius: 20px;
+    background: var(--club-surface);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__side {
+    margin-left: 40px;
+    padding-left: 40px;
+    border-left: 1px solid var(--club-surface-2);
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__stateBar {
+    grid-area: err;
+    height: auto;
+    margin-left: 80px;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__stateBarRow {
+    margin: 12px 0 0;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__input {
+    background: var(--club-bg, #050505);
+  }
+}
+.clubLoginForm--card .clubLoginForm__input--verify::placeholder {
+  letter-spacing: normal;
+}

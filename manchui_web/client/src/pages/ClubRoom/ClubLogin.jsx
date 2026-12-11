@@ -722,8 +722,6 @@ const ClubLogin = () => {
     setResendCooldownSec(0);
   };
 
-
-
   const goToFormStep = useCallback((step) => {
     setFormStep(step);
     setFieldError(null);
@@ -1202,6 +1200,13 @@ const ClubLogin = () => {
               <div className="clubLoginForm__codeRow">
               <input
                 id="club-su-email"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void sendEmailCode();
+                  }
+                }}
                 ref={suEmailRef}
                 className="clubLoginForm__input"
                 type="email"
@@ -1245,6 +1250,13 @@ const ClubLogin = () => {
                 <div className="clubLoginForm__codeRow">
                   <input
                     id="club-su-verify"
+                    onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void verifyEmailCode();
+                  }
+                }}
                     ref={suVerifyRef}
                     className="clubLoginForm__input clubLoginForm__input--verify"
                     type="text"

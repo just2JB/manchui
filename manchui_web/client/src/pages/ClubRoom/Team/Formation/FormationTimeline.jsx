@@ -157,6 +157,8 @@ const FormationTimeline = ({
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
+    // 숨겨질 때(display: none) 브라우저가 스크롤을 0으로 돌리는 것은 사용자가 끈 게 아니다 → 첫 대형으로 튀지 않게
+    if (el.clientWidth === 0) return;
     const expected = programmaticLeftRef.current;
     if (expected != null && Math.abs(el.scrollLeft - expected) <= 1.5) {
       programmaticLeftRef.current = null;

@@ -7,6 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
+import LoginStage from "./LoginStage";
 
 /**
  * 대형 서비스 로그인. 계정은 동아리방과 같다 (이메일 · 카카오).
@@ -55,6 +56,7 @@ const FormationLogin = () => {
   return (
     <main className="fmAuth">
       <div className="fmAuth__card">
+        <LoginStage />
         <div className="fmAuth__brand">
           <FormationMark />
           <div>

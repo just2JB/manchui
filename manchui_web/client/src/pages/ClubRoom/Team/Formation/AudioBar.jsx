@@ -13,8 +13,7 @@ import {
   IoStopwatchOutline,
   IoTrashOutline,
 } from "react-icons/io5";
-import { deleteTeamAudio, fetchTeamAudios, uploadTeamAudio } from "../../../../api/assetsApi";
-import { clubKeys } from "../../../../queries/clubQueryKeys";
+import { deleteTeamAudio, fetchChoreoAudios, uploadTeamAudio } from "../../../../api/assetsApi";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { countInLabel, formatRate, formatTime } from "./formationModel";
 import PlaybackSettings from "./PlaybackSettings";
@@ -22,7 +21,7 @@ import { LoopQuick, RateQuick } from "./QuickControls";
 import VolumeControl from "./VolumeControl";
 import { OptionCard, OptionSheet } from "./OptionTiles";
 
-const audioListKey = (teamId) => [...clubKeys.team(teamId), "audios"];
+const audioListKey = (choreoId) => ["choreography", choreoId, "audios"];
 
 
 /**
@@ -30,7 +29,7 @@ const audioListKey = (teamId) => [...clubKeys.team(teamId), "audios"];
  * 재생 설정은 연습용이라 보기 전용 팀원도 쓸 수 있고, 음원 바꾸기만 편집 권한이 필요하다.
  */
 const AudioBar = ({
-  teamId,
+  choreoId,
   canEdit,
   assetId,
   audioStatus,
@@ -64,10 +63,10 @@ const AudioBar = ({
   const boxRef = useRef(null);
 
   const listQuery = useQuery({
-    queryKey: audioListKey(teamId),
-    queryFn: () => fetchTeamAudios(teamId),
+    queryKey: audioListKey(choreoId),
+    queryFn: () => fetchChoreoAudios(choreoId),
     staleTime: 30_000,
-    enabled: Boolean(teamId),
+    enabled: Boolean(choreoId),
   });
   const assets = listQuery.data?.assets ?? [];
   const storageReady = listQuery.data?.storageReady !== false;
@@ -76,19 +75,19 @@ const AudioBar = ({
 
   const close = useCallback(() => setOpen(null), []);
 
-  // 음원 지우기 (올린 사람 · 곡장·부곡장). 이 음원을 쓰던 대형은 대형만 재생된다
+  // 음원 지우기 (이 대형 편집 권한). 지우면 대형만 재생된다
   const [deleting, setDeleting] = useState(null);
   const handleDelete = async (asset) => {
     if (deleting) return;
     const name = asset.title || asset.originalName;
     const ok = await modal(`'${name}' 음원을 지울까요?
-이 음원을 쓰던 대형은 음원 없이 재생돼요.`, "confirm");
+지우면 대형만 재생돼요.`, "confirm");
     if (!ok) return;
     setDeleting(asset._id);
     try {
       await deleteTeamAudio(asset._id);
       if (asset._id === assetId && canEdit) onChangeAsset(null);
-      await queryClient.invalidateQueries({ queryKey: audioListKey(teamId) });
+      await queryClient.invalidateQueries({ queryKey: audioListKey(choreoId) });
     } catch (error) {
       await modal(error.response?.data?.message ?? "음원을 지우지 못했어요.");
     } finally {
@@ -103,12 +102,12 @@ const AudioBar = ({
     setUploading(0);
     try {
       const asset = await uploadTeamAudio({
-        teamId,
+        choreographyId: choreoId,
         file,
         title: file.name.replace(/\.[^.]+$/, ""),
         onProgress: setUploading,
       });
-      await queryClient.invalidateQueries({ queryKey: audioListKey(teamId) });
+      await queryClient.invalidateQueries({ queryKey: audioListKey(choreoId) });
       onChangeAsset(asset._id);
     } catch (error) {
       await modal(error.response?.data?.message ?? "음원을 올리지 못했어요.");

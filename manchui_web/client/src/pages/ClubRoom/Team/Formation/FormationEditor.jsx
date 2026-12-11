@@ -37,6 +37,7 @@ import {
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
 import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
+import { setFormationShareKey } from "../../../../api/apiClient";
 import { detectBeat } from "./beatDetect";
 import BeatModal from "./BeatModal";
 import VolumeControl from "./VolumeControl";
@@ -182,12 +183,26 @@ const FormationEditor = () => {
   const { teamId, choreoId } = useParams();
   const nav = useNavigate();
   const location = useLocation();
+  // 팀 없이 열린 대형 = 개인 대형 (/formation/me/:choreoId, 공유 링크면 ?key=)
+  const personal = !teamId;
+  const shareKey = personal ? new URLSearchParams(location.search).get("key") : null;
+  // 불러오기 effect 보다 먼저 (같은 컴포넌트 effect 는 적은 순서대로 돈다)
+  useEffect(() => {
+    setFormationShareKey(shareKey);
+    return () => setFormationShareKey(null);
+  }, [shareKey]);
+  const listKey = useMemo(
+    () => (personal ? ["choreography", "personal"] : clubKeys.teamChoreographies(teamId)),
+    [personal, teamId],
+  );
   // 뒤로 가면 돌아갈 곳: 열어 준 화면(동아리방 팀 화면 · 대형 서비스 팀 화면), 없으면 대형 서비스 팀 화면
   const stateBack = location.state?.back;
   const backTo =
     typeof stateBack === "string" && stateBack.startsWith("/") && !stateBack.startsWith("//")
       ? stateBack
-      : `/formation/team/${teamId}`;
+      : personal
+        ? "/formation"
+        : `/formation/team/${teamId}`;
   // 방금 만든 안무면 이름 칸을 골라 둬서 바로 이름을 쓸 수 있게
   const focusTitleRef = useRef(Boolean(location.state?.isNew));
   const modal = useManchuiModal();
@@ -349,7 +364,7 @@ const FormationEditor = () => {
         new Promise((resolve) => window.setTimeout(resolve, MIN_LOADING_MS)),
       ]);
       const choreo = data.choreography;
-      if (String(choreo.teamId) !== String(teamId)) throw new Error("wrong team");
+      if (personal ? choreo.teamId : String(choreo.teamId) !== String(teamId)) throw new Error("wrong team");
       const loaded = pickDoc(choreo);
       versionRef.current = choreo.version;
       savedDocRef.current = loaded;
@@ -368,7 +383,7 @@ const FormationEditor = () => {
     }
     // history.reset 은 바뀌지 않는 함수
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [choreoId, teamId]);
+  }, [choreoId, teamId, personal]);
 
   useEffect(() => {
     void load();
@@ -379,9 +394,9 @@ const FormationEditor = () => {
   const teamName = teamQuery.data?.name ?? "";
   const teamColor = teamQuery.data?.teamColor ?? null;
   useEffect(() => {
-    if (!playing || !recentTitle) return;
+    if (!playing || !recentTitle || personal) return;
     recordRecentPlay(userId, { id: choreoId, teamId, title: recentTitle, teamName, teamColor });
-  }, [playing, userId, choreoId, teamId, recentTitle, teamName, teamColor]);
+  }, [playing, userId, choreoId, teamId, recentTitle, teamName, teamColor, personal]);
 
   /* ───────── 저장 ───────── */
   const saveNow = useCallback(
@@ -394,7 +409,7 @@ const FormationEditor = () => {
         versionRef.current = result.version;
         savedDocRef.current = target;
         setSaveState("saved");
-        void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+        void queryClient.invalidateQueries({ queryKey: listKey });
         return true;
       } catch (error) {
         if (error.response?.status === 409) {
@@ -408,7 +423,7 @@ const FormationEditor = () => {
         savingRef.current = false;
       }
     },
-    [canEdit, choreoId, queryClient, teamId],
+    [canEdit, choreoId, queryClient, listKey],
   );
 
   const dirty = Boolean(doc) && doc !== savedDocRef.current;
@@ -438,10 +453,10 @@ const FormationEditor = () => {
       if (!editable || !last || last === savedDocRef.current || state === "conflict") return;
       if (savingRef.current) return;
       void saveChoreography(choreoId, { ...last, version: versionRef.current })
-        .then(() => queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) }))
+        .then(() => queryClient.invalidateQueries({ queryKey: listKey }))
         .catch(() => {});
     },
-    [choreoId, queryClient, teamId],
+    [choreoId, queryClient, listKey],
   );
 
   // 저장 안 된 채로 창을 닫으려 하면 경고
@@ -2131,7 +2146,7 @@ const FormationEditor = () => {
   const audioBar = (
         <AudioBar
           quick={!narrow}
-          teamId={teamId}
+          choreoId={choreoId}
           canEdit={editMode}
           assetId={doc.audioAssetId}
           audioStatus={audioInfo.status}
@@ -2619,7 +2634,7 @@ const FormationEditor = () => {
                 setSaveState("saved");
                 setSelectedIds(new Set());
                 setTimeMs((t) => Math.min(t, totalDurationMs(restored)));
-                void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+                void queryClient.invalidateQueries({ queryKey: listKey });
               }}
             />
           ) : sheet === "dancers" ? (
@@ -2653,7 +2668,7 @@ const FormationEditor = () => {
                   try {
                     await deleteChoreography(choreoId);
                     savedDocRef.current = doc;
-                    void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
+                    void queryClient.invalidateQueries({ queryKey: listKey });
                     nav(backTo, { replace: true });
                   } catch (error) {
                     await modal(error.response?.data?.message ?? "삭제하지 못했어요.");

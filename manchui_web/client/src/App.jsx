@@ -110,6 +110,11 @@ const router = createBrowserRouter([
           { index: true, lazy: page(() => import("./pages/Formation/FormationHome")) },
           { path: "team/:teamId", lazy: page(() => import("./pages/Formation/FormationTeam")) },
           {
+            // 개인 대형 (공유 링크면 ?key=)
+            path: "me/:choreoId",
+            lazy: page(() => import("./pages/ClubRoom/Team/Formation/FormationEditor")),
+          },
+          {
             path: "team/:teamId/:choreoId",
             lazy: page(() => import("./pages/ClubRoom/Team/Formation/FormationEditor")),
           },

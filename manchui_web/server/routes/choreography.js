@@ -337,7 +337,7 @@ router.get("/personal", requireAuth, async (req, res) => {
       .lean();
     const names = await userNameMap(docs.map((d) => d.updatedBy ?? d.createdBy));
     res.json({
-      choreographies: docs.map((d) => ({ ...serializeSummary(d, names), shared: Boolean(d.shareKey) })),
+      choreographies: docs.map((d) => ({ ...serializeSummary(d, names), shareKey: d.shareKey ?? null })),
       canEdit: true,
     });
   } catch (err) {
@@ -413,7 +413,9 @@ router.post("/:id/copy", requireAuth, async (req, res) => {
         return res.status(400).json({ message: `개인 대형은 ${MAX_PERSONAL_CHOREOGRAPHIES}개까지 만들 수 있어요.` });
       }
     }
-    const cleaned = cleanChoreographyPayload(source, team);
+    // 새 이름을 주면 그 이름으로 (예: "… 복사본")
+    const named = typeof req.body?.title === "string" && req.body.title.trim() ? { ...source, title: req.body.title } : source;
+    const cleaned = cleanChoreographyPayload(named, team);
     if (!cleaned.ok) return res.status(400).json({ message: cleaned.message });
     const doc = await Choreography.create({
       ...cleaned.value,

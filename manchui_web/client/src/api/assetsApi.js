@@ -12,13 +12,20 @@ export async function fetchTeamAudios(teamId) {
   return data; // { assets, limits, storageReady }
 }
 
+/** 대형 하나에 붙은 음원 목록 */
+export async function fetchChoreoAudios(choreoId) {
+  const { data } = await apiClient.get(`/api/assets/choreography/${choreoId}`);
+  return data; // { assets, canEdit, limits, storageReady }
+}
+
 /**
- * @param {{ teamId: string, file: File, title?: string, onProgress?: (ratio: number) => void, signal?: AbortSignal }} params
+ * teamId 또는 choreographyId 중 하나
+ * @param {{ teamId?: string, choreographyId?: string, file: File, title?: string, onProgress?: (ratio: number) => void, signal?: AbortSignal }} params
  */
-export async function uploadTeamAudio({ teamId, file, title, onProgress, signal }) {
+export async function uploadTeamAudio({ teamId, choreographyId, file, title, onProgress, signal }) {
   const { data: intent } = await apiClient.post(
     "/api/assets/upload-intents",
-    { teamId, fileName: file.name, size: file.size, title },
+    { ...(choreographyId ? { choreographyId } : { teamId }), fileName: file.name, size: file.size, title },
     { signal },
   );
 

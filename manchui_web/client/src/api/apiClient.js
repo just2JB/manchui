@@ -42,7 +42,16 @@ export function refreshAccessToken() {
   return refreshPromise;
 }
 
+// 링크로 공유받은 개인 대형: 대형 · 음원 요청에 공유 열쇠를 붙인다
+let formationShareKey = null;
+export function setFormationShareKey(key) {
+  formationShareKey = key || null;
+}
+
 apiClient.interceptors.request.use((config) => {
+  if (formationShareKey && /^\/api\/(choreography|assets)\//.test(config.url ?? "")) {
+    config.params = { key: formationShareKey, ...config.params };
+  }
   const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

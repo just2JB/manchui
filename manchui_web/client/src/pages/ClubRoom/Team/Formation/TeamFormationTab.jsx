@@ -1,18 +1,26 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoAdd, IoCopyOutline, IoCreateOutline, IoDocumentAttachOutline, IoPlay, IoTrashOutline } from "react-icons/io5";
 import {
+  IoAdd,
+  IoCopyOutline,
+  IoCreateOutline,
+  IoDocumentAttachOutline,
+  IoPersonOutline,
+  IoPlay,
+  IoTrashOutline,
+} from "react-icons/io5";
+import {
+  copyChoreography,
   createChoreography,
   deleteChoreography,
-  fetchChoreography,
   fetchTeamChoreographies,
 } from "../../../../api/choreographyApi";
 import StageMenu from "./StageMenu";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
-import { TITLE_MAX, createInitialDoc, pickDoc } from "./formationModel";
+import { TITLE_MAX, createInitialDoc } from "./formationModel";
 import { parseShareFile } from "./formationShare";
 
 /** 겹치지 않는 이름: "새 대형", "새 대형 2", … */
@@ -125,15 +133,28 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
     if (busy) return;
     setBusy(item._id);
     try {
-      const { choreography } = await fetchChoreography(item._id);
-      const source = pickDoc(choreography);
-      await createChoreography(teamId, {
-        ...source,
-        title: uniqueTitle(`${source.title} 복사본`.slice(0, TITLE_MAX), list),
+      await copyChoreography(item._id, {
+        teamId,
+        title: uniqueTitle(`${item.title} 복사본`.slice(0, TITLE_MAX), list),
       });
       await queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
     } catch (error) {
       await modal(error.response?.data?.message ?? "대형을 복사하지 못했어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // 내 대형(개인)으로 복사: 원본은 그대로, 음원까지 한 벌
+  const handleCopyToPersonal = async (item) => {
+    if (busy) return;
+    setBusy(item._id);
+    try {
+      await copyChoreography(item._id);
+      void queryClient.invalidateQueries({ queryKey: ["choreography", "personal"] });
+      await modal(`'${item.title}'을(를) 내 대형으로 복사했어요.`);
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "내 대형으로 복사하지 못했어요.");
     } finally {
       setBusy(null);
     }
@@ -341,6 +362,13 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
               icon: <IoPlay aria-hidden />,
               label: "재생",
               onClick: () => openEditor(cardMenu.item._id),
+            },
+            {
+              key: "personal",
+              icon: <IoPersonOutline aria-hidden />,
+              label: "내 대형으로 복사",
+              disabled: busy != null,
+              onClick: () => void handleCopyToPersonal(cardMenu.item),
             },
             ...(canEdit
               ? [

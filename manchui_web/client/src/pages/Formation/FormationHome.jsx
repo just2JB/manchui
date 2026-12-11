@@ -5,8 +5,9 @@ import { useUserTeamsQuery } from "../../queries/useClubQueries";
 import TeamListCard from "../ClubRoom/Team/TeamListCard";
 import "../ClubRoom/Team/TeamListCard.css";
 import FormationHeader from "./FormationHeader";
+import PersonalFormations from "./PersonalFormations";
 
-/** 대형 서비스 첫 화면: 내 팀들 (팀을 고르면 그 팀 대형 목록) */
+/** 대형 서비스 첫 화면: 내 대형(개인) + 내 팀들 (팀을 고르면 그 팀 대형 목록) */
 const FormationHome = () => {
   const { user } = useAuth();
   const nav = useNavigate();
@@ -17,6 +18,12 @@ const FormationHome = () => {
     <>
       <FormationHeader />
       <main className="fmHome">
+        <section className="fmHome__section" aria-labelledby="fm-home-mine">
+          <h2 id="fm-home-mine" className="fmHome__title">
+            내 대형
+          </h2>
+          <PersonalFormations teams={teams} />
+        </section>
         <section className="fmHome__section" aria-labelledby="fm-home-teams">
           <h2 id="fm-home-teams" className="fmHome__title">
             팀 대형

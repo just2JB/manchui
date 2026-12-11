@@ -462,11 +462,6 @@ textarea.tId__intro:focus {
 .tEd__tileCard {
   pointer-events: none;
 }
-.tEd__tileCaption {
-  font-size: 0.75rem;
-  color: var(--text-more);
-  text-align: center;
-}
 .tId--plain .tId__body {
   padding-top: 16px;
 }

@@ -55,17 +55,15 @@ const TeamCreate = () => {
         </button>
         <div className="tEd__heading">
           <h1 className="tEd__title">새 팀</h1>
-          <p className="tEd__sub">만든 사람이 곡장이 돼요</p>
         </div>
       </header>
 
       <form className="tEd__form" onSubmit={handleSubmit}>
-        <figure className="tEd__tile">
+        <div className="tEd__tile">
           <div className="tEd__tileCard" inert aria-hidden="true">
             <TeamListCard team={{ name: name.trim() || "새 팀", teamColor }} meta="멤버 1명 · 곡장" />
           </div>
-          <figcaption className="tEd__tileCaption">팀 목록에서 이렇게 보여요</figcaption>
-        </figure>
+        </div>
 
         <TeamIdentityCard
           name={name}

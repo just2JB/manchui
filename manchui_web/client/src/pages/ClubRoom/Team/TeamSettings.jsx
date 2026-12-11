@@ -22,6 +22,7 @@ import {
 } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
 import TeamColorPicker from "./TeamColorPicker";
+import TeamListCard from "./TeamListCard";
 import TeamIdentityCard from "./TeamIdentityCard";
 import { updateFormationEditPolicy } from "../../../api/choreographyApi";
 import "./Team.css";
@@ -331,10 +332,18 @@ const TeamSettings = () => {
           <h1 className="tEd__title">팀 설정</h1>
           <p className="tEd__sub">
             <span className="tEd__role">{roleLabel}</span>
-            {leader ? "팀 정보와 멤버를 관리할 수 있어요" : "팀 정보와 멤버를 볼 수 있어요"}
           </p>
         </div>
       </header>
+
+      <div className="tEd__tile">
+        <div className="tEd__tileCard" inert aria-hidden="true">
+          <TeamListCard
+            team={{ name: (leader ? name.trim() : savedName) || "팀", teamColor: leader ? teamColor : team.teamColor }}
+            meta={`멤버 ${members.length}명 · ${roleLabel}`}
+          />
+        </div>
+      </div>
 
       {leader ? (
         <form className="tEd__form" onSubmit={handleSaveInfo}>
@@ -342,6 +351,7 @@ const TeamSettings = () => {
             name={name}
             comment={comment}
             memberCount={members.length}
+            band={false}
             editable
             onName={setName}
             onComment={setComment}
@@ -374,7 +384,7 @@ const TeamSettings = () => {
           ) : null}
         </form>
       ) : (
-        <TeamIdentityCard name={savedName} comment={savedComment} memberCount={members.length} />
+        <TeamIdentityCard name={savedName} comment={savedComment} memberCount={members.length} band={false} />
       )}
 
       <section className="tEd__block" aria-labelledby="team-settings-members">
@@ -480,26 +490,19 @@ const TeamSettings = () => {
               );
             })}
           </div>
-          <p className="tEd__hint">{FORMATION_POLICIES.find((o) => o.value === formationPolicy)?.desc}</p>
         </section>
       ) : null}
 
       {mainLeader ? (
         <section className="tEd__block tEd__block--danger">
-          <div>
-            <h2 className="tEd__blockTitle">팀 삭제</h2>
-            <p className="tEd__hint">팀과 연습 일정이 지워지고 되돌릴 수 없어요. 연습실 사용 기록만 동아리 결산용으로 남아요.</p>
-          </div>
+          <h2 className="tEd__blockTitle">팀 삭제</h2>
           <button type="button" className="tEd__dangerBtn" onClick={() => void handleDeleteTeam()} disabled={deletingTeam}>
             {deletingTeam ? "삭제 중…" : "팀 삭제"}
           </button>
         </section>
       ) : !leader ? (
         <section className="tEd__block tEd__block--danger">
-          <div>
-            <h2 className="tEd__blockTitle">팀 나가기</h2>
-            <p className="tEd__hint">나가면 이 팀의 일정 · 캘린더를 더 볼 수 없어요.</p>
-          </div>
+          <h2 className="tEd__blockTitle">팀 나가기</h2>
           <button type="button" className="tEd__dangerBtn" onClick={() => void handleQuit()} disabled={quitting}>
             {quitting ? "처리 중…" : "나가기"}
           </button>

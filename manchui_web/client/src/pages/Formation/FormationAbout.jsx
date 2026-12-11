@@ -1,10 +1,10 @@
 import React from "react";
 import {
   IoGitBranchOutline,
-  IoLinkOutline,
+  IoGridOutline,
+  IoHappyOutline,
   IoMusicalNotesOutline,
   IoPeopleOutline,
-  IoPersonOutline,
   IoPlayOutline,
 } from "react-icons/io5";
 import FormationMark from "./FormationMark";
@@ -14,7 +14,7 @@ const FEATURES = [
   {
     Icon: IoPeopleOutline,
     title: "대형 짜기",
-    text: "무대 위에 인원을 놓고 대형 카드를 순서대로 쌓아요. 프리셋으로 자주 쓰는 대형을 바로 놓을 수 있어요.",
+    text: "무대 위에 인원을 놓고 대형 카드를 순서대로 쌓아요. 이름 · 색으로 누가 누군지 바로 보여요.",
   },
   {
     Icon: IoGitBranchOutline,
@@ -32,14 +32,14 @@ const FEATURES = [
     text: "무대 전체 보기로 폰에서도 크게 보고, 대형마다 메모를 남겨 같이 확인해요.",
   },
   {
-    Icon: IoPersonOutline,
-    title: "팀 대형 · 내 대형",
-    text: "팀 대형은 팀원 모두가 보고, 편집 권한은 팀 설정을 따라요. 내 대형은 나만 편집하는 연습장이에요.",
+    Icon: IoGridOutline,
+    title: "템플릿",
+    text: "줄 · V · 사선 · 원 같은 자주 쓰는 대형을 인원수에 맞춰 한 번에 놓고, 간격도 바로 조절해요.",
   },
   {
-    Icon: IoLinkOutline,
-    title: "복사 · 공유",
-    text: "내 대형을 팀으로, 팀 대형을 내 대형으로 복사할 수 있어요. 내 대형은 보기 링크로 공유할 수 있어요.",
+    Icon: IoHappyOutline,
+    title: "만취 부원이라면 누구나",
+    text: "동아리 계정으로 로그인만 하면 바로 써요. 팀이 없어도 나만의 대형부터 만들어 볼 수 있어요.",
   },
 ];
 
@@ -69,7 +69,6 @@ const FormationAbout = ({ onStart }) => (
         </li>
       ))}
     </ul>
-    <p className="fmAbout__note">만취 동아리 계정으로 쓰고, 팀은 동아리방에서 만들고 관리해요.</p>
   </div>
 );
 

@@ -1,23 +1,24 @@
 import React from "react";
+import { MARK_HERE, MARK_PATH } from "./formationBrand";
 
-import { HERE_INDEX, MARK_DOTS } from "./formationBrand";
-
-/** 여기에요? 표시: 무대 판 위 점들이 물음표 대형, 맨 아래 점이 '여기' */
-const FormationMark = ({ size = 36, className = "" }) => (
-  <svg
-    className={`fmMark ${className}`.trim()}
-    width={size}
-    height={size}
-    viewBox="0 0 36 36"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <rect x="1" y="1" width="34" height="34" rx="10" className="fmMark__floor" />
-    <circle cx={MARK_DOTS[HERE_INDEX][0]} cy={MARK_DOTS[HERE_INDEX][1]} r="4.6" className="fmMark__here" />
-    {MARK_DOTS.map(([cx, cy], i) => (
-      <circle key={i} cx={cx} cy={cy} r="2.3" className="fmMark__dot" style={{ "--i": i }} />
-    ))}
-  </svg>
-);
+/**
+ * 여기? 표시: 물음표의 선은 대형 편집기의 이동 동선(점선), 아래 점은 댄서 점.
+ */
+const FormationMark = ({ size = 36, className = "" }) => {
+  return (
+    <svg
+      className={`fmMark ${className}`.trim()}
+      width={size}
+      height={size}
+      viewBox="0 0 36 36"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="1" y="1" width="34" height="34" rx="10" className="fmMark__floor" />
+      <path d={MARK_PATH} className="fmMark__path" />
+      <circle cx={MARK_HERE[0]} cy={MARK_HERE[1]} r="2.8" className="fmMark__dot" />
+    </svg>
+  );
+};
 
 export default FormationMark;

@@ -10,7 +10,7 @@ const TABS = [
   ["about", "소개"],
 ];
 
-/** 여기에요? 첫 화면: 목록(팀 대형 + 내 대형) · 소개 탭 */
+/** 여기? 첫 화면: 목록(팀 대형 + 내 대형) · 소개 탭 */
 const FormationHome = () => {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "about" ? "about" : "list";

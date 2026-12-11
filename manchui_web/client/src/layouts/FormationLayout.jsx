@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import FormationSplash from "../pages/Formation/FormationSplash";
-import { SERVICE_NAME } from "../pages/Formation/formationBrand";
+import { FAVICON_SVG, SERVICE_NAME } from "../pages/Formation/formationBrand";
 import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
 import "../pages/Formation/FormationApp.css";
@@ -14,12 +14,22 @@ import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTop
  */
 const FormationLayout = () => {
   const { theme, toggleTheme } = useClubTheme();
-  // 탭 제목은 서비스 이름으로, 나가면 원래대로
+  // 탭 제목 · 파비콘은 서비스 것으로, 나가면 원래대로
   useEffect(() => {
     const before = document.title;
     document.title = SERVICE_NAME;
+    const icon = document.querySelector('link[rel="icon"]');
+    const beforeIcon = icon ? { href: icon.href, type: icon.type } : null;
+    if (icon) {
+      icon.type = "image/svg+xml";
+      icon.href = `data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`;
+    }
     return () => {
       document.title = before;
+      if (icon && beforeIcon) {
+        icon.type = beforeIcon.type;
+        icon.href = beforeIcon.href;
+      }
     };
   }, []);
   return (

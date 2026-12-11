@@ -952,6 +952,14 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
   .clubLoginForm--card .clubLoginForm__panel {
     position: relative;
     margin-top: 72px;
+    grid-template-rows: auto 1fr;
+  }
+  /* 입력칸을 왼쪽 칸 세로 가운데로 */
+  .clubLoginForm--card .clubLoginForm__form {
+    align-self: center;
+  }
+  .clubLoginForm--card .clubLoginForm__inputbox.hidden {
+    display: none;
   }
   .clubLoginForm--card .clubLoginForm__brand {
     position: absolute;

@@ -55,8 +55,8 @@ const FormationLogin = () => {
 
   return (
     <main className="fmAuth">
+      <LoginStage />
       <div className="fmAuth__card">
-        <LoginStage />
         <div className="fmAuth__brand">
           <FormationMark />
           <div>

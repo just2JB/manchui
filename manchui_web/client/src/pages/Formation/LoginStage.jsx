@@ -20,7 +20,12 @@ const SHAPES = [
 ];
 const STEP_MS = 2200;
 const GRID_X = [12, 24, 36, 48, 60, 72, 84, 96, 108];
-const GRID_Y = [10, 20, 30, 40, 50];
+
+/** 화면 비율에 맞춘 높이 (가로 120 기준). 세로 화면이면 대형을 위아래로 늘려 화면을 채운다 */
+function viewHeight() {
+  if (typeof window === "undefined") return 64;
+  return Math.max(40, Math.round((120 * window.innerHeight) / Math.max(1, window.innerWidth)));
+}
 
 /** 한 점의 이동 동선: 살짝 휜 곡선 */
 function curve([x0, y0], [x1, y1], i) {
@@ -33,8 +38,16 @@ function curve([x0, y0], [x1, y1], i) {
   return `M${x0} ${y0} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x1} ${y1}`;
 }
 
+/** 로그인 화면 배경 전체에 깔리는 무대 */
 const LoginStage = () => {
   const [step, setStep] = useState(0);
+  const [h, setH] = useState(viewHeight);
+
+  useEffect(() => {
+    const onResize = () => setH(viewHeight());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
@@ -44,19 +57,22 @@ const LoginStage = () => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const from = SHAPES[(step + SHAPES.length - 1) % SHAPES.length];
-  const to = SHAPES[step % SHAPES.length];
+  // 대형은 64 높이로 그렸으니 화면 높이에 맞게 세로로 펼친다 (화면 위아래까지)
+  const ky = (h * 0.92) / 64;
+  const oy = (h - 64 * ky) / 2;
+  const place = (shape) => shape.map(([x, y]) => [x, +(oy + y * ky).toFixed(1)]);
+  const from = place(SHAPES[(step + SHAPES.length - 1) % SHAPES.length]);
+  const to = place(SHAPES[step % SHAPES.length]);
   const paths = useMemo(() => (step === 0 ? [] : to.map((p, i) => curve(from[i], p, i))), [from, to, step]);
 
   return (
-    <svg className="fmLoginStage" viewBox="0 0 120 64" aria-hidden="true">
-      <rect x="2" y="2" width="116" height="60" rx="4" className="fmLoginStage__floor" />
+    <svg className="fmLoginStage" viewBox={`0 0 120 ${h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <g className="fmLoginStage__grid">
         {GRID_X.map((x) => (
-          <line key={`x${x}`} x1={x} y1="2" x2={x} y2="62" />
+          <line key={`x${x}`} x1={x} y1="0" x2={x} y2={h} />
         ))}
-        {GRID_Y.map((y) => (
-          <line key={`y${y}`} x1="2" y1={y} x2="118" y2={y} />
+        {Array.from({ length: Math.floor(h / 12) }, (_, i) => (i + 1) * 12).map((y) => (
+          <line key={`y${y}`} x1="0" y1={y} x2="120" y2={y} />
         ))}
       </g>
       {/* key 가 바뀌면 다시 그려져서 동선이 매번 새로 나타났다 사라진다 */}
@@ -68,7 +84,7 @@ const LoginStage = () => {
       {to.map(([x, y], i) => (
         <circle
           key={i}
-          r="3.6"
+          r="3"
           className="fmLoginStage__dot"
           style={{ transform: `translate(${x}px, ${y}px)`, transitionDelay: `${i * 30}ms` }}
         />

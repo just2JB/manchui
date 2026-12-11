@@ -7,7 +7,8 @@ const mongoose = require("mongoose");
 const formationCommentSchema = new mongoose.Schema(
   {
     choreographyId: { type: mongoose.Schema.Types.ObjectId, ref: "Choreography", required: true },
-    teamId: { type: mongoose.Schema.Types.ObjectId, ref: "Team", required: true },
+    /** 팀 대형이면 팀, 개인 대형이면 null */
+    teamId: { type: mongoose.Schema.Types.ObjectId, ref: "Team", default: null },
     formationId: { type: String, required: true },
     text: { type: String, required: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

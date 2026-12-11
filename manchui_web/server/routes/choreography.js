@@ -1,9 +1,11 @@
 /**
- * 팀 안무(대형) API.
+ * 안무(대형) API. 팀 대형과 개인 대형.
  *
- * 보기: 팀원 누구나. 편집: 곡장·부곡장, 그리고 팀 설정이 "팀원 모두"일 때 팀원.
+ * 팀 대형 — 보기: 팀원 누구나. 편집: 곡장·부곡장, 그리고 팀 설정이 "팀원 모두"일 때 팀원.
+ * 개인 대형 — 보기 · 편집: 주인. 공유 링크 키(?key=)를 아는 로그인 계정은 보기만.
  * 저장은 version 을 맞춰야 한다 (다른 사람이 먼저 저장했으면 409).
  */
+const crypto = require("crypto");
 const express = require("express");
 const mongoose = require("mongoose");
 const Choreography = require("../models/Choreography");
@@ -12,6 +14,8 @@ const FormationComment = require("../models/FormationComment");
 const Team = require("../models/Team");
 const Asset = require("../models/Asset");
 const User = require("../models/User");
+const storage = require("../services/storage");
+const { choreographyAccess } = require("../utils/choreographyAccess");
 const requireAuth = require("../middleware/requireAuth");
 const { isTeamLeader } = require("../utils/teamRoles");
 const { avatarVersionOf } = require("../utils/avatarFiles");
@@ -27,6 +31,7 @@ const {
 const router = express.Router();
 
 const MAX_CHOREOGRAPHIES_PER_TEAM = 100;
+const MAX_PERSONAL_CHOREOGRAPHIES = 100;
 
 /* 백업: 저장할 때 10분에 한 번 자동, 최근 10개 보관. 직접 저장은 안무당 50개까지 */
 const AUTO_BACKUP_INTERVAL_MS = 10 * 60 * 1000;
@@ -118,7 +123,14 @@ async function loadTeamForMember(req, res, teamId) {
   return team;
 }
 
-/** 안무와 그 팀을 함께. 팀원이 아니면 응답을 보내고 null */
+function isOwner(choreo, userId) {
+  return Boolean(choreo.ownerId) && String(choreo.ownerId) === String(userId);
+}
+
+/**
+ * 안무 하나와 볼 수 있는지 · 고칠 수 있는지. 볼 수 없으면 응답을 보내고 null.
+ *  팀 대형: 팀원만 (team 함께), 개인 대형: 주인 또는 공유 키(?key=)를 가진 사람 (team 은 null)
+ */
 async function loadChoreographyForMember(req, res) {
   const { id } = req.params;
   if (!isValidId(id)) {
@@ -130,24 +142,77 @@ async function loadChoreographyForMember(req, res) {
     res.status(404).json({ message: "대형을 찾을 수 없어요." });
     return null;
   }
-  const team = await loadTeamForMember(req, res, choreo.teamId);
-  if (!team) return null;
-  return { choreo, team };
+  if (choreo.teamId) {
+    // 팀 대형: 팀이 없거나 팀원이 아니면 그 이유를 알려 준다
+    const team = await loadTeamForMember(req, res, choreo.teamId);
+    if (!team) return null;
+    return { choreo, team, canEdit: canEditChoreography(team, req.userId), owner: false };
+  }
+  const key = typeof req.query?.key === "string" ? req.query.key : "";
+  const access = await choreographyAccess(choreo, req.userId, key);
+  if (!access.canView) {
+    // 개인 대형은 있는지조차 알리지 않는다
+    res.status(404).json({ message: "대형을 찾을 수 없어요." });
+    return null;
+  }
+  return { choreo, team: null, canEdit: access.canEdit, owner: access.owner };
 }
 
 /**
- * 연결할 음원: 같은 팀의, 업로드가 끝난 음원만. 아니면 null (연결 해제).
+ * 연결할 음원: 이 대형에 붙은 음원, 또는 (팀 대형이면) 예전 팀 음원 중 업로드가 끝난 것만. 아니면 null (연결 해제).
  * 나중에 음원이 지워져도 저장이 막히지 않도록 오류 대신 null 로 둔다.
  */
-async function resolveAudioAssetId(raw, team) {
-  if (!raw || !isValidId(raw)) return null;
-  const asset = await Asset.findOne({
-    _id: raw,
-    teamId: team._id,
-    kind: "audio",
-    status: "ready",
-  }).select("_id");
+async function resolveAudioAssetId(raw, choreo) {
+  if (!raw || !isValidId(raw) || !choreo) return null;
+  const owners = [{ choreographyId: choreo._id }];
+  if (choreo.teamId) owners.push({ scope: "team", teamId: choreo.teamId });
+  const asset = await Asset.findOne({ _id: raw, kind: "audio", status: "ready", $or: owners }).select("_id");
   return asset ? asset._id : null;
+}
+
+/** 복사한 대형에도 음원을 따로 한 벌 (저장소에서 파일 복사). 안 되면 null */
+async function copyAudioFor(sourceAssetId, sourceChoreo, target, userId) {
+  const assetId = await resolveAudioAssetId(sourceAssetId, sourceChoreo);
+  if (!assetId || !storage.isStorageConfigured()) return null;
+  const asset = await Asset.findById(assetId).lean();
+  if (!asset) return null;
+  const ext = String(asset.objectKey).split(".").pop();
+  const objectKey = `choreographies/${target._id}/audio/${crypto.randomUUID()}.${ext}`;
+  try {
+    await storage.copyObject(asset.objectKey, objectKey);
+  } catch (err) {
+    console.error("Audio copy failed:", err?.name);
+    return null;
+  }
+  const copy = await Asset.create({
+    kind: "audio",
+    scope: "choreography",
+    teamId: target.teamId ?? null,
+    choreographyId: target._id,
+    objectKey,
+    originalName: asset.originalName,
+    title: asset.title,
+    mimeType: asset.mimeType,
+    size: asset.size,
+    uploadedBy: userId,
+    status: "ready",
+  });
+  return copy._id;
+}
+
+/** 대형을 지울 때 그 대형에만 붙은 음원도 정리 */
+async function deleteChoreographyAudio(choreoId) {
+  const assets = await Asset.find({ choreographyId: choreoId, status: { $ne: "deleted" } });
+  for (const asset of assets) {
+    asset.status = "deleted";
+    asset.deletedAt = new Date();
+    await asset.save();
+    if (storage.isStorageConfigured()) {
+      await storage.deleteObject(asset.objectKey).catch((err) => {
+        console.error("Storage delete failed:", asset.objectKey, err?.name);
+      });
+    }
+  }
 }
 
 async function userNameMap(ids) {
@@ -168,10 +233,15 @@ function serializeSummary(doc, names) {
   };
 }
 
-function serializeFull(doc) {
+/** viewerId 가 주인일 때만 공유 키를 알려 준다 */
+function serializeFull(doc, viewerId = null) {
+  const personal = !doc.teamId;
   return {
     _id: String(doc._id),
-    teamId: String(doc.teamId),
+    teamId: doc.teamId ? String(doc.teamId) : null,
+    personal,
+    ownerId: doc.ownerId ? String(doc.ownerId) : null,
+    shareKey: personal && isOwner(doc, viewerId) ? doc.shareKey || null : null,
     title: doc.title,
     stage: doc.stage,
     dancers: doc.dancers,
@@ -245,7 +315,8 @@ router.post("/team/:teamId", requireAuth, async (req, res) => {
     if (!cleaned.ok) return res.status(400).json({ message: cleaned.message });
     const doc = await Choreography.create({
       ...cleaned.value,
-      audioAssetId: await resolveAudioAssetId(req.body?.audioAssetId, team),
+      // 음원은 대형을 만든 뒤 그 대형에 올린다
+      audioAssetId: null,
       teamId: team._id,
       createdBy: req.userId,
       updatedBy: req.userId,
@@ -257,15 +328,123 @@ router.post("/team/:teamId", requireAuth, async (req, res) => {
   }
 });
 
+/* ───────── 개인 대형 목록 · 새로 ───────── */
+router.get("/personal", requireAuth, async (req, res) => {
+  try {
+    const docs = await Choreography.find({ ownerId: req.userId, teamId: null })
+      .select("title dancers.id formations.id updatedAt updatedBy createdBy shareKey")
+      .sort({ updatedAt: -1 })
+      .lean();
+    const names = await userNameMap(docs.map((d) => d.updatedBy ?? d.createdBy));
+    res.json({
+      choreographies: docs.map((d) => ({ ...serializeSummary(d, names), shared: Boolean(d.shareKey) })),
+      canEdit: true,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "개인 대형 목록을 불러오지 못했어요." });
+  }
+});
+
+router.post("/personal", requireAuth, async (req, res) => {
+  try {
+    const count = await Choreography.countDocuments({ ownerId: req.userId, teamId: null });
+    if (count >= MAX_PERSONAL_CHOREOGRAPHIES) {
+      return res.status(400).json({ message: `개인 대형은 ${MAX_PERSONAL_CHOREOGRAPHIES}개까지 만들 수 있어요.` });
+    }
+    const cleaned = cleanChoreographyPayload(req.body, null);
+    if (!cleaned.ok) return res.status(400).json({ message: cleaned.message });
+    const doc = await Choreography.create({
+      ...cleaned.value,
+      audioAssetId: null,
+      teamId: null,
+      ownerId: req.userId,
+      createdBy: req.userId,
+      updatedBy: req.userId,
+    });
+    res.status(201).json({ choreography: serializeFull(doc, req.userId) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "대형을 만들지 못했어요." });
+  }
+});
+
+/* ───────── 개인 대형 링크 공유 켜기 · 끄기 (주인만) ───────── */
+router.put("/:id/share", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo, owner } = loaded;
+    if (choreo.teamId || !owner) {
+      return res.status(403).json({ message: "내 개인 대형만 공유할 수 있어요." });
+    }
+    const enabled = Boolean(req.body?.enabled);
+    choreo.shareKey = enabled ? choreo.shareKey || crypto.randomBytes(12).toString("base64url") : null;
+    await choreo.save();
+    res.json({ shareKey: choreo.shareKey });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "공유 설정을 바꾸지 못했어요." });
+  }
+});
+
+/* ───────── 복사: 개인 → 내 팀, 팀(또는 공유받은 개인) → 내 개인 ───────── */
+router.post("/:id/copy", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res);
+    if (!loaded) return;
+    const { choreo } = loaded;
+    const source = snapshotOf(choreo);
+    const targetTeamId = req.body?.teamId ? String(req.body.teamId) : null;
+    let team = null;
+    if (targetTeamId) {
+      team = await loadTeamForMember(req, res, targetTeamId);
+      if (!team) return;
+      if (!canEditChoreography(team, req.userId)) {
+        return res.status(403).json({ message: "그 팀 대형을 편집할 권한이 없어요." });
+      }
+      const count = await Choreography.countDocuments({ teamId: team._id });
+      if (count >= MAX_CHOREOGRAPHIES_PER_TEAM) {
+        return res.status(400).json({ message: `대형은 팀당 ${MAX_CHOREOGRAPHIES_PER_TEAM}개까지 만들 수 있어요.` });
+      }
+    } else {
+      const count = await Choreography.countDocuments({ ownerId: req.userId, teamId: null });
+      if (count >= MAX_PERSONAL_CHOREOGRAPHIES) {
+        return res.status(400).json({ message: `개인 대형은 ${MAX_PERSONAL_CHOREOGRAPHIES}개까지 만들 수 있어요.` });
+      }
+    }
+    const cleaned = cleanChoreographyPayload(source, team);
+    if (!cleaned.ok) return res.status(400).json({ message: cleaned.message });
+    const doc = await Choreography.create({
+      ...cleaned.value,
+      audioAssetId: null,
+      teamId: team ? team._id : null,
+      ownerId: team ? null : req.userId,
+      createdBy: req.userId,
+      updatedBy: req.userId,
+    });
+    // 붙어 있던 음원도 새 대형 몫으로 한 벌 복사
+    const audioAssetId = await copyAudioFor(source.audioAssetId, choreo, doc, req.userId);
+    if (audioAssetId) {
+      doc.audioAssetId = audioAssetId;
+      await doc.save();
+    }
+    res.status(201).json({ choreography: serializeFull(doc, req.userId) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "복사하지 못했어요." });
+  }
+});
+
 /* ───────── 안무 하나 ───────── */
 router.get("/:id", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
+    const { choreo, team, canEdit } = loaded;
     res.json({
-      choreography: serializeFull(choreo),
-      canEdit: canEditChoreography(team, req.userId),
+      choreography: serializeFull(choreo, req.userId),
+      canEdit,
     });
   } catch (err) {
     console.error(err);
@@ -278,8 +457,8 @@ router.put("/:id", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
-    if (!canEditChoreography(team, req.userId)) {
+    const { choreo, team, canEdit } = loaded;
+    if (!canEdit) {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
     const baseVersion = Number(req.body?.version);
@@ -289,7 +468,7 @@ router.put("/:id", requireAuth, async (req, res) => {
     const cleaned = cleanChoreographyPayload(req.body, team);
     if (!cleaned.ok) return res.status(400).json({ message: cleaned.message });
 
-    const audioAssetId = await resolveAudioAssetId(req.body?.audioAssetId, team);
+    const audioAssetId = await resolveAudioAssetId(req.body?.audioAssetId, choreo);
     const updated = await Choreography.findOneAndUpdate(
       { _id: choreo._id, version: baseVersion },
       {
@@ -322,13 +501,14 @@ router.delete("/:id", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
-    if (!canEditChoreography(team, req.userId)) {
+    const { choreo, team, canEdit } = loaded;
+    if (!canEdit) {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
     await Choreography.deleteOne({ _id: choreo._id });
     await ChoreographyBackup.deleteMany({ choreographyId: choreo._id });
     await FormationComment.deleteMany({ choreographyId: choreo._id });
+    await deleteChoreographyAudio(choreo._id);
     res.json({ message: "삭제했어요." });
   } catch (err) {
     console.error(err);
@@ -370,10 +550,10 @@ router.get("/:id/comments", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
+    const { choreo, team, canEdit } = loaded;
     const comments = await FormationComment.find({ choreographyId: choreo._id }).sort({ createdAt: 1 }).lean();
     const names = await authorMap(comments.map((c) => c.createdBy));
-    const canEdit = canEditChoreography(team, req.userId);
+
     res.json({ comments: comments.map((c) => serializeComment(c, names, req.userId, canEdit)) });
   } catch (err) {
     console.error(err);
@@ -385,7 +565,7 @@ router.post("/:id/comments", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
+    const { choreo, team, canEdit } = loaded;
     const formationId = String(req.body?.formationId ?? "");
     if (!(choreo.formations || []).some((f) => f?.id === formationId)) {
       return res.status(404).json({ message: "대형을 찾을 수 없어요. 저장된 뒤에 다시 남겨 주세요." });
@@ -406,7 +586,7 @@ router.post("/:id/comments", requireAuth, async (req, res) => {
     const names = await authorMap([req.userId]);
     res
       .status(201)
-      .json({ comment: serializeComment(comment.toObject(), names, req.userId, canEditChoreography(team, req.userId)) });
+      .json({ comment: serializeComment(comment.toObject(), names, req.userId, canEdit) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "메모를 남기지 못했어요." });
@@ -417,11 +597,11 @@ router.delete("/:id/comments/:commentId", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
+    const { choreo, team, canEdit } = loaded;
     if (!isValidId(req.params.commentId)) return res.status(404).json({ message: "메모를 찾을 수 없어요." });
     const comment = await FormationComment.findOne({ _id: req.params.commentId, choreographyId: choreo._id });
     if (!comment) return res.status(404).json({ message: "메모를 찾을 수 없어요." });
-    if (String(comment.createdBy) !== String(req.userId) && !canEditChoreography(team, req.userId)) {
+    if (String(comment.createdBy) !== String(req.userId) && !canEdit) {
       return res.status(403).json({ message: "내가 쓴 메모만 지울 수 있어요." });
     }
     await comment.deleteOne();
@@ -454,8 +634,8 @@ router.post("/:id/backups", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
-    if (!canEditChoreography(team, req.userId)) {
+    const { choreo, team, canEdit } = loaded;
+    if (!canEdit) {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
     const count = await ChoreographyBackup.countDocuments({ choreographyId: choreo._id, kind: "manual" });
@@ -487,8 +667,8 @@ router.delete("/:id/backups/:backupId", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
-    if (!canEditChoreography(team, req.userId)) {
+    const { choreo, team, canEdit } = loaded;
+    if (!canEdit) {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
     if (!isValidId(req.params.backupId)) return res.status(404).json({ message: "백업을 찾을 수 없어요." });
@@ -505,8 +685,8 @@ router.post("/:id/backups/:backupId/restore", requireAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
-    const { choreo, team } = loaded;
-    if (!canEditChoreography(team, req.userId)) {
+    const { choreo, team, canEdit } = loaded;
+    if (!canEdit) {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
     if (!isValidId(req.params.backupId)) return res.status(404).json({ message: "백업을 찾을 수 없어요." });
@@ -526,7 +706,7 @@ router.post("/:id/backups/:backupId/restore", requireAuth, async (req, res) => {
     // 예전 데이터라도 지금 규칙으로 한 번 더 정리해서 넣는다
     const cleaned = cleanChoreographyPayload(backup.snapshot, team);
     if (!cleaned.ok) return res.status(400).json({ message: "이 백업은 되돌릴 수 없어요." });
-    const audioAssetId = await resolveAudioAssetId(backup.snapshot?.audioAssetId, team);
+    const audioAssetId = await resolveAudioAssetId(backup.snapshot?.audioAssetId, choreo);
 
     await writeAutoBackup(choreo, req.userId, "되돌리기 전");
     const updated = await Choreography.findOneAndUpdate(

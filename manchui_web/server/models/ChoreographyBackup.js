@@ -16,7 +16,8 @@ const choreographyBackupSchema = new mongoose.Schema(
       ref: "Choreography",
       required: true,
     },
-    teamId: { type: mongoose.Schema.Types.ObjectId, ref: "Team", required: true },
+    /** 팀 대형이면 팀, 개인 대형이면 null */
+    teamId: { type: mongoose.Schema.Types.ObjectId, ref: "Team", default: null },
     kind: { type: String, enum: ["auto", "manual"], required: true },
     label: { type: String, default: "" },
     version: { type: Number, default: 0 },

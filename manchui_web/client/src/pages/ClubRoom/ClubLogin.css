@@ -756,3 +756,55 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
 .clubLoginForm--card .hidden .clubLoginForm__label {
   color: transparent;
 }
+
+/* ───────── 배경 타이포: 큰 'MANCHUI · 만취' 줄이 번갈아 흐름 ───────── */
+.clubLoginBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.clubLoginForm--card > :not(.clubLoginBackdrop) {
+  position: relative;
+  z-index: 1;
+}
+.clubLoginBackdrop__row {
+  display: flex;
+  width: max-content;
+  font-size: clamp(64px, 18vw, 180px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  animation: clubLoginMarquee var(--speed, 40s) linear infinite;
+}
+.clubLoginBackdrop__row span {
+  padding-right: 0.25em;
+}
+.clubLoginBackdrop__row--right {
+  animation-direction: reverse;
+}
+.clubLoginBackdrop__row--outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(var(--club-ink-rgb, 244, 245, 247), 0.09);
+}
+.clubLoginBackdrop__row--fill {
+  color: rgba(var(--club-ink-rgb, 244, 245, 247), 0.045);
+}
+.clubLoginBackdrop__row--red {
+  color: rgba(var(--club-accent-rgb, 255, 69, 58), 0.16);
+}
+@keyframes clubLoginMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clubLoginBackdrop__row {
+    animation: none;
+  }
+}

@@ -900,6 +900,7 @@ const ClubLogin = () => {
     <div className={`clubLoginForm clubLoginForm--card${isSignUpMode || isKakaoSignupMode ? " clubLoginForm--steps" : ""}`}>
       {/* 카드 형식: 머리 · 입력을 한 판(panel) 위에 */}
       <div className="clubLoginForm__panel">
+        <img src="/logos/longLogo_white.png" alt="만취" className="clubLoginForm__logo" />
       <div className="clubLoginForm__stateBar">
         <Link
           to="/"

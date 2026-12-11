@@ -1181,3 +1181,59 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
 .clubLoginForm--card .clubLoginForm__input--verify::placeholder {
   letter-spacing: normal;
 }
+
+/* 흰 만취 로고: PC는 카드 위, 폰은 카드 안 맨 위 */
+.clubLoginForm__logo {
+  display: block;
+  width: auto;
+  height: 36px;
+  margin: 0 auto 8px;
+  user-select: none;
+  pointer-events: none;
+}
+:root[data-club-theme="light"] .clubLoginForm__logo,
+body[data-club-theme="light"] .clubLoginForm__logo {
+  filter: invert(1);
+}
+@media (min-width: 900px) {
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel {
+    position: relative;
+    margin-top: 72px;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__logo {
+    position: absolute;
+    bottom: calc(100% + 28px);
+    left: 50%;
+    height: 44px;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+}
+/* 폰: 같은 카드 + 화면 가운데 */
+@media (max-width: 899px) {
+  .clubLoginForm.clubLoginForm--card,
+  .clubLoginForm.clubLoginForm--card.clubLoginForm--steps {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: 64px 0 32px;
+    box-sizing: border-box;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel,
+  .clubLoginForm.clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel {
+    width: calc(100% - 32px);
+    margin: 0 auto;
+    padding: 28px 4px 8px;
+    border: 1px solid var(--club-surface-2);
+    border-radius: 20px;
+    background: var(--club-surface);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__input {
+    background: var(--club-bg, #050505);
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__form {
+    padding-bottom: 20px;
+  }
+}

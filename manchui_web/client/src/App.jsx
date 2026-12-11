@@ -10,6 +10,7 @@ import MainPage from "./pages/MainPage/MainPage";
 import MainLayout from "./layouts/MainLayout";
 import ClubRoomLayout from "./layouts/ClubRoomLayout";
 import ProtectedRoute from "./layouts/ProtectedRoute";
+import FormationLayout from "./layouts/FormationLayout";
 import ClubReservationOnlyGuard from "./layouts/ClubReservationOnlyGuard";
 import AdminRoute from "./layouts/AdminRoute";
 
@@ -82,14 +83,41 @@ const router = createBrowserRouter([
               },
               { path: "team/:teamId/poll/new", lazy: page(() => import("./pages/ClubRoom/Poll/PollCreate")) },
               {
+                // 대형 편집기는 대형 서비스(/formation)로 옮겼다
                 path: "team/:teamId/formation/:choreoId",
-                lazy: page(() => import("./pages/ClubRoom/Team/Formation/FormationEditor")),
+                lazy: page(() => import("./pages/Formation/LegacyFormationRedirect")),
               },
               { path: "team/new", lazy: page(() => import("./pages/ClubRoom/Team/TeamCreate")) },
               { path: "team/:teamId/settings", lazy: page(() => import("./pages/ClubRoom/Team/TeamSettings")) },
               { path: "team/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamDetail")) },
               { path: "team", lazy: page(() => import("./pages/ClubRoom/Team/TeamList")) },
             ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    // 대형 서비스: 동아리방과 같은 계정, 따로 된 화면
+    path: "/formation",
+    element: <FormationLayout />,
+    hydrateFallbackElement: routeFallback,
+    children: [
+      { path: "login", lazy: page(() => import("./pages/Formation/FormationLogin")) },
+      {
+        element: <ProtectedRoute loginPath="/formation/login" />,
+        children: [
+          { index: true, lazy: page(() => import("./pages/Formation/FormationHome")) },
+          { path: "team/:teamId", lazy: page(() => import("./pages/Formation/FormationTeam")) },
+          { path: "trash", lazy: page(() => import("./pages/Formation/FormationTrash")) },
+          {
+            // 개인 대형 (공유 링크면 ?key=)
+            path: "me/:choreoId",
+            lazy: page(() => import("./pages/ClubRoom/Team/Formation/FormationEditor")),
+          },
+          {
+            path: "team/:teamId/:choreoId",
+            lazy: page(() => import("./pages/ClubRoom/Team/Formation/FormationEditor")),
           },
         ],
       },
@@ -107,6 +135,7 @@ const router = createBrowserRouter([
           { path: "join", lazy: page(() => import("./pages/Admin/AdminJoin")) },
           { path: "member", lazy: page(() => import("./pages/Admin/AdminMember")) },
           { path: "team", lazy: page(() => import("./pages/Admin/AdminTeam")) },
+          { path: "formation", lazy: page(() => import("./pages/Admin/AdminFormation")) },
           /** 연습실 예약은 팀 관리 안으로 옮김 */
           { path: "practice-place", element: <Navigate to="/admin/team?view=places" replace /> },
           {

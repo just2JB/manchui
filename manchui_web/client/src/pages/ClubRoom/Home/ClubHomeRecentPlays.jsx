@@ -34,7 +34,8 @@ export default function ClubHomeRecentPlays({ userId }) {
           {list.map((item) => (
             <li key={item.id}>
               <Link
-                to={`/club/team/${item.teamId}/formation/${item.id}`}
+                to={`/formation/team/${item.teamId}/${item.id}`}
+                state={{ back: "/club" }}
                 className="dList__row dList__row--play"
                 style={{ "--team": toVisibleTeamColor(item.teamColor) }}
               >

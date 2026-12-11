@@ -33,6 +33,12 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
+  /** 내 대형 휴지통 보관 기간 (일). 지나면 완전 삭제 */
+  formationTrashDays: {
+    type: Number,
+    enum: [7, 14, 30],
+    default: 30,
+  },
   position: {
     type: String,
     default: "댄서",

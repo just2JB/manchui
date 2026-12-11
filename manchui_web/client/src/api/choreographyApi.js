@@ -23,8 +23,54 @@ export async function saveChoreography(id, payload) {
   return data; // { version, updatedAt }
 }
 
+/** 내 대형 (개인) */
+export async function fetchPersonalChoreographies() {
+  const { data } = await apiClient.get("/api/choreography/personal");
+  return data; // { choreographies }
+}
+
+export async function createPersonalChoreography(payload) {
+  const { data } = await apiClient.post("/api/choreography/personal", payload);
+  return data.choreography;
+}
+
+/** 링크 공유 켜기 · 끄기 (개인 대형 주인만) */
+export async function setChoreographyShare(id, enabled) {
+  const { data } = await apiClient.put(`/api/choreography/${id}/share`, { enabled });
+  return data; // { shareKey }
+}
+
+/** 통째로 복사 (음원까지). teamId 없으면 내 대형으로 */
+export async function copyChoreography(id, { teamId = null, title } = {}) {
+  const { data } = await apiClient.post(`/api/choreography/${id}/copy`, { ...(teamId ? { teamId } : {}), title });
+  return data.choreography;
+}
+
 export async function deleteChoreography(id) {
   await apiClient.delete(`/api/choreography/${id}`);
+}
+
+/* ───────── 휴지통 ───────── */
+
+/** { personal: { days, items }, teams: [{ _id, name, teamColor, days, canSetDays, items }], dayOptions } */
+export async function fetchTrash() {
+  const { data } = await apiClient.get("/api/choreography/trash");
+  return data;
+}
+
+/** teamId 없으면 내 휴지통 보관 기간 */
+export async function setTrashDays({ days, teamId = null }) {
+  const { data } = await apiClient.put("/api/choreography/trash/days", { days, ...(teamId ? { teamId } : {}) });
+  return data;
+}
+
+export async function restoreChoreography(id) {
+  const { data } = await apiClient.post(`/api/choreography/${id}/restore`);
+  return data;
+}
+
+export async function purgeChoreography(id) {
+  await apiClient.delete(`/api/choreography/${id}/purge`);
 }
 
 /** policy: "leaders" | "members" */

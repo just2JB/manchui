@@ -13,6 +13,7 @@ const {
   HeadObjectCommand,
   DeleteObjectCommand,
   HeadBucketCommand,
+  CopyObjectCommand,
 } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
@@ -147,6 +148,17 @@ async function deleteObject(key) {
   return getClient().send(new DeleteObjectCommand({ Bucket: getBucket(), Key: key }));
 }
 
+/** 같은 버킷 안에서 파일 복사 (대형 복사 때 음원도 따로 한 벌) */
+async function copyObject(fromKey, toKey) {
+  return getClient().send(
+    new CopyObjectCommand({
+      Bucket: getBucket(),
+      Key: toKey,
+      CopySource: `${getBucket()}/${fromKey.split("/").map(encodeURIComponent).join("/")}`,
+    }),
+  );
+}
+
 /** 키·버킷 이름이 맞는지 확인 */
 async function checkBucket() {
   await getClient().send(new HeadBucketCommand({ Bucket: getBucket() }));
@@ -162,5 +174,6 @@ module.exports = {
   readObjectHead,
   putObject,
   deleteObject,
+  copyObject,
   checkBucket,
 };

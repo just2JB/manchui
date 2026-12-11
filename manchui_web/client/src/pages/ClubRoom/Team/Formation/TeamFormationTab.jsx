@@ -1,18 +1,27 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoAdd, IoCopyOutline, IoCreateOutline, IoDocumentAttachOutline, IoPlay, IoTrashOutline } from "react-icons/io5";
 import {
+  IoAdd,
+  IoCopyOutline,
+  IoCreateOutline,
+  IoDocumentAttachOutline,
+  IoPersonOutline,
+  IoPlay,
+  IoTrashOutline,
+} from "react-icons/io5";
+import {
+  copyChoreography,
   createChoreography,
   deleteChoreography,
-  fetchChoreography,
   fetchTeamChoreographies,
 } from "../../../../api/choreographyApi";
 import StageMenu from "./StageMenu";
+import FormationCard from "./FormationCard";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
-import { TITLE_MAX, createInitialDoc, pickDoc } from "./formationModel";
+import { TITLE_MAX, createInitialDoc } from "./formationModel";
 import { parseShareFile } from "./formationShare";
 
 /** 겹치지 않는 이름: "새 대형", "새 대형 2", … */
@@ -26,27 +35,18 @@ function uniqueTitle(base, list) {
 }
 import "./Formation.css";
 
-function timeAgo(value) {
-  const t = new Date(value).getTime();
-  if (!Number.isFinite(t)) return "";
-  const diff = Math.max(0, Date.now() - t);
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return "방금";
-  if (min < 60) return `${min}분 전`;
-  const hour = Math.floor(min / 60);
-  if (hour < 24) return `${hour}시간 전`;
-  const day = Math.floor(hour / 24);
-  if (day < 30) return `${day}일 전`;
-  return new Date(t).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
-}
 
 /** 꾹 누르기로 메뉴를 여는 시간 · 손가락이 이만큼 움직이면 취소 (px) */
 const LONG_PRESS_MS = 480;
 const LONG_PRESS_SLOP = 8;
 
 /** 팀 메인 '대형' 탭: 안무 목록 + 새로 만들기 (대형 = 안무 하나) */
-const TeamFormationTab = ({ teamId, members }) => {
+/** backTo: 편집기에서 뒤로 가면 돌아올 곳 (동아리방 팀 화면 / 대형 서비스 팀 화면) */
+const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=formation` }) => {
   const nav = useNavigate();
+  // 대형 편집기는 대형 서비스(/formation) 안에서 연다
+  const openEditor = (id, query = "", extraState = {}) =>
+    nav(`/formation/team/${teamId}/${id}${query}`, { state: { back: backTo, ...extraState } });
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(null); // "create" | 복사·삭제 중인 안무 id
@@ -74,7 +74,7 @@ const TeamFormationTab = ({ teamId, members }) => {
       const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
       const created = await createChoreography(teamId, createInitialDoc(uniqueTitle("새 대형", list), people));
       void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      nav(`/club/team/${teamId}/formation/${created._id}?mode=edit`, { state: { isNew: true } });
+      openEditor(created._id, "?mode=edit", { isNew: true });
     } catch (error) {
       await modal(error.response?.data?.message ?? "대형을 만들지 못했어요.");
     } finally {
@@ -94,7 +94,7 @@ const TeamFormationTab = ({ teamId, members }) => {
         title: uniqueTitle(source.title.slice(0, TITLE_MAX), list),
       });
       void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      nav(`/club/team/${teamId}/formation/${created._id}?mode=edit`);
+      openEditor(created._id, "?mode=edit");
     } catch (error) {
       await modal(error.response?.data?.message ?? error.message ?? "파일을 가져오지 못했어요.");
     } finally {
@@ -121,11 +121,9 @@ const TeamFormationTab = ({ teamId, members }) => {
     if (busy) return;
     setBusy(item._id);
     try {
-      const { choreography } = await fetchChoreography(item._id);
-      const source = pickDoc(choreography);
-      await createChoreography(teamId, {
-        ...source,
-        title: uniqueTitle(`${source.title} 복사본`.slice(0, TITLE_MAX), list),
+      await copyChoreography(item._id, {
+        teamId,
+        title: uniqueTitle(`${item.title} 복사본`.slice(0, TITLE_MAX), list),
       });
       await queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
     } catch (error) {
@@ -135,10 +133,24 @@ const TeamFormationTab = ({ teamId, members }) => {
     }
   };
 
+  // 내 대형(개인)으로 복사: 원본은 그대로, 음원까지 한 벌
+  const handleCopyToPersonal = async (item) => {
+    if (busy) return;
+    setBusy(item._id);
+    try {
+      await copyChoreography(item._id);
+      void queryClient.invalidateQueries({ queryKey: ["choreography", "personal"] });
+      await modal(`'${item.title}'을(를) 내 대형으로 복사했어요.`);
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "내 대형으로 복사하지 못했어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleDelete = async (item) => {
     if (busy) return;
-    const ok = await modal(`'${item.title}'을(를) 지울까요?
-모든 대형 카드가 함께 지워지고 되돌릴 수 없어요.`, "confirm");
+    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?\n휴지통에서 되살릴 수 있고, 보관 기간이 지나면 완전히 지워져요.`, "confirm");
     if (!ok) return;
     setBusy(item._id);
     try {
@@ -255,53 +267,18 @@ const TeamFormationTab = ({ teamId, members }) => {
       ) : (
         <ul className="fmTab__grid">
           {list.map((item) => (
-            <li key={item._id} className="fmCard" {...pressHandlers(item)}>
-              <button
-                type="button"
-                className="fmCard__open"
-                onClick={() => nav(`/club/team/${teamId}/formation/${item._id}${canEdit ? "?mode=edit" : ""}`)}
-                aria-label={`${item.title} ${canEdit ? "편집" : "보기"}`}
-              >
-                <span className="fmCard__icon" aria-hidden="true">
-                  <IoPlay />
-                </span>
-                <strong className="fmCard__title">{item.title}</strong>
-                <span className="fmCard__stats">
-                  <span>인원 {item.dancerCount}</span>
-                  <span>대형 {item.formationCount}</span>
-                </span>
-                {item.updatedAt ? (
-                  <span className="fmCard__time">
-                    {timeAgo(item.updatedAt)}
-                    {item.updatedByName ? ` · ${item.updatedByName}` : ""}
-                  </span>
-                ) : null}
-              </button>
-              {/* 재생 모드는 재생 모양 버튼으로 (카드 아이콘 자리에 겹쳐 둔다) */}
-              <button
-                type="button"
-                className="fmCard__play"
-                onClick={() => nav(`/club/team/${teamId}/formation/${item._id}`)}
-                aria-label={`${item.title} 재생`}
-                title="재생 모드"
-              >
-                <IoPlay aria-hidden />
-              </button>
-              {canEdit ? (
-                <div className="fmCard__actions">
-                  <button
-                    type="button"
-                    className="fmCard__copy"
-                    onClick={() => void handleCopy(item)}
-                    disabled={busy != null}
-                    aria-label={`${item.title} 복사`}
-                    title="대형 복사"
-                  >
-                    {busy === item._id ? "…" : <IoCopyOutline aria-hidden />}
-                  </button>
-                </div>
-              ) : null}
-            </li>
+            <FormationCard
+              key={item._id}
+              item={item}
+              liProps={pressHandlers(item)}
+              onOpen={() => openEditor(item._id, canEdit ? "?mode=edit" : "")}
+              onPlay={() => openEditor(item._id)}
+              busy={busy === item._id}
+              onMenu={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setCardMenu({ item, x: r.left + r.width / 2, y: r.bottom });
+              }}
+            />
           ))}
           {createTile}
         </ul>
@@ -336,7 +313,14 @@ const TeamFormationTab = ({ teamId, members }) => {
               key: "play",
               icon: <IoPlay aria-hidden />,
               label: "재생",
-              onClick: () => nav(`/club/team/${teamId}/formation/${cardMenu.item._id}`),
+              onClick: () => openEditor(cardMenu.item._id),
+            },
+            {
+              key: "personal",
+              icon: <IoPersonOutline aria-hidden />,
+              label: "내 대형으로 복사",
+              disabled: busy != null,
+              onClick: () => void handleCopyToPersonal(cardMenu.item),
             },
             ...(canEdit
               ? [
@@ -344,7 +328,7 @@ const TeamFormationTab = ({ teamId, members }) => {
                     key: "edit",
                     icon: <IoCreateOutline aria-hidden />,
                     label: "편집",
-                    onClick: () => nav(`/club/team/${teamId}/formation/${cardMenu.item._id}?mode=edit`),
+                    onClick: () => openEditor(cardMenu.item._id, "?mode=edit"),
                   },
                   {
                     key: "copy",

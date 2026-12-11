@@ -8,10 +8,19 @@ const mongoose = require("mongoose");
  */
 const assetSchema = new mongoose.Schema(
   {
-    /** audio: 팀 음원, image: 프로필 사진 */
+    /** audio: 음원, image: 프로필 사진 */
     kind: { type: String, enum: ["audio", "image"], required: true },
-    /** team: 팀 파일(teamId 필수), user: 본인 파일(uploadedBy 가 주인) */
-    scope: { type: String, enum: ["team", "user"], required: true },
+    /**
+     * team: 팀 파일(teamId 필수, 예전 팀 음원), user: 본인 파일(uploadedBy 가 주인),
+     * choreography: 대형 하나에 붙은 음원(choreographyId 필수) — 그 대형을 볼 수 있으면 듣고, 고칠 수 있으면 바꾼다
+     */
+    scope: { type: String, enum: ["team", "user", "choreography"], required: true },
+    choreographyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Choreography",
+      default: null,
+      index: true,
+    },
     teamId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Team",

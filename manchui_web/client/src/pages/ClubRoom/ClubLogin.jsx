@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { IoChevronBack, IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import Cup, { CUP_TYPES } from "../../components/Cup/Cup";
 import "./ClubLogin.css";
+import { useMediaQuery } from "./Team/Formation/useMediaQuery";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import {
   loginClubRoom,
@@ -21,9 +22,17 @@ import { setAccessToken } from "../../api/tokenStorage";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 import { resolveClubAllowedPath } from "../../config/clubFeatureFlags";
-const LOGIN_STEP_COUNT = 2;
-const SIGNUP_STEP_COUNT = 6;
-const KAKAO_SIGNUP_STEP_COUNT = 2;
+/* 로그인은 이메일 · 비밀번호를 한 화면에 */
+const LOGIN_STEP_COUNT = 1;
+/* 회원가입도 모든 칸을 한 화면에 (이메일 인증은 칸 옆 버튼) */
+const SIGNUP_STEP_COUNT = 1;
+const KAKAO_SIGNUP_STEP_COUNT = 1;
+/* 폰 회원가입은 세 쪽으로: 이름 · 아이디 / 이메일 · 인증 / 비밀번호 */
+const SU_PAGES = [
+  [0, 1],
+  [2, 3],
+  [4, 5],
+];
 
 const LOGIN_HEADLINES = [
   "이메일을 입력해 주세요.",
@@ -112,6 +121,11 @@ const ClubLogin = () => {
 
   const formRef = useRef(null);
   const nextBlockRef = useRef(null);
+  // 넓은 화면: 입력은 왼쪽, 버튼 묶음은 오른쪽 칸에 (좁은 화면은 지금 입력칸 아래로)
+  const wide = useMediaQuery("(min-width: 900px)");
+  const [suPage, setSuPage] = useState(0);
+  const paged = isSignUpMode && !isKakaoSignupMode && !wide;
+  const sideRef = useRef(null);
   const nextButtonRef = useRef(null);
   const wizardNavKeyRef = useRef(null);
   const loginEmailRef = useRef(null);
@@ -290,11 +304,11 @@ const ClubLogin = () => {
     }
   };
 
-  const validateCurrentStep = () => {
+  const validateCurrentStep = (step = formStep) => {
     setFieldError(null);
     setInlineError(null);
     if (isKakaoSignupMode) {
-      if (formStep === 0) {
+      if (step === 0) {
         const payload = resolveKakaoSignupPayload({
           signupTokenFromState: kakaoSignupToken,
           signupTokenFromUrl: searchParams.get("signupToken"),
@@ -309,7 +323,7 @@ const ClubLogin = () => {
         }
         return true;
       }
-      if (formStep === 1) {
+      if (step === 1) {
         const { Identification } = getKakaoFieldValues();
         if (!Identification) {
           setFieldError("id");
@@ -323,16 +337,22 @@ const ClubLogin = () => {
     }
     if (!isSignUpMode) {
       const { email, password } = getLoginFieldValues();
-      if (formStep === 0) {
+      if (step === 0) {
         if (!isValidEmail(email)) {
           setFieldError("email");
           setInlineError("올바른 이메일 주소를 입력해 주세요.");
           loginEmailRef.current?.focus();
           return false;
         }
+        if (!(password || "").trim()) {
+          setFieldError("password");
+          setInlineError("비밀번호를 입력해 주세요.");
+          loginPasswordRef.current?.focus();
+          return false;
+        }
         return true;
       }
-      if (formStep === 1) {
+      if (step === 1) {
         if (!(password || "").trim()) {
           setFieldError("password");
           setInlineError("비밀번호를 입력해 주세요.");
@@ -342,7 +362,7 @@ const ClubLogin = () => {
         return true;
       }
     } else {
-      if (formStep === 0) {
+      if (step === 0) {
         if (!(signUpForm.username || "").trim()) {
           setFieldError("username");
           setInlineError("이름을 입력해 주세요.");
@@ -351,7 +371,7 @@ const ClubLogin = () => {
         }
         return true;
       }
-      if (formStep === 1) {
+      if (step === 1) {
         if (!(signUpForm.Identification || "").trim()) {
           setFieldError("id");
           setInlineError("아이디를 입력해 주세요.");
@@ -360,7 +380,7 @@ const ClubLogin = () => {
         }
         return true;
       }
-      if (formStep === 2) {
+      if (step === 2) {
         const email = getSignUpEmailValue();
         if (!isValidEmail(email)) {
           setFieldError("email");
@@ -370,7 +390,7 @@ const ClubLogin = () => {
         }
         return true;
       }
-      if (formStep === 3) {
+      if (step === 3) {
         if (isCurrentEmailVerified()) return true;
         if (!/^\d{6}$/.test((emailCode || "").trim())) {
           setFieldError("verify");
@@ -380,7 +400,7 @@ const ClubLogin = () => {
         }
         return true;
       }
-      if (formStep === 4) {
+      if (step === 4) {
         if (!(signUpForm.password || "").trim()) {
           setFieldError("password");
           setInlineError("비밀번호를 입력해 주세요.");
@@ -389,7 +409,7 @@ const ClubLogin = () => {
         }
         return true;
       }
-      if (formStep === 5) {
+      if (step === 5) {
         if (signUpForm.password !== signUpForm.confirmPassword) {
           setFieldError("confirm");
           setInlineError("비밀번호 확인이 일치하지 않습니다.");
@@ -400,6 +420,70 @@ const ClubLogin = () => {
       }
     }
     return true;
+  };
+
+  /** 회원가입 · 카카오 가입: 모든 칸 확인 */
+  const goToSuPage = (next) => {
+    setFieldError(null);
+    setInlineError(null);
+    setSuPage(next);
+    const refs = [suNameRef, suIdRef, suEmailRef, suVerifyRef, suPwRef, suPw2Ref];
+    requestAnimationFrame(() => refs[SU_PAGES[next][0]]?.current?.focus());
+  };
+
+  const validateSignupAll = () => {
+    const steps = isKakaoSignupMode ? [0, 1] : [0, 1, 2, 4, 5];
+    for (const step of steps) {
+      if (!validateCurrentStep(step)) return false;
+    }
+    if (!isKakaoSignupMode && !isCurrentEmailVerified()) {
+      setFieldError("verify");
+      setInlineError("이메일 인증을 완료해 주세요.");
+      (resendCooldownSec > 0 ? suVerifyRef : suEmailRef).current?.focus();
+      return false;
+    }
+    return true;
+  };
+
+  const sendEmailCode = async () => {
+    if (loading || resendCooldownSec > 0) return;
+    if (!validateCurrentStep(2)) return;
+    try {
+      setLoading(true);
+      const data = await sendSignupEmailCode(getSignUpEmailValue());
+      setEmailVerificationToken("");
+      setVerifiedEmail("");
+      setEmailCode("");
+      setResendCooldownSec(60);
+      setInlineError(null);
+      await manchuiModal(
+        `${data?.sentTo || getSignUpEmailValue()}로 인증번호를 발송했습니다.\n받은편지함·스팸함을 확인해 주세요.`,
+      );
+      suVerifyRef.current?.focus();
+    } catch (error) {
+      setInlineError(error?.response?.data?.message || "인증번호 발송에 실패했습니다.");
+      if (error?.response?.status === 409) setFieldError("email");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyEmailCode = async () => {
+    if (loading) return;
+    if (!validateCurrentStep(3)) return;
+    try {
+      setLoading(true);
+      const data = await verifySignupEmailCode(getSignUpEmailValue(), emailCode.trim());
+      setEmailVerificationToken(data.emailVerificationToken);
+      setVerifiedEmail(getSignUpEmail());
+      setInlineError(null);
+      suPwRef.current?.focus();
+    } catch (error) {
+      setInlineError(error?.response?.data?.message || "인증번호 확인에 실패했습니다.");
+      setFieldError("verify");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const runLogin = async () => {
@@ -526,6 +610,26 @@ const ClubLogin = () => {
   const handleNext = async (e) => {
     e?.preventDefault?.();
     if (loading) return;
+    if (paged && suPage < SU_PAGES.length - 1) {
+      const fields = suPage === 1 ? [2] : SU_PAGES[suPage];
+      for (const step of fields) {
+        if (!validateCurrentStep(step)) return;
+      }
+      if (suPage === 1 && !isCurrentEmailVerified()) {
+        setFieldError("verify");
+        setInlineError("이메일 인증을 완료해 주세요.");
+        return;
+      }
+      goToSuPage(suPage + 1);
+      return;
+    }
+    if (isSignUpMode || isKakaoSignupMode) {
+      if (!validateSignupAll()) return;
+      blurActiveInput();
+      if (isKakaoSignupMode) await runKakaoSignup();
+      else await runSignup();
+      return;
+    }
     if (!validateCurrentStep()) return;
 
     const lastIndex = stepCount - 1;
@@ -635,6 +739,7 @@ const ClubLogin = () => {
       }
     }
     setIsSignUpMode((p) => !p);
+    setSuPage(0);
     setFormStep(0);
     setFieldError(null);
     setInlineError(null);
@@ -645,27 +750,6 @@ const ClubLogin = () => {
     setEmailVerificationToken("");
     setVerifiedEmail("");
     setResendCooldownSec(0);
-  };
-
-  const handleResendEmailCode = async () => {
-    if (loading || resendCooldownSec > 0 || !isValidEmail(getSignUpEmailValue())) return;
-    try {
-      setLoading(true);
-      const data = await sendSignupEmailCode(getSignUpEmailValue());
-      setEmailVerificationToken("");
-      setVerifiedEmail("");
-      setEmailCode("");
-      setResendCooldownSec(60);
-      setInlineError(null);
-      await manchuiModal("인증번호를 다시 발송했습니다.");
-      suVerifyRef.current?.focus();
-    } catch (error) {
-      await manchuiModal(
-        error?.response?.data?.message || "인증번호 재발송에 실패했습니다.",
-      );
-    } finally {
-      setLoading(false);
-    }
   };
 
   const goToFormStep = useCallback((step) => {
@@ -679,17 +763,16 @@ const ClubLogin = () => {
     const block = nextBlockRef.current;
     if (!form || !block) return;
     const boxes = form.querySelectorAll(".clubLoginForm__inputbox");
-    let idx = Math.min(formStep, Math.max(0, boxes.length - 1));
+    let idx = Math.max(0, boxes.length - 1);
+    // 숨긴 칸(폰 회원가입의 다른 쪽) 말고 보이는 마지막 칸 아래로
+    while (idx > 0 && boxes[idx].classList.contains("hidden")) idx -= 1;
     /* 로그인 1단계+자동완성: 이메일 → 비밀번호 → 버튼 순으로 보이게 버튼 블록을 비밀번호 칸 아래로 */
     if (!isSignUpMode && !isKakaoSignupMode && boxes.length >= 2) {
-      const email = (loginEmailRef.current?.value ?? loginForm.email).trim();
-      const password =
-        loginPasswordRef.current?.value ?? loginForm.password;
-      if (formStep === 0 && isValidEmail(email) && password.trim()) {
-        idx = 1;
-      }
+      idx = 1;
     }
-    if (boxes[idx]) {
+    if (wide && sideRef.current) {
+      sideRef.current.appendChild(block);
+    } else if (boxes[idx]) {
       boxes[idx].appendChild(block);
     }
     const refs = getInputRefs();
@@ -702,7 +785,8 @@ const ClubLogin = () => {
       }
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, loginForm.email, loginForm.password]);
+    // sessionReady: 확인 중 화면에서는 폼이 없어서, 폼이 나타난 뒤 다시 버튼 블록을 옮긴다
+  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, loginForm.email, loginForm.password, sessionReady, wide, suPage]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -777,9 +861,9 @@ const ClubLogin = () => {
 
   const nextButtonLabel = (() => {
     if (loading) return "처리 중…";
+    if (paged && suPage < SU_PAGES.length - 1) return `다음 (${suPage + 1}/${SU_PAGES.length})`;
     if (isKakaoSignupMode) {
-      if (formStep >= KAKAO_SIGNUP_STEP_COUNT - 1) return "가입 완료";
-      return "다음";
+      return "가입 완료";
     }
     const { email: loginEmailNow, password: loginPwNow } =
       !isSignUpMode && formStep === 0 ? getLoginFieldValues() : { email: "", password: "" };
@@ -805,19 +889,15 @@ const ClubLogin = () => {
   })();
 
   const loginUiFields = !isSignUpMode && !isKakaoSignupMode ? getLoginFieldValues() : null;
-  const loginEarlyPasswordRow = Boolean(
-    loginUiFields &&
-      formStep === 0 &&
-      isValidEmail(loginUiFields.email) &&
-      loginUiFields.password.trim(),
-  );
+  // 로그인에서는 비밀번호 칸도 처음부터 보인다
+  const loginEarlyPasswordRow = Boolean(loginUiFields);
 
   const inputboxClass = (index, errKey) => {
     let vis;
     if (!isSignUpMode && !isKakaoSignupMode && index === 1) {
       vis = formStep > 0 || loginEarlyPasswordRow ? "visible" : "hidden";
     } else {
-      vis = formStep > index - 1 ? "visible" : "hidden";
+      vis = paged && !SU_PAGES[suPage].includes(index) ? "hidden" : "visible";
     }
     const shake =
       fieldError === errKey ? "clubLoginForm__inputbox--shake" : "";
@@ -850,7 +930,10 @@ const ClubLogin = () => {
   }
 
   return (
-    <div className="clubLoginForm">
+    <div className={`clubLoginForm clubLoginForm--card${isSignUpMode || isKakaoSignupMode ? " clubLoginForm--steps" : ""}`}>
+      {/* 카드 형식: 머리 · 입력을 한 판(panel) 위에 */}
+      <div className="clubLoginForm__panel">
+        <img src="/logos/longLogo_white.png" alt="만취" className="clubLoginForm__logo" />
       <div className="clubLoginForm__stateBar">
         <Link
           to="/"
@@ -897,6 +980,7 @@ const ClubLogin = () => {
           </div>
         </div>
         <div className="clubLoginForm__stateBarRow">
+          {/* 카드 형식 머리: 로고 · 동아리방 이름 · 지금 화면 (여기? 로그인과 같은 형식) */}
           <p
             className="clubLoginForm__windowTag"
             aria-label={
@@ -952,16 +1036,9 @@ const ClubLogin = () => {
           >
             {nextButtonLabel}
           </button>
-          {isSignUpMode && formStep === 3 && !isCurrentEmailVerified() ? (
-            <button
-              type="button"
-              className="clubLoginForm__resendButton"
-              onClick={() => void handleResendEmailCode()}
-              disabled={loading || resendCooldownSec > 0}
-            >
-              {resendCooldownSec > 0
-                ? `인증번호 재발송 (${resendCooldownSec}초)`
-                : "인증번호 재발송"}
+          {paged && suPage > 0 ? (
+            <button type="button" className="clubLoginForm__backStep" onClick={() => goToSuPage(suPage - 1)}>
+              이전 단계
             </button>
           ) : null}
           {!isKakaoSignupMode ? (
@@ -1015,7 +1092,6 @@ const ClubLogin = () => {
                 onChange={handleKakaoSignupChange}
                 autoComplete="nickname"
                 required
-                disabled={formStep !== 0}
               />
             </div>
             <div
@@ -1037,7 +1113,6 @@ const ClubLogin = () => {
                 onChange={handleKakaoSignupChange}
                 autoComplete="username"
                 required
-                disabled={formStep !== 1}
               />
             </div>
           </>
@@ -1064,7 +1139,6 @@ const ClubLogin = () => {
                 onInput={handleLoginChange}
                 autoComplete="email"
                 required
-                disabled={formStep !== 0}
               />
             </div>
             <div
@@ -1129,7 +1203,6 @@ const ClubLogin = () => {
                 onChange={handleSignUpChange}
                 autoComplete="name"
                 required
-                disabled={formStep !== 0}
               />
             </div>
             <div
@@ -1151,7 +1224,6 @@ const ClubLogin = () => {
                 onChange={handleSignUpChange}
                 autoComplete="username"
                 required
-                disabled={formStep !== 1}
               />
             </div>
             <div
@@ -1164,8 +1236,16 @@ const ClubLogin = () => {
               >
                 이메일
               </label>
+              <div className="clubLoginForm__codeRow">
               <input
                 id="club-su-email"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void sendEmailCode();
+                  }
+                }}
                 ref={suEmailRef}
                 className="clubLoginForm__input"
                 type="email"
@@ -1175,12 +1255,18 @@ const ClubLogin = () => {
                 onInput={handleSignUpChange}
                 autoComplete="email"
                 required
-                disabled={formStep < 2}
-                readOnly={formStep > 2}
-                onFocus={() => {
-                  if (formStep !== 2) goToFormStep(2);
-                }}
               />
+              {isCurrentEmailVerified() ? null : (
+                <button
+                  type="button"
+                  className="clubLoginForm__codeButton"
+                  onClick={() => void sendEmailCode()}
+                  disabled={loading || resendCooldownSec > 0}
+                >
+                  {resendCooldownSec > 0 ? `다시 받기 ${resendCooldownSec}초` : "인증번호 받기"}
+                </button>
+              )}
+              </div>
             </div>
             <div
               className={`${inputboxClass(3, "verify")} ${inputboxNavClass(3)} ${isCurrentEmailVerified() ? "clubLoginForm__inputbox--verified" : ""}`.trim()}
@@ -1200,9 +1286,16 @@ const ClubLogin = () => {
                   <span className="clubLoginForm__verifyDoneBadge">인증 완료</span>
                 </div>
               ) : (
-                <>
+                <div className="clubLoginForm__codeRow">
                   <input
                     id="club-su-verify"
+                    onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void verifyEmailCode();
+                  }
+                }}
                     ref={suVerifyRef}
                     className="clubLoginForm__input clubLoginForm__input--verify"
                     type="text"
@@ -1214,9 +1307,16 @@ const ClubLogin = () => {
                     placeholder="6자리 숫자"
                     maxLength={6}
                     required
-                    disabled={formStep !== 3}
                   />
-                </>
+                  <button
+                    type="button"
+                    className="clubLoginForm__codeButton"
+                    onClick={() => void verifyEmailCode()}
+                    disabled={loading}
+                  >
+                    확인
+                  </button>
+                </div>
               )}
             </div>
             <div
@@ -1240,12 +1340,10 @@ const ClubLogin = () => {
                   onChange={handleSignUpChange}
                   autoComplete="new-password"
                   required
-                  disabled={formStep !== 4}
                 />
                 <button
                   type="button"
                   className="clubLoginForm__pwToggle"
-                  disabled={formStep !== 4}
                   aria-label={showSignUpPw ? "비밀번호 숨기기" : "비밀번호 보기"}
                   aria-pressed={showSignUpPw}
                   onClick={() => setShowSignUpPw((v) => !v)}
@@ -1279,12 +1377,10 @@ const ClubLogin = () => {
                   onChange={handleSignUpChange}
                   autoComplete="new-password"
                   required
-                  disabled={formStep !== 5}
                 />
                 <button
                   type="button"
                   className="clubLoginForm__pwToggle"
-                  disabled={formStep !== 5}
                   aria-label={showSignUpPw2 ? "비밀번호 숨기기" : "비밀번호 보기"}
                   aria-pressed={showSignUpPw2}
                   onClick={() => setShowSignUpPw2((v) => !v)}
@@ -1300,6 +1396,8 @@ const ClubLogin = () => {
           </>
         )}
       </form>
+      <div ref={sideRef} className="clubLoginForm__side" />
+      </div>
     </div>
   );
 };

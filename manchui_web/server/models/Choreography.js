@@ -1,7 +1,9 @@
 const mongoose = require("mongoose");
 
 /**
- * 팀 안무(대형). 무대 위 댄서 배치를 대형(장면) 단위로 저장한다.
+ * 안무(대형). 무대 위 댄서 배치를 대형(장면) 단위로 저장한다.
+ * 주인은 팀(teamId) 이거나 개인(ownerId) 중 하나.
+ * 개인 대형은 shareKey 가 있으면 그 키를 아는 동아리 계정이 볼 수 있다 (링크 공유).
  *
  * 좌표는 미터 단위, 관객이 보는 방향 기준:
  *   x: 무대 왼쪽 끝 0 → 오른쪽 끝 stage.width
@@ -19,9 +21,22 @@ const choreographySchema = new mongoose.Schema(
     teamId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Team",
-      required: true,
+      default: null,
       index: true,
     },
+    /** 개인 대형의 주인 (팀 대형이면 null) */
+    ownerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    /** 개인 대형 보기 링크 키 (없으면 공유 안 함) */
+    shareKey: { type: String, default: null },
+    /** 휴지통: 지운 때 · 지운 사람 · 완전 삭제될 때 (null 이면 휴지통 아님) */
+    deletedAt: { type: Date, default: null, index: true },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    purgeAt: { type: Date, default: null, index: true },
     title: { type: String, required: true, maxlength: 60 },
     stage: {
       width: { type: Number, default: 10 },

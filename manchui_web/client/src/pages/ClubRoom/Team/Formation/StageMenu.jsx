@@ -4,7 +4,7 @@ import { MarkGlyph } from "./MarkBar";
 
 /**
  * 빈 무대를 꾹 누르거나 우클릭하면 그 자리에 뜨는 메뉴.
- * items: [{ key, icon, label, onClick, disabled, danger }]
+ * items: [{ key, icon, label, onClick, disabled, danger, keepOpen }] (keepOpen: 눌러도 닫지 않음, 하위 메뉴로 바꿀 때)
  * (대형 목록 카드 메뉴로도 쓴다: label 로 메뉴 이름)
  */
 const StageMenu = ({ x, y, items, onClose, label = "무대 메뉴" }) => {
@@ -47,7 +47,7 @@ const StageMenu = ({ x, y, items, onClose, label = "무대 메뉴" }) => {
           className={`fmMenu__item${item.danger ? " fmMenu__item--danger" : ""}`}
           disabled={item.disabled}
           onClick={() => {
-            onClose();
+            if (!item.keepOpen) onClose();
             item.onClick();
           }}
         >

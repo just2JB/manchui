@@ -152,7 +152,8 @@ function cleanChoreographyPayload(body, team) {
   if (rawDancers.length > LIMITS.dancers) {
     return { ok: false, message: `인원은 ${LIMITS.dancers}명까지 넣을 수 있어요.` };
   }
-  const memberIds = new Set((team.members || []).map((m) => String(m)));
+  // 개인 대형(team 없음)은 멤버 연결 없이
+  const memberIds = new Set((team?.members || []).map((m) => String(m)));
   const dancerIds = new Set();
   const usedMemberIds = new Set();
   const dancers = [];

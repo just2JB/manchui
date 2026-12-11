@@ -1,0 +1,885 @@
+/* 대형 서비스(/formation) 바탕 · 로그인 · 홈 · 팀 화면. 색은 동아리방 팔레트(--club-*)를 그대로 쓴다 */
+
+.fmApp {
+  min-height: 100dvh;
+  background: var(--club-bg);
+  color: var(--club-text);
+}
+
+/* ───────── 표시 ───────── */
+.fmMark__floor {
+  fill: rgba(var(--club-ink-rgb), 0.08);
+  stroke: rgba(var(--club-ink-rgb), 0.2);
+}
+.fmMark__dot {
+  fill: var(--club-text);
+}
+/* 물음표 선 = 이동 동선 (점선) */
+.fmMark__path {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 3.2;
+}
+
+/* ───────── 위쪽 줄 ───────── */
+.fmAppBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  background: color-mix(in srgb, var(--club-bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(var(--club-ink-rgb), 0.08);
+}
+.fmAppBar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.fmAppBar__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fmAppBar__icon,
+.fmAppBar__meBtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.fmAppBar__icon:hover,
+.fmAppBar__meBtn:hover {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmAppBar__me {
+  position: relative;
+}
+.fmAppBar__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--club-surface);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.1),
+    0 16px 36px -16px rgba(0, 0, 0, 0.6);
+}
+.fmAppBar__menuName {
+  margin: 0;
+  padding: 8px 10px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmAppBar__menuItem {
+  display: block;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fmAppBar__menuItem:hover {
+  background: rgba(var(--club-ink-rgb), 0.07);
+}
+.fmAppBar__menuItem--danger {
+  color: #ef4444;
+}
+
+/* ───────── 홈 · 팀 ───────── */
+.fmHome {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom, 0px));
+}
+.fmHome__section {
+  display: grid;
+  gap: 12px;
+}
+.fmHome__section + .fmHome__section {
+  margin-top: 32px;
+}
+.fmHome__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmHome__empty {
+  margin: 0;
+  padding: 24px 16px;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.fmHome__teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .fmHome__teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fmHome__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.fmHome__back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.fmHome__back:hover {
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmHome__teamName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmHome__teamDot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--team-accent, var(--club-text));
+}
+
+/* ───────── 로그인 ───────── */
+.fmAuth {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+.fmAuth__card {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 380px;
+}
+.fmAuth__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.fmAuth__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.fmAuth__sub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+}
+.fmAuth__form {
+  display: grid;
+  gap: 12px;
+}
+.fmAuth__field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+.fmAuth__field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  box-shadow: inset 0 0 0 1px rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.fmAuth__field input:focus {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--club-ink-rgb), 0.45);
+}
+.fmAuth__pw {
+  position: relative;
+}
+.fmAuth__pw input {
+  padding-right: 48px;
+}
+.fmAuth__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 1.1rem;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.fmAuth__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #ef4444;
+}
+.fmAuth__primary,
+.fmAuth__kakao {
+  height: 50px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fmAuth__primary {
+  margin-top: 4px;
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmAuth__primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fmAuth__kakao {
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+}
+.fmAuth__kakao:hover {
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmAuth__or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+.fmAuth__or::before,
+.fmAuth__or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--club-ink-rgb), 0.1);
+}
+.fmAuth__foot {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--club-text-muted);
+  text-align: center;
+}
+.fmAuth__foot a {
+  color: var(--club-text);
+  font-weight: 700;
+}
+
+/* ───────── 스플래시 (처음 들어올 때 한 번) : 편집기 여는 중 화면과 같은 작은 무대 ───────── */
+.fmSplash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--club-bg);
+  color: var(--club-text);
+  transition: opacity 0.35s ease;
+}
+.fmSplash--leave {
+  opacity: 0;
+  pointer-events: none;
+}
+.fmSplash__stage {
+  width: min(240px, 64vw);
+  height: auto;
+  overflow: visible;
+}
+.fmSplash__grid line {
+  stroke: rgba(var(--club-ink-rgb), 0.1);
+  stroke-width: 0.4;
+}
+/* 두 줄 → 물음표: 끌어다 놓듯 살짝 지나쳤다가 칸에 딱 (편집기 여는 중과 같은 움직임) */
+.fmSplash__dot {
+  fill: var(--club-text);
+  transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px));
+  animation: fmSplashMove 0.7s calc(0.25s + var(--i) * 0.04s) cubic-bezier(0.5, 1.6, 0.4, 1) both;
+}
+@keyframes fmSplashMove {
+  from { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+  to { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)); }
+}
+.fmSplash__name {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  animation: fmSplashUp 0.4s 1s ease-out both;
+}
+@keyframes fmSplashUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmSplash *,
+  .fmSplash {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ───────── 홈 탭: 목록 · 소개 ───────── */
+.fmHome__tabs {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: 20px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmHome__tab {
+  min-width: 72px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmHome__tab[aria-selected="true"] {
+  background: var(--club-surface);
+  color: var(--club-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ───────── 소개 ───────── */
+.fmAbout {
+  display: grid;
+  gap: 28px;
+}
+.fmAbout__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px 8px;
+  text-align: center;
+}
+.fmAbout__name {
+  margin: 6px 0 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.fmAbout__lead {
+  margin: 0;
+  max-width: 460px;
+  color: var(--club-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.fmAbout__start {
+  margin-top: 8px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmAbout__start:active {
+  transform: scale(0.97);
+}
+.fmAbout__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fmAbout__item {
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+}
+.fmAbout__demo {
+  padding: 12px;
+  border-bottom: 1px solid var(--club-surface-2);
+  background: rgba(var(--club-ink-rgb), 0.03);
+}
+.fmAbout__text {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+.fmAbout__badge {
+  margin: 4px 0 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.fmAbout__item strong {
+  font-size: 0.9375rem;
+}
+.fmAbout__item p {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+/* ───────── 소개 시연 (FormationDemos) ───────── */
+.fmDemo {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--club-text);
+}
+.fmDemo--off,
+.fmDemo--off * {
+  animation-play-state: paused !important;
+}
+.fmDemo__floor {
+  fill: rgba(var(--club-ink-rgb), 0.04);
+  stroke: rgba(var(--club-ink-rgb), 0.14);
+  stroke-width: 0.5;
+}
+.fmDemo__grid line {
+  stroke: rgba(var(--club-ink-rgb), 0.08);
+  stroke-width: 0.35;
+}
+.fmDemo__front {
+  fill: var(--club-text-muted);
+  font-size: 3.6px;
+  text-anchor: middle;
+}
+.fmDemo__dot {
+  fill: var(--club-text);
+}
+.fmDemo__num {
+  fill: var(--club-bg);
+  font-size: 4.4px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.fmDemo__ring {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 0.7;
+  stroke-dasharray: 2 1.3;
+}
+.fmDemo__cursor {
+  fill: var(--club-text);
+  stroke: var(--club-bg);
+  stroke-width: 0.6;
+}
+/* 대형 짜기: 무대 밖에서 끌어와 칸에 딱 (살짝 지나쳤다가) → 고른 표시 */
+.fmDemo__drag {
+  animation: fmDemoDrag 3.6s infinite;
+}
+.fmDemo__drag .fmDemo__ring {
+  animation: fmDemoRing 3.6s infinite;
+}
+.fmDemo__drag .fmDemo__cursor {
+  animation: fmDemoCursor 3.6s infinite;
+}
+@keyframes fmDemoDrag {
+  0% { transform: translate(110px, 64px); opacity: 0; }
+  10% { transform: translate(110px, 64px); opacity: 1; animation-timing-function: cubic-bezier(0.5, 1.5, 0.4, 1); }
+  45%, 88% { transform: translate(76px, 36px); opacity: 1; }
+  100% { transform: translate(76px, 36px); opacity: 0; }
+}
+@keyframes fmDemoRing {
+  0%, 46% { opacity: 0; }
+  52%, 100% { opacity: 1; }
+}
+@keyframes fmDemoCursor {
+  0%, 48% { opacity: 1; }
+  58%, 100% { opacity: 0; }
+}
+/* 동선 재생 */
+.fmDemo__path {
+  fill: none;
+  stroke: var(--club-text-muted);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 2.4;
+}
+.fmDemo__block {
+  fill: rgba(var(--club-ink-rgb), 0.16);
+}
+.fmDemo__move {
+  fill: rgba(var(--club-ink-rgb), 0.1);
+}
+.fmDemo__head {
+  stroke: var(--club-text);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+/* 음원: 박자선은 초록 (편집기와 같은 뜻) */
+.fmDemo__wave {
+  fill: rgba(var(--club-ink-rgb), 0.28);
+}
+.fmDemo__beat {
+  stroke: #16a34a;
+  stroke-width: 0.45;
+  opacity: 0.7;
+}
+.fmDemo__beat--bar {
+  stroke-width: 0.8;
+  opacity: 0.9;
+}
+.fmDemo__count {
+  fill: #16a34a;
+}
+.fmDemo__countNum {
+  fill: #fff;
+  font-size: 4.4px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+/* 템플릿: 줄 → V → 원 (편집기 여는 중과 같은 움직임) */
+.fmDemo__shape {
+  transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px));
+  animation: fmDemoShape 4.2s cubic-bezier(0.5, 1.4, 0.4, 1) infinite;
+}
+@keyframes fmDemoShape {
+  0%, 22% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+  33%, 55% { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)); }
+  66%, 88% { transform: translate(calc(var(--x2) * 1px), calc(var(--y2) * 1px)); }
+  100% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)); }
+}
+.fmDemo__chipOn {
+  fill: var(--club-text);
+  animation: fmDemoChip 4.2s cubic-bezier(0.5, 1.4, 0.4, 1) infinite;
+}
+@keyframes fmDemoChip {
+  0%, 22% { transform: translateX(0); }
+  33%, 55% { transform: translateX(23px); }
+  66%, 88% { transform: translateX(46px); }
+  100% { transform: translateX(0); }
+}
+.fmDemo__chip {
+  fill: var(--club-text-muted);
+  font-size: 4.6px;
+  font-weight: 700;
+  text-anchor: middle;
+  mix-blend-mode: difference;
+}
+/* 무대 전체 보기 · 메모 */
+.fmDemo__bar {
+  fill: rgba(var(--club-ink-rgb), 0.14);
+}
+.fmDemo__bar--top {
+  animation: fmDemoBarTop 4.4s ease-in-out infinite;
+}
+.fmDemo__bar--bottom {
+  animation: fmDemoBarBottom 4.4s ease-in-out infinite;
+}
+@keyframes fmDemoBarTop {
+  0%, 20%, 92%, 100% { transform: none; opacity: 1; }
+  32%, 80% { transform: translateY(-6px); opacity: 0; }
+}
+@keyframes fmDemoBarBottom {
+  0%, 20%, 92%, 100% { transform: none; opacity: 1; }
+  32%, 80% { transform: translateY(6px); opacity: 0; }
+}
+.fmDemo__inner {
+  fill: rgba(var(--club-ink-rgb), 0.05);
+  stroke: rgba(var(--club-ink-rgb), 0.16);
+  stroke-width: 0.4;
+}
+.fmDemo__zoom {
+  transform-box: view-box;
+  transform-origin: 60px 36px;
+  animation: fmDemoZoom 4.4s ease-in-out infinite;
+}
+@keyframes fmDemoZoom {
+  0%, 20%, 92%, 100% { transform: none; }
+  32%, 80% { transform: scale(1.32); }
+}
+.fmDemo__memo path {
+  fill: var(--club-text);
+}
+.fmDemo__memo text {
+  fill: var(--club-bg);
+  font-size: 4.2px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.fmDemo__memo {
+  transform-box: fill-box;
+  transform-origin: 30% 100%;
+  animation: fmDemoMemo 4.4s ease-out infinite;
+}
+@keyframes fmDemoMemo {
+  0%, 40% { opacity: 0; transform: scale(0.6); }
+  48%, 78% { opacity: 1; transform: none; }
+  86%, 100% { opacity: 0; transform: none; }
+}
+/* 팀과 같이: 무대 하나 · 팀원 넷 (정적) */
+.fmDemo__teamLine {
+  fill: none;
+  stroke: rgba(var(--club-ink-rgb), 0.28);
+  stroke-width: 0.6;
+  stroke-dasharray: 1.6 1.4;
+}
+.fmDemo__person {
+  fill: var(--club-text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmDemo,
+  .fmDemo * {
+    animation: none !important;
+  }
+}
+
+/* ───────── 로그인 배경: 화면 전체 무대에서 대형이 계속 바뀌고 동선이 점선으로 잠깐 ───────── */
+.fmAuth {
+  position: relative;
+  overflow: hidden;
+  /* 편집기 무대 바닥과 같은 면 (어두운 테마 #151517) */
+  background: #151517;
+}
+body[data-club-theme="light"] .fmAuth {
+  background: #ececee;
+}
+.fmAuth__card {
+  position: relative;
+  z-index: 1;
+}
+.fmLoginStage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.fmLoginStage__grid line {
+  stroke: rgba(var(--club-ink-rgb), 0.1);
+  stroke-width: 0.25;
+}
+.fmLoginStage__paths path {
+  fill: none;
+  stroke: var(--club-text-muted);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 2;
+  animation: fmLoginPath 2.2s ease-out both;
+}
+@keyframes fmLoginPath {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  55% { opacity: 0.7; }
+  100% { opacity: 0; }
+}
+.fmLoginStage__dot {
+  fill: var(--club-text);
+  transition: transform 1.1s cubic-bezier(0.5, 1.3, 0.4, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmLoginStage__dot,
+  .fmLoginStage__paths path {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ───────── 휴지통 ───────── */
+.fmTrash__hint {
+  margin: -6px 0 20px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmTrash__section {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.fmTrash__sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fmTrash__sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--club-text);
+}
+.fmTrash__days {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+}
+.fmTrash__days select {
+  padding: 6px 8px;
+  border: 1px solid var(--club-border);
+  border-radius: 8px;
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+}
+.fmTrash__days select:disabled {
+  opacity: 0.6;
+}
+.fmTrash__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fmTrash__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--club-border);
+  border-radius: 14px;
+  background: var(--club-surface);
+}
+.fmTrash__info {
+  flex: 1;
+  min-width: 0;
+}
+.fmTrash__name {
+  margin: 0 0 2px;
+  overflow: hidden;
+  color: var(--club-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmTrash__meta {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmTrash__actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.fmTrash__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 10px;
+  border: 1px solid var(--club-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fmTrash__btn:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmTrash__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fmTrash__btn--danger {
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #ef4444;
+}
+@media (max-width: 560px) {
+  .fmTrash__item {
+    flex-wrap: wrap;
+  }
+  .fmTrash__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

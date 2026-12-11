@@ -511,7 +511,7 @@ export function totalDurationMs(doc) {
   return times.length ? times[times.length - 1].end : 0;
 }
 
-const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+export const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 
 /**
  * 시간 t 에 무대가 어떤 모습인지.

@@ -95,6 +95,7 @@ import {
   formationTimes,
   formatTime,
   insertFormation,
+  easeInOut,
   interpolatePositions,
   moveFormation,
   pickDoc,
@@ -1075,7 +1076,13 @@ const FormationEditor = () => {
   const nextPath = !showNext || jump
     ? { positions: null, from: null, curves: null }
     : movingFrom
-      ? { positions: currentFormation?.positions ?? null, from: movingFrom, curves: currentFormation?.curves }
+      ? {
+          positions: currentFormation?.positions ?? null,
+          from: movingFrom,
+          curves: currentFormation?.curves,
+          // 지나간 앞부분은 지운다 (댄서가 있는 곳부터 도착 자리까지만)
+          start: easeInOut(view.progress ?? 0),
+        }
       : { positions: nextFormation?.positions ?? null, from: null, curves: nextFormation?.curves };
   const stageEditable = editMode && !view.moving && !playing && countdown == null && !jump;
 
@@ -1983,6 +1990,7 @@ const FormationEditor = () => {
               nextCurves={nextPath.curves}
               nextPositions={nextPath.positions}
               nextFrom={nextPath.from}
+              nextStart={nextPath.start}
               flipped={flipped}
               mirrored={mirrored}
               selectedIds={visibleSelection}
@@ -2335,6 +2343,7 @@ const FormationEditor = () => {
               onCurveSplit={handleCurveSplit}
               nextPositions={nextPath.positions}
               nextFrom={nextPath.from}
+              nextStart={nextPath.start}
               flipped={flipped}
               selectedIds={visibleSelection}
               canEdit={stageEditable}

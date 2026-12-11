@@ -86,7 +86,8 @@ function blossom(pts, u, v, w) {
  * 입력은 화면 좌표. 너무 짧으면 d 가 null.
  * @returns {{ d: string|null, tail: {x1,y1,x2,y2}|null }}
  */
-function curveGeometry(from, to, [c1, c2]) {
+/** start: 앞부분(0~start)은 그리지 않는다 (이동 중에 이미 지나간 동선) */
+function curveGeometry(from, to, [c1, c2], start = 0) {
   const pts = [from, c1, c2, to];
   let len = 0;
   let prev = from;
@@ -96,8 +97,9 @@ function curveGeometry(from, to, [c1, c2]) {
     prev = p;
   }
   if (len <= PATH_TRIM * 2) return { d: null, tail: null };
-  const t0 = PATH_TRIM / len;
-  const t1 = 1 - t0;
+  const t1 = 1 - PATH_TRIM / len;
+  const t0 = Math.max(PATH_TRIM / len, start + (start > 0 ? PATH_TRIM / len : 0));
+  if (t0 >= t1) return { d: null, tail: null };
   // [t0, t1] 만 떼어 낸 곡선의 조절점
   const p0 = blossom(pts, t0, t0, t0);
   const q1 = blossom(pts, t0, t0, t1);
@@ -131,6 +133,7 @@ const FormationStage = ({
   showGhost,
   nextPositions,
   nextFrom = null,
+  nextStart = 0,
   prevCurves,
   nextCurves,
   onCurveStart,
@@ -888,7 +891,12 @@ const FormationStage = ({
 
         <g pointerEvents="none">
           {nextPaths.map(({ id, from: rawFrom, to: rawTo, selected, color }) => {
-            const g = curveGeometry(toView(rawFrom), toView(rawTo), viewControls(toView, rawFrom, rawTo, nextCurves?.[id]));
+            const g = curveGeometry(
+              toView(rawFrom),
+              toView(rawTo),
+              viewControls(toView, rawFrom, rawTo, nextCurves?.[id]),
+              nextFrom ? nextStart : 0,
+            );
             const to = toView(rawTo);
             return (
               <g

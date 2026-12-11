@@ -793,10 +793,6 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
 .clubLoginBackdrop__row--right {
   animation-direction: reverse;
 }
-.clubLoginBackdrop__row--outline {
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(var(--club-ink-rgb, 244, 245, 247), 0.09);
-}
 .clubLoginBackdrop__row--fill {
   color: rgba(var(--club-ink-rgb, 244, 245, 247), 0.045);
 }

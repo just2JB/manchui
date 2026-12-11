@@ -6,6 +6,7 @@ import { setAccessToken } from "../../api/tokenStorage";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 import FormationMark from "./FormationMark";
+import { SERVICE_NAME } from "./formationBrand";
 
 /**
  * 대형 서비스 로그인. 계정은 동아리방과 같다 (이메일 · 카카오).
@@ -57,7 +58,7 @@ const FormationLogin = () => {
         <div className="fmAuth__brand">
           <FormationMark />
           <div>
-            <h1 className="fmAuth__title">대형</h1>
+            <h1 className="fmAuth__title">{SERVICE_NAME}</h1>
             <p className="fmAuth__sub">만취 동아리 계정으로 로그인</p>
           </div>
         </div>

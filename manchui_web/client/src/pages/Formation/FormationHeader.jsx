@@ -6,6 +6,7 @@ import { ClubThemeContext } from "../../hooks/useClubTheme";
 import UserAvatar from "../../components/UserAvatar/UserAvatar";
 import apiClient from "../../api/apiClient";
 import FormationMark from "./FormationMark";
+import { SERVICE_NAME } from "./formationBrand";
 
 /** 대형 서비스 위쪽 줄: 이름 · 테마 · 내 계정 메뉴 */
 const FormationHeader = () => {
@@ -33,7 +34,7 @@ const FormationHeader = () => {
     <header className="fmAppBar">
       <Link to="/formation" className="fmAppBar__brand">
         <FormationMark size={30} />
-        <span>대형</span>
+        <span>{SERVICE_NAME}</span>
       </Link>
       <div className="fmAppBar__right">
         {theme ? (

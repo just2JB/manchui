@@ -324,3 +324,213 @@
   color: var(--club-text);
   font-weight: 700;
 }
+
+/* ───────── 표시: '여기' 고리 ───────── */
+.fmMark__here {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 1.2;
+}
+
+/* ───────── 스플래시 (처음 들어올 때 한 번) ───────── */
+.fmSplash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--club-bg);
+  color: var(--club-text);
+  transition: opacity 0.35s ease;
+}
+.fmSplash--leave {
+  opacity: 0;
+  pointer-events: none;
+}
+.fmSplash__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.fmSplash__name {
+  margin: 14px 0 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  animation: fmSplashUp 0.45s 0.75s ease-out both;
+}
+.fmSplash__sub {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--club-text-muted);
+  animation: fmSplashUp 0.45s 0.9s ease-out both;
+}
+/* 점들이 흩어져 있다가 물음표 대형으로 모이고, 마지막에 '여기' 고리 */
+.fmMark--splash .fmMark__dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmSplashDot 0.55s calc(var(--i) * 0.05s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.fmMark--splash .fmMark__dot:nth-of-type(odd) {
+  --dx: -6px;
+  --dy: 7px;
+}
+.fmMark--splash .fmMark__dot:nth-of-type(even) {
+  --dx: 6px;
+  --dy: -7px;
+}
+.fmMark--splash .fmMark__here {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmSplashHere 0.4s 0.6s ease-out both;
+}
+@keyframes fmSplashDot {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fmSplashHere {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fmSplashUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmSplash *,
+  .fmSplash {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ───────── 홈 탭: 목록 · 소개 ───────── */
+.fmHome__tabs {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: 20px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmHome__tab {
+  min-width: 72px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmHome__tab[aria-selected="true"] {
+  background: var(--club-surface);
+  color: var(--club-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ───────── 소개 ───────── */
+.fmAbout {
+  display: grid;
+  gap: 28px;
+}
+.fmAbout__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px 8px;
+  text-align: center;
+}
+.fmAbout__name {
+  margin: 6px 0 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.fmAbout__lead {
+  margin: 0;
+  max-width: 460px;
+  color: var(--club-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.fmAbout__start {
+  margin-top: 8px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmAbout__start:active {
+  transform: scale(0.97);
+}
+.fmAbout__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fmAbout__item {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+}
+.fmAbout__item strong {
+  font-size: 0.9375rem;
+}
+.fmAbout__item p {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+.fmAbout__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--club-radius-sm);
+  background: rgba(var(--club-ink-rgb), 0.07);
+  font-size: 1.05rem;
+}
+.fmAbout__note {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}

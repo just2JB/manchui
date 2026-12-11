@@ -400,3 +400,35 @@
     padding: 32px 24px 48px;
   }
 }
+
+/* —— 예약 탭 안(compact): 이미 카드(내 예약 칸) 안이므로 한 단계 밝게, 간격은 좁게 —— */
+.myResCards {
+  display: grid;
+  gap: 14px;
+}
+.myResCards--compact {
+  gap: 12px;
+}
+.myResCards--compact .myRes__hero,
+.myResCards--compact .myRes__list {
+  background: var(--club-surface-2, rgba(255, 255, 255, 0.08));
+}
+.myResCards--compact .myRes__dateTile {
+  background: var(--club-surface, rgba(255, 255, 255, 0.05));
+}
+.myResCards--compact .myRes__row:hover {
+  background: var(--club-hover, rgba(255, 255, 255, 0.1));
+}
+.myResCards--compact .myRes__heroMain {
+  gap: 14px;
+  padding: 14px;
+}
+.myResCards--compact .myRes__dateTile--lg {
+  width: 64px;
+}
+.myResCards--compact .myRes__dateTile--lg .myRes__dateDay {
+  font-size: 1.6rem;
+}
+.myResCards--compact .myRes__heroTime {
+  font-size: 1.25rem;
+}

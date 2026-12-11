@@ -1959,3 +1959,43 @@ body[data-club-theme] :is(.reservation, .reservation__sheet) .reservation__btn--
     animation: none;
   }
 }
+
+/* —— 이용 수칙 버튼: 모든 화면(예약 · 마이페이지 · 예약 공유) 같은 둥근 알약 모양 ——
+   테마별 덮어쓰기(clubMinimalTheme, clubLookNext)보다 앞서도록 클래스를 두 번 적는다 */
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
+  color: var(--club-text, var(--text-primary));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:hover {
+  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
+}
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:active {
+  transform: scale(0.96);
+}
+html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenIcon.reservation__rulesOpenIcon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--club-text-muted, var(--text-gray));
+}
+@media (max-width: 420px) {
+  html body .reservation__titleActions .reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn {
+    width: 34px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+}

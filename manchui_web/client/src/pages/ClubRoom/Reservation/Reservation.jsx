@@ -18,7 +18,7 @@ import ReservedSlotDetailModal from "./ReservedSlotDetailModal";
 import ReservationDayTimeline from "./ReservationDayTimeline";
 import ReservationDoneModal from "./ReservationDoneModal";
 import ReservationMyListSkeleton from "./ReservationMyListSkeleton";
-import ReservationMyList from "./ReservationMyList";
+import MyReservationCards from "./MyReservationCards";
 import {
   calendarGridLoadingClass,
 } from "./reservationCalendarLoading";
@@ -577,10 +577,15 @@ const Reservation = () => {
             ) : myReservations.length === 0 ? (
               <p className="reservation__empty">예약 내역이 없습니다.</p>
             ) : (
-              <ReservationMyList
+              <MyReservationCards
+                compact
                 reservations={myReservations}
                 now={now}
-                onOpen={(r) => showDate(r.date)}
+                onOpen={(r) => {
+                  showDate(r.date);
+                  // 달력 · 시간 막대가 위에 있으니 그쪽으로 올려 준다
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
               />
             )}
           </section>

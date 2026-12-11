@@ -269,7 +269,7 @@ const FormationEditor = () => {
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
   // 폰: 고른 사람 메뉴는 무대 위가 아니라 아래 재생바 · 타임라인 자리에 따로 (무대를 가리지 않게).
   // 세로는 넉넉한 칸, 가로는 재생 줄 자리에 한 줄로.
-  const selDocked = narrow && !stageFocus && Boolean(audioSlot);
+  const selDocked = narrow && !stageFocus;
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
   // 뒤집기 · 회전 · 붙여넣기처럼 한 번에 자리가 바뀔 때 잠깐 부드럽게 옮겨 보인다
   const [tween, setTween] = useState(0);
@@ -2451,7 +2451,7 @@ const FormationEditor = () => {
         </main>
       </div>
       <div className="fmAudioDock" ref={setAudioSlot} />
-      <SelDock open={selDocked && editSelShown} strip={landscape} target={audioSlot}>
+      <SelDock open={selDocked && editSelShown} strip={landscape}>
         {selectionBar}
       </SelDock>
 

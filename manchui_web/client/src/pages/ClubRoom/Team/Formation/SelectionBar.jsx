@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   IoClipboardOutline,
   IoCopyOutline,
@@ -203,7 +202,7 @@ const SelectionBar = ({
         <span className="fmSelBar__count">{ids.length}명</span>
         {multi ? (
           <>
-            {/* 묶음(모양 · 뒤집기): 떠 있는 막대에서는 그냥 한 줄, 폰 세로 아래 칸에서는 제목 붙은 묶음 */}
+            {/* 묶음: 떠 있는 막대에서는 그냥 한 줄, 폰 세로 아래 칸에서는 제목 붙은 묶음 */}
             <div className="fmSelBar__cat" role="group" aria-label="모양">
             <span className="fmSelBar__catName" aria-hidden>모양</span>
             <BarButton icon={<IoExpandOutline />} label="확장" on={active?.kind === "scale"} onClick={() => toggleTool("scale")} />
@@ -224,9 +223,6 @@ const SelectionBar = ({
             {onTemplate && ids.length >= 3 ? (
               <BarButton icon={<IoGridOutline />} label="템플릿" onClick={onTemplate} />
             ) : null}
-            </div>
-            <div className="fmSelBar__cat" role="group" aria-label="뒤집기">
-            <span className="fmSelBar__catName" aria-hidden>뒤집기</span>
             <BarButton
               icon={<IoSwapHorizontalOutline />}
               label="좌우 뒤집기"
@@ -301,11 +297,11 @@ const BarButton = ({ icon, label, on, disabled, onClick }) => (
 export default SelectionBar;
 
 /**
- * 폰: 고른 사람 메뉴를 아래 재생바 자리(target)에 띄우는 칸.
+ * 폰: 고른 사람 메뉴를 편집기 맨 아래(재생바 · 타임라인 자리)에 덮어 띄우는 칸.
  * 닫힐 때도 마지막 모습을 잠깐 남겨 아래로 내려가며 사라지게 한다 (재생바가 툭 튀어나오지 않게).
  */
 const SEL_DOCK_OUT_MS = 180;
-export const SelDock = ({ open, strip, target, children }) => {
+export const SelDock = ({ open, strip, children }) => {
   const lastRef = useRef(children);
   const [closing, setClosing] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -321,11 +317,10 @@ export const SelDock = ({ open, strip, target, children }) => {
     const t = window.setTimeout(() => setClosing(false), SEL_DOCK_OUT_MS);
     return () => window.clearTimeout(t);
   }, [closing]);
-  if (!target || (!open && !closing)) return null;
-  return createPortal(
+  if (!open && !closing) return null;
+  return (
     <div className={`fmSelDock${strip ? " fmSelDock--strip" : ""}${open ? "" : " fmSelDock--out"}`} inert={!open}>
       {open ? children : lastRef.current}
-    </div>,
-    target,
+    </div>
   );
 };

@@ -7151,9 +7151,6 @@ body[data-club-theme="light"] .fmStageWrap {
 }
 
 /* ───────── 폰 세로: 고른 사람 메뉴를 아래 재생바 · 타임라인 자리에 따로 (무대를 가리지 않게) ───────── */
-.fmAudioDock {
-  position: relative;
-}
 .fmSelDock {
   position: absolute;
   left: 0;
@@ -7319,7 +7316,7 @@ body[data-club-theme="light"] .fmStageWrap {
 /* 폰 가로 한 줄에도 버튼 이름을 보인다 (아이콘 아래 작은 글자). 칸은 필요한 만큼 위로 커진다 */
 .fmSelDock--strip {
   top: auto;
-  min-height: 100%;
+  min-height: calc(52px + env(safe-area-inset-bottom, 0px));
 }
 .fmSelDock--strip .fmSelBar__btn {
   width: auto;
@@ -7347,7 +7344,7 @@ body[data-club-theme="light"] .fmStageWrap {
 .fmSelBar__catName {
   display: none;
 }
-/* 폰 세로 아래 칸: 모양 · 뒤집기 · 위치 · 댄서 묶음별로 제목 + 버튼 */
+/* 폰 세로 아래 칸: 모양 · 위치 · 댄서 묶음별로 제목 + 버튼 */
 .fmSelDock:not(.fmSelDock--strip) .fmSelBar__row {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   row-gap: 12px;

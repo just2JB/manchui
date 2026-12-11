@@ -132,15 +132,16 @@ function isOwner(choreo, userId) {
  * 안무 하나와 볼 수 있는지 · 고칠 수 있는지. 볼 수 없으면 응답을 보내고 null.
  *  팀 대형: 팀원만 (team 함께), 개인 대형: 주인 또는 공유 키(?key=)를 가진 사람 (team 은 null)
  */
-async function loadChoreographyForMember(req, res) {
+async function loadChoreographyForMember(req, res, { trashed = false } = {}) {
   const { id } = req.params;
   if (!isValidId(id)) {
     res.status(404).json({ message: "대형을 찾을 수 없어요." });
     return null;
   }
   const choreo = await Choreography.findById(id);
-  if (!choreo) {
-    res.status(404).json({ message: "대형을 찾을 수 없어요." });
+  // 휴지통에 있는 대형은 휴지통 화면(되살리기 · 완전 삭제)에서만
+  if (!choreo || Boolean(choreo.deletedAt) !== trashed) {
+    res.status(404).json({ message: trashed ? "휴지통에 없는 대형이에요." : "대형을 찾을 수 없어요." });
     return null;
   }
   if (choreo.teamId) {
@@ -271,7 +272,7 @@ const SUMMARY_PROJECT = {
   first: { $ifNull: [{ $arrayElemAt: ["$formations", 0] }, null] },
 };
 function findSummaries(match) {
-  return Choreography.aggregate([{ $match: match }, { $sort: { updatedAt: -1 } }, { $project: SUMMARY_PROJECT }]);
+  return Choreography.aggregate([{ $match: { deletedAt: null, ...match } }, { $sort: { updatedAt: -1 } }, { $project: SUMMARY_PROJECT }]);
 }
 const toObjectId = (id) => new mongoose.Types.ObjectId(String(id));
 
@@ -344,7 +345,7 @@ router.post("/team/:teamId", requireAuth, async (req, res) => {
     if (!canEditChoreography(team, req.userId)) {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
-    const count = await Choreography.countDocuments({ teamId: team._id });
+    const count = await Choreography.countDocuments({ teamId: team._id, deletedAt: null });
     if (count >= MAX_CHOREOGRAPHIES_PER_TEAM) {
       return res
         .status(400)
@@ -396,7 +397,7 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
     const [total, docs] = await Promise.all([
       Choreography.countDocuments(filter),
       Choreography.find(filter)
-        .select("title teamId ownerId dancers.id formations.id audioAssetId shareKey updatedAt updatedBy createdBy")
+        .select("title teamId ownerId dancers.id formations.id audioAssetId shareKey deletedAt updatedAt updatedBy createdBy")
         .sort({ updatedAt: -1 })
         .skip(page * ADMIN_PAGE_SIZE)
         .limit(ADMIN_PAGE_SIZE)
@@ -417,6 +418,7 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
           ownerName: d.ownerId ? names.get(String(d.ownerId)) || "" : "",
           hasAudio: Boolean(d.audioAssetId),
           shared: Boolean(d.shareKey),
+          trashed: Boolean(d.deletedAt),
         };
       }),
       total,
@@ -471,6 +473,154 @@ router.get("/my-teams", requireAuth, async (req, res) => {
   }
 });
 
+/* ───────── 휴지통 ───────── */
+const TRASH_DAYS = [7, 14, 30];
+const DAY_MS = 24 * 60 * 60 * 1000;
+const cleanTrashDays = (v) => (TRASH_DAYS.includes(Number(v)) ? Number(v) : 30);
+
+/** 보관 기간: 팀 대형은 팀 설정, 개인 대형은 주인 설정 */
+async function trashDaysFor(choreo, team, userId) {
+  if (choreo.teamId) {
+    const t = team || (await Team.findById(choreo.teamId).select("formationTrashDays").lean());
+    return cleanTrashDays(t?.formationTrashDays);
+  }
+  const owner = await User.findById(choreo.ownerId || userId).select("formationTrashDays").lean();
+  return cleanTrashDays(owner?.formationTrashDays);
+}
+
+/** 보관 기간이 지난 대형 완전 삭제 (휴지통을 열 때 · 한 시간마다) */
+async function purgeExpired() {
+  const expired = await Choreography.find({ deletedAt: { $ne: null }, purgeAt: { $lte: new Date() } })
+    .select("_id")
+    .limit(200)
+    .lean();
+  for (const doc of expired) await removeChoreography(doc._id);
+  return expired.length;
+}
+const purgeTimer = setInterval(() => {
+  if (mongoose.connection.readyState !== 1) return;
+  purgeExpired().catch((err) => console.error("formation trash purge failed:", err?.message));
+}, 60 * 60 * 1000);
+purgeTimer.unref?.();
+
+function serializeTrashed(d, names) {
+  return {
+    _id: String(d._id),
+    title: d.title,
+    teamId: d.teamId ? String(d.teamId) : null,
+    dancerCount: Array.isArray(d.dancers) ? d.dancers.length : 0,
+    formationCount: Array.isArray(d.formations) ? d.formations.length : 0,
+    deletedAt: d.deletedAt,
+    purgeAt: d.purgeAt,
+    deletedByName: names.get(String(d.deletedBy)) || "",
+  };
+}
+
+/** 내 휴지통: 내 대형 + 편집할 수 있는 팀의 대형 */
+router.get("/trash", requireAuth, async (req, res) => {
+  try {
+    await purgeExpired();
+    const me = toObjectId(req.userId);
+    const [user, teams] = await Promise.all([
+      User.findById(req.userId).select("formationTrashDays").lean(),
+      Team.find({ members: { $in: [me, String(req.userId)] } }).lean(),
+    ]);
+    const editable = teams.filter((t) => canEditChoreography(t, req.userId));
+    const select = "title teamId ownerId dancers.id formations.id deletedAt deletedBy purgeAt";
+    const [mine, teamDocs] = await Promise.all([
+      Choreography.find({ ownerId: req.userId, teamId: null, deletedAt: { $ne: null } }).select(select).sort({ deletedAt: -1 }).lean(),
+      editable.length
+        ? Choreography.find({ teamId: { $in: editable.map((t) => t._id) }, deletedAt: { $ne: null } })
+            .select(select)
+            .sort({ deletedAt: -1 })
+            .lean()
+        : [],
+    ]);
+    const names = await userNameMap([...mine, ...teamDocs].map((d) => d.deletedBy));
+    res.json({
+      personal: { days: cleanTrashDays(user?.formationTrashDays), items: mine.map((d) => serializeTrashed(d, names)) },
+      teams: editable.map((t) => ({
+        _id: String(t._id),
+        name: t.name,
+        teamColor: t.teamColor ?? null,
+        days: cleanTrashDays(t.formationTrashDays),
+        canSetDays: isTeamLeader(t, req.userId),
+        items: teamDocs.filter((d) => String(d.teamId) === String(t._id)).map((d) => serializeTrashed(d, names)),
+      })),
+      dayOptions: TRASH_DAYS,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "휴지통을 불러오지 못했어요." });
+  }
+});
+
+/** 보관 기간 바꾸기: teamId 없으면 내 휴지통, 있으면 그 팀 (곡장 · 부곡장만). 이미 있는 것도 새 기간으로 */
+router.put("/trash/days", requireAuth, async (req, res) => {
+  try {
+    const days = Number(req.body?.days);
+    if (!TRASH_DAYS.includes(days)) return res.status(400).json({ message: "보관 기간은 7 · 14 · 30일 중에서 골라 주세요." });
+    let match;
+    if (req.body?.teamId) {
+      const team = await loadTeamForMember(req, res, req.body.teamId);
+      if (!team) return;
+      if (!isTeamLeader(team, req.userId)) {
+        return res.status(403).json({ message: "팀 휴지통 보관 기간은 곡장 · 부곡장만 바꿀 수 있어요." });
+      }
+      team.formationTrashDays = days;
+      await team.save();
+      match = { teamId: team._id };
+    } else {
+      await User.updateOne({ _id: req.userId }, { $set: { formationTrashDays: days } });
+      match = { ownerId: toObjectId(req.userId), teamId: null };
+    }
+    await Choreography.updateMany({ ...match, deletedAt: { $ne: null } }, [
+      { $set: { purgeAt: { $add: ["$deletedAt", days * DAY_MS] } } },
+    ]);
+    res.json({ days });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "보관 기간을 바꾸지 못했어요." });
+  }
+});
+
+/** 되살리기 */
+router.post("/:id/restore", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res, { trashed: true });
+    if (!loaded) return;
+    const { choreo, team, canEdit } = loaded;
+    if (!canEdit) return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
+    const count = team
+      ? await Choreography.countDocuments({ teamId: team._id, deletedAt: null })
+      : await Choreography.countDocuments({ ownerId: req.userId, teamId: null, deletedAt: null });
+    const max = team ? MAX_CHOREOGRAPHIES_PER_TEAM : MAX_PERSONAL_CHOREOGRAPHIES;
+    if (count >= max) return res.status(400).json({ message: `대형이 이미 ${max}개라 되살릴 수 없어요.` });
+    choreo.deletedAt = null;
+    choreo.deletedBy = null;
+    choreo.purgeAt = null;
+    await choreo.save();
+    res.json({ message: "되살렸어요.", teamId: choreo.teamId ? String(choreo.teamId) : null });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "되살리지 못했어요." });
+  }
+});
+
+/** 완전 삭제 (휴지통에 있는 것만) */
+router.delete("/:id/purge", requireAuth, async (req, res) => {
+  try {
+    const loaded = await loadChoreographyForMember(req, res, { trashed: true });
+    if (!loaded) return;
+    if (!loaded.canEdit) return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
+    await removeChoreography(loaded.choreo._id);
+    res.json({ message: "완전히 지웠어요." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "완전히 지우지 못했어요." });
+  }
+});
+
 router.get("/personal", requireAuth, async (req, res) => {
   try {
     const docs = await findSummaries({ ownerId: toObjectId(req.userId), teamId: null });
@@ -487,7 +637,7 @@ router.get("/personal", requireAuth, async (req, res) => {
 
 router.post("/personal", requireAuth, async (req, res) => {
   try {
-    const count = await Choreography.countDocuments({ ownerId: req.userId, teamId: null });
+    const count = await Choreography.countDocuments({ ownerId: req.userId, teamId: null, deletedAt: null });
     if (count >= MAX_PERSONAL_CHOREOGRAPHIES) {
       return res.status(400).json({ message: `개인 대형은 ${MAX_PERSONAL_CHOREOGRAPHIES}개까지 만들 수 있어요.` });
     }
@@ -542,12 +692,12 @@ router.post("/:id/copy", requireAuth, async (req, res) => {
       if (!canEditChoreography(team, req.userId)) {
         return res.status(403).json({ message: "그 팀 대형을 편집할 권한이 없어요." });
       }
-      const count = await Choreography.countDocuments({ teamId: team._id });
+      const count = await Choreography.countDocuments({ teamId: team._id, deletedAt: null });
       if (count >= MAX_CHOREOGRAPHIES_PER_TEAM) {
         return res.status(400).json({ message: `대형은 팀당 ${MAX_CHOREOGRAPHIES_PER_TEAM}개까지 만들 수 있어요.` });
       }
     } else {
-      const count = await Choreography.countDocuments({ ownerId: req.userId, teamId: null });
+      const count = await Choreography.countDocuments({ ownerId: req.userId, teamId: null, deletedAt: null });
       if (count >= MAX_PERSONAL_CHOREOGRAPHIES) {
         return res.status(400).json({ message: `개인 대형은 ${MAX_PERSONAL_CHOREOGRAPHIES}개까지 만들 수 있어요.` });
       }
@@ -646,8 +796,14 @@ router.delete("/:id", requireAuth, async (req, res) => {
     if (!canEdit) {
       return res.status(403).json({ message: "대형을 편집할 권한이 없어요." });
     }
-    await removeChoreography(choreo._id);
-    res.json({ message: "삭제했어요." });
+    // 바로 지우지 않고 휴지통으로 (보관 기간이 지나면 완전 삭제)
+    const days = await trashDaysFor(choreo, team, req.userId);
+    const now = new Date();
+    choreo.deletedAt = now;
+    choreo.deletedBy = req.userId;
+    choreo.purgeAt = new Date(now.getTime() + days * DAY_MS);
+    await choreo.save();
+    res.json({ message: "휴지통으로 옮겼어요.", purgeAt: choreo.purgeAt });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "삭제하지 못했어요." });

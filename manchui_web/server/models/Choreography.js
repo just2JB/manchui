@@ -33,6 +33,10 @@ const choreographySchema = new mongoose.Schema(
     },
     /** 개인 대형 보기 링크 키 (없으면 공유 안 함) */
     shareKey: { type: String, default: null },
+    /** 휴지통: 지운 때 · 지운 사람 · 완전 삭제될 때 (null 이면 휴지통 아님) */
+    deletedAt: { type: Date, default: null, index: true },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    purgeAt: { type: Date, default: null, index: true },
     title: { type: String, required: true, maxlength: 60 },
     stage: {
       width: { type: Number, default: 10 },

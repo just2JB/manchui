@@ -107,7 +107,7 @@ async function loadChoreoAccess(req, res, choreographyId, need) {
     return null;
   }
   const choreo = await Choreography.findById(choreographyId);
-  if (!choreo) {
+  if (!choreo || choreo.deletedAt) {
     res.status(404).json({ message: "대형을 찾을 수 없어요." });
     return null;
   }

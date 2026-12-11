@@ -41,6 +41,12 @@ const teamSchema = new mongoose.Schema({
     enum: ["leaders", "members"],
     default: "leaders",
   },
+  /** 대형 휴지통 보관 기간 (일). 지나면 완전 삭제. 곡장·부곡장이 정함 */
+  formationTrashDays: {
+    type: Number,
+    enum: [7, 14, 30],
+    default: 30,
+  },
 });
 
 const Team = mongoose.model("Team", teamSchema);

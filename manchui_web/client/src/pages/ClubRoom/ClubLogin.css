@@ -955,8 +955,11 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
     grid-template-rows: auto 1fr;
   }
   /* 입력칸을 왼쪽 칸 세로 가운데로 */
-  .clubLoginForm--card .clubLoginForm__form {
-    align-self: center;
+  /* 로그인: 입력칸 윗선을 오른쪽 '다음' 버튼과 맞춤 (라벨은 그 위로) */
+  .clubLoginForm--card:not(.clubLoginForm--steps) .clubLoginForm__form {
+    grid-row: 1 / -1;
+    align-self: start;
+    margin-top: -40px;
   }
   .clubLoginForm--card .clubLoginForm__inputbox.hidden {
     display: none;

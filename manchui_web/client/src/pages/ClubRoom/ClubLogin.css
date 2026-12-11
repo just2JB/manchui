@@ -1030,3 +1030,36 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
     margin: 10px 20px 4px;
   }
 }
+
+/* 회원가입: 진행 막대 없이, 입력 박스는 가운데 기준으로 늘어나고 버튼은 박스 밖 아래로 */
+.clubLoginForm--card.clubLoginForm--steps .clubLoginForm__progressSection {
+  display: none;
+}
+@media (min-width: 900px) {
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "form";
+    grid-template-rows: auto;
+    width: min(460px, calc(100% - 64px));
+    margin-top: 0;
+    padding: 32px 0;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__stateBar {
+    grid-area: auto;
+    padding: 0;
+    height: 0;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__form {
+    grid-area: form;
+    grid-row: auto;
+    padding: 0 32px;
+  }
+  .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__side {
+    position: absolute;
+    top: calc(100% + 20px);
+    left: 0;
+    right: 0;
+    padding: 0;
+    border-left: 0;
+  }
+}

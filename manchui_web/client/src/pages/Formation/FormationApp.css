@@ -707,6 +707,11 @@
 .fmAuth {
   position: relative;
   overflow: hidden;
+  /* 편집기 무대 바닥과 같은 면 (어두운 테마 #151517) */
+  background: #151517;
+}
+body[data-club-theme="light"] .fmAuth {
+  background: #ececee;
 }
 .fmAuth__card {
   position: relative;
@@ -718,11 +723,11 @@
   z-index: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.3;
+  opacity: 0.55;
   pointer-events: none;
 }
 .fmLoginStage__grid line {
-  stroke: rgba(var(--club-ink-rgb), 0.06);
+  stroke: rgba(var(--club-ink-rgb), 0.1);
   stroke-width: 0.25;
 }
 .fmLoginStage__paths path {

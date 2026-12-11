@@ -1,6 +1,7 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { IoEllipsisHorizontal } from "react-icons/io5";
+import { IoArrowBack, IoEllipsisHorizontal } from "react-icons/io5";
+import UserAvatar from "../../../components/UserAvatar/UserAvatar";
 import { useNavigate, useParams } from "react-router-dom";
 import apiClient from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
@@ -21,9 +22,10 @@ import {
 } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
 import TeamColorPicker from "./TeamColorPicker";
-import TeamPreviewCard from "./TeamPreviewCard";
+import TeamIdentityCard from "./TeamIdentityCard";
 import { updateFormationEditPolicy } from "../../../api/choreographyApi";
 import "./Team.css";
+import "./TeamEditor.css";
 
 const FORMATION_POLICIES = [
   { value: "leaders", label: "곡장·부곡장만", desc: "팀원은 대형을 보기만 해요" },
@@ -51,6 +53,21 @@ const TeamSettings = () => {
   const [savingInfo, setSavingInfo] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false); // '저장했어요' 잠깐 표시
   const [openMemberId, setOpenMemberId] = useState(null);
+  const memberMenuRef = useRef(null);
+  // 멤버 메뉴: 바깥을 누르거나 Esc 면 닫는다
+  useEffect(() => {
+    if (!openMemberId) return undefined;
+    const onDown = (e) => {
+      if (!memberMenuRef.current?.contains(e.target)) setOpenMemberId(null);
+    };
+    const onKey = (e) => e.key === "Escape" && setOpenMemberId(null);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openMemberId]);
   const [removingMemberId, setRemovingMemberId] = useState(null);
   const [transferringMemberId, setTransferringMemberId] = useState(null);
   const [coLeaderMemberId, setCoLeaderMemberId] = useState(null);
@@ -299,259 +316,195 @@ const TeamSettings = () => {
   }
 
   const roleLabel = mainLeader ? "곡장" : leader ? "부곡장" : "멤버";
-  const memberBusy = Boolean(
-    removingMemberId || transferringMemberId || coLeaderMemberId,
-  );
+  const memberBusy = Boolean(removingMemberId || transferringMemberId || coLeaderMemberId);
   // 저장 전에도 고른 팀 색을 미리 보여준다
   const previewAccent = leader ? toVisibleTeamColor(teamColor) : accent;
+  const savedName = team.name ?? "";
 
   return (
-    <div
-      className="teamPage teamPage--settings"
-      style={{ "--team-accent": previewAccent }}
-    >
-      <button
-        type="button"
-        className="teamPage__back"
-        onClick={() => nav(`/club/team/${teamId}`)}
-      >
-        ← {team.name}
-      </button>
-
-      <header className="teamSettings__head">
-        <h1 className="teamPage__title">팀 설정</h1>
-        <p className="teamSettings__role">
-          <span className="teamSettings__roleDot" aria-hidden />
-          {roleLabel}
-          {leader ? " · 팀을 관리할 수 있어요" : ""}
-        </p>
+    <div className="tEd" style={{ "--team-accent": previewAccent }}>
+      <header className="tEd__top">
+        <button type="button" className="tEd__back" onClick={() => nav(`/club/team/${teamId}`)} aria-label="팀으로">
+          <IoArrowBack aria-hidden />
+        </button>
+        <div className="tEd__heading">
+          <h1 className="tEd__title">팀 설정</h1>
+          <p className="tEd__sub">
+            <span className="tEd__role">{roleLabel}</span>
+            {leader ? "팀 정보와 멤버를 관리할 수 있어요" : "팀 정보와 멤버를 볼 수 있어요"}
+          </p>
+        </div>
       </header>
 
-      <div className="teamSettings">
-        {leader ? (
-          <section className="teamSettings__section" aria-labelledby="team-settings-info">
-            <h2 id="team-settings-info" className="teamSettings__sectionTitle">
-              기본 정보
+      {leader ? (
+        <form className="tEd__form" onSubmit={handleSaveInfo}>
+          <TeamIdentityCard
+            name={name}
+            comment={comment}
+            memberCount={members.length}
+            editable
+            onName={setName}
+            onComment={setComment}
+          />
+          <section className="tEd__block" aria-labelledby="team-settings-color">
+            <h2 id="team-settings-color" className="tEd__blockTitle">
+              팀 색
             </h2>
-            <form className="teamSettings__form" onSubmit={handleSaveInfo}>
-              <TeamPreviewCard name={name} comment={comment} memberCount={members.length} />
-              <label className="teamSettings__field">
-                <span className="teamSettings__label">이름</span>
-                <input
-                  className="teamForm__input"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={40}
-                  required
-                />
-              </label>
-              <label className="teamSettings__field">
-                <span className="teamSettings__label">소개</span>
-                <textarea
-                  className="teamForm__textarea"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="팀에 대해 간단히 적어 주세요."
-                  maxLength={200}
-                />
-              </label>
-              <div className="teamSettings__field">
-                <span className="teamSettings__label">팀 색상</span>
-                <TeamColorPicker value={teamColor} onChange={setTeamColor} />
+            <TeamColorPicker value={teamColor} onChange={setTeamColor} />
+          </section>
+          {/* 바꾼 게 있을 때만 아래에 붙는 저장 줄 */}
+          {infoChanged || savingInfo || savedNotice ? (
+            <div className="tEd__dock">
+              <div className="tEd__saveBar" role="status">
+                <span className="tEd__saveText">
+                  {savedNotice && !infoChanged ? "저장했어요" : "바꾼 내용이 있어요"}
+                </span>
+                {infoChanged ? (
+                  <>
+                    <button type="button" className="tEd__ghost" onClick={resetInfo} disabled={savingInfo}>
+                      되돌리기
+                    </button>
+                    <button type="submit" className="tEd__primary tEd__primary--small" disabled={!name.trim() || savingInfo}>
+                      {savingInfo ? "저장 중…" : "저장"}
+                    </button>
+                  </>
+                ) : null}
               </div>
-              {/* 바꾼 게 있을 때만 화면 아래에 붙는 저장 줄 */}
-              {infoChanged || savingInfo || savedNotice ? (
-                <div className="teamSettings__saveBar" role="status">
-                  <span className="teamSettings__dirty">
-                    {savedNotice && !infoChanged ? "저장했어요" : "저장하지 않은 변경이 있어요"}
-                  </span>
-                  {infoChanged ? (
-                    <>
-                      <button type="button" className="teamSettings__resetBtn" onClick={resetInfo} disabled={savingInfo}>
-                        되돌리기
-                      </button>
-                      <button type="submit" className="teamSettings__saveBtn" disabled={!name.trim() || savingInfo}>
-                        {savingInfo ? "저장 중…" : "저장"}
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-              ) : null}
-            </form>
-          </section>
-        ) : null}
-
-        {leader ? (
-          <section className="teamSettings__section" aria-labelledby="team-settings-formation">
-            <h2 id="team-settings-formation" className="teamSettings__sectionTitle">
-              대형 편집 권한
-            </h2>
-            <div className="teamPolicy" role="radiogroup" aria-label="대형 편집 권한">
-              {FORMATION_POLICIES.map((option) => {
-                const active = formationPolicy === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`teamPolicy__option${active ? " teamPolicy__option--active" : ""}`}
-                    disabled={savingPolicy}
-                    onClick={() => void handlePolicyChange(option.value)}
-                  >
-                    <strong>{option.label}</strong>
-                    <span>{option.desc}</span>
-                  </button>
-                );
-              })}
             </div>
-          </section>
-        ) : null}
+          ) : null}
+        </form>
+      ) : (
+        <TeamIdentityCard name={savedName} comment={savedComment} memberCount={members.length} />
+      )}
 
-        <section className="teamSettings__section" aria-labelledby="team-settings-members">
-          <h2 id="team-settings-members" className="teamSettings__sectionTitle">
-            멤버 <span className="teamSettings__count">{members.length}</span>
-          </h2>
-          <ul className="teamSettings__memberList">
-            {members.map((member) => {
-              const memberId = String(member?._id ?? member);
-              const displayName = getMemberDisplayName(member);
-              const isLeaderMember = String(team.leaderId) === memberId;
-              const isCoLeaderMember = isCoTeamLeader(team, memberId);
-              const isMe = String(user?._id) === memberId;
-              const canManageCoLeader = mainLeader && !isLeaderMember;
-              const canTransfer = mainLeader && !isLeaderMember;
-              const canRemove =
-                leader && !isLeaderMember && (mainLeader || !isCoLeaderMember);
-              const hasActions = canManageCoLeader || canTransfer || canRemove;
-              const isOpen = openMemberId === memberId;
-              const isBusy =
-                removingMemberId === memberId ||
-                transferringMemberId === memberId ||
-                coLeaderMemberId === memberId;
-
-              const runAction = (action) => {
-                setOpenMemberId(null);
-                void action();
-              };
-
-              return (
-                <li key={memberId} className="teamSettings__member">
-                  <div className="teamSettings__memberRow">
-                    <span className="teamSettings__memberName">{displayName}</span>
-                    {isMe ? <span className="teamSettings__me">나</span> : null}
-                    {isLeaderMember ? (
-                      <span className="teamSettings__memberBadge">곡장</span>
-                    ) : null}
-                    {isCoLeaderMember ? (
-                      <span className="teamSettings__memberBadge teamSettings__memberBadge--coLeader">
-                        부곡장
-                      </span>
-                    ) : null}
-                    {hasActions ? (
-                      <button
-                        type="button"
-                        className={`teamSettings__memberMore${isOpen ? " teamSettings__memberMore--open" : ""}`}
-                        onClick={() =>
-                          setOpenMemberId((prev) => (prev === memberId ? null : memberId))
-                        }
-                        aria-expanded={isOpen}
-                        aria-label={`${displayName} 관리`}
-                        disabled={memberBusy}
-                      >
-                        {isBusy ? "…" : <IoEllipsisHorizontal aria-hidden />}
-                      </button>
+      <section className="tEd__block" aria-labelledby="team-settings-members">
+        <h2 id="team-settings-members" className="tEd__blockTitle">
+          멤버 <span className="tEd__blockCount">{members.length}</span>
+        </h2>
+        <ul className="tMem">
+          {members.map((member) => {
+            const memberId = String(member?._id ?? member);
+            const displayName = getMemberDisplayName(member);
+            const isLeaderMember = String(team.leaderId) === memberId;
+            const isCoLeaderMember = isCoTeamLeader(team, memberId);
+            const isMe = String(user?._id) === memberId;
+            const canManageCoLeader = mainLeader && !isLeaderMember;
+            const canTransfer = mainLeader && !isLeaderMember;
+            const canRemove = leader && !isLeaderMember && (mainLeader || !isCoLeaderMember);
+            const hasActions = canManageCoLeader || canTransfer || canRemove;
+            const isOpen = openMemberId === memberId;
+            const isBusy =
+              removingMemberId === memberId || transferringMemberId === memberId || coLeaderMemberId === memberId;
+            const runAction = (action) => {
+              setOpenMemberId(null);
+              void action();
+            };
+            return (
+              <li key={memberId} className={`tMem__row${isOpen ? " tMem__row--open" : ""}`}>
+                <UserAvatar user={{ ...member, username: displayName }} size={36} className="tMem__avatar" />
+                <span className="tMem__name">
+                  {displayName}
+                  {isMe ? <span className="tMem__me">나</span> : null}
+                </span>
+                {isLeaderMember ? <span className="tMem__role tMem__role--leader">곡장</span> : null}
+                {isCoLeaderMember ? <span className="tMem__role">부곡장</span> : null}
+                {hasActions ? (
+                  <div className="tMem__more" ref={isOpen ? memberMenuRef : null}>
+                    <button
+                      type="button"
+                      className="tMem__moreBtn"
+                      onClick={() => setOpenMemberId((prev) => (prev === memberId ? null : memberId))}
+                      aria-expanded={isOpen}
+                      aria-haspopup="menu"
+                      aria-label={`${displayName} 관리`}
+                      disabled={memberBusy}
+                    >
+                      {isBusy ? "…" : <IoEllipsisHorizontal aria-hidden />}
+                    </button>
+                    {isOpen ? (
+                      <div className="tMem__menu" role="menu">
+                        {canManageCoLeader ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => runAction(() => handleSetCoLeader(member, !isCoLeaderMember))}
+                          >
+                            {isCoLeaderMember ? "부곡장 해임" : "부곡장 임명"}
+                          </button>
+                        ) : null}
+                        {canTransfer ? (
+                          <button type="button" role="menuitem" onClick={() => runAction(() => handleTransferLeader(member))}>
+                            곡장 위임
+                          </button>
+                        ) : null}
+                        {canRemove ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="tMem__danger"
+                            onClick={() => runAction(() => handleRemoveMember(member))}
+                          >
+                            내보내기
+                          </button>
+                        ) : null}
+                      </div>
                     ) : null}
                   </div>
-                  {hasActions && isOpen ? (
-                    <div className="teamSettings__memberActions">
-                      {canManageCoLeader ? (
-                        <button
-                          type="button"
-                          className="teamSettings__memberAction"
-                          onClick={() =>
-                            runAction(() => handleSetCoLeader(member, !isCoLeaderMember))
-                          }
-                          disabled={memberBusy}
-                        >
-                          {isCoLeaderMember ? "부곡장 해임" : "부곡장 임명"}
-                        </button>
-                      ) : null}
-                      {canTransfer ? (
-                        <button
-                          type="button"
-                          className="teamSettings__memberAction"
-                          onClick={() => runAction(() => handleTransferLeader(member))}
-                          disabled={memberBusy}
-                        >
-                          곡장 위임
-                        </button>
-                      ) : null}
-                      {canRemove ? (
-                        <button
-                          type="button"
-                          className="teamSettings__memberAction teamSettings__memberAction--danger"
-                          onClick={() => runAction(() => handleRemoveMember(member))}
-                          disabled={memberBusy}
-                        >
-                          내보내기
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </li>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {leader ? (
+        <section className="tEd__block" aria-labelledby="team-settings-formation">
+          <h2 id="team-settings-formation" className="tEd__blockTitle">
+            대형 편집
+          </h2>
+          <div className="tSeg" role="radiogroup" aria-label="대형 편집 권한">
+            {FORMATION_POLICIES.map((option) => {
+              const active = formationPolicy === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  className={`tSeg__opt${active ? " tSeg__opt--on" : ""}`}
+                  disabled={savingPolicy}
+                  onClick={() => void handlePolicyChange(option.value)}
+                >
+                  {option.label}
+                </button>
               );
             })}
-          </ul>
+          </div>
+          <p className="tEd__hint">{FORMATION_POLICIES.find((o) => o.value === formationPolicy)?.desc}</p>
         </section>
+      ) : null}
 
-        {mainLeader ? (
-          <section
-            className="teamSettings__section teamSettings__section--danger"
-            aria-labelledby="team-settings-delete"
-          >
-            <div className="teamSettings__dangerText">
-              <h2 id="team-settings-delete" className="teamSettings__sectionTitle">
-                팀 삭제
-              </h2>
-              <p className="teamSettings__dangerHint">
-                팀과 연습 일정이 삭제되며 되돌릴 수 없어요. 연습실 사용 기록만 동아리 결산용으로 남아요.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="teamSettings__dangerBtn"
-              onClick={() => void handleDeleteTeam()}
-              disabled={deletingTeam}
-            >
-              {deletingTeam ? "삭제 중…" : "팀 삭제"}
-            </button>
-          </section>
-        ) : !leader ? (
-          <section
-            className="teamSettings__section teamSettings__section--danger"
-            aria-labelledby="team-settings-quit"
-          >
-            <div className="teamSettings__dangerText">
-              <h2 id="team-settings-quit" className="teamSettings__sectionTitle">
-                팀 탈퇴
-              </h2>
-              <p className="teamSettings__dangerHint">
-                탈퇴하면 이 팀의 일정·캘린더를 더 볼 수 없어요.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="teamSettings__dangerBtn"
-              onClick={() => void handleQuit()}
-              disabled={quitting}
-            >
-              {quitting ? "처리 중…" : "팀 탈퇴"}
-            </button>
-          </section>
-        ) : null}
-      </div>
+      {mainLeader ? (
+        <section className="tEd__block tEd__block--danger">
+          <div>
+            <h2 className="tEd__blockTitle">팀 삭제</h2>
+            <p className="tEd__hint">팀과 연습 일정이 지워지고 되돌릴 수 없어요. 연습실 사용 기록만 동아리 결산용으로 남아요.</p>
+          </div>
+          <button type="button" className="tEd__dangerBtn" onClick={() => void handleDeleteTeam()} disabled={deletingTeam}>
+            {deletingTeam ? "삭제 중…" : "팀 삭제"}
+          </button>
+        </section>
+      ) : !leader ? (
+        <section className="tEd__block tEd__block--danger">
+          <div>
+            <h2 className="tEd__blockTitle">팀 나가기</h2>
+            <p className="tEd__hint">나가면 이 팀의 일정 · 캘린더를 더 볼 수 없어요.</p>
+          </div>
+          <button type="button" className="tEd__dangerBtn" onClick={() => void handleQuit()} disabled={quitting}>
+            {quitting ? "처리 중…" : "나가기"}
+          </button>
+        </section>
+      ) : null}
     </div>
   );
 };

@@ -285,3 +285,8 @@
     border-top: 1px solid rgba(var(--club-ink-rgb), 0.08);
   }
 }
+
+/* 무대 전체 보기: 맨 아래 칸(폰에서 재생 줄 · 가로 타임라인을 옮겨 그린 곳)도 숨긴다 — 재생 조절은 무대 위 알약 하나만 */
+.fmEditor--focus .fmAudioDock {
+  display: none !important;
+}

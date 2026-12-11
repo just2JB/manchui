@@ -908,12 +908,8 @@ const ClubLogin = () => {
         <div className="clubLoginForm__stateBarRow">
           {/* 카드 형식 머리: 로고 · 동아리방 이름 · 지금 화면 (여기? 로그인과 같은 형식) */}
           <div className="clubLoginForm__brand">
-            <img src="/icon-192.png" alt="" className="clubLoginForm__brandLogo" width="44" height="44" />
             <div>
               <h1 className="clubLoginForm__brandTitle">만취 동아리방</h1>
-              <p className="clubLoginForm__brandSub">
-                {isKakaoSignupMode ? "카카오 계정으로 가입" : isSignUpMode ? "새 계정 만들기" : "동아리 계정으로 로그인"}
-              </p>
             </div>
           </div>
           <p

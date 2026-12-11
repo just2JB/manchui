@@ -959,7 +959,14 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
   .clubLoginForm--card:not(.clubLoginForm--steps) .clubLoginForm__form {
     grid-row: 1 / -1;
     align-self: start;
-    margin-top: -40px;
+    margin-top: 0;
+  }
+  .clubLoginForm--card:not(.clubLoginForm--steps) .clubLoginForm__inputbox--first {
+    margin-top: 0;
+  }
+  /* 오른쪽은 라벨 높이만큼 내려서 '다음'이 입력칸과 같은 줄 */
+  .clubLoginForm--card:not(.clubLoginForm--steps) .clubLoginForm__side {
+    padding-top: 20px;
   }
   .clubLoginForm--card .clubLoginForm__inputbox.hidden {
     display: none;

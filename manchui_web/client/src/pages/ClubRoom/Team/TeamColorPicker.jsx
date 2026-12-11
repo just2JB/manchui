@@ -1,16 +1,32 @@
-import React from "react";
-import { IoCheckmark } from "react-icons/io5";
+import React, { useId, useState } from "react";
+import { IoCheckmark, IoChevronDown } from "react-icons/io5";
 import { TEAM_COLOR_PRESETS, colorFromHue, hueOf, isTeamColorPreset } from "./teamColorPresets";
 
 /**
  * 팀 색 고르기: 추천 12색(큰 동그라미) + '다른 색' 무지개 막대.
  * 막대로 고른 색은 밝기 · 채도를 맞춰 두어서 어느 화면에서나 잘 보인다.
+ * 평소에는 지금 색 한 줄만 보이고, 누르면 펼쳐진다. 추천 색을 고르면 다시 접힌다.
  */
 const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
   const custom = Boolean(value) && !isTeamColorPreset(value);
   const hue = hueOf(value) ?? 0;
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   return (
-    <div className="teamColor" role="group" aria-label={label}>
+    <div className={`teamColor${open ? " teamColor--open" : ""}`} role="group" aria-label={label}>
+      <button
+        type="button"
+        className="teamColor__toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="teamColor__current" style={{ background: value }} aria-hidden />
+        <span className="teamColor__toggleText">{open ? "접기" : "색 바꾸기"}</span>
+        <IoChevronDown className="teamColor__chev" aria-hidden />
+      </button>
+      {open ? (
+      <div className="teamColor__panel" id={panelId}>
       <div className="teamColor__swatches">
         {TEAM_COLOR_PRESETS.map((color) => {
           const on = String(value).toLowerCase() === color.toLowerCase();
@@ -22,7 +38,10 @@ const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
               style={{ "--swatch": color }}
               aria-label={`색상 ${color}`}
               aria-pressed={on}
-              onClick={() => onChange(color)}
+              onClick={() => {
+                onChange(color);
+                setOpen(false);
+              }}
             >
               {on ? <IoCheckmark aria-hidden /> : null}
             </button>
@@ -46,6 +65,8 @@ const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
           aria-label="다른 색 고르기 (색조)"
         />
       </label>
+      </div>
+      ) : null}
     </div>
   );
 };

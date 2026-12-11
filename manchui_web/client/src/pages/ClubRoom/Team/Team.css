@@ -3547,7 +3547,51 @@ body[data-club-theme="light"] .practiceManual__input {
 /* —— 팀 색 고르기: 추천 12색 + 다른 색 무지개 막대 —— */
 .teamColor {
   display: grid;
+  gap: 12px;
+}
+.teamColor__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.teamColor__toggle:hover {
+  border-color: rgba(var(--club-ink-rgb), 0.28);
+}
+.teamColor__current {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.teamColor__chev {
+  opacity: 0.6;
+  transition: transform 0.2s ease;
+}
+.teamColor--open .teamColor__chev {
+  transform: rotate(180deg);
+}
+.teamColor__panel {
+  display: grid;
   gap: 14px;
+  animation: teamColorIn 0.18s ease;
+}
+@keyframes teamColorIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teamColor__panel { animation: none; }
+  .teamColor__chev { transition: none; }
 }
 .teamColor__swatches {
   display: grid;

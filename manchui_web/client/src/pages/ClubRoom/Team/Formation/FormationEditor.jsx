@@ -1997,7 +1997,6 @@ const FormationEditor = () => {
                   type="button"
                   className="fmPlayer__memo fmCmtBtn"
                   onClick={(e) => openMemo(e)}
-                  disabled={view.moving}
                   aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
                   title="메모"
                 >
@@ -2392,7 +2391,6 @@ const FormationEditor = () => {
                 type="button"
                 className="fmActions__btn fmCmtBtn fmActions__memo"
                 onClick={(e) => openMemo(e)}
-                disabled={view.moving}
                 aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
               >
                 <IoChatbubbleOutline aria-hidden /> 메모

@@ -1039,10 +1039,10 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
 @media (min-width: 900px) {
   .clubLoginForm.clubLoginForm--card .clubLoginForm__panel {
     display: grid;
-    grid-template-columns: 440px 260px;
+    grid-template-columns: 380px 260px;
     grid-template-areas: "form side";
     grid-template-rows: auto;
-    column-gap: 32px;
+    column-gap: 48px;
     align-items: center;
     width: auto;
     margin: 0;
@@ -1064,10 +1064,10 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
     grid-area: form;
     align-self: center;
     margin: 0;
-    padding: 28px 32px;
-    border: 1px solid var(--club-surface-2);
-    border-radius: 16px;
-    background: var(--club-surface);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
   .clubLoginForm.clubLoginForm--card .clubLoginForm__inputbox--first {
     margin-top: 0;

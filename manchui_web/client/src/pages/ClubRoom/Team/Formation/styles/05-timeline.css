@@ -545,3 +545,9 @@
     font-size: 1.05rem;
   }
 }
+/* 타임라인 세로 가운데에 */
+.fmTlZoom,
+.fmTlZoom:is(*) {
+  top: 50%;
+  transform: translateY(-50%);
+}

@@ -943,3 +943,27 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton,
 .clubLoginForm--card.clubLoginForm--steps .clubLoginForm__inputbox.hidden {
   display: none;
 }
+/* 회원가입 위 컵 애니메이션은 빼고 얇은 진행 바만 */
+.clubLoginForm--card .clubLoginForm__cups {
+  display: none;
+}
+/* PC: 로고 · 동아리방 이름은 판 밖 위쪽 가운데로 */
+@media (min-width: 900px) {
+  .clubLoginForm--card .clubLoginForm__panel {
+    position: relative;
+    margin-top: 72px;
+  }
+  .clubLoginForm--card .clubLoginForm__brand {
+    position: absolute;
+    bottom: calc(100% + 24px);
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  /* 로고 위치 기준을 판으로 */
+  .clubLoginForm--card .clubLoginForm__stateBar,
+  .clubLoginForm--card .clubLoginForm__stateBarRow {
+    position: static;
+  }
+}

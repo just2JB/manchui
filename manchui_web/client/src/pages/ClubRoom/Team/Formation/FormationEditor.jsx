@@ -59,7 +59,10 @@ import PlaybackSettings from "./PlaybackSettings";
 import { LoopQuick, RateQuick } from "./QuickControls";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
-import SelectionBar, { SelDock } from "./SelectionBar";
+import SelectionBar from "./SelectionBar";
+import SelDock from "./SelDock";
+import { useMediaQuery } from "./useMediaQuery";
+import { useDismissOutside } from "./useDismissOutside";
 import StageSettings from "./StageSettings";
 import BackupPanel from "./BackupPanel";
 import MarkBar from "./MarkBar";
@@ -171,6 +174,7 @@ const SAVE_LABEL = {
 };
 
 const LAND_QUERY = "(orientation: landscape) and (max-height: 500px)";
+const SELECTION_KEEP = '.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]';
 const NARROW_QUERY = `(max-width: 899px), ${LAND_QUERY}`;
 
 const FormationEditor = () => {
@@ -227,14 +231,7 @@ const FormationEditor = () => {
   const [zoomSlot, setZoomSlot] = useState(null); // 모바일: 확대·축소를 인원 · 무대 설정 줄로
   const [audioSlot, setAudioSlot] = useState(null); // 모바일: 재생바를 맨 아래에
   // 좁은 화면 + 폰 가로 화면: 재생바는 맨 아래, 확대·축소는 설정 줄로
-  const [narrow, setNarrow] = useState(() => window.matchMedia?.(NARROW_QUERY).matches ?? false);
-  useEffect(() => {
-    const mq = window.matchMedia?.(NARROW_QUERY);
-    if (!mq) return undefined;
-    const on = () => setNarrow(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const [stageMenu, setStageMenu] = useState(null); // { point, x, y } 빈 무대 꾹 누르기
   // 무대 마킹 편집: 빈 곳 누르면 추가, 끌어서 옮기기, 눌러서 고르기
   const [markMode, setMarkMode] = useState(false);
@@ -255,14 +252,7 @@ const FormationEditor = () => {
     </button>
   );
   // 폰 가로 화면: 타임라인 · 재생 줄을 화면 맨 아래 칸(fmAudioDock)으로 옮겨 그린다
-  const [landscape, setLandscape] = useState(() => window.matchMedia?.(LAND_QUERY).matches ?? false);
-  useEffect(() => {
-    const mq = window.matchMedia?.(LAND_QUERY);
-    if (!mq) return undefined;
-    const on = () => setLandscape(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
+  const landscape = useMediaQuery(LAND_QUERY);
   const toDock = (el) => (landscape && audioSlot ? createPortal(el, audioSlot) : el);
   const [quickSheet, setQuickSheet] = useState(null); // 재생 줄에서 연 설정 창 { kind, anchor }
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
@@ -1160,22 +1150,16 @@ const FormationEditor = () => {
     return next.size === selectedIds.size ? selectedIds : next;
   }, [doc, selectedIds]);
 
-  // 고른 사람이 있을 때 무대 밖(재생 바 · 타임라인 · 아래 옵션 등)을 누르면 고르기를 푼다.
-  // 무대 안은 무대가 직접 처리하고, 위쪽 막대 · 떠 있는 창 · 메뉴는 그대로 둔다.
   // 고른 사람 메뉴를 보일 때
   const editSelShown = stageEditable && !markMode && visibleSelection.size >= 1 && !playing;
-  const hasSelection = selectedIds.size > 0;
-  useEffect(() => {
-    if (!hasSelection) return undefined;
-    const onDown = (event) => {
-      const target = event.target;
-      if (!(target instanceof Element) || !target.closest(".fmEditor")) return;
-      if (target.closest('.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]')) return;
-      setSelectedIds(new Set());
-    };
-    document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
-  }, [hasSelection]);
+  // 고른 사람이 있을 때 무대 밖(재생 바 · 타임라인 · 아래 옵션 등)을 누르면 고르기를 푼다.
+  // 무대 안은 무대가 직접 처리하고, 위쪽 막대 · 고른 사람 칸 · 떠 있는 창 · 메뉴는 그대로 둔다.
+  const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
+  useDismissOutside(selectedIds.size > 0, {
+    root: ".fmEditor",
+    keep: SELECTION_KEEP,
+    onDismiss: clearSelection,
+  });
 
   const commit = history.commit;
 

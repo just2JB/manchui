@@ -1,7 +1,7 @@
 import React from "react";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
-import { DemoAudio, DemoBuild, DemoPath, DemoTemplate, DemoView } from "./FormationDemos";
+import { DemoAudio, DemoBuild, DemoPath, DemoTeam, DemoTemplate, DemoView } from "./FormationDemos";
 
 const FEATURES = [
   {
@@ -23,6 +23,11 @@ const FEATURES = [
     Demo: DemoAudio,
     title: "음원에 맞추기",
     text: "대형마다 음원을 올리고 박자를 맞춰요. 배속 · 구간 반복 · 카운트다운으로 연습할 수 있어요.",
+  },
+  {
+    Demo: DemoTeam,
+    title: "팀과 같이",
+    text: "팀 대형은 팀원 모두 같은 화면을 봐요. 편집 권한은 곡장 · 부곡장이 정하고, 내 대형은 보기 링크로 공유하거나 팀으로 복사할 수 있어요.",
   },
   {
     Demo: DemoView,

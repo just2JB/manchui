@@ -227,3 +227,41 @@ export const DemoView = () => {
     </svg>
   );
 };
+
+/** 팀과 같이: 왼쪽 폰(편집)에서 옮기면 저장되고, 오른쪽 폰(팀원)에도 같은 대형이 뜬다 */
+const PHONE_DOTS = [
+  [12, 14],
+  [24, 14],
+  [36, 14],
+  [18, 28],
+];
+const Phone = ({ x, label, moving }) => (
+  <g transform={`translate(${x} 6)`}>
+    <rect x="0" y="0" width="48" height="60" rx="6" className="fmDemo__phone" />
+    <text x="24" y="8" className="fmDemo__phoneLabel">
+      {label}
+    </text>
+    <rect x="4" y="11" width="40" height="38" rx="2" className="fmDemo__inner" />
+    {PHONE_DOTS.map(([dx, dy]) => (
+      <circle key={`${dx}-${dy}`} cx={4 + dx} cy={11 + dy - 4} r="2.6" className="fmDemo__dot" />
+    ))}
+    <circle r="2.6" className={`fmDemo__dot ${moving}`} />
+  </g>
+);
+export const DemoTeam = () => {
+  const ref = useVisibleMotion();
+  return (
+    <svg ref={ref} className="fmDemo fmDemo--team" viewBox="0 0 120 72" aria-hidden="true">
+      <Phone x={6} label="곡장 · 편집" moving="fmDemo__teamMove fmDemo__teamMove--edit" />
+      <Phone x={66} label="팀원 · 보기" moving="fmDemo__teamMove fmDemo__teamMove--view" />
+      {/* 저장 → 전달 표시 */}
+      <g className="fmDemo__sync">
+        <path d="M56 36 h8" className="fmDemo__syncLine" />
+        <path d="M62 33 l3 3 l-3 3" className="fmDemo__syncLine" />
+      </g>
+      <text x="30" y="62" className="fmDemo__saved">
+        저장됨
+      </text>
+    </svg>
+  );
+};

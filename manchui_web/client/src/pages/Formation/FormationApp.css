@@ -696,6 +696,59 @@
   48%, 78% { opacity: 1; transform: none; }
   86%, 100% { opacity: 0; transform: none; }
 }
+/* 팀과 같이: 편집 폰에서 옮기면 (저장됨 · 화살표) 보기 폰에도 */
+.fmDemo__phone {
+  fill: rgba(var(--club-ink-rgb), 0.05);
+  stroke: rgba(var(--club-ink-rgb), 0.22);
+  stroke-width: 0.6;
+}
+.fmDemo__phoneLabel {
+  fill: var(--club-text-muted);
+  font-size: 3.6px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.fmDemo__teamMove {
+  animation: fmDemoTeamEdit 4s cubic-bezier(0.5, 1.4, 0.4, 1) infinite;
+}
+.fmDemo__teamMove--view {
+  animation-name: fmDemoTeamView;
+}
+@keyframes fmDemoTeamEdit {
+  0%, 15% { transform: translate(34px, 41px); }
+  40%, 100% { transform: translate(34px, 29px); }
+}
+@keyframes fmDemoTeamView {
+  0%, 50% { transform: translate(34px, 41px); }
+  68%, 100% { transform: translate(34px, 29px); }
+}
+.fmDemo__syncLine {
+  fill: none;
+  stroke: var(--club-text);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fmDemo__sync {
+  animation: fmDemoSync 4s ease-out infinite;
+}
+@keyframes fmDemoSync {
+  0%, 42% { opacity: 0; transform: translateX(-3px); }
+  50%, 64% { opacity: 1; transform: none; }
+  76%, 100% { opacity: 0; transform: translateX(2px); }
+}
+.fmDemo__saved {
+  fill: var(--club-text-muted);
+  font-size: 3.8px;
+  font-weight: 700;
+  text-anchor: middle;
+  animation: fmDemoSaved 4s ease-out infinite;
+}
+@keyframes fmDemoSaved {
+  0%, 40% { opacity: 0; }
+  46%, 85% { opacity: 1; }
+  95%, 100% { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .fmDemo,
   .fmDemo * {

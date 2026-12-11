@@ -527,3 +527,21 @@
 
 /* 프리셋 창: 가운데 내용이 길면 이 부분만 스크롤 */
 /* 참여 인원 */
+
+/* 마지막 대형 끝으로 버튼: 위 가장자리에서 조금 띄우고, PC 는 크게 */
+.fmTlZoom {
+  top: 5px;
+  right: 8px;
+}
+@media (min-width: 900px) {
+  .fmTlZoom {
+    top: 8px;
+    right: 12px;
+    padding: 2px;
+  }
+  .fmTlZoom__btn {
+    width: 32px;
+    height: 30px;
+    font-size: 1.05rem;
+  }
+}

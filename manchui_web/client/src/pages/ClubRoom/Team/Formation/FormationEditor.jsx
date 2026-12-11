@@ -1133,6 +1133,15 @@ const FormationEditor = () => {
     [doc, currentIndex, view.moving, jump, playing, stagePositions, goToFormation],
   );
 
+  /**
+   * 무대에서 사람을 고를 때. 멈춘 자리가 대형 사이(이동 중)면 고칠 수 없어 메뉴가 안 뜨므로
+   * 도착 대형으로 옮겨 가서 바로 고칠 수 있게 한다.
+   */
+  const handleStageSelection = (next) => {
+    setSelectedIds(next);
+    if (editMode && !playing && view.moving && next.size > 0) selectFormation(currentIndex);
+  };
+
   /** 사용자가 타임라인을 밀 때: 건너뛰기 움직임은 멈춘다 */
   const scrubByUser = useCallback(
     (t) => {
@@ -2331,7 +2340,7 @@ const FormationEditor = () => {
               canEdit={stageEditable}
               tween={tween > 0 && !playing && !dragging}
               multiSelectMode={multiSelectMode}
-              onSelectionChange={setSelectedIds}
+              onSelectionChange={handleStageSelection}
               onDragStart={handleDragStart}
               onDrag={handleDrag}
               onDragEnd={handleDragEnd}

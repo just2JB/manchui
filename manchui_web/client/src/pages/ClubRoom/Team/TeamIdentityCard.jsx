@@ -13,6 +13,7 @@ const TeamIdentityCard = ({
   comment,
   memberCount = 1,
   editable = false,
+  band = true,
   autoFocus = false,
   onName,
   onComment,
@@ -27,10 +28,12 @@ const TeamIdentityCard = ({
   }, [comment, editable]);
 
   return (
-    <section className="tId" aria-label="팀 카드">
-      <div className="tId__band" aria-hidden="true">
-        <span className="tId__mark" />
-      </div>
+    <section className={`tId${band ? "" : " tId--plain"}`} aria-label="팀 카드">
+      {band ? (
+        <div className="tId__band" aria-hidden="true">
+          <span className="tId__mark" />
+        </div>
+      ) : null}
       <div className="tId__body">
         {editable ? (
           <>

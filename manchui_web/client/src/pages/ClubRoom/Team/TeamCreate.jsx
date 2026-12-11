@@ -7,6 +7,7 @@ import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { useInvalidateClubTeams } from "../../../queries/useClubQueries";
 import { DEFAULT_TEAM_COLOR, toVisibleTeamColor } from "./teamColorPresets";
 import TeamColorPicker from "./TeamColorPicker";
+import TeamListCard from "./TeamListCard";
 import TeamIdentityCard from "./TeamIdentityCard";
 import "./Team.css";
 import "./TeamEditor.css";
@@ -59,9 +60,17 @@ const TeamCreate = () => {
       </header>
 
       <form className="tEd__form" onSubmit={handleSubmit}>
+        <figure className="tEd__tile">
+          <div className="tEd__tileCard" inert aria-hidden="true">
+            <TeamListCard team={{ name: name.trim() || "새 팀", teamColor }} meta="멤버 1명 · 곡장" />
+          </div>
+          <figcaption className="tEd__tileCaption">팀 목록에서 이렇게 보여요</figcaption>
+        </figure>
+
         <TeamIdentityCard
           name={name}
           comment={comment}
+          band={false}
           editable
           autoFocus
           onName={setName}

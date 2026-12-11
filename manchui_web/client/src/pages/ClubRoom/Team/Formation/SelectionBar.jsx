@@ -202,6 +202,9 @@ const SelectionBar = ({
         <span className="fmSelBar__count">{ids.length}명</span>
         {multi ? (
           <>
+            {/* 묶음(모양 · 뒤집기): 떠 있는 막대에서는 그냥 한 줄, 폰 세로 아래 칸에서는 제목 붙은 묶음 */}
+            <div className="fmSelBar__cat" role="group" aria-label="모양">
+            <span className="fmSelBar__catName" aria-hidden>모양</span>
             <BarButton icon={<IoExpandOutline />} label="확장" on={active?.kind === "scale"} onClick={() => toggleTool("scale")} />
             {ids.length === 2 ? (
               // 두 명은 회전 = 자리 바꾸기
@@ -217,6 +220,12 @@ const SelectionBar = ({
               <BarButton icon={<IoRefreshOutline />} label="회전" on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
             )}
             <BarButton icon={<IoReorderThreeOutline />} label="정렬" on={active?.kind === "align"} onClick={() => toggleTool("align")} />
+            {onTemplate && ids.length >= 3 ? (
+              <BarButton icon={<IoGridOutline />} label="템플릿" onClick={onTemplate} />
+            ) : null}
+            </div>
+            <div className="fmSelBar__cat" role="group" aria-label="뒤집기">
+            <span className="fmSelBar__catName" aria-hidden>뒤집기</span>
             <BarButton
               icon={<IoSwapHorizontalOutline />}
               label="좌우 뒤집기"
@@ -233,9 +242,7 @@ const SelectionBar = ({
                 onCommit(flipSelection(doc, index, ids, false));
               }}
             />
-            {onTemplate && ids.length >= 3 ? (
-              <BarButton icon={<IoGridOutline />} label="템플릿" onClick={onTemplate} />
-            ) : null}
+            </div>
             <span className="fmSelBar__sep" aria-hidden />
           </>
         ) : null}
@@ -261,11 +268,14 @@ const SelectionBar = ({
             }}
           />
         </div>
-        <BarButton
-          icon={<IoPersonOutline />}
-          label="댄서 설정"
-          onClick={(e) => onOpenDancer(e.currentTarget.getBoundingClientRect())}
-        />
+        <div className="fmSelBar__cat" role="group" aria-label="댄서">
+          <span className="fmSelBar__catName" aria-hidden>댄서</span>
+          <BarButton
+            icon={<IoPersonOutline />}
+            label="댄서 설정"
+            onClick={(e) => onOpenDancer(e.currentTarget.getBoundingClientRect())}
+          />
+        </div>
       </div>
     </div>
   );

@@ -7342,3 +7342,47 @@ body[data-club-theme="light"] .fmStageWrap {
   clip: auto;
   font-size: 0.625rem;
 }
+
+/* 기능 묶음: 떠 있는 막대 · 가로 한 줄에서는 없는 것처럼 (버튼만 이어진다) */
+.fmSelBar__cat {
+  display: contents;
+}
+.fmSelBar__catName {
+  display: none;
+}
+/* 폰 세로 아래 칸: 모양 · 뒤집기 · 위치 · 댄서 묶음별로 제목 + 버튼 */
+.fmSelDock:not(.fmSelDock--strip) .fmSelBar__row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 12px;
+}
+.fmSelDock:not(.fmSelDock--strip) .fmSelBar__cat,
+.fmSelDock:not(.fmSelDock--strip) .fmSelBar__group {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+.fmSelDock:not(.fmSelDock--strip) :is(.fmSelBar__catName, .fmSelBar__groupName) {
+  grid-column: 1 / -1;
+  display: block;
+  padding: 0 2px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--club-text-muted);
+}
+/* 위치 · 댄서는 버튼이 적으니 한 줄에 나란히 */
+@supports selector(:has(*)) {
+  .fmSelDock:not(.fmSelDock--strip) .fmSelBar__row:has(> .fmSelBar__group) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fmSelDock:not(.fmSelDock--strip) .fmSelBar__group {
+    grid-column: 1 / span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fmSelDock:not(.fmSelDock--strip) .fmSelBar__group + .fmSelBar__cat {
+    grid-column: 3 / span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

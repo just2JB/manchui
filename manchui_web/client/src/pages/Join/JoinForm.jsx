@@ -143,7 +143,7 @@ const TRANSLATIONS = {
     searchMajor: "학과 검색",
     noMajorResult: "검색 결과가 없어요",
     customCollege: "직접입력",
-    addCustomMajor: (q) => `'${q}' 직접 입력`,
+    addCustomMajor: (q) => `"${q}"${withRo(q)} 입력`,
     closePicker: "선택 창 닫기",
     pickBoth: "두 칸을 모두 골라주세요.",
     gradeUnit: "학년",
@@ -193,7 +193,7 @@ const TRANSLATIONS = {
     searchMajor: "Search major",
     noMajorResult: "No matching major",
     customCollege: "Self-entered",
-    addCustomMajor: (q) => `Add '${q}'`,
+    addCustomMajor: (q) => `Use "${q}"`,
     closePicker: "Close options",
     pickBoth: "Please choose both.",
     gradeUnit: "",
@@ -303,6 +303,14 @@ const EMPTY_FORM = {
   customMajor: "",
   contact: "",
   wish: "",
+};
+
+/** 받침에 맞춘 '로/으로' (받침 없거나 ㄹ 받침이면 '로') */
+const withRo = (word) => {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return "로";
+  const jong = code % 28;
+  return jong === 0 || jong === 8 ? "로" : "으로";
 };
 
 /** 목록에 없는 학과: 단과대 · 학과 번호 대신 이 값 */
@@ -537,10 +545,14 @@ const JoinForm = () => {
   };
 
   /** 두 열을 다 고르면 잠깐 보여 주고 다음 칸으로 */
+  // 다 골라도 저절로 넘어가지 않는다: '다음'을 눌러야 넘어감
+  // (PC 목록 창은 '다음' 버튼을 가리므로 다 고르면 닫는다, 폰 바텀시트는 그대로 둔다)
   const afterPick = (field, data) => {
     clearError(field);
     if (isFilled(field, data)) {
-      window.setTimeout(() => goToNextIncomplete(formRef.current), 160);
+      if (window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches) {
+        window.setTimeout(() => setSheet(null), 160);
+      }
     } else {
       focusMissingColumn(field, data);
     }
@@ -998,7 +1010,6 @@ const JoinForm = () => {
                           onClick={() => pickCustomMajor(majorQuery)}
                         >
                           <span>{t.addCustomMajor(majorQueryTrim)}</span>
-                          <small>{t.customCollege}</small>
                         </button>
                       ) : null}
                     </div>

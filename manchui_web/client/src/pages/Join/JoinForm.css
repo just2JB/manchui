@@ -1081,3 +1081,33 @@
   /* English 는 ← 가입 안내 와 같은 맨 위 줄 오른쪽 */
   .joinForm--branded .languageToggle { top: 24px; }
 }
+
+/* ---------- 선택창 머리: 제목과 닫기를 한 줄에 (닫기가 검색칸과 겹치지 않게) ---------- */
+.joinForm--branded .joinSheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 0;
+}
+.joinForm--branded .joinSheetClose {
+  position: static;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 26px;
+  line-height: 1;
+}
+/* 검색칸에 브라우저가 붙이는 지우기(x) 버튼은 숨김 */
+.joinForm--branded .pickerSearch input::-webkit-search-cancel-button,
+.joinForm--branded .pickerSearch input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}

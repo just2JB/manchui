@@ -12,14 +12,14 @@
 .footer-quick-links { display: grid; grid-template-columns: repeat(2, minmax(110px, 1fr)); align-content: start; gap: 8px 40px; }
 .footer-quick-links a { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 14px 0; border-bottom: 1px solid #333; font-size: 16px; }
 .footer-quick-links a span { color: #777; transition: transform .2s, color .2s; }
-.footer-quick-links a:hover span { color: #ff7777; transform: translate(3px,-3px); }
+.footer-quick-links a:hover span { color: #ffffff; transform: translate(3px,-3px); }
 .footer-info { display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; border-top: 1px solid #292929; padding: 28px 0 12px; }
 .footer-info-title { font-size: 13px; margin-bottom: 10px; color: #ddd; }
 .footer-location { color: #999; font-size: 13px; line-height: 1.8; max-width: 450px; user-select: text; }
 .footer-location-actions { display: flex; gap: 20px; align-items: center; margin-top: 4px; }
 .footer-location-actions a, .footer-location-actions button { font: inherit; font-size: 12px; color: #ccc; min-height: 44px; display: inline-flex; align-items: center; background: none; border: none; padding: 0; cursor: pointer; }
-.footer-location-actions :is(a, button):hover { color: #ff7777; }
-.footer-status { min-height: 20px; font-size: 12px; color: #ff9999; line-height: 1.6; }
+.footer-location-actions :is(a, button):hover { color: #ffffff; }
+.footer-status { min-height: 20px; font-size: 12px; color: #ffffff; line-height: 1.6; }
 .footer-contact { justify-self: end; font-size: 13px; color: #999; line-height: 2.2; }
 .footer-contact a { margin-left: 12px; }
 .footer-bottom { display: flex; align-items: center; gap: 24px; padding-top: 20px; border-top: 1px solid #292929; color: #888; font-size: 11px; }
@@ -27,7 +27,7 @@
 .footer-top-button:hover { background: #242424; }
 .footer-top-button span { transition: transform .2s; }
 .footer-top-button:hover span { transform: translateY(-3px); }
-.footer :is(a, button):focus-visible { outline: 2px solid #ff7777; outline-offset: 4px; }
+.footer :is(a, button):focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
 @media (max-width: 767px) {
   .footer { padding: 44px 24px 24px; }
   .footer-top { flex-direction: column; gap: 28px; padding-bottom: 28px; }

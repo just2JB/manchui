@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { IoMdMenu, IoMdClose } from "react-icons/io";
+import { MdKeyboardArrowDown, MdOutlineMeetingRoom } from "react-icons/md";
+import FormationMark from "../../pages/Formation/FormationMark";
 import {
   isSameLinkDestination,
   scrollWindowTopAfterNav,
@@ -32,6 +33,104 @@ function isNavItemActive(page, location) {
   }
   return location.pathname === page.path;
 }
+/** 어시스턴트 메뉴: 동아리방과 대형 서비스 '여기?' */
+const ASSISTANT_LINKS = [
+  { id: "club", path: "/club", title: "동아리방", sub: "예약 · 팀 · 곡 추천" },
+  { id: "formation", path: "/formation", title: "여기?", sub: "대형 짜기" },
+];
+
+/**
+ * 어시스턴트 버튼 + 드롭다운 (PC · 모바일 위쪽 줄 공용)
+ * 동아리방이 꺼져 있으면(준비 중) 동아리방만 안내 창을 띄운다.
+ */
+const AssistantMenu = ({ compact = false, clubPreparing, onPreparing }) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (!rootRef.current?.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        rootRef.current?.querySelector(".assistantMenu-toggle")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className={`assistantMenu ${compact ? "assistantMenu--compact" : ""} ${open ? "is-open" : ""}`} ref={rootRef}>
+      <button
+        type="button"
+        className="assistantMenu-toggle"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((v) => !v)}
+      >
+        어시스턴트
+        <MdKeyboardArrowDown className="assistantMenu-caret" aria-hidden />
+      </button>
+      <div className="assistantMenu-panel" hidden={!open}>
+        {ASSISTANT_LINKS.map((item) => {
+          const icon =
+            item.id === "formation" ? (
+              <FormationMark size={28} className="assistantMenu-mark" />
+            ) : (
+              <span className="assistantMenu-icon" aria-hidden="true">
+                <MdOutlineMeetingRoom />
+              </span>
+            );
+          const body = (
+            <>
+              {icon}
+              <span className="assistantMenu-text">
+                <span className="assistantMenu-title">{item.title}</span>
+                <span className="assistantMenu-sub">
+                  {item.id === "club" && clubPreparing ? "준비 중" : item.sub}
+                </span>
+              </span>
+              <span className="assistantMenu-arrow" aria-hidden="true">→</span>
+            </>
+          );
+          if (item.id === "club" && clubPreparing) {
+            return (
+              <button
+                type="button"
+                key={item.id}
+                className="assistantMenu-item assistantMenu-item--prep"
+                onClick={() => {
+                  setOpen(false);
+                  onPreparing();
+                }}
+              >
+                {body}
+              </button>
+            );
+          }
+          return (
+            <Link key={item.id} className="assistantMenu-item" to={item.path} onClick={() => setOpen(false)}>
+              {body}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 /** siteRestricted일 때는 가입만 표시 */
 const RESTRICTED_PAGES = [{ name: "가입", nameEn: "JOIN", path: "/join" }];
 
@@ -143,19 +242,7 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
             ))}
           </div>
           <div className="loginButtonBox">
-            {showPreparingOnly ? (
-              <button
-                type="button"
-                className="loginButton loginButton--prep"
-                onClick={showPreparingFeatureModal}
-              >
-                어시스턴트
-              </button>
-            ) : (
-              <Link className="loginButton" to="/club">
-                어시스턴트
-              </Link>
-            )}
+            <AssistantMenu clubPreparing={showPreparingOnly} onPreparing={showPreparingFeatureModal} />
           </div>
         </div>
         <div className="mobile">
@@ -163,26 +250,17 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
             <span className="shortLogo mobileShortLogo">MANCHUI</span>
           </div>
           <div className="mobile-actions">
-            {showPreparingOnly ? (
-              <button
-                type="button"
-                className="mobile-assistant-btn mobile-assistant-btn--prep"
-                onClick={showPreparingFeatureModal}
-              >
-                어시스턴트
-              </button>
-            ) : (
-              <Link className="mobile-assistant-btn" to="/club">
-                어시스턴트
-              </Link>
-            )}
+            <AssistantMenu compact clubPreparing={showPreparingOnly} onPreparing={showPreparingFeatureModal} />
             <button
               type="button"
               className="menu_btn"
               onClick={() => setMobileMenu(true)}
               aria-label="메뉴 열기"
             >
-              <IoMdMenu aria-hidden />
+              <span className="menuIcon" aria-hidden="true">
+                <span />
+                <span />
+              </span>
             </button>
           </div>
         </div>
@@ -201,7 +279,10 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
                 onClick={() => setMobileMenu(false)}
                 aria-label="메뉴 닫기"
               >
-                <IoMdClose aria-hidden />
+                <span className="menuIcon menuIcon--close" aria-hidden="true">
+                <span />
+                <span />
+              </span>
               </button>
             </header>
             <nav className="mobileMenu-nav" aria-label="페이지 이동">
@@ -230,26 +311,32 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
             </nav>
             <div className="mobileMenu-bottom">
               <div className="mobileMenu-divider" aria-hidden="true" />
-              {showPreparingOnly ? (
-                <button
-                  type="button"
-                  className="mobileMenu-loginCta mobileMenu-loginCta--prep"
-                  onClick={() => {
-                    closeMobileMenu();
-                    showPreparingFeatureModal();
-                  }}
-                >
-                  어시스턴트
-                </button>
-              ) : (
+              <div className="mobileMenu-assistant">
+                {showPreparingOnly ? (
+                  <button
+                    type="button"
+                    className="mobileMenu-loginCta mobileMenu-loginCta--prep"
+                    onClick={() => {
+                      closeMobileMenu();
+                      showPreparingFeatureModal();
+                    }}
+                  >
+                    동아리방
+                  </button>
+                ) : (
+                  <Link className="mobileMenu-loginCta" to="/club" onClick={() => closeMobileMenu()}>
+                    동아리방
+                  </Link>
+                )}
                 <Link
-                  className="mobileMenu-loginCta"
-                  to="/club"
+                  className="mobileMenu-loginCta mobileMenu-loginCta--outline"
+                  to="/formation"
                   onClick={() => closeMobileMenu()}
                 >
-                  어시스턴트
+                  <FormationMark size={22} className="assistantMenu-mark" />
+                  여기?
                 </Link>
-              )}
+              </div>
             </div>
           </div>
         </div>

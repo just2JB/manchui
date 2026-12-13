@@ -517,7 +517,7 @@
   --join-column-width: min(560px, calc(50% - 28px));
   min-height: max(100svh, 1000px);
   padding-bottom: 120px;
-  background: radial-gradient(ellipse at 8% 15%, rgba(179, 0, 0, .13), transparent 48%), var(--background-dark);
+  background: var(--background-dark);
 }
 .joinFormIntro {
   position: fixed;
@@ -527,14 +527,14 @@
 }
 .joinFormBrand { display: inline-block; padding-block: 8px; }
 .joinFormBrand img { display: block; width: 160px; height: auto; }
-.joinFormEyebrow { margin: 60px 0 22px; font: 11px "Moderniz", sans-serif; color: #ff6666; letter-spacing: .15em; }
+.joinFormEyebrow { margin: 60px 0 22px; font: 11px "Moderniz", sans-serif; color: #ffffff; letter-spacing: .15em; }
 .joinFormIntro h2 { font-size: 42px; font-weight: 700; letter-spacing: -.04em; line-height: 1.3; }
 .joinFormIntroDesc { max-width: 310px; margin-top: 22px; color: #aaa; font-size: 16px; line-height: 1.85; word-break: keep-all; }
 .joinFormSteps { list-style: none; margin: 36px 0 0; padding: 0; }
 .joinFormSteps li { display: flex; gap: 18px; align-items: center; padding: 12px 0; color: #888; font-size: 14px; }
 .joinFormStepNumber { font: 10px "Moderniz", sans-serif; color: #777; }
 .joinFormSteps .is-current { color: #fff; font-weight: 600; }
-.joinFormSteps .is-current .joinFormStepNumber { color: #ff7777; }
+.joinFormSteps .is-current .joinFormStepNumber { color: #ffffff; }
 .joinFormSteps .is-past { color: #ccc; }
 .joinFormIntroFoot { border-top: 1px solid #333; padding-top: 24px; margin-top: 30px; color: #888; font: 9px "Moderniz", sans-serif; letter-spacing: .05em; }
 .joinForm--branded .stateBar {
@@ -550,7 +550,7 @@
 .joinForm--branded .languageToggle { top: 24px; right: 32px; border-radius: 6px; background: transparent; min-height: 44px; font-size: 13px; }
 .joinForm--branded .progressSection { margin: 72px 32px 28px; }
 .joinFormProgressLabel { display: flex; justify-content: space-between; margin-bottom: 28px; font-size: 12px; color: #aaa; }
-.joinFormProgressLabel span:last-child { font-variant-numeric: tabular-nums; color: #ff8888; }
+.joinFormProgressLabel span:last-child { font-variant-numeric: tabular-nums; color: #fff; }
 .joinForm--branded .progressBar { height: 3px; }
 .joinForm--branded .progressFill { box-shadow: none; transition: width .25s ease; }
 .joinForm--branded .cups .cup { background: var(--background-dark); border: 0; border-radius: 4px; padding: 0; }
@@ -560,7 +560,7 @@
 .joinForm--branded .form { width: var(--join-column-width); margin-top: 0; margin-left: var(--join-column-left); padding: 300px 32px 0; }
 .joinForm--branded .name { margin-top: 24px; }
 .joinForm--branded .label { font-size: 13px; margin-bottom: 10px; color: #aaa; }
-.joinForm--branded .activeLabel { color: #ff7777; }
+.joinForm--branded .activeLabel { color: #ffffff; }
 .joinForm--branded input, .joinForm--branded .select {
   height: 52px;
   padding: 12px 14px;
@@ -572,7 +572,7 @@
   transition: border-color .2s, background .2s;
 }
 .joinForm--branded .select { padding-right: 36px; align-content: center; cursor: pointer; }
-.joinForm--branded input:focus, .joinForm--branded .select:focus { border: 1px solid #ff7777; background: #1d1919; outline: 2px solid rgba(255, 119, 119, .16); outline-offset: 2px; }
+.joinForm--branded input:focus, .joinForm--branded .select:focus { border: 1px solid #ffffff; background: #1d1919; outline: 2px solid rgba(255, 255, 255, .16); outline-offset: 2px; }
 .joinForm--branded .academicStateArrow { top: 15px; }
 .joinForm--branded .hidden > * { visibility: hidden; }
 .joinForm--branded .nextButton { min-height: 50px; margin: 24px 0 0; border-radius: 6px; box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; animation: none; }
@@ -615,9 +615,9 @@
 .joinForm--branded .joinSheetClose { position: absolute; right: 16px; top: 20px; width: 44px; height: 44px; border: 1px solid #444; border-radius: 50%; background: transparent; color: #ccc; font: inherit; font-size: 26px; cursor: pointer; }
 .joinForm--branded .joinSheetClose:hover { background: #333; color: #fff; }
 .joinForm--branded .options .swiper { display: block; flex: 1; min-height: 0; height: auto; width: 100%; margin: 20px 0 0; mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
-.joinForm--branded .options .swiper::before { content: ""; position: absolute; top: 40%; left: 0; right: 0; height: 20%; border-block: 1px solid rgba(255,119,119,.35); border-radius: 6px; background: rgba(179,0,0,.13); pointer-events: none; }
+.joinForm--branded .options .swiper::before { content: ""; position: absolute; top: 40%; left: 0; right: 0; height: 20%; border-block: 1px solid rgba(255, 255, 255, .35); border-radius: 6px; background: rgba(179,0,0,.13); pointer-events: none; }
 .joinForm--branded .options .option { display: grid; place-items: center; padding: 0 12px; font-size: 16px; line-height: 1.3; color: #888; cursor: pointer; transition: color .2s, font-size .2s; }
-.joinForm--branded .options .option.selectedOption { color: #ff9999; font-size: 21px; font-weight: 600; }
+.joinForm--branded .options .option.selectedOption { color: #ffffff; font-size: 21px; font-weight: 600; }
 .joinForm--branded .confirmButton { left: 24px; right: 24px; top: auto; bottom: 24px; border-top: 1px solid #333; padding-top: 16px; display: flex; gap: 12px; }
 .joinForm--branded .confirmButton > .nextButton { flex: 1; min-width: 0; width: auto; margin: 0; min-height: 50px; padding: 12px 20px; font-size: 16px; }
 .joinForm--branded .joinSheetLanguage { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 12px 16px; flex-shrink: 0; border: 1px solid #444; border-radius: 6px; background: #191919; color: #eee; font: inherit; font-size: 14px; cursor: pointer; transition: background .2s, border-color .2s; }
@@ -628,11 +628,7 @@
   .joinForm--branded .confirmButton { bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
   .joinForm--branded .options .option.selectedOption { font-size: 18px; }
 }
-.joinForm--branded .wishPopup { max-width: 460px; padding: 32px; border: 1px solid #444; border-top: 2px solid var(--brand-red); border-radius: 12px; background: #171717; }
-.joinForm--branded .wishPopupQuestion { font-size: 24px; letter-spacing: -.02em; }
-.joinForm--branded .wishPopupInput { background: #111; border-color: #444; border-radius: 6px; line-height: 1.7; }
-.joinForm--branded .wishPopupCancel, .joinForm--branded .wishPopupConfirm { border-radius: 6px; min-height: 46px; font: inherit; font-size: 15px; box-shadow: none; }
-.joinForm--branded :is(a, button):focus-visible { outline: 2px solid #ff7777; outline-offset: 4px; }
+.joinForm--branded :is(a, button):focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
 .joinForm--branded .stateBarRow :is(.nameError, .studentIdError, .contactError) { color: #ff8888; font-size: 13px; }
 @media (max-width: 1023px) {
   .joinForm--branded { --join-column-width: min(100%, 560px); --join-column-left: max(0px, calc(50% - 280px)); background: var(--background-dark); }
@@ -646,7 +642,6 @@
   .joinForm--branded .languageToggle { right: 24px; }
   .joinForm--branded .twoInputBox { gap: 12px; }
   .joinForm--branded .college .select, .joinForm--branded .major .select { font-size: 14px; }
-  .joinForm--branded .wishPopup { padding: 24px; }
 }
 @media (min-width: 1024px) and (max-height: 760px) {
   .joinFormIntro { top: 32px; }
@@ -658,4 +653,431 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .joinForm--branded *, .joinForm--branded *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- 학적·학년 / 단과대·전공: 한 창에 두 열 ---------- */
+.joinForm--branded .pickerColumns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.joinForm--branded .pickerColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.joinForm--branded .pickerColumnLabel {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #777;
+  text-align: center;
+  transition: color .2s;
+}
+.joinForm--branded .pickerColumn.is-active .pickerColumnLabel { color: #fff; }
+.joinForm--branded .pickerColumns .swiper { margin-top: 8px; }
+.joinForm--branded .pickerColumns .swiper::before { background: rgba(255, 255, 255, .05); }
+.joinForm--branded .pickerColumns .option { font-size: 14px; padding: 0 6px; word-break: keep-all; text-align: center; }
+.joinForm--branded .pickerColumns .option.selectedOption { font-size: 17px; }
+
+/* PC: 아래에서 올라오는 창 대신 입력칸 바로 밑에 붙는 드롭다운 */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .joinForm--branded .pickerAnchor { position: relative; }
+  .joinForm--branded .pickerAnchor .optionsBox {
+    position: absolute;
+    inset: auto;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: auto;
+    z-index: 60;
+    display: block;
+  }
+  /* 바깥을 누르면 닫히도록 투명한 막만 깐다 */
+  .joinForm--branded .pickerAnchor .blur {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .joinForm--branded .pickerAnchor .options {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 320px;
+    max-height: none;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #3b3b3b;
+    border-radius: 8px;
+    background: #141414;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .55);
+    transform: translateY(-6px);
+    transition: transform .16s ease;
+  }
+  .joinForm--branded .pickerAnchor .joinSheetHeader,
+  .joinForm--branded .pickerAnchor .joinSheetLanguage { display: none; }
+  .joinForm--branded .pickerAnchor .pickerColumns { margin-top: 0; }
+  .joinForm--branded .pickerAnchor .confirmButton { left: 12px; right: 12px; bottom: 12px; padding-top: 12px; }
+  .joinForm--branded .pickerAnchor .confirmButton > .nextButton { min-height: 44px; }
+}
+
+/* ---------- 목록에서 눌러 고르기 (기본값 없음) ---------- */
+.joinForm--branded .select {
+  display: block;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  color: #fff;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.joinForm--branded .select--empty { color: #666; }
+.joinForm--branded .select .academicStateArrow { position: absolute; right: 12px; top: 50%; translate: 0 -50%; display: flex; }
+.joinForm--branded .pickerOption:focus-visible { outline-offset: -2px; }
+.joinForm--branded .pickerList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin-top: 8px;
+  padding-right: 2px;
+  overscroll-behavior: contain;
+}
+.joinForm--branded .pickerOption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #bbb;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.joinForm--branded .pickerOption:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.joinForm--branded .pickerOption[aria-pressed="true"] { background: #fff; color: #111; font-weight: 600; }
+.joinForm--branded .pickerOption small { flex-shrink: 0; font-size: 12px; color: #777; }
+.joinForm--branded .pickerOption[aria-pressed="true"] small { color: #555; }
+.joinForm--branded .pickerColumnLabel { text-align: left; padding-left: 12px; }
+.joinForm--branded .pickerSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 14px;
+  padding: 0 12px;
+  border: 1px solid #3b3b3b;
+  border-radius: 6px;
+  background: #191919;
+  color: #888;
+}
+.joinForm--branded .pickerSearch:focus-within { border-color: #fff; color: #fff; }
+.joinForm--branded .pickerSearch svg { flex-shrink: 0; font-size: 18px; }
+.joinForm--branded .pickerSearch input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+}
+.joinForm--branded .pickerSearch input:focus { border: 0; outline: none; background: transparent; }
+.joinForm--branded .pickerResults { margin-top: 10px; }
+.joinForm--branded .pickerEmpty { margin: 12px; color: #777; font-size: 13px; }
+.joinForm--branded .pickerAnchor .pickerSearch { margin-top: 0; margin-bottom: 10px; }
+.joinForm--branded .stateBarRow .formError { margin-top: 8px; color: #ff8888; font-size: 13px; }
+
+/* 칸이 새로 나타날 때 */
+.joinForm--branded .joinReveal { animation: joinReveal .3s ease-out; }
+@keyframes joinReveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 다음 버튼: 언제나 화면 아래 ---------- */
+.joinForm--branded .form { padding-bottom: 60vh; }
+.joinNextBar {
+  position: fixed;
+  left: var(--join-column-left);
+  bottom: var(--join-keyboard, 0px);
+  width: var(--join-column-width);
+  box-sizing: border-box;
+  z-index: 170;
+  padding: 20px 32px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, var(--background-dark) 35%);
+  pointer-events: none;
+}
+.joinNextBar .nextButton {
+  pointer-events: auto;
+  width: 100%;
+  margin: 0;
+  min-height: 52px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  animation: none;
+  transition: background .2s;
+}
+.joinNextBar .nextButton:hover { background: rgba(255, 255, 255, .86); box-shadow: none; }
+/* 모바일 선택창이 열려 있어도 다음 버튼이 그 위에 보이도록 창 아래를 비워 둔다 */
+.joinForm--branded .optionsBox .options { padding-bottom: 104px; }
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .joinForm--branded .pickerAnchor .options { padding-bottom: 12px; }
+}
+@media (max-width: 480px) {
+  .joinNextBar { padding-inline: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .joinForm--branded .joinReveal { animation: none; }
+}
+
+/* ---------- 하고 싶은 활동 팝업 (심플) ---------- */
+.joinForm--branded .wishPopupOverlay {
+  background: rgba(0, 0, 0, .72);
+  backdrop-filter: none;
+  padding: 24px;
+  animation: wishPopupFadeIn .2s ease-out;
+}
+.joinForm--branded .wishPopup {
+  max-width: 440px;
+  padding: 28px;
+  border: 1px solid #2c2c2c;
+  border-radius: 8px;
+  background: #141414;
+  box-shadow: none;
+  animation: wishPopupRise .28s cubic-bezier(.22, 1, .36, 1);
+}
+.joinForm--branded .wishPopupHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.joinForm--branded .wishPopupQuestion { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; }
+.joinForm--branded .wishPopupOptional { flex: none; color: #777; font-size: 13px; }
+.joinForm--branded .wishPopupInput {
+  min-height: 120px;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: #0f0f0f;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.65;
+  resize: none;
+}
+.joinForm--branded .wishPopupInput:focus { border-color: #fff; }
+.joinForm--branded .wishPopupInput::placeholder { color: #5f5f5f; }
+.joinForm--branded .wishPopupButtons { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.joinForm--branded .wishPopupCancel,
+.joinForm--branded .wishPopupConfirm {
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+  transition: background .15s, border-color .15s, opacity .15s;
+}
+.joinForm--branded .wishPopupCancel { border: 1px solid rgba(255, 255, 255, .3); background: transparent; color: #ddd; }
+.joinForm--branded .wishPopupCancel:hover { border-color: #fff; color: #fff; opacity: 1; }
+.joinForm--branded .wishPopupConfirm { border: 1px solid #fff; background: #fff; color: #111; }
+.joinForm--branded .wishPopupConfirm:hover { background: #e9e9e9; box-shadow: none; }
+.joinForm--branded .wishPopupConfirm:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 600px) {
+  .joinForm--branded .wishPopupOverlay { align-items: flex-end; padding: 0; }
+  .joinForm--branded .wishPopup {
+    max-width: none;
+    padding: 24px 24px calc(20px + env(safe-area-inset-bottom, 0px));
+    margin-bottom: var(--join-keyboard, 0px);
+    border-width: 1px 0 0;
+    border-radius: 12px 12px 0 0;
+    animation-name: wishPopupSheet;
+  }
+}
+@keyframes wishPopupRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes wishPopupSheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .joinForm--branded .wishPopupOverlay, .joinForm--branded .wishPopup { animation: none; }
+}
+.joinNextBar .nextButton:disabled { opacity: .6; cursor: wait; }
+
+/* ---------- PC: 위 줄(돌아가기 · 언어)과 다음 버튼 자리 ---------- */
+.joinInlineNext { display: none; }
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  /* 다음 버튼은 지금 칸 바로 아래, 화면 아래 막대는 숨김 */
+  .joinNextBar { display: none; }
+  .joinInlineNext {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+    animation: joinReveal .3s ease-out;
+  }
+  .joinInlineNextButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 6px;
+    background: #fff;
+    color: #111;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .joinInlineNextButton span { transition: transform .2s ease; }
+  .joinInlineNextButton:hover { background: rgba(255, 255, 255, .86); }
+  .joinInlineNextButton:hover span { transform: translateX(3px); }
+  .joinInlineNextButton:disabled { opacity: .6; cursor: wait; }
+
+  /* 언어 전환: 상자 없이 글자 버튼 */
+  .joinForm--branded .languageToggle {
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: #bbb;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .joinForm--branded .languageToggle:hover { background: transparent; color: #fff; }
+}
+
+/* ---------- PC 배치: 왼쪽(로고 · 단계) · 오른쪽(진행 · 칸), 스크롤 없음 ----------
+   --join-y = 왼쪽 묶음 윗끝. 오른쪽은 여기에 맞춰 줄을 맞춘다.
+   로고 가운데 = y+37 → 진행 막대 · English / JOIN THE CREW ≈ y+146 → 칸 이름 */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .joinForm--branded {
+    --join-y: max(84px, calc(50svh - 200px));
+    min-height: 100svh;
+    padding-bottom: 0;
+  }
+  /* 오른쪽은 지금 칸 하나만 (지나온 값은 왼쪽 단계 목록에 적힌다) → 스크롤 없음 */
+  .joinForm--branded .form { padding-bottom: 0; }
+  .joinForm--branded .form > [data-block]:not([data-current]) { display: none; }
+  .joinFormBack { position: fixed; top: 24px; left: max(32px, calc(50% - 520px)); }
+  .joinFormIntro { top: var(--join-y); }
+  .joinFormSteps .is-current .joinFormStepNumber { color: var(--brand-red); }
+
+  /* 진행 막대 · English: 로고와 같은 줄 */
+  .joinForm--branded .stateBar {
+    height: calc(var(--join-y) + 136px);
+    background: none;
+  }
+  .joinForm--branded .progressSection {
+    position: absolute;
+    top: calc(var(--join-y) + 15px);
+    left: 32px;
+    right: 130px;
+    height: 44px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .joinForm--branded .languageToggle { top: calc(var(--join-y) + 15px); }
+  .joinForm--branded .joinFormProgressLabel { display: contents; }
+  .joinForm--branded .joinFormProgressLabel span:first-child { display: none; }
+  .joinForm--branded .joinFormProgressLabel span:last-child { order: 2; margin: 0; font-size: 12px; }
+  /* 컵이 선 위로 솟아 있어 컵+선 덩어리의 가운데를 줄 가운데에 맞춘다 */
+  .joinForm--branded .progressBar { order: 1; flex: 1; margin-top: 12px; }
+
+  /* 질문 제목은 왼쪽 단계 목록 · 칸 이름과 겹쳐 빼고(읽기 프로그램에는 남김), 오류 문구만 칸 바로 위에 */
+  .joinForm--branded .stateBarRow .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .joinForm--branded .stateBarRow { margin-top: calc(var(--join-y) + 56px); }
+  /* 칸 이름이 왼쪽 JOIN THE CREW 와 같은 높이 */
+  .joinForm--branded .form { padding-top: calc(var(--join-y) + 116px); }
+}
+@media (min-width: 1024px) and (max-height: 760px) and (hover: hover) and (pointer: fine) {
+  /* 낮은 화면: 왼쪽 묶음 간격이 좁아져(JOIN THE CREW ≈ y+118) 오른쪽도 당긴다 */
+  .joinForm--branded { --join-y: max(72px, calc(50svh - 160px)); }
+  .joinFormIntro { top: var(--join-y); }
+  .joinForm--branded .stateBarRow { margin-top: calc(var(--join-y) + 28px); }
+  .joinForm--branded .form { padding-top: calc(var(--join-y) + 88px); }
+}
+
+/* 왼쪽 단계 목록: 눌러서 그 칸으로, 지나온 칸은 적은 값이 옆에 */
+.joinFormSteps li { padding: 0; }
+.joinFormStepButton {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.joinFormStepButton:disabled { cursor: default; }
+.joinFormStepLabel { flex: none; min-width: 92px; }
+.joinFormStepValue {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: joinReveal .3s ease-out;
+}
+.joinFormStepButton:not(:disabled):hover .joinFormStepLabel { color: #fff; }
+@media (min-width: 1024px) and (max-height: 760px) {
+  .joinFormStepButton { padding-block: 9px; }
+}
+
+/* 세로 진행: 잔 아래로 다음 잔까지 선 (지나온 구간은 빨강) */
+.joinFormSteps li { position: relative; }
+.joinFormSteps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 6.5px;
+  top: calc(50% + 13px);
+  width: 2px;
+  height: calc(100% - 26px);
+  background: #333;
+  transition: background .3s ease;
+}
+.joinFormSteps li.is-past::before { background: var(--brand-red); }
+.joinFormStepCup { display: inline-flex; flex: none; width: 15px; }
+.joinFormStepCup .cupIcon { filter: none; }
+.joinFormSteps .is-current .cupIcon { animation: cupFillPop .35s ease-out; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* 가로 진행 막대는 왼쪽 목록으로 옮겨 감 */
+  .joinForm--branded .progressSection { display: none; }
+  /* English 는 ← 가입 안내 와 같은 맨 위 줄 오른쪽 */
+  .joinForm--branded .languageToggle { top: 24px; }
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import "./Join.css";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { LOADING_TEXT } from "../../constants/loadingText";
 import PublicPage from "../../components/PublicPage/PublicPage";
@@ -12,17 +12,23 @@ const Join = () => {
   const formOpen = joinConfig?.formOpen !== false;
   const generation = joinConfig?.currentGeneration ?? null;
   const displayPresident = joinConfig?.president;
+  const presidentContact = (displayPresident?.contact || "").trim();
+  /** 전화번호면 전화 걸기, 이메일이면 메일 쓰기 링크 */
+  const contactHref = presidentContact.includes("@")
+    ? `mailto:${presidentContact}`
+    : /^[0-9+\-\s()]{7,}$/.test(presidentContact)
+      ? `tel:${presidentContact.replace(/[^0-9+]/g, "")}`
+      : null;
 
   return (
     <>
-      <PublicPage label="JOIN THE CREW" title="만취 가입하기"
-        description="장르 불문, 실력 불문. 춤에 대한 열정 하나면 충분합니다. 만취에서 함께 춤춰요."
-        note="신청이 처음이어도, 신청 내역이 궁금해도 여기서 시작하세요.">
-        <h2>함께할 준비가 되셨나요?</h2>
+      <PublicPage label="JOIN THE CREW" title="만취 가입하기">
         <p>
           {joinConfigLoading
             ? LOADING_TEXT
-            : `${generation != null ? `${generation}기 ` : ""}가입 신청 또는 신청 내역을 확인하세요.`}
+            : formOpen
+              ? `${generation != null ? `${generation}기 ` : ""}가입 신청을 받고 있어요.`
+              : "지금은 가입 신청 기간이 아니에요."}
         </p>
         <div className="joinActions">
           {joinConfigLoading ? (
@@ -40,21 +46,27 @@ const Join = () => {
             </button>
           ) : (
             <div className="joinClosed">
-              <p className="joinClosedMessage">
-                현재 가입 신청은 아래 연락처로 연락 부탁드립니다.
-              </p>
-              <div className="joinClosedContact">
-                <div className="joinClosedContactRow joinClosedContactHeader">
-                  <span>직책</span>
-                  <span>이름</span>
-                  <span>연락처</span>
+              <p className="joinClosedLabel">RECRUITING CLOSED</p>
+              <p className="joinClosedMessage">가입 문의</p>
+              <dl className="joinClosedContact">
+                <div>
+                  <dt>회장</dt>
+                  <dd>{displayPresident?.name || "-"}</dd>
                 </div>
-                <div className="joinClosedContactRow">
-                  <span>회장</span>
-                  <span>{displayPresident?.name || "-"}</span>
-                  <span>{displayPresident?.contact || "-"}</span>
+                <div>
+                  <dt>연락처</dt>
+                  <dd>
+                    {contactHref ? (
+                      <a href={contactHref}>{presidentContact}</a>
+                    ) : (
+                      presidentContact || "-"
+                    )}
+                  </dd>
                 </div>
-              </div>
+              </dl>
+              <Link to="/contact" className="joinClosedDm">
+                인스타그램 DM으로 문의하기 <span aria-hidden="true">→</span>
+              </Link>
             </div>
           )}
           {!joinConfigLoading ? (

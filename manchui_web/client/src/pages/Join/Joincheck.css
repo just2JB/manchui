@@ -1,197 +1,196 @@
-.joinCheck {
-  min-height: 100vh;
-  background-color: var(--background-dark);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.joinCheckInner {
-  width: 100%;
-  max-width: 420px;
-  text-align: center;
-}
-
-.joinCheckTitle {
-  font-size: clamp(1.75rem, 5vw, 2.25rem);
-  font-weight: 700;
-  margin: 0 0 12px;
-  letter-spacing: -0.02em;
-}
-
-.joinCheckDesc {
-  font-size: 15px;
-  color: var(--text-gray);
-  margin: 0 0 28px;
-  line-height: 1.5;
-}
-
+/* 가입 확인: PublicPage 틀 안에서 학번 입력 + 단계 표시 */
 .joinCheckForm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 20px;
-  text-align: left;
+  display: grid;
+  gap: 8px;
 }
-
 .joinCheckLabel {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-gray);
+  font-size: 13px;
+  font-weight: 600;
+  color: #bbb;
 }
-
+.joinCheckField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
 .joinCheckInput {
-  width: 100%;
-  padding: 12px 14px;
-  font-size: 16px;
-  color: var(--text-primary);
-  background: var(--box-1);
-  border: 1px solid var(--box-3);
-  border-radius: 10px;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
   box-sizing: border-box;
-}
-
-.joinCheckInput::placeholder {
-  color: var(--text-gray);
-  opacity: 0.7;
-}
-
-.joinCheckSubmit {
-  padding: 14px 24px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background: #151515;
+  color: #fff;
+  font: inherit;
   font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  background: linear-gradient(135deg, var(--brand-red) 0%, #8a0000 100%);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  margin-top: 4px;
+  letter-spacing: 0.06em;
+  transition: border-color 0.2s;
 }
-
-.joinCheckSubmit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #cc0000 0%, var(--brand-red) 100%);
+.joinCheckInput::placeholder {
+  color: #5f5f5f;
+  letter-spacing: 0;
 }
-
-.joinCheckSubmit:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
+.joinCheckInput:focus {
+  outline: none;
+  border-color: #fff;
 }
-
-.joinCheckError {
-  font-size: 14px;
-  color: var(--brand-red);
-  margin: 0 0 16px;
+.joinCheckInput[aria-invalid="true"] {
+  border-color: var(--brand-red);
 }
-
-.joinCheckNoResult {
+.joinCheckSubmit {
+  min-width: 88px;
+  height: 50px;
+  padding: 0 18px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: #fff;
+  color: #111;
+  font: inherit;
   font-size: 15px;
-  color: var(--text-gray);
-  margin: 0 0 20px;
-}
-
-.joinCheckResult {
-  margin-bottom: 24px;
-  text-align: left;
-}
-
-.joinCheckResultTitle {
-  font-size: 1rem;
   font-weight: 600;
-  margin: 0 0 12px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
 }
-
-.joinCheckList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.joinCheckSubmit:hover:not(:disabled) {
+  background: #e9e9e9;
 }
-
-.joinCheckCard {
-  background: var(--box-1);
-  border: 1px solid var(--box-3);
-  border-radius: 12px;
-  padding: 16px;
+.joinCheckSubmit:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
-
-.joinCheckCardRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
+.joinCheckError {
+  margin: 2px 0 0;
+  color: #ff8888;
+  font-size: 13px;
+}
+.joinCheckNoResult {
+  margin: 24px 0 0;
+  color: #999;
   font-size: 14px;
 }
 
-.joinCheckCardRow:last-child {
-  margin-bottom: 0;
+/* 신청 내역 */
+.joinCheckList {
+  display: grid;
+  gap: 10px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
 }
-
-.joinCheckCardDate {
-  font-weight: 600;
-  color: var(--text-primary);
-  padding-bottom: 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--box-3);
-}
-
-.joinCheckCardLabel {
-  min-width: 56px;
-  color: var(--text-gray);
-  font-size: 13px;
-}
-
-.joinCheckStatus {
-  font-size: 13px;
-  padding: 2px 8px;
+.joinCheckCard {
+  padding: 18px;
+  border: 1px solid #2a2a2a;
   border-radius: 6px;
+  background: #141414;
+  animation: joinCheckIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.joinCheckCard:nth-child(2) { animation-delay: 0.06s; }
+.joinCheckCard:nth-child(3) { animation-delay: 0.12s; }
+.joinCheckCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 15px;
+}
+.joinCheckCardHead strong {
+  color: var(--brand-red);
+  font-family: "Moderniz", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.joinCheckCardMajor {
+  color: #888;
+  font-size: 13px;
 }
 
-.joinCheckStatus.status-신청 {
-  background: var(--box-3);
-  color: var(--text-gray);
+/* 진행 단계: 점과 선 */
+.joinCheckSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
 }
-
-.joinCheckStatus.status-입금확인 {
-  background: rgba(179, 0, 0, 0.25);
-  color: #ff8888;
+.joinCheckSteps li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  color: #666;
+  font-size: 12px;
+  white-space: nowrap;
 }
-
-.joinCheckStatus.status-톡방초대완료 {
-  background: rgba(0, 120, 0, 0.25);
-  color: #88dd88;
+/* 점 사이를 잇는 선 */
+.joinCheckSteps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 14px;
+  right: 6px;
+  height: 1px;
+  background: #333;
+}
+.joinCheckSteps li.is-done::after {
+  background: #fff;
+}
+.joinCheckStepDot {
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 1px solid #555;
+  border-radius: 50%;
+}
+.joinCheckSteps li.is-done {
+  color: #bbb;
+}
+.joinCheckSteps li.is-done .joinCheckStepDot {
+  border-color: #fff;
+  background: #fff;
+}
+.joinCheckSteps li.is-current {
+  color: #fff;
+  font-weight: 600;
+}
+.joinCheckSteps li.is-current .joinCheckStepDot {
+  border-color: var(--brand-red);
+  background: var(--brand-red);
+  box-shadow: 0 0 0 4px rgba(179, 0, 0, 0.25);
+}
+.joinCheckCardDate {
+  margin: 16px 0 0;
+  color: #777;
+  font-size: 12px;
 }
 
 .joinCheckFooter {
-  margin-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px;
 }
-
-.joinCheckBack {
-  display: inline-block;
-  font-size: 14px;
-  color: var(--text-gray);
-  text-decoration: none;
-}
-
-.joinCheckBack:hover {
-  color: var(--text-primary);
-}
-
+.joinCheckBack,
 .joinCheckAdminLink {
-  position: fixed;
-  right: 12px;
-  bottom: 12px;
-  font-size: 11px;
-  color: var(--text-gray);
+  color: #888;
+  font-size: 13px;
   text-decoration: none;
-  opacity: 0.4;
+  transition: color 0.2s;
+}
+.joinCheckAdminLink {
+  font-size: 11px;
+  opacity: 0.5;
+}
+.joinCheckBack:hover,
+.joinCheckAdminLink:hover {
+  color: #fff;
+  opacity: 1;
 }
 
-.joinCheckAdminLink:hover {
-  color: var(--text-primary);
-  opacity: 0.8;
+@keyframes joinCheckIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .joinCheckCard { animation: none; }
 }

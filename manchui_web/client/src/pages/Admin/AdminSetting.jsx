@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./AdminSetting.css";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useAuth } from "../../context/AuthContext";
@@ -6,6 +6,8 @@ import { useAppSettings } from "../../context/AppSettingsContext";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { LOADING_TEXT } from "../../constants/loadingText";
 import { CLUB_ROOM_RULES_ITEMS } from "../ClubRoom/Reservation/clubRoomRulesContent";
+import { DEFAULT_HISTORY } from "../MainPage/historyContent";
+import AdminHistoryEditor from "./AdminHistoryEditor";
 
 const EMPTY_PRESIDENT = { name: "", contact: "", major: "" };
 
@@ -66,6 +68,14 @@ const AdminSetting = () => {
         : CLUB_ROOM_RULES_ITEMS,
     );
   }, [joinConfigLoading, joinConfig]);
+
+  const savedHistory = useMemo(
+    () =>
+      Array.isArray(joinConfig.history) && joinConfig.history.length > 0
+        ? joinConfig.history
+        : DEFAULT_HISTORY,
+    [joinConfig.history],
+  );
 
   const presidentChanged =
     president.name !== savedPresident.name ||
@@ -144,6 +154,17 @@ const AdminSetting = () => {
       await modal(err.response?.data?.message || "저장에 실패했습니다.");
     } finally {
       setSavingRules(false);
+    }
+  };
+
+  const saveHistory = async (history) => {
+    if (!serverUrl || !user?._id) return;
+    try {
+      await putConfig({ history });
+      await modal("주요 행적을 저장했어요.");
+      void refreshJoinConfig();
+    } catch (err) {
+      await modal(err.response?.data?.message || "저장에 실패했습니다.");
     }
   };
 
@@ -271,6 +292,13 @@ const AdminSetting = () => {
             {savingRules ? "저장 중…" : "저장"}
           </button>
         </div>
+      </SettingSection>
+
+      <SettingSection
+        title="주요 행적"
+        desc="메인 페이지 HISTORY에 보여요. 연도마다 한 줄에 하나씩 적어 주세요. '대상', '우수상', '대표' 같은 말은 자동으로 굵게 보여요. 연도가 5개를 넘으면 메인에서는 최근 5개만 펼쳐 두고 나머지는 '더 보기'로 접어요."
+      >
+        <AdminHistoryEditor savedHistory={savedHistory} onSave={saveHistory} />
       </SettingSection>
     </div>
   );

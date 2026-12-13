@@ -9,6 +9,7 @@ export function normalizeJoinConfigPayload(data) {
       assistantEnabled: true,
       president: { name: "", contact: "", major: "" },
       clubRoomRules: [],
+      history: [],
     };
   }
   return {
@@ -25,6 +26,15 @@ export function normalizeJoinConfigPayload(data) {
       : { name: "", contact: "", major: "" },
     clubRoomRules: Array.isArray(data.clubRoomRules)
       ? data.clubRoomRules.filter((item) => typeof item === "string" && item.trim())
+      : [],
+    history: Array.isArray(data.history)
+      ? data.history
+          .filter((block) => block && typeof block.year === "string" && Array.isArray(block.items))
+          .map((block) => ({
+            year: block.year,
+            items: block.items.filter((item) => typeof item === "string" && item.trim()),
+          }))
+          .filter((block) => block.year.trim() && block.items.length > 0)
       : [],
   };
 }

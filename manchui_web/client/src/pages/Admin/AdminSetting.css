@@ -251,3 +251,41 @@
   opacity: 0.3;
   cursor: default;
 }
+
+/* 주요 행적: 연도 칸 하나 = 연도 + 항목(한 줄에 하나) */
+.aSet__history {
+  gap: 14px;
+}
+.aSet__historyYear {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--set-line);
+  border-radius: 12px;
+}
+.aSet__historyHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.aSet__historyYearInput {
+  flex: 0 1 180px;
+  min-width: 0;
+  font-weight: 700;
+}
+.aSet__historyCount {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--text-more, #9a9a9a);
+  font-variant-numeric: tabular-nums;
+}
+.aSet__historyCount[data-over] {
+  color: #ff6b6b;
+}
+.aSet__historyHead .aSet__ruleTools {
+  padding-top: 0;
+}
+.aSet__warn {
+  color: #ff6b6b;
+  text-align: right;
+}

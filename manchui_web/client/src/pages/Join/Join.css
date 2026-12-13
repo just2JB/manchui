@@ -116,45 +116,82 @@
   color: var(--text-gray);
 }
 
+/* 가입 닫힘: 홈페이지처럼 선으로만 나눈 차분한 칸 */
 .joinClosed {
-  padding: 20px 24px;
-  font-size: 15px;
-  color: var(--text-gray);
-  background-color: var(--box-1);
-  border: 1px solid var(--box-3);
-  border-radius: 12px;
-  text-align: center;
   width: 100%;
   box-sizing: border-box;
+  padding: 22px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-left: 2px solid var(--brand-red);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  text-align: left;
+}
+
+.joinClosedLabel {
+  margin: 0 0 10px;
+  font-family: "Moderniz", sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--brand-red);
 }
 
 .joinClosedMessage {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--text-primary);
-  font-weight: 500;
+  word-break: keep-all;
 }
 
 .joinClosedContact {
-  text-align: left;
+  display: grid;
+  margin: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.joinClosedContact > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 14px;
 }
 
-.joinClosedContactHeader {
-  font-weight: 600;
+.joinClosedContact dt {
+  color: #aaa;
+}
+
+.joinClosedContact dd {
+  margin: 0;
   color: var(--text-primary);
-  border-bottom: 1px solid var(--box-3);
-  padding-bottom: 8px;
-  margin-bottom: 8px;
+  overflow-wrap: anywhere;
 }
 
-.joinClosedContactRow {
-  display: grid;
-  grid-template-columns: 60px 1fr 1fr;
-  gap: 12px;
+.joinClosedContact a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
 }
 
-.joinClosedContactRow span {
-  word-break: break-all;
+.joinClosedContact a:hover {
+  text-decoration-color: #ffffff;
+}
+
+.joinClosedDm {
+  display: inline-flex;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: #ccc;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.joinClosedDm:hover {
+  color: #ffffff;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -172,3 +209,42 @@
 .public-page .joinBtn:hover::after { transform: translateX(5px); }
 .public-page .joinBtnSecondary { background: transparent; border-color: var(--public-border); }
 .public-page .joinBtnSecondary:hover { border-color: #aaa; background: rgba(255,255,255,.04); }
+
+/* 단순하게: 흰 버튼 · 흰 선 버튼 · 선으로만 나눈 닫힘 칸 */
+.public-page .joinBtn { min-height: 64px; padding: 14px 18px; border-radius: 4px; gap: 2px; }
+.public-page .joinBtn::after { top: 50%; right: 18px; transform: translateY(-50%); font-size: 18px; }
+.public-page .joinBtn:hover::after { transform: translate(4px, -50%); }
+.public-page .joinBtnLabel { font-size: 16px; }
+.public-page .joinBtnPrimary,
+.public-page .joinBtnPrimary:hover { background: #fff; color: #111; border: 1px solid #fff; box-shadow: none; }
+.public-page .joinBtnPrimary:hover { background: rgba(255, 255, 255, .86); }
+.public-page .joinBtnPrimary .joinBtnSub { color: #555; }
+.public-page .joinBtnSecondary { border-color: rgba(255, 255, 255, .35); }
+.public-page .joinBtnSecondary:hover { border-color: #fff; background: rgba(255, 255, 255, .06); box-shadow: none; }
+.public-page .joinClosed { padding: 18px 20px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 4px; background: transparent; }
+.public-page .joinClosedMessage { margin-bottom: 12px; font-size: 14px; color: #aaa; font-weight: 500; }
+.public-page .joinClosedDm:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+/* 들어올 때: 아래 버튼들도 왼쪽에서 하나씩 (PublicPage 의 publicIn 사용) */
+.public-page__content > .joinActions {
+  animation: none;
+}
+.joinActions > *,
+.joinClosed > * {
+  animation: publicIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.joinActions > :nth-child(1) { animation-delay: 0.3s; }
+.joinActions > :nth-child(2) { animation-delay: 0.38s; }
+.joinActions > :nth-child(3) { animation-delay: 0.46s; }
+/* 닫혀 있을 때 안내 칸 안의 줄들 */
+.joinClosed > :nth-child(1) { animation-delay: 0.34s; }
+.joinClosed > :nth-child(2) { animation-delay: 0.4s; }
+.joinClosed > :nth-child(3) { animation-delay: 0.46s; }
+.joinClosed > :nth-child(4) { animation-delay: 0.52s; }
+@media (prefers-reduced-motion: reduce) {
+  .joinActions > *,
+  .joinClosed > * { animation: none; }
+}
+.joinActions > .joinClosed {
+  animation: none;
+}

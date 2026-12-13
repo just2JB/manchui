@@ -5,6 +5,30 @@ const User = require("../models/User");
 const Setting = require("../models/Setting");
 const requireExecutive = require("../middleware/requireExecutive");
 
+const HISTORY_MAX_YEARS = 60;
+const HISTORY_MAX_ITEMS = 30;
+
+/** 저장된 주요 행적을 화면에 보낼 모양으로 */
+const historyOut = (setting) =>
+  (Array.isArray(setting.history) ? setting.history : []).map((block) => ({
+    year: block.year ?? "",
+    items: Array.isArray(block.items) ? block.items : [],
+  }));
+
+/** 관리자가 보낸 주요 행적 정리: 빈 줄·빈 연도 버리고 길이 제한 */
+const cleanHistory = (raw) =>
+  raw
+    .filter((block) => block && typeof block === "object")
+    .map((block) => ({
+      year: String(block.year ?? "").trim().slice(0, 30),
+      items: (Array.isArray(block.items) ? block.items : [])
+        .map((item) => String(item ?? "").trim().slice(0, 200))
+        .filter(Boolean)
+        .slice(0, HISTORY_MAX_ITEMS),
+    }))
+    .filter((block) => block.year && block.items.length > 0)
+    .slice(0, HISTORY_MAX_YEARS);
+
 router.get("/config", async (req, res) => {
   try {
     let setting = await Setting.findOne();
@@ -23,6 +47,7 @@ router.get("/config", async (req, res) => {
         major: president.major ?? "",
       },
       clubRoomRules: Array.isArray(setting.clubRoomRules) ? setting.clubRoomRules : [],
+      history: historyOut(setting),
     });
   } catch (err) {
     res.status(500).json({ message: "서버 오류가 발생하였습니다." });
@@ -62,6 +87,9 @@ router.put("/config", requireExecutive, async (req, res) => {
         .filter(Boolean)
         .slice(0, 20);
     }
+    if (Array.isArray(req.body.history)) {
+      setting.history = cleanHistory(req.body.history);
+    }
     await setting.save();
     const president = setting.president || {};
     res.json({
@@ -75,6 +103,7 @@ router.put("/config", requireExecutive, async (req, res) => {
         major: president.major ?? "",
       },
       clubRoomRules: Array.isArray(setting.clubRoomRules) ? setting.clubRoomRules : [],
+      history: historyOut(setting),
       message: "설정이 저장되었습니다.",
     });
   } catch (err) {

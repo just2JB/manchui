@@ -42,6 +42,17 @@ const settingSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  /** 메인 '주요 행적' (연도 묶음). 비어 있으면 화면 기본 문구 */
+  history: {
+    type: [
+      {
+        _id: false,
+        year: { type: String, default: "" },
+        items: { type: [String], default: [] },
+      },
+    ],
+    default: [],
+  },
   /** 연습 장소별 시간당 요금(원) — 관리자 연습 장소 기록·결산용 */
   placeRates: {
     type: [

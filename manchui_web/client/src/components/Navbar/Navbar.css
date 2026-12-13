@@ -513,3 +513,250 @@
     height: 60px;
   }
 }
+
+/* ---------- 어시스턴트: 평평한 선 버튼 + 드롭다운 (동아리방 · 여기?) ---------- */
+.navbar .assistantMenu {
+  position: relative;
+  flex: none;
+}
+.navbar .assistantMenu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 12px 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  background: transparent;
+  color: #f2f2f2;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.navbar .assistantMenu-toggle:hover,
+.navbar .assistantMenu.is-open .assistantMenu-toggle {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+.navbar .assistantMenu-caret {
+  font-size: 18px;
+  transition: transform 0.25s ease;
+}
+.navbar .assistantMenu.is-open .assistantMenu-caret {
+  transform: rotate(180deg);
+}
+.navbar .assistantMenu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  width: 264px;
+  padding: 6px;
+  border: 1px solid #2c2c2c;
+  border-radius: 6px;
+  background: #141414;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  animation: assistantMenuIn 0.18s ease-out;
+}
+.navbar .assistantMenu-panel[hidden] {
+  display: none;
+}
+.navbar .assistantMenu-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #f2f2f2;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.navbar .assistantMenu-item:hover,
+.navbar .assistantMenu-item:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+}
+.navbar .assistantMenu-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  font-size: 16px;
+  color: #fff;
+}
+.navbar .assistantMenu-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.navbar .assistantMenu-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.navbar .assistantMenu-sub {
+  font-size: 12px;
+  color: #888;
+}
+.navbar .assistantMenu-arrow {
+  color: #666;
+  transition: transform 0.2s, color 0.2s;
+}
+.navbar .assistantMenu-item:hover .assistantMenu-arrow {
+  color: #fff;
+  transform: translateX(3px);
+}
+.navbar .assistantMenu-item--prep .assistantMenu-title {
+  color: #999;
+}
+/* 여기? 표시 (대형 서비스 바깥에서 쓰는 색) */
+.navbar .assistantMenu-mark .fmMark__floor {
+  fill: transparent;
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1.5;
+}
+.navbar .assistantMenu-mark .fmMark__path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 3.2;
+}
+.navbar .assistantMenu-mark .fmMark__dot {
+  fill: var(--brand-red);
+}
+@keyframes assistantMenuIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 모바일 위쪽 줄: 작게 */
+.navbar .assistantMenu--compact .assistantMenu-toggle {
+  min-height: 36px;
+  padding: 0 6px 0 12px;
+  font-size: 13px;
+}
+.navbar .assistantMenu--compact .assistantMenu-panel {
+  width: min(264px, calc(100vw - 20px));
+}
+
+/* 모바일 전체 메뉴 아래: 동아리방 · 여기? 나란히 */
+.navbar .mobileMenu-assistant {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.navbar .mobileMenu-loginCta {
+  gap: 8px;
+  border-radius: 4px;
+  background: #fff;
+  color: #111;
+  box-shadow: none;
+}
+.navbar .mobileMenu-loginCta:hover {
+  filter: none;
+  box-shadow: none;
+  background: #e9e9e9;
+}
+.navbar .mobileMenu-loginCta--outline {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: transparent;
+  color: #fff;
+}
+.navbar .mobileMenu-loginCta--outline:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .navbar .assistantMenu-panel { animation: none; }
+}
+
+/* ---------- 모바일 메뉴 열기 · 닫기: 선 두 줄 → X (같은 자리, 같은 크기) ---------- */
+.navbar .navbar-top .menu_btn,
+.navbar .mobileMenu-close {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  background: transparent;
+  color: #f2f2f2;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.navbar .navbar-top .menu_btn:hover,
+.navbar .mobileMenu-close:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+.navbar .menuIcon {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 10px;
+}
+.navbar .menuIcon > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s;
+}
+.navbar .menuIcon > span:first-child {
+  top: 0;
+}
+.navbar .menuIcon > span:last-child {
+  bottom: 0;
+  width: 62%;
+  left: auto;
+  right: 0;
+}
+.navbar .menu_btn:hover .menuIcon > span:last-child {
+  width: 100%;
+}
+.navbar .menuIcon--close > span:first-child {
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
+.navbar .menuIcon--close > span:last-child {
+  bottom: auto;
+  top: 50%;
+  width: 100%;
+  transform: translateY(-50%) rotate(-45deg);
+}
+/* 메뉴가 열리면 X 가 선이 교차하며 나타난다 */
+.navbar .mobileMenu .menuIcon--close > span {
+  transition-delay: 0.15s;
+}
+.navbar .mobileMenu:not(.menuOn) .menuIcon--close > span {
+  transform: translateY(-50%) rotate(0deg);
+}
+
+/* 닫기 버튼은 열기 버튼과 같은 자리 (위쪽 줄 높이 60px · 오른쪽 10px) */
+.navbar .mobileMenu-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 10px;
+  padding: 0;
+}
+.navbar .mobileMenu-top-spacer {
+  display: none;
+}
+.navbar .mobileMenu-close {
+  font-size: inherit;
+}

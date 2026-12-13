@@ -1,4 +1,5 @@
 import { useRef, useEffect } from "react";
+import { veilState } from "./veilState";
 import { Renderer, Program, Mesh, Triangle, Vec2 } from "ogl";
 import "./DarkVeil.css";
 
@@ -18,6 +19,7 @@ uniform float uNoise;
 uniform float uScan;
 uniform float uScanFreq;
 uniform float uWarp;
+uniform float uOffsetY;
 #define iTime uTime
 #define iResolution uResolution
 
@@ -60,6 +62,7 @@ vec4 cppn_fn(vec2 coordinate,float in0,float in1,float in2){
 void mainImage(out vec4 fragColor,in vec2 fragCoord){
     vec2 uv=fragCoord/uResolution.xy*2.-1.;
     uv.y*=-1.;
+    uv.y+=uOffsetY;
     uv+=uWarp*vec2(sin(uv.y*6.283+uTime*0.5),cos(uv.x*6.283+uTime*0.5))*0.05;
     fragColor=cppn_fn(uv,0.1*sin(0.3*uTime),0.1*sin(0.69*uTime),0.1*sin(0.44*uTime));
 }
@@ -74,6 +77,42 @@ void main(){
 }
 `;
 
+/**
+ * WebGL 배경은 한 번만 만든다 (셰이더 컴파일이 무거워서).
+ * 다른 페이지에 갔다가 홈으로 돌아오면 만들어 둔 캔버스를 다시 붙이고 이어서 그린다.
+ */
+let cache = null;
+
+function getVeil() {
+  if (cache) return cache;
+  const canvas = document.createElement("canvas");
+  canvas.className = "darkveil-canvas";
+  const renderer = new Renderer({ dpr: Math.min(window.devicePixelRatio, 2), canvas });
+  const gl = renderer.gl;
+  const program = new Program(gl, {
+    vertex,
+    fragment,
+    uniforms: {
+      uTime: { value: 0 },
+      uResolution: { value: new Vec2() },
+      uHueShift: { value: 0 },
+      uNoise: { value: 0 },
+      uScan: { value: 0 },
+      uScanFreq: { value: 0 },
+      uWarp: { value: 0 },
+      uOffsetY: { value: 0 },
+    },
+  });
+  const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });
+  // 그래픽 장치가 문맥을 잃으면 다음에 새로 만든다
+  canvas.addEventListener("webglcontextlost", () => {
+    cache = null;
+    veilState.warm = false;
+  });
+  cache = { canvas, renderer, program, mesh, start: performance.now() };
+  return cache;
+}
+
 export default function DarkVeil({
   hueShift = 246,
   noiseIntensity = 0.001,
@@ -82,75 +121,62 @@ export default function DarkVeil({
   scanlineFrequency = 0,
   warpAmount = 0,
   resolutionScale = 1,
+  /** 무늬를 위아래로 옮김 (화면 높이의 절반 = 1) */
+  offsetY = 0,
+  /** 첫 장면을 그린 뒤 한 번 부른다 (스플래시가 기다림) */
+  onReady,
 }) {
-  const ref = useRef(null);
+  const hostRef = useRef(null);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+  const optsRef = useRef(null);
+  optsRef.current = { hueShift, noiseIntensity, scanlineIntensity, speed, scanlineFrequency, warpAmount, resolutionScale, offsetY };
+
   useEffect(() => {
-    const canvas = ref.current;
-    const parent = canvas.parentElement;
-
-    const renderer = new Renderer({
-      dpr: Math.min(window.devicePixelRatio, 2),
-      canvas,
-    });
-
-    const gl = renderer.gl;
-    const geometry = new Triangle(gl);
-
-    const program = new Program(gl, {
-      vertex,
-      fragment,
-      uniforms: {
-        uTime: { value: 0 },
-        uResolution: { value: new Vec2() },
-        uHueShift: { value: hueShift },
-        uNoise: { value: noiseIntensity },
-        uScan: { value: scanlineIntensity },
-        uScanFreq: { value: scanlineFrequency },
-        uWarp: { value: warpAmount },
-      },
-    });
-
-    const mesh = new Mesh(gl, { geometry, program });
+    const parent = hostRef.current;
+    const veil = getVeil();
+    const { canvas, renderer, program, mesh } = veil;
+    parent.appendChild(canvas);
 
     const resize = () => {
-      const w = parent.clientWidth,
-        h = parent.clientHeight;
-      renderer.setSize(w * resolutionScale, h * resolutionScale);
+      const w = parent.clientWidth;
+      const h = parent.clientHeight;
+      const scale = optsRef.current.resolutionScale;
+      renderer.setSize(w * scale, h * scale);
       program.uniforms.uResolution.value.set(w, h);
     };
-
     window.addEventListener("resize", resize);
     resize();
 
-    const start = performance.now();
     let frame = 0;
-
+    let drawn = 0;
     const loop = () => {
-      program.uniforms.uTime.value =
-        ((performance.now() - start) / 1000) * speed;
-      program.uniforms.uHueShift.value = hueShift;
-      program.uniforms.uNoise.value = noiseIntensity;
-      program.uniforms.uScan.value = scanlineIntensity;
-      program.uniforms.uScanFreq.value = scanlineFrequency;
-      program.uniforms.uWarp.value = warpAmount;
+      const o = optsRef.current;
+      const u = program.uniforms;
+      u.uTime.value = ((performance.now() - veil.start) / 1000) * o.speed;
+      u.uHueShift.value = o.hueShift;
+      u.uNoise.value = o.noiseIntensity;
+      u.uScan.value = o.scanlineIntensity;
+      u.uScanFreq.value = o.scanlineFrequency;
+      u.uWarp.value = o.warpAmount;
+      u.uOffsetY.value = o.offsetY;
       renderer.render({ scene: mesh });
+      // 셰이더 컴파일이 끝나고 두 장면을 그린 뒤에 "준비됨"
+      drawn += 1;
+      if (drawn === 2) {
+        veilState.warm = true;
+        onReadyRef.current?.();
+      }
       frame = requestAnimationFrame(loop);
     };
-
     loop();
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      if (canvas.parentNode === parent) parent.removeChild(canvas);
     };
-  }, [
-    hueShift,
-    noiseIntensity,
-    scanlineIntensity,
-    speed,
-    scanlineFrequency,
-    warpAmount,
-    resolutionScale,
-  ]);
-  return <canvas ref={ref} className="darkveil-canvas" />;
+  }, []);
+
+  return <div ref={hostRef} className="darkveil-host" />;
 }

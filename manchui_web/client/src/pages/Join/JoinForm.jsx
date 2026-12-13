@@ -1,10 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./JoinForm.css";
 import { Link, useNavigate } from "react-router-dom";
-import { MdKeyboardArrowDown, MdLanguage } from "react-icons/md";
-
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/swiper-bundle.css";
+import { MdKeyboardArrowDown, MdLanguage, MdSearch } from "react-icons/md";
 import Cup, { CUP_TYPES } from "../../components/Cup/Cup";
 import apiClient from "../../api/apiClient";
 import { useAppSettings } from "../../context/AppSettingsContext";
@@ -123,6 +120,8 @@ const TRANSLATIONS = {
     promptName: "이름을 입력해주세요",
     promptStudentId: "학번을 입력해주세요",
     promptAcademicState: "학적상태를 선택해주세요",
+    promptAcademicGrade: "학적과 학년을 선택해주세요",
+    promptCollegeMajor: "단과대학과 전공을 선택해주세요",
     promptGrade: "학년을 선택해주세요",
     promptCollege: "단과대학을 선택해주세요",
     promptMajor: "전공을 선택해주세요",
@@ -139,7 +138,18 @@ const TRANSLATIONS = {
     placeholderName: "김만취",
     placeholderContact: "전화번호 or 카카오ID",
     next: "다음",
-    academicStates: ["재학", "휴학", "졸업"],
+    academicStates: ["재학", "휴학", "졸업유예", "졸업"],
+    placeholderSelect: "선택",
+    searchMajor: "학과 검색",
+    noMajorResult: "검색 결과가 없어요",
+    customCollege: "직접입력",
+    addCustomMajor: (q) => `'${q}' 직접 입력`,
+    closePicker: "선택 창 닫기",
+    pickBoth: "두 칸을 모두 골라주세요.",
+    gradeUnit: "학년",
+    optional: "선택 입력",
+    submit: "신청하기",
+    submitting: "보내는 중…",
     wishQuestion: "하고 싶은 활동이 있다면?",
     wishPlaceholder: "자유롭게 적어주세요",
     prev: "이전",
@@ -160,6 +170,8 @@ const TRANSLATIONS = {
     promptName: "Please enter your name",
     promptStudentId: "Please enter your student ID",
     promptAcademicState: "Select your academic status",
+    promptAcademicGrade: "Select your status and year",
+    promptCollegeMajor: "Select your college and major",
     promptGrade: "Select your grade",
     promptCollege: "Select your college",
     promptMajor: "Select your major",
@@ -176,7 +188,18 @@ const TRANSLATIONS = {
     placeholderName: "e.g. John Smith",
     placeholderContact: "Phone or Kakao ID",
     next: "Next",
-    academicStates: ["Enrolled", "Leave of absence", "Graduated"],
+    academicStates: ["Enrolled", "Leave of absence", "Graduation deferred", "Graduated"],
+    placeholderSelect: "Select",
+    searchMajor: "Search major",
+    noMajorResult: "No matching major",
+    customCollege: "Self-entered",
+    addCustomMajor: (q) => `Add '${q}'`,
+    closePicker: "Close options",
+    pickBoth: "Please choose both.",
+    gradeUnit: "",
+    optional: "Optional",
+    submit: "Submit",
+    submitting: "Sending…",
     wishQuestion: "Activities you want to do?",
     wishPlaceholder: "Write here",
     prev: "Previous",
@@ -256,453 +279,373 @@ function isValidStudentId(str) {
   return digits.length === 10;
 }
 
-/** 다음 버튼: 선택 단계는 항상 옵션 패널이 열린 번호(4,6,8,10)로 이동 (3,5,7,9 건너뜀) */
-function getNextFormStep(current) {
-  if (current >= 13) return current;
-  let next = current + 1;
-  if (next === 3 || next === 5 || next === 7 || next === 9) next += 1;
-  return next;
-}
+/** 입력 순서. 학적·학년과 단과대·전공은 각각 한 칸(두 열 선택창)으로 다룬다 */
+const FIELDS = ["name", "studentId", "academic", "college", "contact"];
+const PICKER_FIELDS = new Set(["academic", "college"]);
+const PROMPT_KEY = {
+  name: "promptName",
+  studentId: "promptStudentId",
+  academic: "promptAcademicGrade",
+  college: "promptCollegeMajor",
+  contact: "promptContact",
+  confirm: "promptContact",
+};
+const GRADES = [1, 2, 3, 4, 5];
 
-const SheetLanguageToggle = ({ lang, onToggle }) => (
-  <button
-    type="button"
-    className="joinSheetLanguage"
-    onClick={onToggle}
-    aria-label={lang === "ko" ? "Switch to English" : "한국어로 전환"}
-  >
-    <MdLanguage aria-hidden="true" />
-    <span>{TRANSLATIONS[lang].langLabel}</span>
-  </button>
+const EMPTY_FORM = {
+  name: "",
+  studentId: "",
+  academicIndex: -1,
+  grade: null,
+  collegeIndex: -1,
+  majorIndex: -1,
+  /** 목록에 없는 학과를 직접 적은 경우 (단과대는 '직접입력') */
+  customMajor: "",
+  contact: "",
+  wish: "",
+};
+
+/** 목록에 없는 학과: 단과대 · 학과 번호 대신 이 값 */
+const CUSTOM = -2;
+
+/** 학과 검색용: 모든 단과대의 학과를 한 줄로 */
+const ALL_MAJORS = COLLEGE_MAJORS_KO.flatMap((majors, collegeIndex) =>
+  majors.map((major, majorIndex) => ({
+    collegeIndex,
+    majorIndex,
+    ko: major,
+    en: COLLEGE_MAJORS_EN[collegeIndex]?.[majorIndex] ?? major,
+  })),
 );
+
+const normalize = (text) => text.toLowerCase().replace(/\s+/g, "");
+
+/** 모바일 키보드가 화면을 덮을 때 아래 고정 버튼을 키보드 위로 올린다 */
+function useKeyboardInset() {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const update = () => {
+      setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+  return inset;
+}
 
 const JoinForm = () => {
   const nav = useNavigate();
-  const nameRef = useRef();
-  const studentIdRef = useRef();
-  const academicStateRef = useRef();
-  const confirmButtonRef = useRef();
-  const gradeRef = useRef();
-  const collegeRef = useRef();
-  const majorRef = useRef();
-  const contactRef = useRef();
-  const wishTextareaRef = useRef();
+  const nameRef = useRef(null);
+  const studentIdRef = useRef(null);
+  const contactRef = useRef(null);
+  const searchRef = useRef(null);
+  const wishTextareaRef = useRef(null);
+  const blockRefs = useRef({});
+  const stateBarRef = useRef(null);
+  const pickerRefs = useRef({});
 
   const [lang, setLang] = useState("ko");
-  const [majorList, setMajorList] = useState([]);
-  const [progress, setProgress] = useState(0);
-  const [formData, setFormData] = useState({
-    name: "",
-    academicState: TRANSLATIONS.ko.academicStates[0],
-    college: COLLEGES_KO[0],
-    major: COLLEGE_MAJORS_KO[0][0],
-    grade: 1,
-    studentId: "",
-    contact: "",
-    contactType: "phoneNumber",
-    wish: "",
-  });
-  const [formNum, setFormNum] = useState(0);
-  const [nameError, setNameError] = useState(null);
-  const [studentIdError, setStudentIdError] = useState(null);
-  const [contactError, setContactError] = useState(null);
+  const t = TRANSLATIONS[lang];
+  const [formData, setFormDataState] = useState(EMPTY_FORM);
+  /** 연달아 눌러도 앞서 고른 값을 덮어쓰지 않도록 늘 최신 값을 들고 있는다 */
+  const formRef = useRef(EMPTY_FORM);
+  const setFormData = (next) => {
+    const value = typeof next === "function" ? next(formRef.current) : next;
+    formRef.current = value;
+    setFormDataState(value);
+  };
+  /** 지금 입력 중인 칸 (FIELDS 중 하나, 다 채우면 "confirm") */
+  const [step, setStep] = useState("name");
+  /** 화면에 꺼내 놓은 칸 수 - 1 (한 번 보인 칸은 계속 보인다) */
+  const [reached, setReached] = useState(0);
+  /** 열려 있는 선택창: "academic" | "college" | null */
+  const [sheet, setSheet] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [majorQuery, setMajorQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const keyboardInset = useKeyboardInset();
+
   const stepLabels = lang === "ko"
     ? ["이름", "학번", "학적 · 학년", "단과대 · 전공", "연락처"]
     : ["Name", "Student ID", "Status · Year", "College · Major", "Contact"];
 
-  const { joinConfig, joinConfigLoading } = useAppSettings();
+  const { joinConfig, refreshJoinConfig } = useAppSettings();
+  /** 들어올 때 서버에 지금 신청을 받는지 꼭 다시 묻는다 (저장해 둔 설정은 옛 값일 수 있음) */
+  const [openChecked, setOpenChecked] = useState(false);
   useEffect(() => {
-    if (joinConfigLoading === false && joinConfig?.formOpen === false) {
-      nav("/join");
-    }
-  }, [joinConfigLoading, joinConfig?.formOpen, nav]);
+    let alive = true;
+    refreshJoinConfig().then((fresh) => {
+      if (!alive) return;
+      // 서버에 못 닿으면 저장해 둔 값으로 판단 (신청 자체는 서버가 다시 막는다)
+      const open = (fresh ?? joinConfig)?.formOpen !== false;
+      if (!open) {
+        nav("/join", { replace: true });
+        return;
+      }
+      setOpenChecked(true);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // 머무는 동안 설정이 닫힘으로 바뀌어도 나간다
+  useEffect(() => {
+    if (openChecked && joinConfig?.formOpen === false) nav("/join", { replace: true });
+  }, [openChecked, joinConfig?.formOpen, nav]);
 
   // 가입폼에서만 모바일 키보드 시 뷰포트 고정 (interactive-widget=overlays-content)
   useEffect(() => {
     const meta = document.querySelector('meta[name="viewport"]');
-    if (!meta) return;
+    if (!meta) return undefined;
     const original = meta.getAttribute("content") || "";
     meta.setAttribute(
       "content",
       "width=device-width, initial-scale=1.0, interactive-widget=overlays-content",
     );
     return () => {
-      meta.setAttribute(
-        "content",
-        original || "width=device-width, initial-scale=1.0",
-      );
+      meta.setAttribute("content", original || "width=device-width, initial-scale=1.0");
     };
   }, []);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    if (name === "name") setNameError(null);
-    if (name === "studentId") setStudentIdError(null);
-    if (name === "contact") setContactError(null);
-    if (name === "contact") {
-      const digits = value.replace(/\D/g, "");
-      const looksLikePhone =
-        digits.length > 0 && digits[0] === "0" && /^\d+$/.test(digits);
-      const nextContact = looksLikePhone ? formatPhoneContact(value) : value;
-      setFormData({ ...formData, [name]: nextContact });
+  const isFilled = (field, data = formRef.current) => {
+    if (field === "name") return isValidName(data.name);
+    if (field === "studentId") return isValidStudentId(data.studentId);
+    if (field === "academic") return data.academicIndex >= 0 && data.grade != null;
+    if (field === "college")
+      return data.collegeIndex === CUSTOM
+        ? Boolean(data.customMajor.trim())
+        : data.collegeIndex >= 0 && data.majorIndex >= 0;
+    if (field === "contact") {
+      const c = (data.contact || "").trim();
+      return Boolean(c) && (isPhoneFormat(c) || isKakaoIdFormat(c));
+    }
+    return false;
+  };
+
+  const clearError = (key) =>
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: null } : prev));
+
+  const goTo = (field) => {
+    const index = FIELDS.indexOf(field);
+    if (index >= 0) setReached((prev) => Math.max(prev, index));
+    setStep(field);
+    setSheet(PICKER_FIELDS.has(field) ? field : null);
+    setMajorQuery("");
+  };
+
+  /** 아직 안 채운 첫 칸으로, 다 채웠으면 확인 단계로 */
+  const goToNextIncomplete = (data = formRef.current) => {
+    const next = FIELDS.find((field) => !isFilled(field, data));
+    if (next) {
+      goTo(next);
       return;
     }
-    setFormData({ ...formData, [name]: value });
+    setReached(FIELDS.length - 1);
+    setSheet(null);
+    setStep("confirm");
   };
 
-  const [swiperInstance, setSwiperInstance] = useState(null);
-  const [optionIndex, setOptionIndex] = useState(0);
-  const handleSwiper = (swiper) => {
-    setSwiperInstance(swiper);
-  };
-  const handleSwipeMove = (e) => {
-    if (swiperInstance) {
-      setOptionIndex(swiperInstance.realIndex);
-    }
-    const koStates = TRANSLATIONS.ko.academicStates;
-    setFormData({
-      ...formData,
-      academicState: koStates[swiperInstance.realIndex] ?? koStates[0],
-    });
-  };
-
-  const [swiperInstance1, setSwiperInstance1] = useState(null);
-  const [optionIndex1, setOptionIndex1] = useState(0);
-  const handleSwiper1 = (swiper) => {
-    setSwiperInstance1(swiper);
-  };
-  const handleSwipeMove1 = (e) => {
-    if (swiperInstance1) {
-      setOptionIndex1(swiperInstance1.realIndex);
-    }
-    if (swiperInstance1.realIndex === 0) {
-      setFormData({ ...formData, grade: 1 });
-    } else if (swiperInstance1.realIndex === 1) {
-      setFormData({ ...formData, grade: 2 });
-    } else if (swiperInstance1.realIndex === 2) {
-      setFormData({ ...formData, grade: 3 });
-    } else if (swiperInstance1.realIndex === 3) {
-      setFormData({ ...formData, grade: 4 });
-    } else if (swiperInstance1.realIndex === 4) {
-      setFormData({ ...formData, grade: 5 });
-    }
-  };
-
-  const [swiperInstance2, setSwiperInstance2] = useState(null);
-  const [optionIndex2, setOptionIndex2] = useState(0);
-  const handleSwiper2 = (swiper) => {
-    setSwiperInstance2(swiper);
-  };
-  const handleSwipeMove2 = (e) => {
-    if (swiperInstance2) {
-      const idx = swiperInstance2.realIndex;
-      setOptionIndex2(idx);
-      const majors = COLLEGE_MAJORS_KO[idx];
-      const firstMajor = majors && majors[0] ? majors[0] : "";
-      setOptionIndex3(0);
-      setFormData((prev) => ({
-        ...prev,
-        college: COLLEGES_KO[idx] ?? COLLEGES_KO[0],
-        major: firstMajor,
-      }));
-    }
-  };
-
-  useEffect(() => {
-    if (swiperInstance3) {
-      swiperInstance3.slideTo(0, 0);
-    }
-  }, [optionIndex2]);
-
-  const [swiperInstance3, setSwiperInstance3] = useState(null);
-  const [optionIndex3, setOptionIndex3] = useState(0);
-  const handleSwiper3 = (swiper) => {
-    setSwiperInstance3(swiper);
-  };
-  const handleSwipeMove3 = (e) => {
-    if (swiperInstance3) {
-      const idx = swiperInstance3.realIndex;
-      setOptionIndex3(idx);
-      const majors = COLLEGE_MAJORS_KO[optionIndex2];
-      setFormData((prev) => ({
-        ...prev,
-        major: (majors && majors[idx]) ?? (majors && majors[0]) ?? "",
-      }));
-    }
-  };
-
-  const handleFocus = (num) => {
-    studentIdRef.current.placeholder = "";
-    contactRef.current.placeholder = "";
-    setFormNum(num);
-    if (num === 1) {
-      nameRef.current.focus();
-    } else if (num === 2) {
-      studentIdRef.current.focus();
-      studentIdRef.current.placeholder =
-        String(new Date().getFullYear()) + "000000";
-    } else if (num === 3) {
-      setFormNum(4);
-    } else if (num === 5) {
-      setFormNum(6);
-    } else if (num === 11) {
-      contactRef.current.focus();
-      contactRef.current.placeholder = TRANSLATIONS[lang].placeholderContact;
-    }
-  };
-
-  const t = TRANSLATIONS[lang];
-  const toggleLang = () => setLang((prev) => (prev === "ko" ? "en" : "ko"));
-
-  const handleNext = (e) => {
-    e?.preventDefault?.();
-    const t = TRANSLATIONS[lang];
-    const atNameStep = formNum === 0 || formNum === 1;
-    if (atNameStep) {
+  /** 지금 칸이 글 입력이면 검사하고, 틀리면 false */
+  const validateCurrent = () => {
+    if (step === "name") {
       const nameTrim = (formData.name || "").trim();
-      if (nameTrim.length === 0) {
-        setNameError(t.nameErrorEmpty);
+      if (!nameTrim) {
+        setErrors((p) => ({ ...p, name: t.nameErrorEmpty }));
         nameRef.current?.focus();
-        return;
+        return false;
       }
-      if (!/^[\p{L}\s-]+$/u.test(nameTrim)) {
-        setNameError(t.nameErrorInvalid);
+      if (!isValidName(nameTrim)) {
+        setErrors((p) => ({ ...p, name: t.nameErrorInvalid }));
         nameRef.current?.focus();
-        return;
+        return false;
       }
-      setNameError(null);
     }
-    if (formNum === 2) {
-      if (!isValidStudentId(formData.studentId)) {
-        setStudentIdError(t.studentIdError);
-        studentIdRef.current?.focus();
-        return;
-      }
-      setStudentIdError(null);
+    if (step === "studentId" && !isValidStudentId(formData.studentId)) {
+      setErrors((p) => ({ ...p, studentId: t.studentIdError }));
+      studentIdRef.current?.focus();
+      return false;
     }
-    if (formNum === 11) {
-      const contactTrim = (formData.contact || "").trim();
-      if (contactTrim.length === 0) {
-        setContactError(t.contactErrorEmpty);
+    if (step === "contact") {
+      const c = (formData.contact || "").trim();
+      if (!c) {
+        setErrors((p) => ({ ...p, contact: t.contactErrorEmpty }));
         contactRef.current?.focus();
-        return;
+        return false;
       }
-      setContactError(null);
-    }
-    if (formNum < 13) {
-      if (atNameStep || formNum === 2 || formNum === 11) {
-        const ae = document.activeElement;
-        if (
-          ae &&
-          (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")
-        ) {
-          ae.blur();
-        }
+      if (!isPhoneFormat(c) && !isKakaoIdFormat(c)) {
+        setErrors((p) => ({ ...p, contact: t.validationContact }));
+        contactRef.current?.focus();
+        return false;
       }
-      setFormNum(getNextFormStep(formNum === 0 ? 1 : formNum));
     }
+    if (sheet && !isFilled(sheet)) {
+      setErrors((p) => ({ ...p, [sheet]: t.pickBoth }));
+      focusMissingColumn(sheet);
+      return false;
+    }
+    return true;
   };
 
-  // 다음 버튼 위치 조정
-  useEffect(() => {
-    const nextButton = document.getElementsByClassName("nextButton")[0];
-    const inputboxes = document.getElementsByClassName("inputbox");
-    const confirmButton = document.getElementsByClassName("confirmButton");
-
-    if (formNum < 2) {
-      nameRef.current.focus();
-
-      inputboxes[0].appendChild(nextButton);
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-      setProgress(1);
-    } else if (formNum === 2) {
-      studentIdRef.current.focus();
-      inputboxes[1].appendChild(nextButton);
-      window.scrollTo({
-        top: 90,
-        behavior: "smooth",
-      });
-      setProgress(2);
-    } else if (formNum > 2 && formNum < 5) {
-      if (formNum === 4) {
-        academicStateRef.current.focus();
-      }
-      confirmButton[0].appendChild(nextButton);
-      window.scrollTo({
-        top: 180,
-        behavior: "smooth",
-      });
-      setProgress(3);
-    } else if (formNum > 4 && formNum < 7) {
-      if (formNum === 6) {
-        gradeRef.current.focus();
-      }
-      confirmButton[1].appendChild(nextButton);
-      window.scrollTo({
-        top: 180,
-        behavior: "smooth",
-      });
-      setProgress(3);
-    } else if (formNum > 6 && formNum < 10) {
-      if (formNum === 8) {
-        collegeRef.current.focus();
-      }
-      confirmButton[2].appendChild(nextButton);
-      window.scrollTo({
-        top: 270,
-        behavior: "smooth",
-      });
-      setProgress(4);
-    } else if (formNum > 9 && formNum < 11) {
-      if (formNum === 10) {
-        majorRef.current.focus();
-      }
-      confirmButton[3].appendChild(nextButton);
-      window.scrollTo({
-        top: 270,
-        behavior: "smooth",
-      });
-      setProgress(4);
-    } else if (formNum === 11) {
-      contactRef.current.focus();
-      inputboxes[6].appendChild(nextButton);
-      confirmButtonRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-      setProgress(5);
-    } else if (formNum === 12) {
-      window.scrollTo({
-        top: 100,
-        behavior: "smooth",
-      });
-      confirmButtonRef.current.focus();
-    } else if (formNum === 13) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  const handleNext = () => {
+    if (step === "confirm") {
+      handleSubmit();
+      return;
     }
-  }, [formNum]);
+    if (!validateCurrent()) return;
+    goToNextIncomplete();
+  };
 
-  // 모달 열릴 때 활동 희망 텍스트영역 자동 포커스
-  useEffect(() => {
-    if (formNum !== 13) return;
-    const id = requestAnimationFrame(() => {
-      wishTextareaRef.current?.focus();
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    clearError(name);
+    if (name === "contact") {
+      const digits = value.replace(/\D/g, "");
+      const looksLikePhone = digits.length > 0 && digits[0] === "0" && /^\d+$/.test(digits);
+      setFormData((prev) => ({ ...prev, contact: looksLikePhone ? formatPhoneContact(value) : value }));
+      return;
+    }
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleInputKeyDown = (e) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    handleNext();
+  };
+
+  /** 선택창에서 비어 있는 열의 첫 항목으로 포커스 */
+  const focusMissingColumn = (field, data = formData) => {
+    requestAnimationFrame(() => {
+      const root = pickerRefs.current[field];
+      if (!root) return;
+      let column = 0;
+      if (field === "academic") column = data.academicIndex >= 0 ? 1 : 0;
+      if (field === "college") column = data.collegeIndex >= 0 ? 1 : 0;
+      const target =
+        root.querySelector(`[data-column="${column}"] [aria-pressed="true"]`) ??
+        root.querySelector(`[data-column="${column}"] .pickerOption`);
+      target?.focus();
     });
-    return () => cancelAnimationFrame(id);
-  }, [formNum]);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      // Links and buttons use their native keyboard activation.
-      if (e.target instanceof Element && e.target.closest("a, button")) return;
-      if (e.key === "Enter") {
-        if (e.isComposing) return;
-        e.preventDefault();
-        if (formNum < 13) {
-          document.querySelector(".nextButton")?.click();
-        }
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        if (formNum > 0) {
-          setFormNum(formNum - 1);
-        }
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (formNum === 4) {
-          swiperInstance.slideNext();
-        } else if (formNum === 6) {
-          swiperInstance1.slideNext();
-        } else if (formNum === 8) {
-          swiperInstance2.slideNext();
-        } else if (formNum === 10) {
-          swiperInstance3.slideNext();
-        }
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        if (formNum === 4) {
-          swiperInstance.slidePrev();
-        } else if (formNum === 6) {
-          swiperInstance1.slidePrev();
-        } else if (formNum === 8) {
-          swiperInstance2.slidePrev();
-        } else if (formNum === 10) {
-          swiperInstance3.slidePrev();
-        }
-      }
-    };
-
-    const handleWheel = (e) => {
-      if (formNum !== 4 && formNum !== 6 && formNum !== 8 && formNum !== 10)
-        return;
-      e.preventDefault();
-      if (e.deltaY > 0) {
-        if (formNum === 4 && swiperInstance) swiperInstance.slideNext();
-        else if (formNum === 6 && swiperInstance1) swiperInstance1.slideNext();
-        else if (formNum === 8 && swiperInstance2) swiperInstance2.slideNext();
-        else if (formNum === 10 && swiperInstance3) swiperInstance3.slideNext();
-      } else {
-        if (formNum === 4 && swiperInstance) swiperInstance.slidePrev();
-        else if (formNum === 6 && swiperInstance1) swiperInstance1.slidePrev();
-        else if (formNum === 8 && swiperInstance2) swiperInstance2.slidePrev();
-        else if (formNum === 10 && swiperInstance3) swiperInstance3.slidePrev();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("wheel", handleWheel, { passive: false });
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("wheel", handleWheel);
-    };
-  }, [formNum]);
-
-  const academicStateDisplay = (() => {
-    const idx = TRANSLATIONS.ko.academicStates.indexOf(formData.academicState);
-    return idx >= 0 ? t.academicStates[idx] : formData.academicState;
-  })();
-
-  const currentCollegeMajors = t.collegeMajors[optionIndex2] ?? [];
-  const majorDisplay =
-    currentCollegeMajors.length > 0
-      ? currentCollegeMajors[
-          Math.min(optionIndex3, currentCollegeMajors.length - 1)
-        ]
-      : formData.major;
-
-  const validateForm = (data, t) => {
-    const nameTrim = (data.name || "").trim();
-    if (!nameTrim) return { valid: false, message: t.validationName };
-
-    const sid = (data.studentId || "").replace(/\D/g, "");
-    if (sid.length !== 10)
-      return { valid: false, message: t.validationStudentId };
-
-    const contactTrim = (data.contact || "").trim();
-    if (!contactTrim) return { valid: false, message: t.validationContact };
-    if (!isPhoneFormat(contactTrim) && !isKakaoIdFormat(contactTrim)) {
-      return { valid: false, message: t.validationContact };
-    }
-
-    return { valid: true };
   };
+
+  /** 두 열을 다 고르면 잠깐 보여 주고 다음 칸으로 */
+  const afterPick = (field, data) => {
+    clearError(field);
+    if (isFilled(field, data)) {
+      window.setTimeout(() => goToNextIncomplete(formRef.current), 160);
+    } else {
+      focusMissingColumn(field, data);
+    }
+  };
+
+  const pickAcademic = (index) => {
+    const data = { ...formRef.current, academicIndex: index };
+    setFormData(data);
+    afterPick("academic", data);
+  };
+  const pickGrade = (grade) => {
+    const data = { ...formRef.current, grade };
+    setFormData(data);
+    afterPick("academic", data);
+  };
+  const pickCollege = (index) => {
+    const prev = formRef.current;
+    const data = {
+      ...prev,
+      collegeIndex: index,
+      majorIndex: index === prev.collegeIndex ? prev.majorIndex : -1,
+    };
+    setFormData(data);
+    afterPick("college", data);
+  };
+  /** 검색해도 없는 학과는 적은 그대로 */
+  const pickCustomMajor = (text) => {
+    const major = text.trim().slice(0, 100);
+    if (!major) return;
+    const data = { ...formRef.current, collegeIndex: CUSTOM, majorIndex: CUSTOM, customMajor: major };
+    setFormData(data);
+    setMajorQuery("");
+    afterPick("college", data);
+  };
+  const pickMajor = (collegeIndex, majorIndex) => {
+    const data = { ...formRef.current, collegeIndex, majorIndex };
+    setFormData(data);
+    setMajorQuery("");
+    afterPick("college", data);
+  };
+
+  const majorResults = useMemo(() => {
+    const q = normalize(majorQuery);
+    if (!q) return [];
+    return ALL_MAJORS.filter(
+      (item) =>
+        normalize(item.ko).includes(q) ||
+        normalize(item.en).includes(q) ||
+        normalize(COLLEGES_KO[item.collegeIndex]).includes(q),
+    );
+  }, [majorQuery]);
+
+  // 칸을 바꾸면 그 칸을 헤더 바로 아래로 스크롤하고 포커스
+  useEffect(() => {
+    const block = blockRefs.current[step];
+    if (block) {
+      const headerHeight = stateBarRef.current?.offsetHeight ?? 0;
+      const top = block.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+    if (step === "confirm") {
+      requestAnimationFrame(() => wishTextareaRef.current?.focus({ preventScroll: true }));
+    } else if (step === "name") nameRef.current?.focus({ preventScroll: true });
+    else if (step === "studentId") studentIdRef.current?.focus({ preventScroll: true });
+    else if (step === "contact") contactRef.current?.focus({ preventScroll: true });
+    else if (sheet) focusMissingColumn(sheet);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, sheet]);
+
+  // Esc: 선택창이나 활동 팝업 닫기
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      if (sheet) setSheet(null);
+      else if (step === "confirm" && !isSubmitting) setStep("contact");
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sheet, step, isSubmitting]);
+
+  const toggleLang = () => setLang((prev) => (prev === "ko" ? "en" : "ko"));
 
   const handleSubmit = async () => {
     if (isSubmitting) return;
-    const t = TRANSLATIONS[lang];
-    const validation = validateForm(formData, t);
-    if (!validation.valid) {
-      alert(validation.message);
+    const missing = FIELDS.find((field) => !isFilled(field));
+    if (missing) {
+      goTo(missing);
       return;
     }
     setIsSubmitting(true);
-    let data = { ...formData };
+    const payload = {
+      name: formData.name.trim(),
+      studentId: formData.studentId,
+      academicState: TRANSLATIONS.ko.academicStates[formData.academicIndex],
+      grade: formData.grade,
+      college: formData.collegeIndex === CUSTOM ? TRANSLATIONS.ko.customCollege : COLLEGES_KO[formData.collegeIndex],
+      major:
+        formData.collegeIndex === CUSTOM
+          ? formData.customMajor.trim()
+          : COLLEGE_MAJORS_KO[formData.collegeIndex][formData.majorIndex],
+      contact: formData.contact.trim(),
+      wish: formData.wish.trim(),
+    };
     try {
-      const response = await apiClient.post("/api/join/apply", data);
+      const response = await apiClient.post("/api/join/apply", payload);
       if (response.status === 201) {
         alert("가입신청이 완료되었습니다");
         nav("/join");
@@ -716,7 +659,8 @@ const JoinForm = () => {
       setIsSubmitting(false);
     }
   };
-  if (joinConfigLoading) {
+
+  if (!openChecked) {
     return (
       <div className="joinForm">
         <p className="joinLoading" aria-live="polite">
@@ -726,28 +670,147 @@ const JoinForm = () => {
     );
   }
 
+  const progress = step === "confirm" ? FIELDS.length : FIELDS.indexOf(step) + 1;
+  const errorText = errors[step] ?? (sheet ? errors[sheet] : null);
+  const academicLabel = formData.academicIndex >= 0 ? t.academicStates[formData.academicIndex] : null;
+  const gradeLabel = formData.grade != null ? `${formData.grade}${t.gradeUnit}` : null;
+  const isCustomMajor = formData.collegeIndex === CUSTOM;
+  const collegeLabel = isCustomMajor
+    ? t.customCollege
+    : formData.collegeIndex >= 0
+      ? t.colleges[formData.collegeIndex]
+      : null;
+  const majorLabel = isCustomMajor
+    ? formData.customMajor
+    : formData.collegeIndex >= 0 && formData.majorIndex >= 0
+      ? t.collegeMajors[formData.collegeIndex][formData.majorIndex]
+      : null;
+  // 검색어와 똑같은 학과가 목록에 없으면 '직접 입력'도 보여 준다
+  const majorQueryTrim = majorQuery.trim();
+  const canAddCustomMajor =
+    Boolean(majorQueryTrim) &&
+    !majorResults.some((item) => normalize(item.ko) === normalize(majorQueryTrim) || normalize(item.en) === normalize(majorQueryTrim));
+  const currentMajors = formData.collegeIndex >= 0 ? t.collegeMajors[formData.collegeIndex] : [];
+
+  /** 선택칸 하나 (누르면 선택창을 연다) */
+  const SelectField = ({ field, className, label, value, column }) => (
+    <div className={`${className} inputbox`}>
+      <label className={`label ${sheet === field ? "activeLabel" : ""}`}>{label}</label>
+      <button
+        type="button"
+        className={`select ${value ? "" : "select--empty"}`}
+        aria-expanded={sheet === field}
+        onClick={() => {
+          if (sheet === field) {
+            setSheet(null);
+            return;
+          }
+          goTo(field);
+          if (column === 1) {
+            requestAnimationFrame(() =>
+              pickerRefs.current[field]?.querySelector('[data-column="1"] .pickerOption')?.focus(),
+            );
+          }
+        }}
+      >
+        {value ?? t.placeholderSelect}
+        <span className={`academicStateArrow ${sheet === field ? "arrowUp activeLabel" : ""}`}>
+          <MdKeyboardArrowDown />
+        </span>
+      </button>
+    </div>
+  );
+
+  const PickerShell = ({ field, title, children }) => (
+    <div
+      className={`optionsBox pickerBox ${sheet === field ? "activeOptions" : ""}`}
+      aria-hidden={sheet !== field}
+      inert={sheet !== field}
+    >
+      <div className="blur" onClick={() => setSheet(null)}></div>
+      <div
+        className="options"
+        role="region"
+        aria-label={title}
+        ref={(el) => {
+          pickerRefs.current[field] = el;
+        }}
+      >
+        <div className="joinSheetHeader">
+          <h2>{title}</h2>
+          <button type="button" className="joinSheetClose" aria-label={t.closePicker} onClick={() => setSheet(null)}>×</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+
+  const PickerColumn = ({ column, label, items, selected, onPick }) => (
+    <div className="pickerColumn" data-column={column}>
+      <span className="pickerColumnLabel">{label}</span>
+      <div className="pickerList" role="group" aria-label={label}>
+        {items.map((item, index) => (
+          <button
+            type="button"
+            key={item}
+            className="pickerOption"
+            aria-pressed={selected === index}
+            onClick={() => onPick(index)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  // 왼쪽 단계 목록에 보여 줄, 지금까지 적은 값
+  const joinValues = (...parts) => (parts.every(Boolean) ? parts.join(" · ") : "");
+  const stepValues = [
+    formData.name.trim(),
+    formData.studentId,
+    joinValues(academicLabel, gradeLabel),
+    joinValues(collegeLabel, majorLabel),
+    formData.contact,
+  ];
+
+  // PC: 지금 칸 하나만 보이고(스크롤 없음), 다음 버튼은 그 칸 바로 아래에 (폰은 화면 아래 고정 막대)
+  const inlineNext = (key) =>
+    step === key ? (
+      <div className="joinInlineNext">
+        <button type="button" className="joinInlineNextButton" onClick={handleNext} disabled={isSubmitting}>
+          {t.next} <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    ) : null;
+
   return (
-    <div className="joinForm joinForm--branded">
+    <div className="joinForm joinForm--branded" style={{ "--join-keyboard": `${keyboardInset}px` }}>
       <aside className="joinFormIntro">
         <Link to="/" className="joinFormBrand" aria-label={lang === "ko" ? "만취 홈으로" : "MANCHUI home"}>
           <img src="/logos/longLogo_white.png" alt="MANCHUI" />
         </Link>
         <p className="joinFormEyebrow">JOIN THE CREW</p>
-        <h2>{lang === "ko" ? <>함께 춤출,<br />당신을 기다려요.</> : <>Your next move<br />starts here.</>}</h2>
-        <p className="joinFormIntroDesc">{lang === "ko"
-          ? "장르 불문, 실력 불문. 만취에서 함께할 당신의 이야기를 들려주세요."
-          : "Every style. Every level. Tell us a little about yourself and join the crew."}</p>
         <ol className="joinFormSteps" aria-label={lang === "ko" ? "가입 정보 입력 순서" : "Application steps"}>
           {stepLabels.map((label, index) => (
             <li key={label} className={progress === index + 1 ? "is-current" : progress > index + 1 ? "is-past" : ""}
               aria-current={progress === index + 1 ? "step" : undefined}>
-              <span className="joinFormStepNumber">0{index + 1}</span><span>{label}</span>
+              <button type="button" className="joinFormStepButton" disabled={index > reached} onClick={() => goTo(FIELDS[index])}>
+                {/* 진행 막대를 세로로: 잔이 채워지고 잔 사이 선이 이어진다 */}
+                <span className="joinFormStepCup">
+                  <Cup fill={progress >= index + 1} type={CUP_TYPES[index]} />
+                </span>
+                <span className="joinFormStepLabel">{label}</span>
+                {/* 지나온 칸은 적은 값을 옆에 */}
+                {progress !== index + 1 && stepValues[index] ? (
+                  <span className="joinFormStepValue">{stepValues[index]}</span>
+                ) : null}
+              </button>
             </li>
           ))}
         </ol>
-        <p className="joinFormIntroFoot">BY CHANCE, YOU DANCE.</p>
       </aside>
-      <div className="stateBar">
+      <div className="stateBar" ref={stateBarRef}>
         <Link className="joinFormBack" to="/join">← {lang === "ko" ? "가입 안내" : "Back to join"}</Link>
         <button
           type="button"
@@ -761,22 +824,20 @@ const JoinForm = () => {
         <div className="progressSection">
           <div className="joinFormProgressLabel">
             <span>{lang === "ko" ? "가입 신청" : "Application"}</span>
-            <span>{Math.max(1, progress)} / 5</span>
+            <span>{progress} / 5</span>
           </div>
           <div className="progressBar">
-            <div
-              className="progressFill"
-              style={{ width: `${Math.max(0, (progress - 1) * 25)}%` }}
-            ></div>
+            <div className="progressFill" style={{ width: `${Math.max(0, (progress - 1) * 25)}%` }}></div>
             <div className="cups">
-              {[1, 2, 5, 9, 11].map((num, index) => (
+              {FIELDS.map((field, index) => (
                 <button
                   type="button"
-                  key={num}
+                  key={field}
                   className={`cup ${progress >= index + 1 ? "cupFilled" : ""}`}
                   aria-label={stepLabels[index]}
                   aria-current={progress === index + 1 ? "step" : undefined}
-                  onClick={() => setFormNum(num)}
+                  disabled={index > reached}
+                  onClick={() => goTo(field)}
                 >
                   <Cup fill={progress >= index + 1} type={CUP_TYPES[index]} />
                 </button>
@@ -785,392 +846,263 @@ const JoinForm = () => {
           </div>
         </div>
         <div className="stateBarRow">
-          <h1 className="text">
-            {formNum === 0 || formNum === 1
-              ? t.promptName
-              : formNum === 2
-                ? t.promptStudentId
-                : formNum === 3 || formNum === 4
-                  ? t.promptAcademicState
-                  : formNum === 5 || formNum === 6
-                    ? t.promptGrade
-                    : formNum === 7 || formNum === 8
-                      ? t.promptCollege
-                      : formNum === 9 || formNum === 10
-                        ? t.promptMajor
-                        : formNum === 11
-                          ? t.promptContact
-                          : formNum === 13
-                            ? t.promptWish
-                            : t.promptConfirm}
-          </h1>
-          <p className="joinFormStepHint">{lang === "ko" ? "정보를 입력하고 다음 단계로 이동해주세요." : "Fill in your details, then continue to the next step."}</p>
-          {nameError && (formNum === 0 || formNum === 1) && (
-            <div className="nameError inputErrorShake">{nameError}</div>
-          )}
-          {studentIdError && formNum === 2 && (
-            <div className="studentIdError inputErrorShake">
-              {studentIdError}
-            </div>
-          )}
-          {contactError && formNum === 11 && (
-            <div className="contactError inputErrorShake">{contactError}</div>
-          )}
+          <h1 className="text">{t[PROMPT_KEY[step]]}</h1>
+          {errorText ? (
+            <div className="formError inputErrorShake" role="alert" key={errorText}>{errorText}</div>
+          ) : null}
         </div>
       </div>
 
       <form
         className="form"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          handleNext(e);
+          handleNext();
         }}
       >
-        <button
-          type="button"
-          ref={confirmButtonRef}
-          className="nextButton"
-          onClick={handleNext}
-        >
-          {t.next}
-        </button>
         <div
-          className={`name inputbox ${nameError && (formNum === 0 || formNum === 1) ? "inputboxShake" : ""}`}
+          className={`name inputbox ${errors.name ? "inputboxShake" : ""}`}
+          ref={(el) => { blockRefs.current.name = el; }} data-block="name" data-current={step === "name" || undefined}
         >
-          <label
-            className={`label ${formNum === 0 || formNum === 1 ? "activeLabel" : ""}`}
-          >
+          <label className={`label ${step === "name" ? "activeLabel" : ""}`} htmlFor="join-name">
             {t.labelName}
           </label>
           <input
+            id="join-name"
             ref={nameRef}
             name="name"
             placeholder={t.placeholderName}
             enterKeyHint="next"
             autoComplete="name"
-            onFocus={() => handleFocus(1)}
+            onFocus={() => step !== "name" && goTo("name")}
+            onKeyDown={handleInputKeyDown}
             onChange={handleChange}
             value={formData.name}
           />
         </div>
-        <div
-          className={`studentId inputbox ${formNum > 1 ? "visible" : "hidden"} ${studentIdError && formNum === 2 ? "inputboxShake" : ""}`}
-        >
-          <label className={`label ${formNum === 2 ? "activeLabel" : ""}`}>
-            {t.labelStudentId}
-          </label>
-          <input
-            ref={studentIdRef}
-            name="studentId"
-            enterKeyHint="next"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="off"
-            onFocus={() => handleFocus(2)}
-            onChange={handleChange}
-            value={formData.studentId}
-          />
-        </div>
 
-        <div
-          className="twoInputBox"
-          style={{ visibility: `${formNum > 2 ? "visible" : "hidden"}` }}
-        >
-          <div
-            className={`academicState inputbox ${formNum > 2 ? "visible" : "hidden"}`}
-          >
-            <label className={`label ${formNum === 4 ? "activeLabel" : ""}`}>
-              {t.labelAcademicState}
-            </label>
-            <div
-              ref={academicStateRef}
-              className="select"
-              tabIndex="0"
-              name="academicState"
-              onClick={() => handleFocus(3)}
-            >
-              {academicStateDisplay}
-              <div
-                className={`academicStateArrow ${formNum === 4 ? "arrowUp activeLabel" : ""}`}
-              >
-                <MdKeyboardArrowDown />
-              </div>
-            </div>
-            <div
-              className={`optionsBox academicStateOption ${formNum === 4 ? "activeOptions" : ""}`}
-              aria-hidden={formNum !== 4}
-              inert={formNum !== 4}
-            >
-              <div className="blur" onClick={() => setFormNum(3)}></div>
-              <div className="options" role="region" aria-labelledby="academic-sheet-title">
-                <div className="joinSheetHeader">
-                  <h2 id="academic-sheet-title">{t.promptAcademicState}</h2>
-                  <p>{lang === "ko" ? "위아래로 넘기거나 항목을 눌러 선택하세요." : "Scroll up or down, or tap an option."}</p>
-                  <button type="button" className="joinSheetClose" aria-label={lang === "ko" ? "선택 창 닫기" : "Close options"} onClick={() => setFormNum(3)}>×</button>
-                </div>
-                <div className="confirmButton"><SheetLanguageToggle lang={lang} onToggle={toggleLang} /></div>
-                <Swiper
-                  className="swiper"
-                  spaceBetween={10}
-                  slidesPerView={5}
-                  direction={"vertical"}
-                  onSwiper={handleSwiper}
-                  onRealIndexChange={handleSwipeMove}
-                >
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                  {t.academicStates.map((label, index) => (
-                    <SwiperSlide
-                      key={label}
-                      className={`option ${optionIndex === index ? "selectedOption" : ""}`}
-                      onClick={() => {
-                        swiperInstance.slideTo(index);
-                      }}
-                    >
-                      {label}
-                    </SwiperSlide>
-                  ))}
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                </Swiper>
-              </div>
-            </div>
-          </div>
-          <div
-            className={`grade inputbox ${formNum > 4 ? "visible" : "hidden"}`}
-            style={{ flex: `${formNum > 4 ? 1 : 0}` }}
-          >
-            <label className={`label ${formNum === 6 ? "activeLabel" : ""}`}>
-              {t.labelGrade}
-            </label>
-            <div
-              ref={gradeRef}
-              className="select"
-              tabIndex="0"
-              name="grade"
-              onClick={() => handleFocus(5)}
-            >
-              {formData.grade}
-              <div
-                className={`academicStateArrow ${formNum === 6 ? "arrowUp activeLabel" : ""}`}
-              >
-                <MdKeyboardArrowDown />
-              </div>
-            </div>
-            <div
-              className={`optionsBox gradeOption ${formNum === 6 ? "activeOptions" : ""}`}
-              aria-hidden={formNum !== 6}
-              inert={formNum !== 6}
-            >
-              <div className="blur" onClick={() => setFormNum(5)}></div>
-              <div className="options" role="region" aria-labelledby="grade-sheet-title">
-                <div className="joinSheetHeader">
-                  <h2 id="grade-sheet-title">{t.promptGrade}</h2>
-                  <p>{lang === "ko" ? "위아래로 넘기거나 항목을 눌러 선택하세요." : "Scroll up or down, or tap an option."}</p>
-                  <button type="button" className="joinSheetClose" aria-label={lang === "ko" ? "선택 창 닫기" : "Close options"} onClick={() => setFormNum(5)}>×</button>
-                </div>
-                <div className="confirmButton"><SheetLanguageToggle lang={lang} onToggle={toggleLang} /></div>
-                <Swiper
-                  className="swiper"
-                  spaceBetween={10}
-                  slidesPerView={5}
-                  direction={"vertical"}
-                  onSwiper={handleSwiper1}
-                  onRealIndexChange={handleSwipeMove1}
-                >
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                  {[1, 2, 3, 4, 5].map((grade) => (
-                    <SwiperSlide
-                      key={grade}
-                      className={`option ${optionIndex1 === grade - 1 ? "selectedOption" : ""}`}
-                      onClick={() => {
-                        swiperInstance1.slideTo(grade - 1);
-                      }}
-                    >
-                      {grade}
-                    </SwiperSlide>
-                  ))}
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                </Swiper>
-              </div>
-            </div>
-          </div>
-        </div>
+        {inlineNext("name")}
 
-        <div
-          className="twoInputBox"
-          style={{ visibility: `${formNum > 6 ? "visible" : "hidden"}` }}
-        >
+        {reached >= 1 ? (
           <div
-            className={`college inputbox ${formNum > 6 ? "visible" : "hidden"}`}
+            className={`studentId inputbox joinReveal ${errors.studentId ? "inputboxShake" : ""}`}
+            ref={(el) => { blockRefs.current.studentId = el; }} data-block="studentId" data-current={step === "studentId" || undefined}
           >
-            <label className={`label ${formNum === 8 ? "activeLabel" : ""}`}>
-              {t.labelCollege}
+            <label className={`label ${step === "studentId" ? "activeLabel" : ""}`} htmlFor="join-student-id">
+              {t.labelStudentId}
             </label>
-            <div
-              ref={collegeRef}
-              className="select"
-              tabIndex="0"
-              name="college"
-              onClick={() => handleFocus(8)}
-            >
-              {t.colleges[optionIndex2]}
-              <div
-                className={`academicStateArrow ${formNum === 8 ? "arrowUp activeLabel" : ""}`}
-              >
-                <MdKeyboardArrowDown />
-              </div>
-            </div>
-            <div
-              className={`optionsBox collegeOption ${formNum === 8 ? "activeOptions" : ""}`}
-              aria-hidden={formNum !== 8}
-              inert={formNum !== 8}
-            >
-              <div className="blur" onClick={() => setFormNum(7)}></div>
-              <div className="options" role="region" aria-labelledby="college-sheet-title">
-                <div className="joinSheetHeader">
-                  <h2 id="college-sheet-title">{t.promptCollege}</h2>
-                  <p>{lang === "ko" ? "위아래로 넘기거나 항목을 눌러 선택하세요." : "Scroll up or down, or tap an option."}</p>
-                  <button type="button" className="joinSheetClose" aria-label={lang === "ko" ? "선택 창 닫기" : "Close options"} onClick={() => setFormNum(7)}>×</button>
-                </div>
-                <div className="confirmButton"><SheetLanguageToggle lang={lang} onToggle={toggleLang} /></div>
-                <Swiper
-                  className="swiper"
-                  spaceBetween={10}
-                  slidesPerView={5}
-                  direction={"vertical"}
-                  onSwiper={handleSwiper2}
-                  onRealIndexChange={handleSwipeMove2}
-                >
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                  {t.colleges.map((college, index) => (
-                    <SwiperSlide
-                      key={college}
-                      className={`option ${optionIndex2 === index ? "selectedOption" : ""}`}
-                      onClick={() => {
-                        swiperInstance2.slideTo(index);
-                      }}
-                    >
-                      {college}
-                    </SwiperSlide>
-                  ))}
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                </Swiper>
-              </div>
-            </div>
+            <input
+              id="join-student-id"
+              ref={studentIdRef}
+              name="studentId"
+              enterKeyHint="next"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              placeholder={`${new Date().getFullYear()}000000`}
+              onFocus={() => step !== "studentId" && goTo("studentId")}
+              onKeyDown={handleInputKeyDown}
+              onChange={handleChange}
+              value={formData.studentId}
+            />
           </div>
+        ) : null}
+
+        {inlineNext("studentId")}
+
+        {reached >= 2 ? (
+          <div className="twoInputBox pickerAnchor joinReveal" ref={(el) => { blockRefs.current.academic = el; }} data-block="academic" data-current={step === "academic" || undefined}>
+            {SelectField({ field: "academic", className: "academicState", label: t.labelAcademicState, value: academicLabel, column: 0 })}
+            {SelectField({ field: "academic", className: "grade", label: t.labelGrade, value: gradeLabel, column: 1 })}
+            {PickerShell({
+              field: "academic",
+              title: t.promptAcademicGrade,
+              children: (
+                <div className="pickerColumns">
+                  {PickerColumn({
+                    column: 0,
+                    label: t.labelAcademicState,
+                    items: t.academicStates,
+                    selected: formData.academicIndex,
+                    onPick: pickAcademic,
+                  })}
+                  {PickerColumn({
+                    column: 1,
+                    label: t.labelGrade,
+                    items: GRADES.map((g) => `${g}${t.gradeUnit}`),
+                    selected: formData.grade != null ? formData.grade - 1 : -1,
+                    onPick: (index) => pickGrade(GRADES[index]),
+                  })}
+                </div>
+              ),
+            })}
+          </div>
+        ) : null}
+
+        {inlineNext("academic")}
+
+        {reached >= 3 ? (
+          <div className="twoInputBox pickerAnchor joinReveal" ref={(el) => { blockRefs.current.college = el; }} data-block="college" data-current={step === "college" || undefined}>
+            {SelectField({ field: "college", className: "college", label: t.labelCollege, value: collegeLabel, column: 0 })}
+            {SelectField({ field: "college", className: "major", label: t.labelMajor, value: majorLabel, column: 1 })}
+            {PickerShell({
+              field: "college",
+              title: t.promptCollegeMajor,
+              children: (
+                <>
+                  <label className="pickerSearch">
+                    <MdSearch aria-hidden="true" />
+                    <input
+                      ref={searchRef}
+                      type="search"
+                      value={majorQuery}
+                      onChange={(e) => setMajorQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          if (majorResults.length > 0) {
+                            pickMajor(majorResults[0].collegeIndex, majorResults[0].majorIndex);
+                          } else {
+                            pickCustomMajor(majorQuery);
+                          }
+                        }
+                      }}
+                      placeholder={t.searchMajor}
+                      aria-label={t.searchMajor}
+                      autoComplete="off"
+                      enterKeyHint="search"
+                    />
+                  </label>
+                  {majorQuery.trim() ? (
+                    <div className="pickerList pickerResults" role="group" aria-label={t.searchMajor}>
+                      {majorResults.map((item) => (
+                          <button
+                            type="button"
+                            key={`${item.collegeIndex}-${item.majorIndex}`}
+                            className="pickerOption"
+                            aria-pressed={
+                              formData.collegeIndex === item.collegeIndex &&
+                              formData.majorIndex === item.majorIndex
+                            }
+                            onClick={() => pickMajor(item.collegeIndex, item.majorIndex)}
+                          >
+                            <span>{lang === "ko" ? item.ko : item.en}</span>
+                            <small>{t.colleges[item.collegeIndex]}</small>
+                          </button>
+                      ))}
+                      {canAddCustomMajor ? (
+                        <button
+                          type="button"
+                          className="pickerOption pickerOption--custom"
+                          onClick={() => pickCustomMajor(majorQuery)}
+                        >
+                          <span>{t.addCustomMajor(majorQueryTrim)}</span>
+                          <small>{t.customCollege}</small>
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="pickerColumns">
+                      {PickerColumn({
+                        column: 0,
+                        label: t.labelCollege,
+                        items: t.colleges,
+                        selected: formData.collegeIndex,
+                        onPick: pickCollege,
+                      })}
+                      {formData.collegeIndex >= 0 ? (
+                        PickerColumn({
+                          column: 1,
+                          label: t.labelMajor,
+                          items: currentMajors,
+                          selected: formData.majorIndex,
+                          onPick: (index) => pickMajor(formData.collegeIndex, index),
+                        })
+                      ) : (
+                        <div className="pickerColumn" data-column="1">
+                          <span className="pickerColumnLabel">{t.labelMajor}</span>
+                          <p className="pickerEmpty">
+                            {isCustomMajor
+                              ? `${t.customCollege} · ${formData.customMajor}`
+                              : lang === "ko"
+                                ? "단과대학을 먼저 골라주세요"
+                                : "Choose a college first"}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              ),
+            })}
+          </div>
+        ) : null}
+
+        {inlineNext("college")}
+
+        {reached >= 4 ? (
           <div
-            className={`major inputbox ${formNum > 8 ? "visible" : "hidden"}`}
-            style={{ flex: `${formNum > 8 ? 1 : 0}` }}
+            className={`contact inputbox joinReveal ${errors.contact ? "inputboxShake" : ""}`}
+            ref={(el) => { blockRefs.current.contact = el; }} data-block="contact" data-current={step === "contact" || step === "confirm" || undefined}
           >
-            <label className={`label ${formNum === 10 ? "activeLabel" : ""}`}>
-              {t.labelMajor}
+            <label className={`label ${step === "contact" ? "activeLabel" : ""}`} htmlFor="join-contact">
+              {t.labelContact}
             </label>
-            <div
-              ref={majorRef}
-              className="select"
-              tabIndex="0"
-              name="major"
-              onClick={() => handleFocus(10)}
-            >
-              {majorDisplay}
-              <div
-                className={`academicStateArrow ${formNum === 10 ? "arrowUp activeLabel" : ""}`}
-              >
-                <MdKeyboardArrowDown />
-              </div>
-            </div>
-            <div
-              className={`optionsBox majorOption ${formNum === 10 ? "activeOptions" : ""}`}
-              aria-hidden={formNum !== 10}
-              inert={formNum !== 10}
-            >
-              <div className="blur" onClick={() => setFormNum(9)}></div>
-              <div className="options" role="region" aria-labelledby="major-sheet-title">
-                <div className="joinSheetHeader">
-                  <h2 id="major-sheet-title">{t.promptMajor}</h2>
-                  <p>{lang === "ko" ? "위아래로 넘기거나 항목을 눌러 선택하세요." : "Scroll up or down, or tap an option."}</p>
-                  <button type="button" className="joinSheetClose" aria-label={lang === "ko" ? "선택 창 닫기" : "Close options"} onClick={() => setFormNum(9)}>×</button>
-                </div>
-                <div className="confirmButton"><SheetLanguageToggle lang={lang} onToggle={toggleLang} /></div>
-                <Swiper
-                  className="swiper"
-                  spaceBetween={10}
-                  slidesPerView={5}
-                  direction={"vertical"}
-                  onSwiper={handleSwiper3}
-                  onRealIndexChange={handleSwipeMove3}
-                >
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                  {currentCollegeMajors.map((major, index) => (
-                    <SwiperSlide
-                      key={major}
-                      className={`option ${optionIndex3 === index ? "selectedOption" : ""}`}
-                      onClick={() => {
-                        swiperInstance3.slideTo(index);
-                      }}
-                    >
-                      {major}
-                    </SwiperSlide>
-                  ))}
-                  <SwiperSlide className="option"></SwiperSlide>
-                  <SwiperSlide className="option"></SwiperSlide>
-                </Swiper>
-              </div>
-            </div>
+            <input
+              id="join-contact"
+              ref={contactRef}
+              name="contact"
+              enterKeyHint="done"
+              autoComplete="tel"
+              onFocus={() => step !== "contact" && goTo("contact")}
+              onKeyDown={handleInputKeyDown}
+              onChange={handleChange}
+              value={formData.contact}
+              placeholder={t.placeholderContact}
+            />
           </div>
-        </div>
-        <div
-          className={`contact inputbox ${formNum > 9 ? "visible" : "hidden"} ${contactError && formNum === 11 ? "inputboxShake" : ""}`}
-          style={{ visibility: `${formNum > 9 ? "visible" : "hidden"}` }}
-        >
-          <label className={`label ${formNum === 11 ? "activeLabel" : ""}`}>
-            {t.labelContact}
-          </label>
-          <input
-            ref={contactRef}
-            name="contact"
-            enterKeyHint="done"
-            autoComplete="tel"
-            onFocus={() => handleFocus(11)}
-            onChange={handleChange}
-            value={formData.contact}
-            placeholder={t.placeholderContact}
-          />
-        </div>
+        ) : null}
+        {inlineNext("contact")}
       </form>
 
-      {/* formNum 13: 동아리 활동 희망 팝업 */}
-      {formNum === 13 && (
+      {/* 다음 버튼: 언제나 화면 아래에 고정 (모바일 키보드가 올라오면 그 위로) */}
+      <div className="joinNextBar" inert={step === "confirm"}>
+        <button type="button" className="nextButton" onClick={handleNext} disabled={isSubmitting}>
+          {t.next}
+        </button>
+      </div>
+
+      {/* 연락처까지 채우면: 하고 싶은 활동 팝업 */}
+      {step === "confirm" ? (
         <div
           className="wishPopupOverlay"
           onClick={(e) => {
-            if (e.target.classList.contains("wishPopupOverlay")) {
-              setFormNum(12);
-            }
+            if (e.target === e.currentTarget && !isSubmitting) setStep("contact");
           }}
         >
-          <div className="wishPopup">
-            <p className="wishPopupQuestion">{t.wishQuestion}</p>
+          <div className="wishPopup" role="dialog" aria-modal="true" aria-labelledby="join-wish-title">
+            <div className="wishPopupHead">
+              <h2 id="join-wish-title" className="wishPopupQuestion">{t.wishQuestion}</h2>
+              <span className="wishPopupOptional">{t.optional}</span>
+            </div>
             <textarea
               ref={wishTextareaRef}
               name="wish"
               className="wishPopupInput"
+              aria-labelledby="join-wish-title"
               placeholder={t.wishPlaceholder}
               value={formData.wish}
               onChange={handleChange}
               rows={4}
+              maxLength={2000}
             />
             <div className="wishPopupButtons">
               <button
                 type="button"
                 className="wishPopupCancel"
-                onClick={() => setFormNum(12)}
+                onClick={() => setStep("contact")}
+                disabled={isSubmitting}
               >
                 {t.prev}
               </button>
@@ -1180,12 +1112,13 @@ const JoinForm = () => {
                 onClick={handleSubmit}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "제출 중…" : t.confirm}
+                {isSubmitting ? t.submitting : t.submit}
               </button>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
+
     </div>
   );
 };

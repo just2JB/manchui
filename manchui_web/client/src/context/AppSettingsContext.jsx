@@ -16,6 +16,7 @@ const defaultJoinConfig = {
   assistantEnabled: true,
   president: { name: "", contact: "", major: "" },
   clubRoomRules: [],
+  history: [],
 };
 
 const AppSettingsContext = createContext(null);

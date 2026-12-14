@@ -1257,3 +1257,172 @@ body[data-club-theme="light"] .clubLoginForm__logo {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ───────── 판 = 명함 재질 (#48) ─────────
+ * 마이페이지 명함(MypageProfileCard)과 같은 바탕 · 테두리 한 줄 · 고운 입자 · 은박 로고 · 워터마크 · 빛 띠.
+ * 라이트 테마에서도 검은 명함이라 안쪽 색은 어두운 값으로 고정. */
+.clubLoginForm.clubLoginForm--card .clubLoginForm__panel--card,
+.clubLoginForm.clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel--card {
+  --mx: 30%;
+  --my: 0%;
+  --club-bg: #050505;
+  --club-surface: #18191c;
+  --club-surface-2: #2a2c31;
+  --club-border: #454b55;
+  --club-text: #f4f5f7;
+  --club-text-muted: #a9b0bc;
+  --club-primary: #f4f5f7;
+  --club-on-primary: #181b20;
+  --club-action: #f4f5f7;
+  --club-action-hover: #ffffff;
+  --club-on-action: #181b20;
+  --club-ink-rgb: 244, 245, 247;
+  --cl-ink: 244, 245, 247;
+  --text-more: #a9b0bc;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--club-text);
+  border: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 70% at 100% 0%, #262626 0%, transparent 60%),
+    #0e0e0e;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 18px 40px -22px rgba(0, 0, 0, 0.9);
+}
+/* 판 안의 홈 링크는 숨기고 판 밖 링크(--page)만 */
+.clubLoginForm.clubLoginForm--card .clubLoginForm__panel .clubLoginForm__topLink {
+  display: none;
+}
+.clubLoginForm__cardGrain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+.clubLoginForm__cardSweep {
+  position: absolute;
+  inset: -20% -60%;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.04) 47%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 53%,
+    transparent 56%
+  );
+  transform: translateX(-60%);
+  animation: clubLoginSweep 7s cubic-bezier(0.45, 0, 0.2, 1) 0.8s infinite;
+  pointer-events: none;
+}
+@keyframes clubLoginSweep {
+  0% { transform: translateX(-60%); }
+  28% { transform: translateX(60%); }
+  100% { transform: translateX(60%); }
+}
+/* 워터마크: 오른쪽 아래로 크게, 살짝 잘리게 */
+.clubLoginForm__cardMark {
+  position: absolute;
+  z-index: -1;
+  right: -16%;
+  bottom: -6%;
+  width: 78%;
+  aspect-ratio: 1750 / 622;
+  transform: rotate(-8deg);
+  background: #ffffff;
+  -webkit-mask: url("/logos/longLogo_white.png") center / contain no-repeat;
+  mask: url("/logos/longLogo_white.png") center / contain no-repeat;
+  opacity: 0.045;
+  pointer-events: none;
+}
+/* 은박 로고: 손 위치를 따라 빛이 흐른다 */
+.clubLoginForm__foil {
+  display: block;
+  height: 22px;
+  aspect-ratio: 1750 / 622;
+  margin: 0 0 10px 20px;
+  background: linear-gradient(
+    110deg,
+    #7c7c7c 0%,
+    #f2f2f2 18%,
+    #8f8f8f 34%,
+    #ffffff 50%,
+    #7a7a7a 66%,
+    #e6e6e6 82%,
+    #8a8a8a 100%
+  );
+  background-size: 260% 100%;
+  background-position: var(--mx) 0;
+  -webkit-mask: url("/logos/longLogo_white.png") left center / contain no-repeat;
+  mask: url("/logos/longLogo_white.png") left center / contain no-repeat;
+}
+.clubLoginForm.clubLoginForm--card .clubLoginForm__panel--card .clubLoginForm__stateBar {
+  padding-top: 0;
+}
+/* 폰: 판이 화면 전체를 채운다 (테두리 · 모서리 없이). 내용은 위에서부터 — 키보드가 올라와도 로고가 밀려나지 않게 */
+@media (max-width: 899px) {
+  .clubLoginForm.clubLoginForm--card,
+  .clubLoginForm.clubLoginForm--card.clubLoginForm--steps {
+    justify-content: flex-start;
+    padding: 0;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel--card,
+  .clubLoginForm.clubLoginForm--card.clubLoginForm--steps .clubLoginForm__panel--card {
+    flex: 1;
+    width: 100%;
+    max-width: none;
+    min-height: 100dvh;
+    margin: 0;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + 68px)
+      max(4px, calc((100% - 520px) / 2))
+      calc(env(safe-area-inset-bottom, 0px) + 24px);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__foil {
+    height: 26px;
+    margin-bottom: 28px;
+  }
+  /* 홈 링크가 판 위로 */
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__topLink--page {
+    z-index: 2;
+  }
+}
+@media (min-width: 900px) {
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel--card {
+    margin-top: 0;
+    padding-top: 80px;
+    border-radius: 16px;
+  }
+  .clubLoginForm.clubLoginForm--card .clubLoginForm__panel--card .clubLoginForm__foil {
+    position: absolute;
+    top: 34px;
+    left: 40px;
+    margin: 0;
+  }
+  /* PC 판은 넓어서 워터마크는 왼쪽 아래 구석에 작게 (버튼 뒤로 안 가게) */
+  .clubLoginForm__cardMark {
+    right: auto;
+    left: -6%;
+    bottom: -14%;
+    width: 42%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clubLoginForm__cardSweep {
+    animation: none;
+    opacity: 0;
+  }
+}
+/* 인증번호 버튼: 입력칸과 같은 높이 · 모서리 */
+.clubLoginForm.clubLoginForm--card .clubLoginForm__codeButton {
+  height: 46px;
+  border-radius: var(--club-radius, 8px);
+}

@@ -127,6 +127,7 @@ const ClubLogin = () => {
   const [suPage, setSuPage] = useState(0);
   const paged = isSignUpMode && !isKakaoSignupMode && !wide;
   const sideRef = useRef(null);
+  const panelRef = useRef(null);
   const nextButtonRef = useRef(null);
   const wizardNavKeyRef = useRef(null);
   const loginEmailRef = useRef(null);
@@ -947,9 +948,32 @@ const ClubLogin = () => {
   return (
     <div className={`clubLoginForm clubLoginForm--card${isSignUpMode || isKakaoSignupMode ? " clubLoginForm--steps" : ""}`}>
       <DotField />
-      {/* 카드 형식: 머리 · 입력을 한 판(panel) 위에 */}
-      <div className="clubLoginForm__panel">
-        <img src="/logos/longLogo_white.png" alt="만취" className="clubLoginForm__logo" />
+      {/* 홈 링크는 판 밖 (판이 position 기준이 되면 링크가 판 안쪽에 붙는다) */}
+      <Link
+        to="/"
+        state={{ splash: true }}
+        className="clubLoginForm__topLink clubLoginForm__topLink--page"
+        aria-label="홈페이지로"
+      >
+        <IoChevronBack className="clubLoginForm__topLinkIcon" aria-hidden />
+        <span>홈</span>
+      </Link>
+      {/* 판 = 마이페이지 명함과 같은 재질 (은박 로고 · 입자 · 워터마크 · 빛 띠). 손 위치를 따라 은박이 빛난다 */}
+      <div
+        ref={panelRef}
+        className="clubLoginForm__panel clubLoginForm__panel--card"
+        onPointerMove={(e) => {
+          const panel = panelRef.current;
+          if (!panel) return;
+          const rect = panel.getBoundingClientRect();
+          panel.style.setProperty("--mx", `${((e.clientX - rect.left) / rect.width) * 100}%`);
+          panel.style.setProperty("--my", `${((e.clientY - rect.top) / rect.height) * 100}%`);
+        }}
+      >
+        <span className="clubLoginForm__cardGrain" aria-hidden="true" />
+        <span className="clubLoginForm__cardSweep" aria-hidden="true" />
+        <span className="clubLoginForm__cardMark" aria-hidden="true" />
+        <span className="clubLoginForm__foil" role="img" aria-label="만취" />
       <div className="clubLoginForm__stateBar">
         <Link
           to="/"

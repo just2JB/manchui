@@ -56,6 +56,7 @@ export default function MypageProfileCard({ user, isKakaoLinked, onOpen, avatarI
       <span className="profileCard__holo" aria-hidden="true" />
       <span className="profileCard__glare" aria-hidden="true" />
       <span className="profileCard__sweep" aria-hidden="true" />
+      <span className="profileCard__grain" aria-hidden="true" />
       <span className="profileCard__watermark" aria-hidden="true" />
 
       <span className="profileCard__top">
@@ -74,7 +75,10 @@ export default function MypageProfileCard({ user, isKakaoLinked, onOpen, avatarI
         ) : (
           <UserAvatar user={user} size={56} className="profileCard__avatar" fallback="icon" />
         )}
-        {isKakaoLinked ? <span className="profileCard__kakao">kakao 연동</span> : null}
+        <span className="profileCard__mark">
+          <span className="profileCard__foil" aria-hidden="true" />
+          {isKakaoLinked ? <span className="profileCard__kakao">kakao 연동</span> : null}
+        </span>
       </span>
 
       <span className="profileCard__bottom">

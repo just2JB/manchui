@@ -246,6 +246,8 @@ const FormationStage = ({
     return { x, y };
   };
   const ringDragRef = useRef(null);
+  // 방향 원을 잡고 있는 손가락 · 마우스 자리 (가운데에서 선을 이어 잡힌 걸 보여 준다)
+  const [ringTouch, setRingTouch] = useState(null);
   const panelRef = useRef(null);
   const hostRef = useRef(null);
   // 3D 설정 창: 방향 원 둘레 (원 · 사람을 가리지 않게). 화면 이동 · 확대 · 창 크기가 바뀌어도 따라가게 매 프레임 확인
@@ -301,28 +303,37 @@ const FormationStage = ({
           e.stopPropagation();
           e.currentTarget.setPointerCapture?.(e.pointerId);
           ringDragRef.current = e.pointerId;
+          setRingTouch(toStagePoint(svgRef.current, e.clientX, e.clientY));
           facingRing.onRotate(null, "start");
           facingRing.onRotate(ringAngle(e), "move");
         };
         const move = (e) => {
           if (ringDragRef.current !== e.pointerId) return;
+          setRingTouch(toStagePoint(svgRef.current, e.clientX, e.clientY));
           facingRing.onRotate(ringAngle(e), "move");
         };
         const up = (e) => {
           if (ringDragRef.current !== e.pointerId) return;
           ringDragRef.current = null;
+          setRingTouch(null);
           facingRing.onRotate(null, "end");
         };
         const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
         return (
-          <g className="fmFacingRing">
+          <g className={`fmFacingRing${ringTouch ? " fmFacingRing--active" : ""}`}>
             <circle cx={cv.x} cy={cv.y} r={ring.radius} className="fmFacingRing__band" />
+            {ringTouch ? (
+              <>
+                <line x1={cv.x} y1={cv.y} x2={ringTouch.x} y2={ringTouch.y} className="fmFacingRing__pull" />
+                <circle cx={ringTouch.x} cy={ringTouch.y} r={0.13} className="fmFacingRing__finger" />
+              </>
+            ) : null}
             {Array.from({ length: 8 }, (_, k) => {
               const t = viewDir(k * 45);
               return <circle key={k} cx={cv.x + t.x * ring.radius} cy={cv.y + t.y * ring.radius} r={0.06} className="fmFacingRing__tick" />;
             })}
             <line x1={cv.x} y1={cv.y} x2={hx} y2={hy} className="fmFacingRing__spoke" />
-            <circle cx={hx} cy={hy} r={0.17} className={`fmFacingRing__knob${facingRing.facing == null ? " fmFacingRing__knob--mixed" : ""}`} />
+            <circle cx={hx} cy={hy} r={ringTouch ? 0.24 : 0.17} className={`fmFacingRing__knob${facingRing.facing == null ? " fmFacingRing__knob--mixed" : ""}`} />
             {/* 잡는 곳: 원 둘레 전체 */}
             <circle cx={cv.x} cy={cv.y} r={ring.radius} className="fmFacingRing__hit" {...handlers} />
             <circle cx={hx} cy={hy} r={0.3} className="fmFacingRing__hit fmFacingRing__hit--knob" {...handlers} />

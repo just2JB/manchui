@@ -418,10 +418,41 @@ const Formation3D = ({
       const roots = [...ctx.figures.values()].map((f) => f.root);
       return rayAt(e).intersectObjects(roots, true).find((h) => h.object.userData.dancerId)?.object.userData.dancerId ?? null;
     };
+    // 방향 원을 잡는 동안: 가운데에서 손가락 자리까지 선 + 점
+    const showPull = (p) => {
+      const ring = ctx.ring;
+      if (!p || !ring) return;
+      const { cx, cz } = ctx.stage;
+      if (!ctx.pull) {
+        const mat = new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false });
+        const geom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        const line = new THREE.Line(geom, mat);
+        const dotGeo = new THREE.RingGeometry(0.09, 0.15, 24);
+        const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false });
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.rotation.x = -Math.PI / 2;
+        line.renderOrder = 21;
+        dot.renderOrder = 21;
+        scene.add(line, dot);
+        ctx.pull = { line, dot, dispose: () => [mat, geom, dotGeo, dotMat].forEach((d) => d.dispose()) };
+      }
+      const y = ring.y + 0.004;
+      ctx.pull.line.geometry.setFromPoints([new THREE.Vector3(ring.c.x - cx, y, ring.c.y - cz), new THREE.Vector3(p.x - cx, y, p.y - cz)]);
+      ctx.pull.dot.position.set(p.x - cx, y, p.y - cz);
+      ctx.dirty = true;
+    };
+    const hidePull = () => {
+      if (!ctx.pull) return;
+      scene.remove(ctx.pull.line, ctx.pull.dot);
+      ctx.pull.dispose();
+      ctx.pull = null;
+      ctx.dirty = true;
+    };
     const turnTo = (e, phase) => {
       const p = floorPoint(e);
       const ring = ctx.ring;
       if (!p || !ring) return;
+      showPull(p);
       ringRef.current?.onRotate(snapFacing(p.x - ring.c.x, p.y - ring.c.y), phase);
     };
     const onDown = (e) => {
@@ -535,6 +566,7 @@ const Formation3D = ({
         turning = null;
         controls.enabled = true;
         down = null;
+        hidePull();
         ringRef.current?.onRotate(null, "end");
         return;
       }
@@ -558,6 +590,7 @@ const Formation3D = ({
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       stopPress();
+      hidePull();
       box.remove();
       armed.remove();
       host.classList.remove("fm3d--armed");

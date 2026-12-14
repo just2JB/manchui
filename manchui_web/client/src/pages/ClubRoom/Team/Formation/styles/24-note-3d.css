@@ -348,6 +348,24 @@
 .fmFacingRing__knob--mixed {
   fill-opacity: 0.5;
 }
+/* 잡는 중: 원을 굵게, 가운데에서 손가락까지 선 */
+.fmFacingRing--active .fmFacingRing__band {
+  stroke-width: 0.07;
+  stroke-opacity: 1;
+}
+.fmFacingRing__pull {
+  stroke: #fff;
+  stroke-width: 0.04;
+  stroke-dasharray: 0.12 0.08;
+  pointer-events: none;
+}
+.fmFacingRing__finger {
+  fill: #fff;
+  fill-opacity: 0.35;
+  stroke: #fff;
+  stroke-width: 0.03;
+  pointer-events: none;
+}
 .fmFacingRing__hit {
   fill: none;
   stroke: transparent;

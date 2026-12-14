@@ -7,11 +7,6 @@ import { apiClient } from "./apiClient";
  *   주소 발급 → R2 에 PUT → 서버에 완료 확인
  */
 
-export async function fetchTeamAudios(teamId) {
-  const { data } = await apiClient.get(`/api/assets/team/${teamId}`);
-  return data; // { assets, limits, storageReady }
-}
-
 /** 대형 하나에 붙은 음원 목록 */
 export async function fetchChoreoAudios(choreoId) {
   const { data } = await apiClient.get(`/api/assets/choreography/${choreoId}`);
@@ -57,11 +52,6 @@ export async function downloadAudio(assetId) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-}
-
-export async function renameTeamAudio(assetId, title) {
-  const { data } = await apiClient.patch(`/api/assets/${assetId}`, { title });
-  return data.asset;
 }
 
 export async function deleteTeamAudio(assetId) {

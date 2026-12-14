@@ -3,7 +3,6 @@ import { normalizeDateKey, WEEK_LABELS } from "../Team/teamCalendarUtils";
 export const POLL_DEFAULT_START_HOUR = 10;
 export const POLL_DEFAULT_END_HOUR = 24;
 export const POLL_MAX_DATES = 31;
-export const POLL_RECOMMEND_MIN_HOURS = 2;
 export const GUEST_MEMBER_PREFIX = "guest:";
 
 /* ---------- 포맷 ---------- */
@@ -132,87 +131,6 @@ export function buildPollHeatmap(poll) {
 }
 
 /* ---------- 추천 ---------- */
-
-/**
- * 추천 연습시간: 같은 사람들이 처음부터 끝까지 가능한 연속 구간.
- * 가능 인원 많은 순 → 길이 긴 순 → 오후 우선 → 날짜 빠른 순,
- * 같은 날짜에서 겹치는 구간은 건너뛰어 서로 다른 후보만 남긴다.
- */
-export function buildPollRecommendations(
-  poll,
-  { minHours = POLL_RECOMMEND_MIN_HOURS, limit = 3 } = {},
-) {
-  const respondents = getRespondents(poll);
-  const total = respondents.length;
-  if (total === 0) return [];
-
-  const hours = getPollHours(poll);
-  const sets = respondents.map((response) => ({
-    response,
-    slots: availabilityToSet(response.availability),
-  }));
-
-  const candidates = [];
-  for (const dateKey of poll.dates ?? []) {
-    for (let i = 0; i < hours.length; i += 1) {
-      let available = sets.filter(({ slots }) =>
-        slots.has(slotKey(dateKey, hours[i])),
-      );
-      for (let j = i; j < hours.length && available.length > 0; j += 1) {
-        if (j > i) {
-          available = available.filter(({ slots }) =>
-            slots.has(slotKey(dateKey, hours[j])),
-          );
-          if (available.length === 0) break;
-        }
-        const duration = j - i + 1;
-        if (duration < minHours) continue;
-        candidates.push({
-          dateKey,
-          startHour: hours[i],
-          endHour: hours[j] + 1,
-          duration,
-          availableIds: available.map(({ response }) => response._id),
-        });
-      }
-    }
-  }
-
-  candidates.sort((a, b) => {
-    if (b.availableIds.length !== a.availableIds.length) {
-      return b.availableIds.length - a.availableIds.length;
-    }
-    if (b.duration !== a.duration) return b.duration - a.duration;
-    const aPm = a.startHour >= 12;
-    const bPm = b.startHour >= 12;
-    if (aPm !== bPm) return aPm ? -1 : 1;
-    if (a.dateKey !== b.dateKey) return a.dateKey.localeCompare(b.dateKey);
-    return a.startHour - b.startHour;
-  });
-
-  const byId = new Map(respondents.map((response) => [response._id, response]));
-  const picked = [];
-  for (const candidate of candidates) {
-    const overlaps = picked.some(
-      (item) =>
-        item.dateKey === candidate.dateKey &&
-        candidate.startHour < item.endHour &&
-        item.startHour < candidate.endHour,
-    );
-    if (overlaps) continue;
-    const availableSet = new Set(candidate.availableIds);
-    picked.push({
-      ...candidate,
-      id: `${candidate.dateKey}-${candidate.startHour}-${candidate.endHour}`,
-      total,
-      allAvailable: availableSet.size === total,
-      available: candidate.availableIds.map((id) => byId.get(id)),
-      unavailable: respondents.filter((response) => !availableSet.has(response._id)),
-    });
-    if (picked.length >= limit) break;
-  }
-  return picked;
-}
 
 /** 팀원 중 아직 응답하지 않은 사람 */
 export function getPendingTeamMembers(poll, teamMembers) {

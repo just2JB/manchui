@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import "./adminList.css";
 import "./AdminReservationLimits.css";
 import { LOADING_TEXT } from "../../constants/loadingText";
 
-const authConfig = authRequestConfig;
 
 const memberMatchesQuery = (u, rawQ) => {
   const q = rawQ.trim().toLowerCase();
@@ -42,7 +40,6 @@ const AdminReservationLimits = () => {
     try {
       const res = await apiClient.get(
         "/api/reservation/admin/limits",
-        authConfig(),
       );
       const def = res.data?.defaultLimit ?? 3;
       const list = Array.isArray(res.data?.users) ? res.data.users : [];
@@ -87,7 +84,6 @@ const AdminReservationLimits = () => {
       await apiClient.put(
         "/api/reservation/admin/limits/default",
         { limit: n },
-        authConfig(),
       );
       await modal("기본 예약 제한이 저장되었습니다.", "alert");
       await loadLimits();
@@ -115,7 +111,6 @@ const AdminReservationLimits = () => {
       await apiClient.patch(
         `/api/reservation/admin/limits/users/${userId}`,
         body,
-        authConfig(),
       );
       await loadLimits();
     } catch (e) {

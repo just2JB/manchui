@@ -6,7 +6,6 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { tagsToTagLine } from "../ClubRoom/Recommend/hashtagUtils";
 import AdminRecommendRowSkeleton from "./AdminRecommendRowSkeleton";
@@ -16,7 +15,6 @@ const PAGE_SIZE = 20;
 const SKELETON_INITIAL = 8;
 const SKELETON_MORE = 3;
 
-const authConfig = authRequestConfig;
 
 const emptyForm = () => ({
   title: "",
@@ -89,7 +87,7 @@ const AdminRecommend = () => {
       p.set("skip", String(skip));
 
       try {
-        const res = await apiClient.get(`/api/recommendations?${p}`, authConfig());
+        const res = await apiClient.get(`/api/recommendations?${p}`);
         if (gen !== fetchGenRef.current) return;
 
         const next = Array.isArray(res.data?.items) ? res.data.items : [];
@@ -174,7 +172,6 @@ const AdminRecommend = () => {
       await apiClient.patch(
         `/api/recommendations/${editingId}`,
         form,
-        authConfig(),
       );
       await modal("수정되었습니다.");
       closeForm();
@@ -189,7 +186,7 @@ const AdminRecommend = () => {
   const handleDelete = async (it) => {
     if (!(await modal("이 추천을 삭제할까요?", "confirm"))) return;
     try {
-      await apiClient.delete(`/api/recommendations/${it._id}`, authConfig());
+      await apiClient.delete(`/api/recommendations/${it._id}`);
       await modal("삭제되었습니다.");
       setItems((prev) => prev.filter((row) => String(row._id) !== String(it._id)));
     } catch (err) {

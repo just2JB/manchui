@@ -87,16 +87,6 @@ function toHex(rgb) {
 }
 
 /** 너무 어둡거나(검정 등) 너무 밝은(흰색 등) 팀 색이면 배경에 묻히지 않을 만큼 보정 */
-export function isTeamColorTooDark(color) {
-  const rgb = parseHexColor(color);
-  return Boolean(rgb) && relativeLuminance(rgb) < MIN_LUMINANCE;
-}
-
-export function isTeamColorTooLight(color) {
-  const rgb = parseHexColor(color);
-  return Boolean(rgb) && relativeLuminance(rgb) > MAX_LUMINANCE;
-}
-
 export function toVisibleTeamColor(color, fallback = DEFAULT_ACCENT) {
   const rgb = parseHexColor(color);
   if (!rgb) return color || fallback;

@@ -59,14 +59,6 @@ export function clearAccessToken() {
   removeStoredTokens();
 }
 
-export function authRequestConfig() {
-  const token = getAccessToken();
-  return {
-    withCredentials: true,
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  };
-}
-
 export function decodeJwtPayload(token) {
   try {
     const payload = token.split(".")[1];

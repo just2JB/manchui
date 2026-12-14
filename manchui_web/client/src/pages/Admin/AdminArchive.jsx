@@ -11,7 +11,6 @@ import { branchOf, branchOptions, inferBranch } from "./archiveBranches.js";
 import { readArchiveLocation, archiveSearchParams } from "./archiveNavigation.js";
 import { CATEGORIES, PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE, categoryOf, groupOf, generationKey, generationGroups } from "./archiveCatalogData.js";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import "./adminList.css";
 import "./AdminArchive.css";
@@ -21,7 +20,6 @@ import "./AdminArchive.css";
  * 분류 카드 → 같은 행사 → 기수별 기록 → 상세 일정과 내용.
  */
 
-const authConfig = authRequestConfig;
 /** 태그는 '공지'만. 나머지(일정·할 일·회의)는 태그 없는 일반 항목. 종류가 비어 있는 예전 항목은 공지 */
 const isNoticeKind = (n) => Array.isArray(n?.tags) ? n.tags.includes("공지") : !n?.kind || n.kind === "공지";
 
@@ -328,7 +326,7 @@ const AdminArchive = () => {
     setListLoading(true);
     setError("");
     try {
-      const res = await apiClient.get("/api/archive", { ...authConfig(), params: q ? { q } : {} });
+      const res = await apiClient.get("/api/archive", { params: q ? { q } : {} });
       if (request !== listRequest.current) return;
       setEvents(Array.isArray(res.data?.events) ? res.data.events : []);
     } catch (e) {
@@ -343,7 +341,7 @@ const AdminArchive = () => {
   const loadGraph = useCallback(async () => {
     if (!serverUrl) return;
     try {
-      const res = await apiClient.get("/api/archive/graph", authConfig());
+      const res = await apiClient.get("/api/archive/graph");
       setGraphEvents(Array.isArray(res.data?.events) ? res.data.events : []);
       setGraphError("");
     } catch (e) {
@@ -370,7 +368,7 @@ const AdminArchive = () => {
     setDetailLoading(true);
     setDetail(null);
     try {
-      const res = await apiClient.get(`/api/archive/${id}`, authConfig());
+      const res = await apiClient.get(`/api/archive/${id}`);
       if (request !== detailRequest.current) return;
       setDetail(res.data?.event ?? null);
     } catch (e) {
@@ -512,8 +510,8 @@ const AdminArchive = () => {
         };
         res =
           sheet.mode === "create"
-            ? await apiClient.post("/api/archive", body, authConfig())
-            : await apiClient.patch(`/api/archive/${detail._id}`, body, authConfig());
+            ? await apiClient.post("/api/archive", body)
+            : await apiClient.patch(`/api/archive/${detail._id}`, body);
       } else {
         const body = {
           title: v.title,
@@ -530,8 +528,8 @@ const AdminArchive = () => {
         }
         res =
           sheet.mode === "create"
-            ? await apiClient.post(`/api/archive/${detail._id}/notices`, body, authConfig())
-            : await apiClient.patch(`/api/archive/${detail._id}/notices/${sheet.noticeId}`, body, authConfig());
+            ? await apiClient.post(`/api/archive/${detail._id}/notices`, body)
+            : await apiClient.patch(`/api/archive/${detail._id}/notices/${sheet.noticeId}`, body);
       }
       if (sheet.kind === "notice" && sheet.mode === "edit") clearDraft(sheet.noticeId);
       setSheet(null);
@@ -549,7 +547,7 @@ const AdminArchive = () => {
     const n = detail.notices?.length ?? 0;
     if (!(await modal(`「${detail.title}」${n ? `과 공지 ${n}개를` : "을(를)"} 삭제할까요?`, "confirm"))) return;
     try {
-      await apiClient.delete(`/api/archive/${detail._id}`, authConfig());
+      await apiClient.delete(`/api/archive/${detail._id}`);
       setDetail(null);
       changeLocation({ category: catFilter, group: groupFilter }, true);
       void loadList(appliedQuery);
@@ -562,7 +560,7 @@ const AdminArchive = () => {
   const deleteNotice = async (notice) => {
     if (!(await modal(`공지 「${notice.title}」를 삭제할까요?`, "confirm"))) return;
     try {
-      const res = await apiClient.delete(`/api/archive/${detail._id}/notices/${notice._id}`, authConfig());
+      const res = await apiClient.delete(`/api/archive/${detail._id}/notices/${notice._id}`);
       afterSave(res.data.event);
     } catch (e) {
       await modal(e.response?.data?.message || "삭제하지 못했습니다.");
@@ -855,7 +853,7 @@ const AdminArchive = () => {
                             const eventId = detail._id;
                             const noticeId = activeItem.notice._id;
                             const res = await apiClient.post(
-                              `/api/archive/${eventId}/notices/${noticeId}/split`, { body, at }, authConfig(),
+                              `/api/archive/${eventId}/notices/${noticeId}/split`, { body, at },
                             );
                             clearDraft(noticeId);
                             afterSave(res.data.event);
@@ -875,7 +873,7 @@ const AdminArchive = () => {
                               const eventId = detail._id;
                               const noticeId = activeItem.notice._id;
                               const res = await apiClient.post(
-                                `/api/archive/${eventId}/notices/${noticeId}/merge`, { into: previousNotice._id, body }, authConfig(),
+                                `/api/archive/${eventId}/notices/${noticeId}/merge`, { into: previousNotice._id, body },
                               );
                               clearDraft(noticeId);
                               setEditingId(null);
@@ -897,7 +895,7 @@ const AdminArchive = () => {
                             const eventId = detail._id;
                             const noticeId = activeItem.notice._id;
                             const res = await apiClient.patch(
-                              `/api/archive/${eventId}/notices/${noticeId}`, { body }, authConfig(),
+                              `/api/archive/${eventId}/notices/${noticeId}`, { body },
                             );
                             const saved = res.data.event.notices.find((n) => String(n._id) === String(noticeId));
                             setDetail((current) => current?._id === eventId ? {

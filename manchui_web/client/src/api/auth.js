@@ -152,10 +152,6 @@ export async function completeKakaoCallbackAuth() {
   return refreshSession();
 }
 
-export function establishSessionFromCookies() {
-  return refreshSession();
-}
-
 export async function completeKakaoSignup({ signupToken, nickname, Identification }) {
   const { data } = await apiClient.post("/api/auth/kakao/complete-signup", {
     signupToken,

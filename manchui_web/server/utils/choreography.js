@@ -99,7 +99,9 @@ function cleanStage(stage) {
         }
       : null;
   const base = { width, depth, front, back, left, right, thrust };
-  return { ...base, marks: cleanMarks(stage?.marks, stageBounds(base)) };
+  // 격자 한 칸 (m)
+  const grid = round2(clampNumber(stage?.grid || 1, 0.3, 2, 1));
+  return { ...base, grid, marks: cleanMarks(stage?.marks, stageBounds(base)) };
 }
 
 // 마킹(바닥 테이프) + 사물(큐브 · 계단 · 단상 · 기둥, size 배율)

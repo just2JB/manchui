@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { placePanel } from "./placePanel";
 import { DEG, disposeFigure, labelTexture, makeFigure, makeGeometry, makeGhost, setLabel, setNumber, setPose } from "./figure3d";
-import { curvePointAt, floorHeightAt, markObject, stageOutline, stageShape } from "./formationModel";
+import { curvePointAt, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "./formationModel";
 
 /**
  * 3D 보기: 무대 위 인원을 사람 모양으로 세워 본다 (드래그로 돌려 보기, 휠 · 두 손가락으로 확대).
@@ -87,20 +87,25 @@ function buildStage(stage) {
   slab.receiveShadow = true;
   group.add(slab);
 
-  // 1m 칸
   const b = shape.bounds;
-  // 칸 선은 1m 조각마다 그 자리 높이에
+  // 칸 선은 칸 조각마다 그 자리 높이에
   const pts = [];
   const seg = (x0, y0, x1, y1) => {
     const h = base((x0 + x1) / 2, (y0 + y1) / 2) + 0.003;
     pts.push(x0 - cx, h, y0 - cz, x1 - cx, h, y1 - cz);
   };
-  const ys = [b.y0, ...Array.from({ length: Math.max(0, Math.floor(b.y1) - Math.ceil(b.y0) + 1) }, (_, i) => Math.ceil(b.y0) + i), b.y1];
-  const xs = [b.x0, ...Array.from({ length: Math.max(0, Math.floor(b.x1) - Math.ceil(b.x0) + 1) }, (_, i) => Math.ceil(b.x0) + i), b.x1];
-  for (let x = Math.ceil(b.x0); x <= Math.floor(b.x1); x += 1) {
+  // 무대 설정의 한 칸 (가운데 · 앞 가장자리에서 시작)
+  const gx = gridXs(stage, b.x0 - 1e-3, b.x1 + 1e-3);
+  const gy = gridYs(stage, b.y0 - 1e-3, b.y1 + 1e-3);
+  // 무대 가장자리에서도 끊어야 높이가 맞다
+  const st = shape.thrust;
+  const cuts = (list, lo, hi) => [...new Set([lo, ...list, hi].map((v) => Math.min(hi, Math.max(lo, v))))].sort((p, q) => p - q);
+  const ys = cuts([...gy, 0, shape.depth, ...(st ? [shape.depth + st.depth] : [])], b.y0, b.y1);
+  const xs = cuts([...gx, 0, shape.width, ...(st ? [st.x, st.x + st.width] : [])], b.x0, b.x1);
+  for (const x of gx) {
     for (let k = 0; k < ys.length - 1; k += 1) if (ys[k + 1] > ys[k]) seg(x, ys[k], x, ys[k + 1]);
   }
-  for (let y = Math.ceil(b.y0); y <= Math.floor(b.y1); y += 1) {
+  for (const y of gy) {
     for (let k = 0; k < xs.length - 1; k += 1) if (xs[k + 1] > xs[k]) seg(xs[k], y, xs[k + 1], y);
   }
   const gridGeo = new THREE.BufferGeometry();
@@ -203,6 +208,7 @@ const Formation3D = ({
   dancers,
   positions,
   selectedIds,
+  // 무대를 돌려 봐도 3D 는 앞(관객 쪽)에서 본다. true 면 뒤에서
   flipped = false,
   onSelect,
   previousPositions = null,

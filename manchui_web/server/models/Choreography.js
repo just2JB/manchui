@@ -50,6 +50,8 @@ const choreographySchema = new mongoose.Schema(
       right: { type: Number, default: 0 },
       /** 돌출 무대 { width, depth, offset } 또는 null */
       thrust: { type: mongoose.Schema.Types.Mixed, default: null },
+      /** 격자 한 칸 (m) */
+      grid: { type: Number, default: 1 },
       /** 바닥 마킹 [{ id, x, y, shape, color }] */
       marks: { type: [mongoose.Schema.Types.Mixed], default: [] },
     },

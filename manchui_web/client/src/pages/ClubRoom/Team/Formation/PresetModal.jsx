@@ -169,7 +169,6 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                       positions={positions}
                       previousPositions={compare ? base.positions : null}
                       selectedIds={selected}
-                      flipped={flipped}
                       onSelect={(id) => setCenterId(id && joinedIds.has(id) ? id : null)}
                     />
                   </React.Suspense>

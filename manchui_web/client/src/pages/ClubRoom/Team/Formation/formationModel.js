@@ -23,6 +23,14 @@ export const DEFAULT_HOLD_MS = 4000;
 export const DEFAULT_TRANSITION_MS = 2000;
 /** 그리드 스냅 간격 (m) */
 export const SNAP_STEP = 0.5;
+/* 격자 한 칸 (m). 선은 무대 가운데(좌우)와 앞 가장자리(앞뒤)에서 시작, 칸에 맞추기는 반 칸씩 */
+export const GRID_MIN = 0.3;
+export const GRID_MAX = 2;
+export const GRID_PRESETS = [
+  { label: "무대 표준", value: 1 },
+  { label: "발발", value: 0.5 },
+  { label: "발옆발", value: 0.6 },
+];
 /** 댄서 점 반지름 (m) */
 export const DANCER_RADIUS = 0.3;
 
@@ -79,7 +87,32 @@ export function normalizeStage(stage = {}) {
     left: side(stage.left),
     right: side(stage.right),
     thrust,
+    grid: clampN(round2(Number(stage.grid)) || 1, GRID_MIN, GRID_MAX),
     marks: normalizeMarks(stage.marks, { width, depth, ...stage }),
+  };
+}
+
+/** 격자 한 칸 (m) */
+export const gridOf = (stage) => clampN(Number(stage?.grid) || 1, GRID_MIN, GRID_MAX);
+
+/** from~to 사이(양 끝 제외)의 격자선 위치: origin 에서 step 씩 */
+export function gridTicks(from, to, origin, step) {
+  const out = [];
+  for (let k = Math.ceil((from - origin) / step + 1e-6); origin + k * step < to - 1e-6; k += 1) out.push(round2(origin + k * step));
+  return out;
+}
+/** 좌우 격자선 (무대 가운데에서 시작) */
+export const gridXs = (stage, from, to) => gridTicks(from, to, stage.width / 2, gridOf(stage));
+/** 앞뒤 격자선 (무대 앞 가장자리에서 시작) */
+export const gridYs = (stage, from, to) => gridTicks(from, to, stage.depth, gridOf(stage));
+
+/** 칸에 맞추기: 반 칸씩 (격자선과 칸 가운데) */
+export function snapPoint(p, stage) {
+  const h = gridOf(stage) / 2;
+  const cx = stage.width / 2;
+  return {
+    x: round2(cx + Math.round((p.x - cx) / h) * h),
+    y: round2(stage.depth + Math.round((p.y - stage.depth) / h) * h),
   };
 }
 

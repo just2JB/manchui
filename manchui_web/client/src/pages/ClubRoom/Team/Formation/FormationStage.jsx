@@ -8,6 +8,8 @@ import {
   cubicPoint,
   curveAnchors,
   curveControls,
+  gridXs,
+  gridYs,
   isTwoPointCurve,
   markObject,
   stageOutline,
@@ -663,28 +665,28 @@ const FormationStage = ({
     onSelectionChange(next);
   };
 
-  // 격자는 본무대에만 (1m 간격)
+  // 격자는 본무대에만 (무대 설정의 한 칸, 가운데 · 앞 가장자리에서 시작)
   const gridLines = [];
-  for (let x = 1; x < width; x += 1) {
+  for (const x of gridXs(stage, 0, width)) {
     const a = toView({ x, y: 0 });
     const b = toView({ x, y: depth });
     gridLines.push(<line key={`gx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
   }
-  for (let y = 1; y < depth; y += 1) {
+  for (const y of gridYs(stage, 0, depth)) {
     const a = toView({ x: 0, y });
     const b = toView({ x: width, y });
     gridLines.push(<line key={`gy${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
   }
   // 무대 바닥: 본무대 + 돌출 무대를 한 덩어리로 (사이에 선이 안 생기게)
   const t = shape.thrust;
-  // 돌출 무대 격자: 본무대와 같은 1m 칸에 맞춘다
+  // 돌출 무대 격자: 본무대와 같은 칸에 맞춘다
   if (t) {
-    for (let x = Math.floor(t.x) + 1; x < t.x + t.width; x += 1) {
+    for (const x of gridXs(stage, t.x, t.x + t.width)) {
       const a = toView({ x, y: depth });
       const b = toView({ x, y: depth + t.depth });
       gridLines.push(<line key={`tx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
     }
-    for (let y = Math.floor(depth) + 1; y < depth + t.depth; y += 1) {
+    for (const y of gridYs(stage, depth, depth + t.depth)) {
       const a = toView({ x: t.x, y });
       const b = toView({ x: t.x + t.width, y });
       gridLines.push(<line key={`ty${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);

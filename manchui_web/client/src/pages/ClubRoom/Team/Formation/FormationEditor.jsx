@@ -89,7 +89,7 @@ import {
   TEMPO_GAP_MS,
   sectionBarOffset,
   MAX_FORMATIONS,
-  SNAP_STEP,
+  gridOf,
   TITLE_MAX,
   addDancers,
   clampRate,
@@ -123,7 +123,7 @@ import {
   setPose,
   markObject,
   sharedPose,
-  snapValue,
+  snapPoint,
   stageShape,
   stateAt,
   totalDurationMs,
@@ -1562,8 +1562,9 @@ const FormationEditor = () => {
       let moveX = dx;
       let moveY = dy;
       if (snap && grabbed) {
-        moveX = snapValue(grabbed.x + dx) - grabbed.x;
-        moveY = snapValue(grabbed.y + dy) - grabbed.y;
+        const s = snapPoint({ x: grabbed.x + dx, y: grabbed.y + dy }, stage);
+        moveX = s.x - grabbed.x;
+        moveY = s.y - grabbed.y;
       }
       // 무리 전체가 무대 밖으로 나가지 않게 이동량을 줄인다
       const starts = ids.map((id) => drag.start[id]).filter(Boolean);
@@ -1706,7 +1707,7 @@ const FormationEditor = () => {
         setSelectedMarkId(null);
         return;
       }
-      const p = snap ? { x: snapValue(point.x), y: snapValue(point.y) } : point;
+      const p = snap ? snapPoint(point, doc.stage) : point;
       const { doc: next } = addMark(doc, p, markTool.shape, markTool.color);
       if (next !== doc) commit(next);
     },
@@ -1725,7 +1726,7 @@ const FormationEditor = () => {
         history.finishPreview(drag.before);
         return;
       }
-      const p = snap ? { x: snapValue(point.x), y: snapValue(point.y) } : point;
+      const p = snap ? snapPoint(point, drag.before.stage) : point;
       history.preview(updateMark(drag.before, id, { x: p.x, y: p.y }));
     },
     [doc, snap, history],
@@ -2095,7 +2096,6 @@ const FormationEditor = () => {
                   dancers={doc.dancers}
                   positions={stagePositions}
                   selectedIds={visibleSelection}
-                  flipped={flipped}
                   onSelect={pick3d}
                   previousPositions={
                     showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
@@ -2453,7 +2453,7 @@ const FormationEditor = () => {
                   className={`fmToggle${snap ? " fmToggle--on" : ""}`}
                   aria-pressed={snap}
                   onClick={() => setSnap((v) => !v)}
-                  title={`${SNAP_STEP}m 간격에 맞추기`}
+                  title={`${gridOf(doc.stage) / 2}m 간격에 맞추기`}
                 >
                   <IoGridOutline aria-hidden /> 칸에 맞추기
                 </button>
@@ -2478,7 +2478,6 @@ const FormationEditor = () => {
                   dancers={doc.dancers}
                   positions={stagePositions}
                   selectedIds={visibleSelection}
-                  flipped={flipped}
                   onSelect={pick3d}
                   previousPositions={
                     showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
@@ -2714,9 +2713,7 @@ const FormationEditor = () => {
               label: markObject(markTool) ? `여기에 ${markObject(markTool).label} 놓기` : "여기에 마킹",
               disabled: marks.length >= MARK_MAX,
               onClick: () => {
-                const p = snap
-                  ? { x: snapValue(stageMenu.point.x), y: snapValue(stageMenu.point.y) }
-                  : stageMenu.point;
+                const p = snap ? snapPoint(stageMenu.point, doc.stage) : stageMenu.point;
                 commit(addMark(doc, p, markTool.shape, markTool.color).doc);
               },
             },

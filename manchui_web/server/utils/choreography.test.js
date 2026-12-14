@@ -125,6 +125,13 @@ describe("값 정리", () => {
     assert.equal(stage.thrust, null);
   });
 
+  test("격자 한 칸: 기본 1m, 0.3~2m", () => {
+    assert.equal(clean({ stage: { width: 10, depth: 8 } }).value.stage.grid, 1);
+    assert.equal(clean({ stage: { width: 10, depth: 8, grid: 0.6 } }).value.stage.grid, 0.6);
+    assert.equal(clean({ stage: { width: 10, depth: 8, grid: 0.01 } }).value.stage.grid, 0.3);
+    assert.equal(clean({ stage: { width: 10, depth: 8, grid: null } }).value.stage.grid, 1);
+  });
+
   test("마킹: 잘못된 항목은 빼고 값은 정리", () => {
     const { marks } = clean({
       stage: {

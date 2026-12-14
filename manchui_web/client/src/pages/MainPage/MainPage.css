@@ -1,6 +1,8 @@
 .main-page {
   /* 섹션 위아래 여백: 화면 높이에 맞춰 64~112px (이웃 섹션과 합쳐 128~224px) */
   --main-section-pad: clamp(64px, 9vh, 112px);
+  /* 홈은 생 블랙 (다른 페이지는 index.css 의 #121212) */
+  --background-dark: #000;
   width: 100%;
   max-width: 100%;
   min-height: 100vh;
@@ -121,6 +123,60 @@
   height: auto;
   object-fit: contain;
   margin: 0.3rem 0;
+}
+
+/* ---------- 첫 화면 로고: 누르면 글리치 ----------
+   스플래시가 걷힐 때처럼: 로고가 가로 띠 단위로 잠깐씩 빨갛게 바뀌고, 둘레에 얇은 빨간 줄이 번쩍인다.
+   부드럽게 넘어가지 않고 끊어지게(steps) 바뀐다 (0.5초) */
+.logoGlitch {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.logoGlitch > .copy-header-logo { display: block; }
+.logoGlitch__ghost {
+  position: absolute;
+  inset: 0.3rem 0; /* 로고 위아래 margin 만큼 */
+  pointer-events: none;
+  opacity: 0;
+  background: var(--brand-red);
+  -webkit-mask: url("/logos/longLogo_white.png") center / contain no-repeat;
+  mask: url("/logos/longLogo_white.png") center / contain no-repeat;
+}
+.logoGlitch__line {
+  position: absolute;
+  display: none;
+  background: var(--brand-red);
+  pointer-events: none;
+}
+.logoGlitch.is-glitch > .copy-header-logo { animation: logoGlitchFlicker 0.5s steps(1, end); }
+.logoGlitch.is-glitch > .logoGlitch__ghost { animation: logoGlitchBands 0.5s steps(1, end); }
+.logoGlitch.is-glitch > .logoGlitch__line { display: block; opacity: 0; animation: logoGlitchLine 0.24s steps(1, end) both; }
+@keyframes logoGlitchFlicker {
+  0% { opacity: 1; }
+  40% { opacity: 0.35; }
+  48%, 100% { opacity: 1; }
+}
+@keyframes logoGlitchBands {
+  0% { opacity: 0; }
+  8% { opacity: 1; clip-path: inset(10% 0 62% 0); }
+  16% { opacity: 1; clip-path: inset(55% 0 20% 0); }
+  24% { opacity: 0; }
+  40% { opacity: 1; clip-path: inset(30% 0 45% 0); }
+  48% { opacity: 0; }
+  64% { opacity: 1; clip-path: inset(72% 0 8% 0); }
+  72%, 100% { opacity: 0; }
+}
+@keyframes logoGlitchLine {
+  0% { opacity: 0.9; transform: none; }
+  30% { opacity: 0; }
+  50% { opacity: 0.7; transform: translateX(var(--shift)); }
+  80%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logoGlitch.is-glitch > * { animation: none; }
 }
 
 .copy-header-crew {
@@ -845,6 +901,10 @@
   /* 메뉴의 '주요 활동'으로 오면 이 섹션만 한 화면을 꽉 채운다 (위쪽은 메뉴 높이만큼 비움) */
   min-height: 100vh; min-height: 100svh; padding-top: max(var(--main-section-pad), 96px); }
 .session-inner { width: min(100%, 940px); margin-inline: auto; }
+/* 홈 바깥(넘쳐 당길 때 보이는 바탕) · 위 메뉴 막 · 바닥글도 같은 검정 */
+body:has(.main-page) { --background-dark: #000; }
+body:has(.main-page),
+body:has(.main-page) .footer { background: #000; }
 .main-page-bg { background: radial-gradient(ellipse at 50% 70%, #410d15, transparent 65%); }
 .copy-header h1 { margin: 0; line-height: 1; width: 100%; }
 .copy-header-btn { gap: 16px; }
@@ -927,6 +987,14 @@
 .toJoin-title-line {
   display: block;
 }
+/* 한 글자씩 올라오는 칸 (Reveal variant="chars") */
+.reveal-char {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+}
+.reveal-char__inner { display: inline-block; }
 
 /* ---------- 주요 행적: 스크롤하면 그려지는 가운데 선 ---------- */
 .qna-timeline {
@@ -958,6 +1026,27 @@
 .reveal-mask {
   overflow: hidden;
   padding-bottom: 0.08em;
+}
+/* ---------- 제목: 스캔선이 지나가며 드러난다 (Reveal variant="wipe") ---------- */
+.reveal-wipe {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: top;
+}
+.reveal-wipe__text { display: inline-block; }
+/* 지나온 자리에 옅은 붉은 띠, 맨 앞(오른쪽 끝)에 얇은 선 */
+.reveal-wipe__scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent 55%, rgba(179, 0, 0, 0.22));
+  box-shadow: inset -2px 0 0 var(--brand-red);
+}
+/* 섹션 라벨: [번호] 이름, 타이핑 (HudLabel) */
+.hud-label {
+  font-variant-numeric: tabular-nums;
 }
 .reveal-mask__inner {
   display: block;
@@ -1329,29 +1418,87 @@
   background: var(--brand-red);
   transform-origin: top center;
 }
+/* 가운데 마름모 점 (돌면서 커짐: HistoryTimeline.jsx) */
 .qna-dot {
   position: absolute;
   left: 50%;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
   background: var(--brand-red);
-  box-shadow: 0 0 0 4px rgba(179, 0, 0, 0.18);
+  box-shadow: 0 0 0 3px rgba(179, 0, 0, 0.2);
 }
-/* 가운데 점에서 글 쪽으로 가로선이 뻗는다 */
+
+/* ---------- 해가 뜰 때: 가지 → 연도 → 항목 한 줄씩 ----------
+   숨을 때는 지연 없이 바로 걷힌다 (지연은 .is-shown 쪽에만) */
+.qna-list--seq {
+  --qna-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
 .qna-list--seq .qna-item::after {
-  transform: translateY(-50%) scaleX(0);
-  transition: transform 0.28s ease 0.2s;
+  content: none;
 }
-.qna-list--seq .qna-item:nth-child(odd)::after {
-  transform-origin: right center;
+.qna-list--seq .qna-q {
+  position: relative;
 }
-.qna-list--seq .qna-item:nth-child(even)::after {
-  transform-origin: left center;
+.qna-list--seq .qna-year {
+  display: inline-block;
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path 0.2s ease;
 }
-.qna-list--seq .qna-item.is-shown::after {
-  transform: translateY(-50%) scaleX(1);
+.qna-list--seq .qna-item:nth-child(even) .qna-year {
+  clip-path: inset(0 100% 0 0);
+}
+.qna-list--seq .qna-item.is-shown .qna-year {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.5s var(--qna-ease) 0.22s;
+}
+.qna-list--seq .qna-awards-line {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.qna-list--seq .qna-item.is-shown .qna-awards-line {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.4s ease calc(0.36s + var(--i, 0) * 0.07s),
+    transform 0.55s var(--qna-ease) calc(0.36s + var(--i, 0) * 0.07s);
+}
+/* PC: 가운데 선에서 연도 쪽으로 뻗는 가지 (연도 줄 높이). 칸은 가운데에서 1rem 떨어져 있고 글은 1.5rem 안쪽 */
+@media (min-width: 768px) {
+  .qna-list--seq .qna-q::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: calc(1rem + 1.5rem - 0.6rem);
+    height: 1px;
+    background: var(--brand-red);
+    transform: scaleX(0);
+    transition: transform 0.15s ease;
+  }
+  .qna-list--seq .qna-item:nth-child(odd) .qna-q::after {
+    left: calc(100% + 0.6rem);
+    transform-origin: right center;
+  }
+  .qna-list--seq .qna-item:nth-child(even) .qna-q::after {
+    right: calc(100% + 0.6rem);
+    transform-origin: left center;
+  }
+  .qna-list--seq .qna-item.is-shown .qna-q::after {
+    transform: scaleX(1);
+    transition: transform 0.3s var(--qna-ease) 0.1s;
+  }
+}
+/* 폰: 연도는 가운데에서 양쪽으로 열린다 */
+@media (max-width: 767px) {
+  .qna-list--seq .qna-item:not(.is-shown) .qna-year {
+    clip-path: inset(0 50% 0 50%);
+  }
+}
+.qna-list--calm .qna-year,
+.qna-list--calm .qna-awards-line,
+.qna-list--calm .qna-q::after {
+  transition: none !important;
 }
 @media (max-width: 767px) {
   .qna-seg {
@@ -1402,44 +1549,74 @@
   -webkit-mask: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
   mask: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
 }
+/* 움직임은 전부 transform · opacity 로만 (RailToc.jsx): 줄 배치를 다시 계산하지 않아 끊기지 않는다 */
+.rail-toc {
+  --rail-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rail-move: 0.6s;
+}
 .rail-toc-track {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  position: relative;
+  transition: transform var(--rail-move) var(--rail-ease);
   will-change: transform;
 }
 .rail-toc-item {
-  display: inline-flex;
-  align-items: center;
-  padding: 14px 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 0;
   border: 0;
   background: transparent;
+  cursor: pointer;
+  transition: transform var(--rail-move) var(--rail-ease);
+}
+.rail-toc-label {
+  display: block;
+  padding: 14px 0;
   /* 아래에서 위로 읽히게 */
   writing-mode: vertical-rl;
-  transform: rotate(180deg);
   font-family: "Moderniz", sans-serif;
+  white-space: nowrap;
+  line-height: 1;
+}
+.rail-toc-label--small {
   font-size: 9px;
   letter-spacing: 0.34em;
-  white-space: nowrap;
   color: rgba(255, 255, 255, 0.28);
-  cursor: pointer;
-  transition:
-    font-size 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    letter-spacing 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.3s;
-}
-.rail-toc-item:hover,
-.rail-toc-item:focus-visible {
-  color: #fff;
-}
-.rail-toc-item.is-current {
-  color: rgba(255, 255, 255, 0.55);
 }
 /* 지금 섹션: 그 줄 안에서 커져 제목이 된다 */
-.rail-toc-item.is-title {
+.rail-toc-label--big {
   font-size: 20px;
   letter-spacing: 0.12em;
   color: #fff;
+}
+.rail-toc-item > .rail-toc-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(180deg) scale(var(--k, 1));
+  transition:
+    transform var(--rail-move) var(--rail-ease),
+    opacity 0.35s ease,
+    color 0.3s;
+}
+.rail-toc-item:hover > .rail-toc-label--small,
+.rail-toc-item:focus-visible > .rail-toc-label--small {
+  color: #fff;
+}
+/* 자리 재는 숨은 잣대 */
+.rail-toc-ruler {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+.rail-toc-ruler > span { display: contents; }
+@media (prefers-reduced-motion: reduce) {
+  .rail-toc { --rail-move: 0s; }
 }
 .rail-toc-sep {
   font-size: 9px;
@@ -1466,12 +1643,22 @@
   flex-direction: column;
   justify-content: center;
 }
+/* 주요 행적: 검은 바탕을 마지막 해 아래까지 꽉 채우고, 그 아래 덧붙인 여유에서만 배경으로 흐려진다 */
+.qna--awards {
+  --qna-fade: 36vh;
+  padding-bottom: calc(var(--main-section-pad) + var(--qna-fade));
+  background: linear-gradient(var(--background-dark) calc(100% - var(--qna-fade)), transparent);
+}
 
 /* ---------- PC: 스크롤 멈추면 섹션 머리에 맞춤 ----------
-   proximity: 섹션 머리 근처에서 멈출 때만 붙는다. 화면보다 긴 섹션(FAQ · 주요 행적) 안에서는 자유롭게 */
+   mandatory: 멈추면 늘 가까운 섹션 머리로 붙는다. 화면보다 긴 섹션 안에서는 브라우저가 자유 스크롤을 허용.
+   주요 행적(#qna)은 들어올 때 머리에 한 번 맞추고, 그 안에서는 main-snap--free 로 맞춤을 끈다 (MainPage.jsx) */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html.main-snap { scroll-snap-type: y proximity; }
+  html.main-snap { scroll-snap-type: y mandatory; }
   /* 가로 넘침을 hidden 으로 막으면 그 칸이 따로 스크롤 상자가 되어 snap 이 화면 스크롤에 안 걸린다 → clip */
   html.main-snap :is(body, #root, .layout-wrapper, .main-page) { overflow-x: clip; }
   .main-page :is(#top, #about, #session, #awards, #qna, #toJoin) { scroll-snap-align: start; }
+  html.main-snap.main-snap--free { scroll-snap-type: none; }
+  /* 맨 끝 바닥글까지 내려갈 수 있게 */
+  html.main-snap .footer { scroll-snap-align: end; }
 }

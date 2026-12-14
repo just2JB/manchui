@@ -14,7 +14,8 @@ const Seg = ({ top, height, reach, calm }) => {
 /**
  * 주요 행적 타임라인
  * 스크롤을 내리는 만큼 선이 그어지고, 선이 닿은 해가 뜬다. 올리면 거꾸로 걷힌다.
- * - PC: 가운데 세로선 + 점, 해마다 좌우 번갈아
+ * 해가 뜰 때: 마름모 점 → 가지가 연도 쪽으로 뻗고 → 연도가 가운데 쪽부터 열리고 → 항목이 한 줄씩 올라온다 (CSS)
+ * - PC: 가운데 세로선 + 마름모 점, 해마다 좌우 번갈아. 점 · 가지는 연도 줄 높이에
  * - 폰: 가운데 정렬, 해와 해 사이 빈칸에만 짧은 선
  */
 const HistoryTimeline = ({ items, calm, renderText }) => {
@@ -43,7 +44,10 @@ const HistoryTimeline = ({ items, calm, renderText }) => {
           const el = itemRefs.current[i];
           if (!el) return null;
           const top = el.offsetTop;
-          return { top, mid: top + el.offsetHeight / 2, bottom: top + el.offsetHeight };
+          // 점 · 가지는 연도 줄 가운데에
+          const year = el.querySelector(".qna-q");
+          const mid = year ? top + year.offsetTop + year.offsetHeight / 2 : top + el.offsetHeight / 2;
+          return { top, mid, bottom: top + el.offsetHeight };
         }),
       );
     };
@@ -73,25 +77,26 @@ const HistoryTimeline = ({ items, calm, renderText }) => {
   }, [marks, compact, calm]);
 
   return (
-    <div className={`qna-list qna-list--seq ${items.length > 6 ? "qna-list--long" : ""}`} ref={listRef}>
+    <div
+      className={`qna-list qna-list--seq${items.length > 6 ? " qna-list--long" : ""}${calm ? " qna-list--calm" : ""}`}
+      ref={listRef}
+    >
       {items.map((block, i) => {
         const on = i < shown;
-        const fromX = compact ? 0 : i % 2 === 0 ? -40 : 40;
         return (
-          <motion.div
+          <div
             key={`${block.year}-${i}`}
             ref={(el) => {
               itemRefs.current[i] = el;
             }}
             className={`qna-item ${on ? "is-shown" : ""}`}
-            initial={calm ? false : { opacity: 0, x: fromX, y: compact ? 16 : 0, filter: "blur(6px)" }}
-            animate={on ? { opacity: 1, x: 0, y: 0, filter: "blur(0px)" } : { opacity: 0, x: fromX, y: compact ? 16 : 0, filter: "blur(6px)" }}
-            transition={{ duration: calm ? 0 : 0.5, ease: EASE }}
           >
-            <p className="qna-q">{block.year}</p>
+            <p className="qna-q">
+              <span className="qna-year">{block.year}</span>
+            </p>
             <p className="qna-a">
               {block.items.map((text, idx) => (
-                <span className="qna-awards-line" key={`${block.year}-${idx}`}>
+                <span className="qna-awards-line" key={`${block.year}-${idx}`} style={{ "--i": idx }}>
                   <span className="qna-awards-bullet" aria-hidden="true">
                     •
                   </span>{" "}
@@ -99,7 +104,7 @@ const HistoryTimeline = ({ items, calm, renderText }) => {
                 </span>
               ))}
             </p>
-          </motion.div>
+          </div>
         );
       })}
       {/* 선은 글 뒤에 둔다: 위의 해 칸들이 nth-child 순서를 그대로 쓰게 */}
@@ -122,8 +127,8 @@ const HistoryTimeline = ({ items, calm, renderText }) => {
                   className="qna-dot"
                   style={{ top: m.mid }}
                   initial={false}
-                  animate={{ scale: on ? 1 : 0, opacity: on ? 1 : 0 }}
-                  transition={{ duration: calm ? 0 : 0.25 }}
+                  animate={{ scale: on ? 1 : 0, rotate: on ? 45 : -45, opacity: on ? 1 : 0 }}
+                  transition={{ duration: calm ? 0 : 0.3, ease: EASE }}
                 />
               ) : null}
             </React.Fragment>

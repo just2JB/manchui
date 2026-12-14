@@ -22,6 +22,7 @@ import { setAccessToken } from "../../api/tokenStorage";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 import { resolveClubAllowedPath } from "../../config/clubFeatureFlags";
+import DotField from "../../components/DotField/DotField";
 /* 로그인은 이메일 · 비밀번호를 한 화면에 */
 const LOGIN_STEP_COUNT = 1;
 /* 회원가입도 모든 칸을 한 화면에 (이메일 인증은 칸 옆 버튼) */
@@ -931,12 +932,14 @@ const ClubLogin = () => {
 
   return (
     <div className={`clubLoginForm clubLoginForm--card${isSignUpMode || isKakaoSignupMode ? " clubLoginForm--steps" : ""}`}>
+      <DotField />
       {/* 카드 형식: 머리 · 입력을 한 판(panel) 위에 */}
       <div className="clubLoginForm__panel">
         <img src="/logos/longLogo_white.png" alt="만취" className="clubLoginForm__logo" />
       <div className="clubLoginForm__stateBar">
         <Link
           to="/"
+          state={{ splash: true }}
           className="clubLoginForm__topLink"
           aria-label="홈페이지로"
         >

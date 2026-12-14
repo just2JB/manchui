@@ -36,6 +36,14 @@ export function isSameLinkDestination(to, location) {
  */
 export function scrollWindowTopAfterNav(to, location) {
   if (isSameLinkDestination(to, location)) {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    smoothScrollTop();
   }
+}
+
+/** 맨 위로 부드럽게 가기 시작할 때 알림 (홈 화면이 왼쪽 목차를 바로 숨기려고 들음) */
+export const SCROLL_TOP_EVENT = "manchui:scroll-top";
+
+export function smoothScrollTop() {
+  window.dispatchEvent(new Event(SCROLL_TOP_EVENT));
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }

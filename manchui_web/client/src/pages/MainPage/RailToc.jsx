@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
-import { motion, useAnimationFrame, useMotionValue, useReducedMotion } from "motion/react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { SCROLL_TOP_EVENT } from "../../utils/navScroll";
 
 const TOC_SECTIONS = [
   { id: "top", label: "MANCHUI" },
@@ -13,62 +14,45 @@ const TOC_SECTIONS = [
 /**
  * 왼쪽 세로 글줄 = 목차
  * - 글자를 누르면 그 섹션으로 스크롤
- * - 페이지 스크롤과 같이 움직인다: 섹션 머리가 화면 위에 오면 그 이름이 릴 가운데,
- *   두 섹션 사이에서는 두 이름 사이를 스크롤한 만큼 지나간다
- * - 이름이 가운데에 거의 맞으면 그 줄 안에서 커져 제목이 된다
+ * - 지금 섹션 이름이 커져 제목이 되고 릴 가운데에 온다. 섹션이 바뀔 때만 한 번 미끄러진다
+ * - 끊기지 않게: 작은 글자 · 큰 글자를 둘 다 그려 두고 위치 · 크기 · 투명도(transform, opacity)만 바꾼다.
+ *   글자 크기를 직접 바꾸면 매 프레임 줄 배치를 다시 계산해서 프레임이 떨어진다
  */
 const RailToc = ({ visible, active }) => {
   const calm = useReducedMotion();
   const railRef = useRef(null);
-  const itemRefs = useRef({});
-  const y = useMotionValue(0);
-  const titleRef = useRef(null);
-  const [titleKey, setTitleKey] = useState(null);
+  const rulerRef = useRef(null);
+  /** 숨은 잣대로 잰 글자 길이: 작은 글자 · 제목 글자 · 릴 높이 */
+  const [size, setSize] = useState(null);
 
-  useAnimationFrame(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    // 섹션마다 문서 위 시작 높이
-    const tops = TOC_SECTIONS.map(({ id }) => {
-      if (id === "top") return 0;
-      const el = document.getElementById(id);
-      return el ? el.getBoundingClientRect().top + window.scrollY : null;
-    });
-    // 지금 스크롤이 몇 번째 섹션의 어디쯤인지 (소수: 2.5 = 2번과 3번 섹션 사이 가운데)
-    const at = window.scrollY + 1;
-    let pos = 0;
-    for (let i = 0; i < tops.length; i += 1) {
-      const top = tops[i];
-      const next = tops[i + 1];
-      if (top == null) continue;
-      if (next == null || at < next) {
-        pos = next == null ? i : i + Math.min(1, Math.max(0, (at - top) / (next - top)));
-        break;
-      }
-    }
-    // 그 자리에 맞는 글자 가운데 높이 (두 글자 사이를 이어서)
-    const centerOf = (i) => {
-      const el = itemRefs.current[TOC_SECTIONS[i]?.id];
-      return el ? el.offsetTop + el.offsetHeight / 2 : 0;
+  useLayoutEffect(() => {
+    const measure = () => {
+      const ruler = rulerRef.current;
+      const rail = railRef.current;
+      if (!ruler || !rail) return;
+      const read = (kind) => [...ruler.querySelectorAll(`[data-size="${kind}"]`)].map((el) => el.offsetHeight);
+      setSize({ small: read("small"), big: read("big"), rail: rail.clientHeight });
     };
-    const lo = Math.floor(pos);
-    const hi = Math.min(TOC_SECTIONS.length - 1, lo + 1);
-    const frac = pos - lo;
-    const center = centerOf(lo) + (centerOf(hi) - centerOf(lo)) * frac;
-    const want = rail.clientHeight / 2 - center;
-    // 살짝만 부드럽게 (스크롤에 붙어 다니되 글자가 커질 때 튀지 않게)
-    y.set(calm ? want : y.get() + (want - y.get()) * 0.35);
+    measure();
+    window.addEventListener("resize", measure);
+    document.fonts?.ready.then(measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
-    const nearest = Math.round(pos);
-    const key = Math.abs(pos - nearest) < 0.12 ? TOC_SECTIONS[nearest].id : null;
-    if (key !== titleRef.current) {
-      titleRef.current = key;
-      setTitleKey(key);
-    }
+  const index = Math.max(0, TOC_SECTIONS.findIndex((s) => s.id === active));
+  // 지금 제목만 큰 글자 길이로 쳐서 차례로 쌓는다
+  let offset = 0;
+  const slots = TOC_SECTIONS.map((_, i) => {
+    const length = size ? (i === index ? size.big[i] : size.small[i]) : 0;
+    const slot = { top: offset, length };
+    offset += length;
+    return slot;
   });
+  const trackY = size ? size.rail / 2 - (slots[index].top + slots[index].length / 2) : 0;
 
   const goTo = (id) => {
     if (id === "top") {
+      window.dispatchEvent(new Event(SCROLL_TOP_EVENT));
       window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
       return;
     }
@@ -76,39 +60,58 @@ const RailToc = ({ visible, active }) => {
   };
 
   return (
-    <>
-      <motion.nav
-        ref={railRef}
-        className="rail-toc"
-        aria-label="홈 목차"
-        initial={false}
-        animate={{ opacity: visible ? 1 : 0 }}
-        transition={{ duration: 0.5 }}
-        style={{ pointerEvents: visible ? undefined : "none" }}
-        inert={!visible}
-      >
-        <motion.div className="rail-toc-track" style={{ y }}>
-          {TOC_SECTIONS.map((section) => {
-            const isCurrent = section.id === active;
+    <motion.nav
+      ref={railRef}
+      className="rail-toc"
+      aria-label="홈 목차"
+      initial={false}
+      animate={{ opacity: visible ? 1 : 0 }}
+      transition={{ duration: visible ? 0.4 : 0.15, ease: "easeOut" }}
+      style={{ pointerEvents: visible ? undefined : "none" }}
+      inert={!visible}
+    >
+      <div ref={rulerRef} className="rail-toc-ruler" aria-hidden="true">
+        {TOC_SECTIONS.map((section) => (
+          <span key={section.id}>
+            <span data-size="small" className="rail-toc-label rail-toc-label--small">{section.label}</span>
+            <span data-size="big" className="rail-toc-label rail-toc-label--big">{section.label}</span>
+          </span>
+        ))}
+      </div>
+      {size ? (
+        <div className="rail-toc-track" style={{ transform: `translateY(${trackY}px)` }}>
+          {TOC_SECTIONS.map((section, i) => {
+            const isCurrent = i === index;
+            // 작은 글자는 커지며 사라지고, 큰 글자는 작은 크기에서 커지며 나타난다 (반대도 같게)
+            const grow = size.big[i] / size.small[i];
             return (
               <button
                 type="button"
                 key={section.id}
-                ref={(el) => {
-                  itemRefs.current[section.id] = el;
-                }}
-                className={`rail-toc-item ${isCurrent ? "is-current" : ""} ${section.id === titleKey ? "is-title" : ""}`}
+                className={`rail-toc-item${isCurrent ? " is-title" : ""}`}
                 aria-current={isCurrent ? "location" : undefined}
+                style={{ height: slots[i].length, transform: `translateY(${slots[i].top}px)` }}
                 onClick={() => goTo(section.id)}
               >
-                <span className="rail-toc-text">{section.label}</span>
+                <span
+                  className="rail-toc-label rail-toc-label--small"
+                  style={{ "--k": isCurrent ? grow : 1, opacity: isCurrent ? 0 : 1 }}
+                >
+                  {section.label}
+                </span>
+                <span
+                  className="rail-toc-label rail-toc-label--big"
+                  aria-hidden="true"
+                  style={{ "--k": isCurrent ? 1 : 1 / grow, opacity: isCurrent ? 1 : 0 }}
+                >
+                  {section.label}
+                </span>
               </button>
             );
           })}
-        </motion.div>
-      </motion.nav>
-
-    </>
+        </div>
+      ) : null}
+    </motion.nav>
   );
 };
 

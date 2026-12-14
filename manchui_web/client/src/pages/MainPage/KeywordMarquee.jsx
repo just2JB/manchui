@@ -1,14 +1,5 @@
 import { useRef } from "react";
-import {
-  motion,
-  useAnimationFrame,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-  useVelocity,
-} from "motion/react";
+import { motion, useAnimationFrame, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 
 const KEYWORDS = ["STREET", "HIP HOP", "K-POP", "WAACKING", "LOCKING", "POPPING", "GIRLISH", "CHOREO"];
 
@@ -22,8 +13,7 @@ const wrap = (min, max, v) => {
 
 /**
  * 키워드 전광판
- * - 스크롤 속도만큼 빨라지고, 스크롤 방향을 따라 흐르는 방향이 바뀐다
- * - 빠르게 스크롤하면 글자가 살짝 기운다
+ * - 스크롤과 상관없이 늘 같은 빠르기로 흐른다
  * - 마우스를 올리면 느려지고, 끌면(손가락으로 밀면) 그만큼 움직인다
  * - 단어에 마우스를 올리면 글자가 위로 굴러 색이 바뀐다
  * tone: "line"(투명 바탕 · 흰 선) | "red"(빨간 바탕)
@@ -32,11 +22,6 @@ const KeywordMarquee = ({ words = KEYWORDS, baseVelocity = -1.2, tone = "line", 
   const calm = useReducedMotion();
   const trackRef = useRef(null);
   const baseX = useMotionValue(0);
-  const { scrollY } = useScroll();
-  const scrollVelocity = useVelocity(scrollY);
-  const smoothVelocity = useSpring(scrollVelocity, { damping: 50, stiffness: 400 });
-  const velocityFactor = useTransform(smoothVelocity, [0, 1000], [0, 4], { clamp: false });
-  const skewX = useTransform(smoothVelocity, [-1800, 0, 1800], [9, 0, -9]);
   const x = useTransform(baseX, (v) => `${wrap(-100 / COPIES, 0, v)}%`);
 
   const direction = useRef(1);
@@ -49,11 +34,7 @@ const KeywordMarquee = ({ words = KEYWORDS, baseVelocity = -1.2, tone = "line", 
     // 마우스를 올리거나 끄는 중이면 천천히 멈추듯 느려진다
     const target = dragging.current ? 0 : hovering.current ? 0.2 : 1;
     speed.current += (target - speed.current) * 0.08;
-    let moveBy = direction.current * baseVelocity * (delta / 1000);
-    const factor = velocityFactor.get();
-    if (factor < 0) direction.current = -1;
-    else if (factor > 0) direction.current = 1;
-    moveBy += direction.current * moveBy * factor;
+    const moveBy = direction.current * baseVelocity * (delta / 1000);
     baseX.set(baseX.get() + moveBy * speed.current);
   });
 
@@ -79,7 +60,7 @@ const KeywordMarquee = ({ words = KEYWORDS, baseVelocity = -1.2, tone = "line", 
         if (info.velocity.x !== 0) direction.current = info.velocity.x > 0 ? 1 : -1;
       }}
     >
-      <motion.div className="marquee-track" ref={trackRef} style={calm ? undefined : { x, skewX }}>
+      <motion.div className="marquee-track" ref={trackRef} style={calm ? undefined : { x }}>
         {Array.from({ length: COPIES }, (_, copy) => (
           <div className="marquee-group" key={copy} aria-hidden={copy > 0 ? "true" : undefined}>
             {words.map((word, i) => (

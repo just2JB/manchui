@@ -21,7 +21,6 @@ import {
 import { setAccessToken } from "../../api/tokenStorage";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
-import { resolveClubAllowedPath } from "../../config/clubFeatureFlags";
 import DotField from "../../components/DotField/DotField";
 /* 로그인은 이메일 · 비밀번호를 한 화면에 */
 const LOGIN_STEP_COUNT = 1;
@@ -84,8 +83,7 @@ const ClubLogin = () => {
 
   const redirectTo = useMemo(() => {
     const p = safeInternalPath(searchParams.get("from"));
-    if (p === "/club/login") return resolveClubAllowedPath("/club");
-    return resolveClubAllowedPath(p);
+    return p === "/club/login" ? "/club" : p;
   }, [searchParams]);
 
   const [isSignUpMode, setIsSignUpMode] = useState(false);

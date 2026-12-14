@@ -11,7 +11,6 @@ import MainLayout from "./layouts/MainLayout";
 import ClubRoomLayout from "./layouts/ClubRoomLayout";
 import ProtectedRoute from "./layouts/ProtectedRoute";
 import FormationLayout from "./layouts/FormationLayout";
-import ClubReservationOnlyGuard from "./layouts/ClubReservationOnlyGuard";
 import AdminRoute from "./layouts/AdminRoute";
 
 /**
@@ -57,42 +56,37 @@ const router = createBrowserRouter([
       {
         element: <ProtectedRoute />,
         children: [
+          { index: true, lazy: page(() => import("./pages/ClubRoom/ClubRoom")) },
+          { path: "reservation", lazy: page(() => import("./pages/ClubRoom/Reservation/Reservation")) },
+          { path: "recommend/new", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendEditor")) },
+          { path: "recommend/:id/edit", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendEditor")) },
+          { path: "recommend/:id", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendDetail")) },
+          { path: "recommend", lazy: page(() => import("./pages/ClubRoom/Recommend/Recommend")) },
           {
-            element: <ClubReservationOnlyGuard />,
-            children: [
-              { index: true, lazy: page(() => import("./pages/ClubRoom/ClubRoom")) },
-              { path: "reservation", lazy: page(() => import("./pages/ClubRoom/Reservation/Reservation")) },
-              { path: "recommend/new", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendEditor")) },
-              { path: "recommend/:id/edit", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendEditor")) },
-              { path: "recommend/:id", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendDetail")) },
-              { path: "recommend", lazy: page(() => import("./pages/ClubRoom/Recommend/Recommend")) },
-              {
-                path: "mypage/recommendations/:kind",
-                lazy: page(() => import("./pages/ClubRoom/Mypage/MypageSavedRecommendations")),
-              },
-              { path: "mypage/reservations", lazy: page(() => import("./pages/ClubRoom/Mypage/MypageReservations")) },
-              { path: "mypage/profile", lazy: page(() => import("./pages/ClubRoom/Mypage/EditProfile")) },
-              { path: "mypage/username", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
-              { path: "mypage/Identification", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
-              { path: "mypage/password", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
-              { path: "mypage", lazy: page(() => import("./pages/ClubRoom/Mypage/Mypage")) },
-              { path: "team/join/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamJoin")) },
-              {
-                path: "team/:teamId/practice/new",
-                lazy: page(() => import("./pages/ClubRoom/Team/TeamPracticeCreate")),
-              },
-              { path: "team/:teamId/poll/new", lazy: page(() => import("./pages/ClubRoom/Poll/PollCreate")) },
-              {
-                // 대형 편집기는 대형 서비스(/formation)로 옮겼다
-                path: "team/:teamId/formation/:choreoId",
-                lazy: page(() => import("./pages/Formation/LegacyFormationRedirect")),
-              },
-              { path: "team/new", lazy: page(() => import("./pages/ClubRoom/Team/TeamCreate")) },
-              { path: "team/:teamId/settings", lazy: page(() => import("./pages/ClubRoom/Team/TeamSettings")) },
-              { path: "team/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamDetail")) },
-              { path: "team", lazy: page(() => import("./pages/ClubRoom/Team/TeamList")) },
-            ],
+            path: "mypage/recommendations/:kind",
+            lazy: page(() => import("./pages/ClubRoom/Mypage/MypageSavedRecommendations")),
           },
+          { path: "mypage/reservations", lazy: page(() => import("./pages/ClubRoom/Mypage/MypageReservations")) },
+          { path: "mypage/profile", lazy: page(() => import("./pages/ClubRoom/Mypage/EditProfile")) },
+          { path: "mypage/username", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
+          { path: "mypage/Identification", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
+          { path: "mypage/password", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
+          { path: "mypage", lazy: page(() => import("./pages/ClubRoom/Mypage/Mypage")) },
+          { path: "team/join/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamJoin")) },
+          {
+            path: "team/:teamId/practice/new",
+            lazy: page(() => import("./pages/ClubRoom/Team/TeamPracticeCreate")),
+          },
+          { path: "team/:teamId/poll/new", lazy: page(() => import("./pages/ClubRoom/Poll/PollCreate")) },
+          {
+            // 대형 편집기는 대형 서비스(/formation)로 옮겼다
+            path: "team/:teamId/formation/:choreoId",
+            lazy: page(() => import("./pages/Formation/LegacyFormationRedirect")),
+          },
+          { path: "team/new", lazy: page(() => import("./pages/ClubRoom/Team/TeamCreate")) },
+          { path: "team/:teamId/settings", lazy: page(() => import("./pages/ClubRoom/Team/TeamSettings")) },
+          { path: "team/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamDetail")) },
+          { path: "team", lazy: page(() => import("./pages/ClubRoom/Team/TeamList")) },
         ],
       },
     ],

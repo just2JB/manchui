@@ -184,11 +184,6 @@ body[data-club-theme] .ClubRoomBottomNav__item--active,
   outline-offset: 2px;
 }
 
-/* 배포 제한 탭: 흐리게, 누르면 안내 모달 */
-.ClubRoomBottomNav__item--limited {
-  opacity: 0.4;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ClubRoomBottomNav__pill,
   .ClubRoomBottomNav__item,
@@ -304,10 +299,6 @@ body[data-club-theme] .ClubRoomBottomNav__item--active,
   .ClubRoomSideNav__item--active:hover {
     background: var(--club-active-bg-strong);
     color: var(--text-primary, #fff);
-  }
-
-  .ClubRoomSideNav__item--limited {
-    opacity: 0.5;
   }
 
   .ClubRoomSideNav__item:focus-visible,

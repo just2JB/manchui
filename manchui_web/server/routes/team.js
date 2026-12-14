@@ -86,7 +86,10 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
       if (team.leaderId) memberIds.add(String(team.leaderId));
     }
 
-    const users = await User.find({ _id: { $in: [...memberIds] } }).lean();
+    // 곡장 이름(없으면 이메일)만 쓴다. 응답에는 이름만 나간다
+    const users = await User.find({ _id: { $in: [...memberIds] } })
+      .select("username Identification email")
+      .lean();
     const payload = buildAdminTeamSummaries(teams, practices, users);
 
     res.json({ ...payload, pinnedTeamIds: await loadPinnedTeamIds() });
@@ -281,12 +284,16 @@ router.get("/admin/:teamId", requireExecutive, async (req, res) => {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
 
+    // 관리자 화면은 이름 · 아이디만 쓴다 (이메일 · 카카오 ID 등은 보내지 않음)
+    const ADMIN_MEMBER_FIELDS = "username Identification position";
     const memberDetails = await User.find({
       _id: { $in: Array.isArray(team.members) ? team.members : [] },
-    }).lean();
+    })
+      .select(ADMIN_MEMBER_FIELDS)
+      .lean();
 
     const leader = team.leaderId
-      ? await User.findById(team.leaderId).lean()
+      ? await User.findById(team.leaderId).select(ADMIN_MEMBER_FIELDS).lean()
       : null;
 
     const createdAt = getTeamCreatedAt(team);

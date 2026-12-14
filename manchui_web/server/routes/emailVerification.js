@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const EmailVerification = require("../models/EmailVerification");
 const { sendSignupVerificationEmail, formatMailError } = require("../utils/mail");
+const { emailSendLimiter, emailVerifyLimiter } = require("../middleware/rateLimits");
 
 const router = express.Router();
 
@@ -55,7 +56,7 @@ async function findRegisteredUserByEmail(email) {
   });
 }
 
-router.post("/email/send-code", async (req, res) => {
+router.post("/email/send-code", emailSendLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     if (!isValidEmail(email)) {
@@ -123,7 +124,7 @@ router.post("/email/send-code", async (req, res) => {
   }
 });
 
-router.post("/email/verify-code", async (req, res) => {
+router.post("/email/verify-code", emailVerifyLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     const code = String(req.body?.code || "").trim();

@@ -3,6 +3,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
+const helmet = require("helmet");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -56,8 +57,16 @@ app.use(
   }),
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// 보안 헤더. 아바타 · 에셋은 다른 주소(사이트)의 <img> 로 불러오므로 cross-origin 으로 연다
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
+
+// 요청 본문 크기 (express 기본값과 같은 100kb 를 명시)
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(cookieParser());
 
 app.use("/api/auth", userRouter);
@@ -86,4 +95,5 @@ app.listen(PORT, () => {
   console.log("Server is running");
   const { logMailStartupStatus } = require("./utils/mail");
   logMailStartupStatus();
+  require("./utils/jwtSecrets").logJwtSecretStatus();
 });

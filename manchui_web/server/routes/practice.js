@@ -150,7 +150,8 @@ router.get("/:id", requireAuth, async (req, res) => {
     res.status(501).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
-router.get("/", async (req, res) => {
+// 로그인한 사람만 (전에는 로그인 없이 연습 목록 · 참석자 ID 가 나갔다)
+router.get("/", requireAuth, async (req, res) => {
   try {
     const practices = await Practice.find();
     const teams = await Team.find();
@@ -189,8 +190,12 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.get("/today/:userId", async (req, res) => {
+router.get("/today/:userId", requireAuth, async (req, res) => {
   try {
+    // 본인 일정만
+    if (String(req.params.userId) !== String(req.userId)) {
+      return res.status(403).json({ message: "본인 일정만 볼 수 있습니다." });
+    }
     const practices = await Practice.find();
     const teams = await Team.find();
     const detailPractices = [];

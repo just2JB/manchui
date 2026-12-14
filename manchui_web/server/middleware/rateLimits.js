@@ -1,0 +1,75 @@
+const { rateLimit } = require("express-rate-limit");
+
+/**
+ * 로그인 · 인증번호 같은 API 의 반복 시도를 IP 기준으로 막는다.
+ * 동아리방은 학교 와이파이처럼 여러 명이 같은 IP 를 쓸 수 있어서,
+ * 맞히기 공격 대상(로그인 · 인증번호 확인 · 게스트 비밀번호)은 실패한 요청만 센다.
+ * (app.set("trust proxy", 1) 이라 프록시 뒤 실제 IP 를 쓴다)
+ */
+const WINDOW_MS = 15 * 60 * 1000;
+
+function makeLimiter({ limit, failedOnly = false, message, keyGenerator }) {
+  return rateLimit({
+    windowMs: WINDOW_MS,
+    limit,
+    ...(keyGenerator ? { keyGenerator } : {}),
+    skipSuccessfulRequests: failedOnly,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: (req, res) => {
+      res.status(429).json({
+        message: message || "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+      });
+    },
+  });
+}
+
+/** 로그인: 실패 20번 / 15분 */
+const loginLimiter = makeLimiter({
+  limit: 20,
+  failedOnly: true,
+  message: "로그인 시도가 너무 많습니다. 15분 뒤 다시 시도해 주세요.",
+});
+
+/** 로그인: 같은 계정(이메일)에 실패 10번 / 15분. IP 를 바꿔 가며 한 계정을 맞히는 것을 막는다 */
+const loginAccountLimiter = makeLimiter({
+  limit: 10,
+  failedOnly: true,
+  message: "이 계정의 로그인 시도가 너무 많습니다. 15분 뒤 다시 시도해 주세요.",
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === "string" ? req.body.email : "";
+    return `login:${email.trim().toLowerCase()}`;
+  },
+});
+
+/** 이메일 회원가입 완료: 20번 / 15분 */
+const signupLimiter = makeLimiter({ limit: 20 });
+
+/** 카카오 회원가입 완료: 20번 / 15분 (이메일 가입과 따로 센다) */
+const kakaoSignupLimiter = makeLimiter({ limit: 20 });
+
+/** 인증번호 발송: 10번 / 15분 (이메일마다 60초 대기는 따로 있다) */
+const emailSendLimiter = makeLimiter({
+  limit: 10,
+  message: "인증번호 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+});
+
+/** 인증번호 확인: 실패 30번 / 15분 (이메일마다 시도 횟수 제한은 따로 있다) */
+const emailVerifyLimiter = makeLimiter({
+  limit: 30,
+  failedOnly: true,
+  message: "인증 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+});
+
+/** 일정 투표 게스트 로그인: 실패 30번 / 15분 */
+const pollGuestLimiter = makeLimiter({ limit: 30, failedOnly: true });
+
+module.exports = {
+  loginLimiter,
+  loginAccountLimiter,
+  signupLimiter,
+  kakaoSignupLimiter,
+  emailSendLimiter,
+  emailVerifyLimiter,
+  pollGuestLimiter,
+};

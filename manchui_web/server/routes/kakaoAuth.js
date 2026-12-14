@@ -10,6 +10,7 @@ const {
 } = require("../utils/tokens");
 
 const requireAuth = require("../middleware/requireAuth");
+const { kakaoSignupLimiter } = require("../middleware/rateLimits");
 
 function getSignupSecret() {
   return process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
@@ -520,7 +521,7 @@ router.get("/kakao/callback", async (req, res) => {
   }
 });
 
-router.post("/kakao/complete-signup", async (req, res) => {
+router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
   try {
     const { signupToken, nickname, Identification } = req.body;
 

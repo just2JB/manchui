@@ -8,6 +8,7 @@ const Practice = require("../models/Practice");
 const User = require("../models/User");
 const requireAuth = require("../middleware/requireAuth");
 const optionalAuth = require("../middleware/optionalAuth");
+const { pollGuestLimiter } = require("../middleware/rateLimits");
 const { isTeamLeader } = require("../utils/teamRoles");
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -366,7 +367,7 @@ async function loadResponse(pollId, responseId) {
  * 게스트 로그인: 같은 이름이 있으면 비밀번호 확인, 없으면 새 응답 생성.
  * 응답 저장 때마다 이름·비밀번호를 다시 보내는 무상태 방식.
  */
-router.post("/:pollId/guest", async (req, res) => {
+router.post("/:pollId/guest", pollGuestLimiter, async (req, res) => {
   try {
     const creds = validateGuestCredentials(req.body?.name, req.body?.password);
     if (creds.error) return res.status(400).json({ message: creds.error });

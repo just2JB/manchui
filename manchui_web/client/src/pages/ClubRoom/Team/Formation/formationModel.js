@@ -60,7 +60,6 @@ const round2 = (n) => Math.round(n * 100) / 100 || 0;
  * 사람은 본무대 · 무대 아래 공간 · 돌출 무대를 합친 모양 안에만 둘 수 있다.
  */
 export const EXTRA_MAX = 10;
-export const FLOOR_SIDES = ["front", "back", "left", "right"];
 
 const clampN = (v, min, max) => Math.min(max, Math.max(min, v));
 const half = (v) => Math.round(Number(v) * 2) / 2;
@@ -334,10 +333,6 @@ export function clampToStage(point, stage) {
     y = best.y;
   }
   return { x: round2(x), y: round2(y) };
-}
-
-export function snapValue(value, step = SNAP_STEP) {
-  return Math.round(value / step) * step;
 }
 
 export function nextDancerColor(dancers) {
@@ -1648,11 +1643,6 @@ const lineupOf = (list) => {
 export function selectionSpacing(doc, index, ids) {
   const list = selectionItems(doc, index, ids);
   return list ? meanGap(columnGaps(list)) : null;
-}
-
-/** 간격이 고른지 (가로줄로 서서 옆 칸끼리 1.25배 안쪽) */
-export function selectionSpacingEven(doc, index, ids) {
-  return selectionLineup(doc, index, ids) === "even";
 }
 
 /**

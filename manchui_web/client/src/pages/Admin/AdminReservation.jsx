@@ -1,7 +1,6 @@
 import { useRefreshOnFocus } from "../../hooks/useRefreshOnFocus";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { createPortal } from "react-dom";
 import { IoCloseOutline, IoMapOutline } from "react-icons/io5";
 import ClubRoomLocationModal from "../../components/ClubRoomMapEmbed/ClubRoomLocationModal";
@@ -29,7 +28,6 @@ import {
   useReservationNow,
 } from "../ClubRoom/Reservation/useReservationLiveSync";
 
-const authConfig = authRequestConfig;
 
 function isConsecutiveHours(hours) {
   if (hours.length <= 1) return true;
@@ -248,7 +246,6 @@ const AdminReservation = () => {
     try {
       const res = await apiClient.get(
         "/api/reservation/admin/list",
-        authConfig(),
       );
       setAllReservations(Array.isArray(res.data) ? res.data : []);
     } catch (e) {
@@ -429,7 +426,6 @@ const AdminReservation = () => {
           time: selectedHours.map(Number),
           headcount: hc,
         },
-        authConfig(),
       );
       setSheetOpen(false);
       await modal("예약이 완료되었습니다.", "alert");
@@ -454,7 +450,6 @@ const AdminReservation = () => {
     try {
       await apiClient.delete(
         `/api/reservation/admin/by-id/${id}`,
-        authConfig(),
       );
       await modal("삭제되었습니다.", "alert");
       await loadList();
@@ -479,7 +474,6 @@ const AdminReservation = () => {
       const res = await apiClient.post(
         "/api/reservation/admin/delete-past",
         {},
-        authConfig(),
       );
       const n = res.data?.deletedCount ?? 0;
       await modal(`보관 만료 예약 ${n}건을 삭제했습니다.`, "alert");

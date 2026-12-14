@@ -4,7 +4,6 @@ import { completeKakaoCallbackAuth } from "../../api/auth";
 import { useAuth } from "../../context/AuthContext";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { safeInternalPath } from "../../utils/safeInternalPath";
-import { resolveClubAllowedPath } from "../../config/clubFeatureFlags";
 import Loading from "../../components/Loading/Loading";
 
 const KakaoAuthCallback = () => {
@@ -23,7 +22,7 @@ const KakaoAuthCallback = () => {
         const data = await completeKakaoCallbackAuth();
         setUser(data.user);
         const from = safeInternalPath(searchParams.get("from"));
-        navigate(resolveClubAllowedPath(from || "/club"), { replace: true });
+        navigate(from || "/club", { replace: true });
       } catch (error) {
         await manchuiModal(
           error?.response?.data?.message ||

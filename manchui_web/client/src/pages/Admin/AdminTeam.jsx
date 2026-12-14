@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import {
   IoChevronForward,
@@ -20,7 +19,6 @@ import AdminPracticePlace from "./AdminPracticePlace";
 import "./adminList.css";
 import "./AdminTeam.css";
 
-const authConfig = authRequestConfig;
 
 const formatDateTimeKo = (raw) => {
   if (!raw) return "—";
@@ -74,7 +72,7 @@ const AdminTeam = () => {
     let alive = true;
     const today = formatDateKey(new Date());
     apiClient
-      .get("/api/team/admin/practices", authConfig())
+      .get("/api/team/admin/practices")
       .then((res) => {
         if (!alive) return;
         const list = Array.isArray(res.data?.practices)
@@ -110,7 +108,7 @@ const AdminTeam = () => {
     setError("");
     setLoading(true);
     try {
-      const res = await apiClient.get("/api/team/admin/list", authConfig());
+      const res = await apiClient.get("/api/team/admin/list");
       setActiveTeams(
         Array.isArray(res.data?.activeTeams) ? res.data.activeTeams : [],
       );
@@ -165,7 +163,6 @@ const AdminTeam = () => {
       const res = await apiClient.put(
         "/api/team/admin/pins",
         { teamIds: next },
-        authConfig(),
       );
       if (Array.isArray(res.data?.pinnedTeamIds))
         setPinnedTeamIds(res.data.pinnedTeamIds);
@@ -184,8 +181,8 @@ const AdminTeam = () => {
     setDeleteNameInput("");
     try {
       const [teamRes, practiceRes] = await Promise.all([
-        apiClient.get(`/api/team/admin/${teamId}`, authConfig()),
-        apiClient.get(`/api/team/admin/${teamId}/practices`, authConfig()),
+        apiClient.get(`/api/team/admin/${teamId}`),
+        apiClient.get(`/api/team/admin/${teamId}/practices`),
       ]);
       setDetailTeam(teamRes.data?.team ?? null);
       setDetailPractices(
@@ -243,7 +240,6 @@ const AdminTeam = () => {
     setDeleting(true);
     try {
       await apiClient.delete(`/api/team/admin/${detailTeam._id}`, {
-        ...authConfig(),
         data: { confirmName: deleteNameInput.trim() },
       });
       await manchuiModal("팀이 삭제되었습니다.");

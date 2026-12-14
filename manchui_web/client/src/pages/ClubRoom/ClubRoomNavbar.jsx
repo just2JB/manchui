@@ -6,12 +6,7 @@ import "./ClubRoomNavbar.css";
 import { IoPersonOutline, IoArrowBackOutline } from "react-icons/io5";
 import UserAvatar from "../../components/UserAvatar/UserAvatar";
 import { ClubNavIcon } from "./ClubNavIcons";
-import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAuth } from "../../context/AuthContext";
-import {
-  CLUB_UNDER_DEVELOPMENT_MESSAGE,
-  isClubPathBlockedForReservationDeploy,
-} from "../../config/clubFeatureFlags";
 
 /** 하단 탭(모바일)과 사이드바(PC)가 같은 목록을 사용 */
 const NAV_ITEMS = [
@@ -120,7 +115,6 @@ function useSlidingPill(navRef, pillRef, activeIndex, hidden) {
 const ClubRoomNavbar = () => {
   const location = useLocation();
   const nav = useNavigate();
-  const modal = useManchuiModal();
   const { user } = useAuth();
   const bottomNavRef = useRef(null);
   const pillRef = useRef(null);
@@ -141,27 +135,14 @@ const ClubRoomNavbar = () => {
     return <div className="ClubRoomNavbar ClubRoomNavbar--joinOnly" />;
   }
 
-  const isTabLimited = (targetPath) =>
-    isClubPathBlockedForReservationDeploy(targetPath);
-
-  const goTab = async (targetPath) => {
-    if (isTabLimited(targetPath)) {
-      await modal(CLUB_UNDER_DEVELOPMENT_MESSAGE, "alert");
-      return;
-    }
-    nav(targetPath);
-  };
+  const goTab = (targetPath) => nav(targetPath);
 
   const items = NAV_ITEMS.map((item) => ({
     ...item,
     active: item.isActive(location.pathname),
-    limited: isTabLimited(item.path),
   }));
 
-  const itemClass = (base, { active, limited }) =>
-    [base, active && `${base}--active`, limited && `${base}--limited`]
-      .filter(Boolean)
-      .join(" ");
+  const itemClass = (base, { active }) => (active ? `${base} ${base}--active` : base);
 
   return (
     <>
@@ -173,12 +154,11 @@ const ClubRoomNavbar = () => {
               key={item.path}
               type="button"
               className={itemClass("ClubRoomBottomNav__item", item)}
-              onClick={() => void goTab(item.path)}
+              onClick={() => goTab(item.path)}
               onPointerEnter={() => warmTab(item.path)}
               onTouchStart={() => warmTab(item.path)}
               aria-label={item.label}
               aria-current={item.active ? "page" : undefined}
-              aria-disabled={item.limited || undefined}
             >
               <span className="ClubRoomBottomNav__iconWrap" aria-hidden="true">
                 {item.icon === "mypage" && user?.avatarVersion ? (
@@ -212,11 +192,10 @@ const ClubRoomNavbar = () => {
                 <button
                   type="button"
                   className={itemClass("ClubRoomSideNav__item", item)}
-                  onClick={() => void goTab(item.path)}
+                  onClick={() => goTab(item.path)}
               onPointerEnter={() => warmTab(item.path)}
               onTouchStart={() => warmTab(item.path)}
                   aria-current={item.active ? "page" : undefined}
-                  aria-disabled={item.limited || undefined}
                 >
                   <ClubNavIcon name={item.icon} active={item.active} className="ClubRoomSideNav__icon" />
                   <span>{item.sideLabel ?? item.label}</span>

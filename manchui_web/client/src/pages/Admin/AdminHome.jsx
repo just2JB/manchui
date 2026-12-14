@@ -13,7 +13,6 @@ import {
   IoSettingsOutline,
 } from "react-icons/io5";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useAuth } from "../../context/AuthContext";
 import { fetchAllReservations } from "../../queries/clubFetchers";
 import { formatPracticeTimeShort, normalizeDateKey } from "../ClubRoom/Team/teamCalendarUtils";
@@ -50,8 +49,8 @@ const useHomeSummary = (userId) => {
       apiClient.get("/api/join/config"),
       userId ? apiClient.get(`/api/join/${userId}`, { withCredentials: true }) : Promise.reject(),
       fetchAllReservations(),
-      apiClient.get("/api/team/admin/practices", authRequestConfig()),
-      apiClient.get("/api/auth/admin/members", authRequestConfig()),
+      apiClient.get("/api/team/admin/practices"),
+      apiClient.get("/api/auth/admin/members"),
     ]).then(([config, join, reservations, practicesRes, members]) => {
       if (!alive) return;
       const cfg = pick(config, (r) => r.data);

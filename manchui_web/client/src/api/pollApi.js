@@ -68,9 +68,3 @@ export async function deletePoll(pollId) {
   await apiClient.delete(`/api/poll/${pollId}`);
 }
 
-export async function deletePollResponse(pollId, responseId) {
-  const res = await apiClient.delete(
-    `/api/poll/${pollId}/response/${responseId}`,
-  );
-  return res.data?.poll ?? null;
-}

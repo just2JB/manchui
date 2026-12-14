@@ -70,7 +70,7 @@ manchui/
       ├─ models/              Mongoose 스키마
       ├─ middleware/          requireExecutive 등 권한 확인
       ├─ utils/
-      └─ scripts/             1회용 데이터 이전·시드 스크립트
+      └─ scripts/             저장소 확인 · 개발용 시드 (1회용 이전 스크립트는 실행 후 지움, git 기록에 남음)
 ```
 
 ### 2-1. 데이터는 어디에 저장하나
@@ -116,7 +116,7 @@ manchui/
 | | `lotteryconfigs` (LotteryConfig) | 상품 추첨 설정과 결과 |
 
 - 개인정보(`users`, `joins`)가 있는 컬렉션은 백업 파일도 저장소·PR에 올리지 않습니다.
-- 컬렉션을 지우거나 구조를 바꿀 때는 먼저 백업합니다 (예: `server/scripts/dropUnusedData.js --backup <폴더>`).
+- 컬렉션을 지우거나 구조를 바꿀 때는 먼저 백업합니다 (예: `mongodump`).
 
 ---
 
@@ -156,7 +156,7 @@ node --test "src/**/*.test.mjs"     # 순수 로직 테스트 (아카이브 등)
 ```
 
 ### 데이터 스크립트 (`server/scripts/`)
-대부분 1회용 데이터 이전 스크립트입니다. **기본은 확인만 하고, `--yes`를 붙여야 실제 DB에 저장합니다.** 운영 DB에 돌리기 전에는 반드시 확인 모드 결과를 먼저 보고, 실행 사실을 팀에 공유해 주세요.
+`checkStorage.js`(R2 연결 확인), `seedRecommendations.js`(개발용 추천곡). 1회용 데이터 이전 스크립트는 실행한 뒤 지웁니다(git 기록에 남음). 새로 만들 때는 **기본은 확인만 하고, `--yes`를 붙여야 실제 DB에 저장**하게 합니다. 운영 DB에 돌리기 전에는 반드시 확인 모드 결과를 먼저 보고, 실행 사실을 팀에 공유해 주세요.
 
 ---
 

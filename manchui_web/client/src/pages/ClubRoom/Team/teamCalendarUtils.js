@@ -65,59 +65,6 @@ function groupConsecutiveColumnEntries(entries) {
   return groups;
 }
 
-/**
- * 주(7칸) 안에서 연속 날짜 바 세그먼트 — grid-column span 용
- * @returns {{ id, colStart, colSpan, roundLeft, roundRight }[]}
- */
-export function buildWeekRangeBarSegments(
-  weekCells,
-  ranges,
-  skipDateSet,
-  idPrefix = "range",
-) {
-  const segments = [];
-
-  for (const range of ranges) {
-    const cols = [];
-    weekCells.forEach((cell, col) => {
-      if (!cell?.date) return;
-      const key = cell.key;
-      if (key < range.start || key > range.end) return;
-      if (skipDateSet?.has(key)) return;
-      cols.push({ col, key });
-    });
-
-    for (const group of groupConsecutiveColumnEntries(cols)) {
-      segments.push({
-        id: `${idPrefix}-${range.start}-${group.start.key}-${group.end.key}`,
-        colStart: group.start.col + 1,
-        colSpan: group.end.col - group.start.col + 1,
-        roundLeft: group.start.key === range.start,
-        roundRight: group.end.key === range.end,
-      });
-    }
-  }
-
-  return segments;
-}
-
-/**
- * 주(7칸) 안에서 취합 요청 바 세그먼트 — grid-column span 용
- * @returns {{ id, colStart, colSpan, roundLeft, roundRight }[]}
- */
-export function buildWeekRequestBarSegments(
-  weekCells,
-  requestRanges,
-  practiceDateSet,
-) {
-  return buildWeekRangeBarSegments(
-    weekCells,
-    requestRanges,
-    practiceDateSet,
-    "req",
-  );
-}
-
 /** API·레거시 날짜 문자열 → YYYY-MM-DD */
 export function normalizeDateKey(raw) {
   if (raw == null) return null;
@@ -138,54 +85,10 @@ export function normalizeDateKey(raw) {
   return null;
 }
 
-export function buildRequestDateSet(requestSchedules) {
-  const set = new Set();
-  if (!Array.isArray(requestSchedules)) return set;
-  for (const item of requestSchedules) {
-    const key = normalizeDateKey(item);
-    if (key) set.add(key);
-  }
-  return set;
-}
-
 function isNextCalendarDay(dateKeyA, dateKeyB) {
   const [y, m, d] = dateKeyA.split("-").map(Number);
   const next = new Date(y, m - 1, d + 1);
   return formatDateKey(next) === dateKeyB;
-}
-
-/** 연속 날짜 구간 [{ start, end }, ...] */
-export function buildConsecutiveRanges(dateKeys) {
-  const sorted = [...new Set(dateKeys)].sort();
-  if (sorted.length === 0) return [];
-
-  const ranges = [];
-  let start = sorted[0];
-  let end = sorted[0];
-
-  for (let i = 1; i < sorted.length; i += 1) {
-    const key = sorted[i];
-    if (isNextCalendarDay(end, key)) {
-      end = key;
-    } else {
-      ranges.push({ start, end });
-      start = key;
-      end = key;
-    }
-  }
-  ranges.push({ start, end });
-  return ranges;
-}
-
-export function getRangeSegment(dateKey, ranges) {
-  for (const { start, end } of ranges) {
-    if (dateKey < start || dateKey > end) continue;
-    if (start === end) return "single";
-    if (dateKey === start) return "start";
-    if (dateKey === end) return "end";
-    return "mid";
-  }
-  return null;
 }
 
 export function buildPracticeByDate(practices) {
@@ -201,16 +104,6 @@ export function buildPracticeByDate(practices) {
   return map;
 }
 
-/** 캘린더 칸용 짧은 연습 시간 라벨 */
-export function formatPracticeTimeLabel(time) {
-  const raw = String(time ?? "").trim();
-  if (!raw) return "연습";
-  return raw
-    .replace(/:00/g, "")
-    .replace(/\s*[-–~]\s*/g, "-")
-    .replace(/\s+/g, "");
-}
-
 /** 다가오는 연습 목록용 시간 표시 */
 export function formatPracticeTimeDisplay(time) {
   const raw = String(time ?? "").trim();
@@ -222,30 +115,6 @@ function parsePracticeSortKey(time) {
   const match = String(time ?? "").match(/(\d{1,2}):(\d{2})/);
   if (!match) return 0;
   return Number(match[1]) * 60 + Number(match[2]);
-}
-
-export function getInclusiveDateRange(startKey, endKey) {
-  const start = startKey <= endKey ? startKey : endKey;
-  const end = startKey <= endKey ? endKey : startKey;
-  const [y, m, d] = start.split("-").map(Number);
-  const cur = new Date(y, m - 1, d);
-  const [ey, em, ed] = end.split("-").map(Number);
-  const endDate = new Date(ey, em - 1, ed);
-  const keys = [];
-
-  while (cur <= endDate) {
-    keys.push(formatDateKey(cur));
-    cur.setDate(cur.getDate() + 1);
-  }
-
-  return keys;
-}
-
-export function isDateInInclusiveRange(dateKey, startKey, endKey) {
-  if (!startKey || !endKey || !dateKey) return false;
-  const start = startKey <= endKey ? startKey : endKey;
-  const end = startKey <= endKey ? endKey : startKey;
-  return dateKey >= start && dateKey <= end;
 }
 
 export function formatUpcomingPracticeDate(dateKey) {
@@ -296,17 +165,6 @@ export function formatPracticeDatesSummary(dateKeys) {
   if (!Array.isArray(dateKeys) || dateKeys.length === 0) return "";
   if (dateKeys.length === 1) return formatUpcomingPracticeDate(dateKeys[0]);
   return `${formatUpcomingPracticeDate(dateKeys[0])} – ${formatUpcomingPracticeDate(dateKeys[dateKeys.length - 1])} (${dateKeys.length}일)`;
-}
-
-export function buildPracticeCreateSearch(dateKeys) {
-  const keys = (Array.isArray(dateKeys) ? dateKeys : [])
-    .map((key) => normalizeDateKey(key))
-    .filter(Boolean);
-  if (keys.length === 0) return "";
-  if (keys.length === 1) {
-    return `date=${encodeURIComponent(keys[0])}`;
-  }
-  return `dates=${encodeURIComponent(keys.join(","))}`;
 }
 
 function buildPracticeMemberIdSet(practice) {

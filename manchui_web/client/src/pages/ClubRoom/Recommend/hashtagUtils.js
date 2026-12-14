@@ -15,30 +15,6 @@ export function parseHashtagString(raw) {
 }
 
 /**
- * 검색 q 문자열 → 해시 태그 목록(순서 유지, 대소문자 구분 첫 등장) + 나머지 일반 검색어
- */
-export function splitSearchQuery(raw) {
-  const s = raw != null ? String(raw) : "";
-  const trimmed = s.trim();
-  if (!trimmed) return { tags: [], rest: "" };
-  const tags = [];
-  const seen = new Set();
-  const re = /#([^\s#]+)/g;
-  let m;
-  while ((m = re.exec(trimmed)) !== null) {
-    const t = m[1].trim();
-    if (!t) continue;
-    const key = t.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      tags.push(t);
-    }
-  }
-  const rest = trimmed.replace(/#[^\s#]+/g, " ").replace(/\s+/g, " ").trim();
-  return { tags, rest };
-}
-
-/**
  * 입력 칸 끝에만 있는 `#` 또는 `#글자`(스페이스로 아직 확정 안 된 부분)를 제거한 문자열.
  * API/디바운스 검색에 사용해, 타이핑 중인 해시는 검색 조건에 넣지 않음.
  */
@@ -79,31 +55,6 @@ export function tagsToTagLine(tags) {
     })
     .filter(Boolean)
     .join(" ");
-}
-
-/** tagLine에 태그 하나를 추가하거나 제거(토글) */
-export function toggleTagInTagLine(tagLine, rawTag) {
-  const tag = String(rawTag ?? "")
-    .replace(/^#+/, "")
-    .trim();
-  if (!tag) return tagLine;
-  const key = tag.toLowerCase();
-  const existing = parseHashtagString(tagLine);
-  const has = existing.some((t) => t.toLowerCase() === key);
-  const next = has
-    ? existing.filter((t) => t.toLowerCase() !== key)
-    : [...existing, tag];
-  return tagsToTagLine(next);
-}
-
-/** tagLine에 해당 태그가 포함돼 있는지 */
-export function tagLineHasTag(tagLine, rawTag) {
-  const key = String(rawTag ?? "")
-    .replace(/^#+/, "")
-    .trim()
-    .toLowerCase();
-  if (!key) return false;
-  return parseHashtagString(tagLine).some((t) => t.toLowerCase() === key);
 }
 
 /** 확정 태그 배열에 태그가 있는지 */

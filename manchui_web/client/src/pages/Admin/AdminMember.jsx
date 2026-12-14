@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useAuth } from "../../context/AuthContext";
 import "./adminList.css";
 import "./AdminMember.css";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 
 
-const authConfig = authRequestConfig;
 
 const positionLabel = (p) => {
   if (p === "임원진") return "임원진";
@@ -82,7 +80,6 @@ const AdminMember = () => {
     try {
       const res = await apiClient.get(
         "/api/auth/admin/members",
-        authConfig(),
       );
       setMembers(Array.isArray(res.data.members) ? res.data.members : []);
     } catch (err) {
@@ -120,7 +117,6 @@ const AdminMember = () => {
       await apiClient.patch(
         `/api/auth/admin/members/${memberId}/position`,
         { position },
-        authConfig(),
       );
       await manchuiModal("직책이 변경되었습니다.");
       await fetchMembers();
@@ -159,7 +155,6 @@ const AdminMember = () => {
     try {
       await apiClient.delete(
         `/api/auth/admin/members/${memberId}`,
-        authConfig(),
       );
       await manchuiModal("회원이 삭제되었습니다.");
       await fetchMembers();

@@ -29,16 +29,4 @@ const Loading = ({ overlay = true, label, size = "md", showLabel = true }) => {
   );
 };
 
-export function LoadingHint({ className = "" }) {
-  return (
-    <p
-      className={`manchuiLoadingHint ${className}`.trim()}
-      role="status"
-      aria-live="polite"
-    >
-      {LOADING_TEXT}
-    </p>
-  );
-}
-
 export default Loading;

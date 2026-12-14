@@ -359,8 +359,6 @@ export function clearHourRange(hours, startHour, endHour) {
   return list.filter((hour) => !remove.has(hour));
 }
 
-export const PRACTICE_FULL_DAY_HOURS = Array.from({ length: 24 }, (_, index) => index);
-
 export function getHoursInRange(startHour, endHour) {
   const start = Number(startHour);
   const end = Number(endHour);

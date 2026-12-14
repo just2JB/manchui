@@ -5,7 +5,6 @@ import {
   IoDownloadOutline,
 } from "react-icons/io5";
 import apiClient from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
@@ -133,7 +132,6 @@ function RateEditor({ placeNames, rates, onSaved }) {
       const res = await apiClient.put(
         "/api/team/admin/place-rates",
         { rates: payload },
-        authRequestConfig(),
       );
       onSaved(
         Array.isArray(res.data?.placeRates) ? res.data.placeRates : payload,
@@ -465,7 +463,6 @@ const AdminPracticeRecords = ({
       const res = await apiClient.post(
         "/api/team/admin/practices/cost",
         { practiceIds: [id], cost },
-        authRequestConfig(),
       );
       onCostSaved([id], res.data?.placeCost ?? null);
     } catch (err) {

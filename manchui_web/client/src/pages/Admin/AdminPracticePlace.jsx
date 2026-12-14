@@ -12,7 +12,6 @@ import {
   IoWarningOutline,
 } from "react-icons/io5";
 import apiClient, { serverUrl } from "../../api/apiClient";
-import { authRequestConfig } from "../../api/tokenStorage";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import {
   formatDateKey,
@@ -175,7 +174,6 @@ const AdminPracticePlace = ({ embedded = false }) => {
     try {
       const res = await apiClient.get(
         "/api/team/admin/practices",
-        authRequestConfig(),
       );
       setPractices(
         Array.isArray(res.data?.practices) ? res.data.practices : [],
@@ -376,7 +374,6 @@ const AdminPracticePlace = ({ embedded = false }) => {
       const res = await apiClient.post(
         "/api/team/admin/practices/place",
         { practiceIds: ids, place },
-        authRequestConfig(),
       );
       const saved = res.data?.place ?? (place || UNSET);
       const assignedAt = res.data?.placeAssignedAt ?? null;

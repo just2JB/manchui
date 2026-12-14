@@ -125,8 +125,7 @@ body[data-club-theme="light"] .admin-layout {
 .admin-layout :is(
     .adminJoinConfig .configSave,
     .adminJoin .configSave,
-    .joinSetting .configSave,
-    .adminRecommend__btn
+    .joinSetting .configSave
   ) {
   border: 0;
   background: var(--admin-primary);
@@ -135,8 +134,7 @@ body[data-club-theme="light"] .admin-layout {
 .admin-layout :is(
     .adminJoinConfig .configSave,
     .adminJoin .configSave,
-    .joinSetting .configSave,
-    .adminRecommend__btn
+    .joinSetting .configSave
   ):hover:not(:disabled) {
   filter: none;
   opacity: 0.88;

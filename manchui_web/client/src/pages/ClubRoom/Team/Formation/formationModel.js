@@ -1527,7 +1527,7 @@ export function scaleSelection(doc, index, ids, factor) {
   return mapSelection(doc, index, ids, (p, c) => ({ x: c.x + (p.x - c.x) * f, y: c.y + (p.y - c.y) * f }));
 }
 
-/* 간격: 옆 사람과의 거리(가운데끼리, m). 발을 어깨 너비로 벌리고 선 사람 기준
+/* 간격: 같은 줄 옆 사람과의 가로 거리(가운데끼리, m). 발을 어깨 너비로 벌리고 선 사람 기준
  *  발안발: 옆 사람 발 안쪽까지 · 발옆발: 발끼리 닿게 · 발옆옆발: 발 하나 들어갈 만큼 띄워서 */
 export const SPACING_PRESETS = [
   { label: "발안발", value: 0.4 },
@@ -1535,40 +1535,60 @@ export const SPACING_PRESETS = [
   { label: "발옆옆발", value: 0.75 },
 ];
 
-/** 각자 가장 가까운 사람까지 거리 목록 (m). 한 명 이하면 null */
-function nearestDistances(doc, index, ids) {
+/** 앞뒤 위치가 이만큼 안쪽이면 같은 줄 */
+const ROW_TOLERANCE = 0.3;
+
+/**
+ * 고른 사람들을 줄(앞뒤 위치가 비슷한 사람끼리)로 묶는다. 줄 안은 왼쪽부터.
+ * 두 명 이상인 줄이 없으면(사선 등) 모두를 한 줄로 본다.
+ */
+function selectionRows(doc, index, ids) {
   const sel = selectionPoints(doc, index, ids);
   if (!sel || sel.points.length < 2) return null;
-  const pts = sel.points.map(([, p]) => p);
-  return pts.map((p, i) => Math.min(...pts.filter((_, j) => j !== i).map((q) => Math.hypot(q.x - p.x, q.y - p.y))));
+  const items = sel.points.map(([id, p]) => ({ id, p })).sort((a, b) => a.p.y - b.p.y);
+  let rows = [];
+  for (const it of items) {
+    const last = rows[rows.length - 1];
+    if (last && it.p.y - last[last.length - 1].p.y < ROW_TOLERANCE) last.push(it);
+    else rows.push([it]);
+  }
+  rows = rows.filter((r) => r.length >= 2);
+  if (rows.length === 0) rows = [items];
+  return rows.map((r) => [...r].sort((a, b) => a.p.x - b.p.x));
 }
 
-/** 고른 사람들의 지금 간격: 각자 가장 가까운 사람까지 거리의 평균 (m). 한 명 이하면 null */
+/** 같은 줄 옆 사람끼리 가로 간격 목록 (m). 없으면 null */
+function rowGaps(doc, index, ids) {
+  const rows = selectionRows(doc, index, ids);
+  if (!rows) return null;
+  const gaps = rows.flatMap((r) => r.slice(1).map((it, i) => it.p.x - r[i].p.x));
+  return gaps.length > 0 ? gaps : null;
+}
+
+/** 고른 사람들의 지금 간격: 같은 줄 옆 사람과의 가로 거리 평균 (m). 한 명 이하면 null */
 export function selectionSpacing(doc, index, ids) {
-  const nearest = nearestDistances(doc, index, ids);
-  return nearest ? nearest.reduce((a, d) => a + d, 0) / nearest.length : null;
+  const gaps = rowGaps(doc, index, ids);
+  if (!gaps) return null;
+  const mean = gaps.reduce((a, d) => a + d, 0) / gaps.length;
+  return mean < 0.01 ? null : mean;
 }
 
-/** 간격이 고른지: 가장 가까운 사람까지 거리가 서로 1.25배 안쪽 (발옆발 같은 이름은 이때만 뜻이 있다) */
+/** 간격이 고른지: 가로 간격들이 서로 1.25배 안쪽 (발옆발 같은 이름은 이때만 뜻이 있다) */
 export function selectionSpacingEven(doc, index, ids) {
-  const nearest = nearestDistances(doc, index, ids);
-  if (!nearest) return false;
-  return Math.max(...nearest) <= Math.min(...nearest) * 1.25;
+  const gaps = rowGaps(doc, index, ids);
+  if (!gaps) return false;
+  return Math.max(...gaps) <= Math.min(...gaps) * 1.25;
 }
 
-/** 간격을 target(m)으로: 모양은 그대로 두고 기준 사람(없으면 가운데)을 중심으로 늘이거나 줄인다. 기준 사람은 제자리 */
+/** 가로 간격을 target(m)으로: 좌우로만 늘이거나 줄인다 (앞뒤 위치 그대로). 기준 사람(없으면 가운데)은 제자리 */
 export function setSpacing(doc, index, ids, target, anchorId = null) {
   const now = selectionSpacing(doc, index, ids);
-  if (!now || now < 0.01) return doc;
+  const sel = selectionPoints(doc, index, ids);
+  if (!now || !sel) return doc;
   const f = target / now;
-  const positions = doc.formations[index]?.positions ?? {};
-  const a = anchorId ? positions[anchorId] : null;
-  if (!a) return scaleSelection(doc, index, ids, f);
+  const ax = sel.points.find(([id]) => id === anchorId)?.[1].x ?? sel.c.x;
   const moves = {};
-  for (const id of ids) {
-    const p = positions[id];
-    if (p) moves[id] = { x: a.x + (p.x - a.x) * f, y: a.y + (p.y - a.y) * f };
-  }
+  for (const [id, p] of sel.points) moves[id] = { x: ax + (p.x - ax) * f, y: p.y };
   return setPositions(doc, index, moves);
 }
 
@@ -1585,47 +1605,24 @@ export function defaultSpacingAnchor(doc, index, ids) {
 }
 
 /**
- * 간격 고르게: 고른 사람들이 늘어선 방향(주축)으로 줄 세운 순서는 그대로, 줄 사이 간격만 같게.
- * 주축 위치가 0.25m 안쪽인 사람끼리는 한 줄(같은 칸)로 본다 (두 줄 대형 등).
- * 기준 사람은 제자리, 나머지가 기준에서 일정한 간격으로 선다. 줄과 수직 방향 위치는 그대로
+ * 간격 고르게 (가로): 줄마다 왼쪽부터 순서는 그대로, 옆 사람과의 가로 간격을 모두 같게 (지금 평균 간격).
+ * 기준 사람 줄은 기준 사람이 제자리, 다른 줄은 줄 가운데가 제자리. 앞뒤 위치는 그대로
  */
 export function evenSpacing(doc, index, ids, anchorId) {
-  const sel = selectionPoints(doc, index, ids);
-  if (!sel || sel.points.length < 3) return doc;
-  const { points, c } = sel;
-  let sxx = 0;
-  let syy = 0;
-  let sxy = 0;
-  for (const [, p] of points) {
-    sxx += (p.x - c.x) ** 2;
-    syy += (p.y - c.y) ** 2;
-    sxy += (p.x - c.x) * (p.y - c.y);
-  }
-  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-  const u = { x: Math.cos(ang), y: Math.sin(ang) };
-  const items = points
-    .map(([id, p]) => ({ id, p, t: (p.x - c.x) * u.x + (p.y - c.y) * u.y }))
-    .sort((a, b) => a.t - b.t);
-  // 주축 위치가 가까운 사람끼리 한 칸
-  const groups = [];
-  for (const it of items) {
-    const last = groups[groups.length - 1];
-    if (last && it.t - last[last.length - 1].t < 0.25) last.push(it);
-    else groups.push([it]);
-  }
-  if (groups.length < 2) return doc;
-  const mean = (g) => g.reduce((s, it) => s + it.t, 0) / g.length;
-  const gap = (mean(groups[groups.length - 1]) - mean(groups[0])) / (groups.length - 1);
-  const anchor = items.find((it) => it.id === anchorId) ?? items[0];
-  const r = groups.findIndex((g) => g.includes(anchor));
+  const rows = selectionRows(doc, index, ids);
+  const gap = selectionSpacing(doc, index, ids);
+  if (!rows || !gap) return doc;
   const moves = {};
-  groups.forEach((g, k) => {
-    const target = anchor.t + (k - r) * gap;
-    for (const it of g) {
-      const d = target - it.t;
-      moves[it.id] = { x: it.p.x + u.x * d, y: it.p.y + u.y * d };
-    }
-  });
+  for (const row of rows) {
+    const a = row.findIndex((it) => it.id === anchorId);
+    const start =
+      a >= 0
+        ? row[a].p.x - a * gap
+        : row.reduce((sum, it) => sum + it.p.x, 0) / row.length - ((row.length - 1) * gap) / 2;
+    row.forEach((it, k) => {
+      moves[it.id] = { x: start + k * gap, y: it.p.y };
+    });
+  }
   return setPositions(doc, index, moves);
 }
 

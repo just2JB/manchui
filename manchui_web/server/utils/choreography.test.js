@@ -79,7 +79,7 @@ describe("값 정리", () => {
       ],
     });
     assert.deepEqual(r.value.formations[0].positions, {
-      d1: { x: 1, y: 1, facing: 270, level: 2 },
+      d1: { x: 1, y: 1, facing: 270, level: 3 },
       d2: { x: 1, y: 1 },
     });
   });

@@ -22,8 +22,8 @@ const LIMITS = {
   holdMsMax: 10 * 60 * 1000,
   transitionMsMax: 60 * 1000,
   note: 500,
-  /** 몸 높이: 0 서기 · 1 숙이기 · 2 앉기 */
-  levelMax: 2,
+  /** 몸 높이: 0 서기 · 1 숙이기 · 2 앉기 · 3 눕기 */
+  levelMax: 3,
 };
 
 const DEFAULT_STAGE = { width: 10, depth: 8 };

@@ -7,7 +7,7 @@ import { curvePointAt, floorHeightAt, markObject, stageOutline, stageShape } fro
 /**
  * 3D 보기: 무대 위 인원을 사람 모양으로 세워 본다 (드래그로 돌려 보기, 휠 · 두 손가락으로 확대).
  * 좌표: 저장 좌표 x → X, y(뒤 0 → 앞 depth) → Z(+ 가 관객 쪽). 무대 가운데가 원점.
- * positions[id] = { x, y, facing?(도, 0 = 관객 쪽, 시계 방향), level?(0 서기 · 1 숙이기 · 2 앉기, 이동 중엔 소수) }
+ * positions[id] = { x, y, facing?(도, 0 = 관객 쪽, 시계 방향), level?(0 서기 · 1 숙이기 · 2 앉기 · 3 눕기, 이동 중엔 소수) }
  */
 
 const THIGH = 0.45;
@@ -18,10 +18,12 @@ const DEG = Math.PI / 180;
 
 /** 몸 높이 → 무릎 굽힘 · 상체 숙임 (라디안). 0~2 사이 값은 이어서 */
 function poseFor(level) {
-  const l = Math.min(2, Math.max(0, level || 0));
-  const knee = l <= 1 ? l * 35 : 35 + (l - 1) * 40;
-  const lean = l <= 1 ? l * 45 : 45 - (l - 1) * 20;
-  return { knee: knee * DEG, lean: lean * DEG };
+  const l = Math.min(3, Math.max(0, level || 0));
+  // 2 → 3: 앉은 자세에서 다리 펴며 뒤로 눕는다 (lie: 0 → 1)
+  const lie = Math.max(0, l - 2);
+  const knee = l <= 1 ? l * 35 : l <= 2 ? 35 + (l - 1) * 40 : 75 * (1 - lie);
+  const lean = l <= 1 ? l * 45 : l <= 2 ? 45 - (l - 1) * 20 : 25 * (1 - lie);
+  return { knee: knee * DEG, lean: lean * DEG, lie };
 }
 
 function labelTexture(text) {
@@ -82,8 +84,10 @@ function makeFigure(geo, dancer) {
   };
 
   const root = new THREE.Group();
+  const tilt = new THREE.Group(); // 눕기용
+  root.add(tilt);
   const hips = new THREE.Group();
-  root.add(hips);
+  tilt.add(hips);
 
   const torso = new THREE.Group();
   hips.add(torso);
@@ -160,7 +164,7 @@ function makeFigure(geo, dancer) {
   label.renderOrder = 10;
   root.add(label);
 
-  const figure = { root, hips, torso, arms, legs, ring, label, mat, dark, numMat, name: null, level: null, num: null };
+  const figure = { root, tilt, hips, torso, arms, legs, ring, label, mat, dark, numMat, name: null, level: null, num: null };
   setLabel(figure, dancer.name);
   return figure;
 }
@@ -188,9 +192,12 @@ function setNumber(figure, n, color) {
 function setPose(figure, level) {
   if (figure.level === level) return;
   figure.level = level;
-  const { knee, lean } = poseFor(level);
+  const { knee, lean, lie } = poseFor(level);
   const hipY = (THIGH + SHIN) * Math.cos(knee);
   figure.hips.position.y = hipY;
+  // 눕기: 몸 전체를 뒤로 눕혀 등을 바닥에, 발은 보는 쪽으로. 엉덩이가 제자리에 오게 민다
+  figure.tilt.rotation.x = (-Math.PI / 2) * lie;
+  figure.tilt.position.set(0, 0.15 * lie, hipY * lie);
   figure.torso.rotation.x = lean;
   for (const leg of figure.legs) {
     leg.hip.rotation.x = -knee;
@@ -200,11 +207,11 @@ function setPose(figure, level) {
   for (const arm of figure.arms) {
     // 숙여도 팔은 아래로 늘어지게
     arm.shoulder.rotation.x = -lean * 0.85;
-    arm.elbow.rotation.x = -0.15 - level * 0.2;
+    arm.elbow.rotation.x = (-0.15 - Math.min(level, 2) * 0.2) * (1 - lie) - 0.05 * lie;
   }
   // 이름은 머리 위
   const headTop = hipY + Math.cos(lean) * 0.92;
-  figure.label.position.set(0, headTop + 0.3, 0);
+  figure.label.position.set(0, (headTop + 0.3) * (1 - lie) + 0.7 * lie, -0.9 * lie);
 }
 
 /** 이전 · 다음 대형 자리에 세우는 흐린 사람 (고를 수 없고 이름 없음) */

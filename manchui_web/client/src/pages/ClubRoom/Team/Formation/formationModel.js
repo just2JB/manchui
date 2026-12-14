@@ -451,12 +451,13 @@ export function updateDancers(doc, ids, patch) {
 /* ───────── 배치 ───────── */
 
 /* ───────── 3D 보기: 보는 방향 · 몸 높이 ─────────
- * positions[dancerId] 에 facing(도, 0 = 관객 쪽, 90 = 관객이 볼 때 오른쪽) · level(0 서기 · 1 숙이기 · 2 앉기)
+ * positions[dancerId] 에 facing(도, 0 = 관객 쪽, 90 = 관객이 볼 때 오른쪽) · level(0 서기 · 1 숙이기 · 2 앉기 · 3 눕기)
  * 기본값(0)은 넣지 않는다 */
 export const LEVELS = [
   { value: 0, label: "서기" },
   { value: 1, label: "숙이기" },
   { value: 2, label: "앉기" },
+  { value: 3, label: "눕기" },
 ];
 export const NOTE_MAX = 500;
 
@@ -486,7 +487,7 @@ export function setPose(doc, formationIndex, ids, patch) {
         else delete next.facing;
       }
       if (patch.level != null) {
-        if (patch.level > 0) next.level = Math.min(2, Math.round(patch.level));
+        if (patch.level > 0) next.level = Math.min(LEVELS.length - 1, Math.round(patch.level));
         else delete next.level;
       }
       positions[id] = next;

@@ -1,408 +1,462 @@
-.adminLottery__rules {
+/* 상품 추첨: 왼쪽 회차 목록 · 오른쪽 회차 (상품 | 참여자, 아래 추첨 · 결과). 버튼 · 숫자 칸은 adminList.css 공통 */
+.lot__head {
   display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  margin-bottom: 1rem;
-  padding: 1rem 1.1rem;
-  background: rgba(232, 93, 76, 0.1);
-  border: 1px solid rgba(232, 93, 76, 0.35);
-  border-radius: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
 }
-
-.adminLottery__ruleBlock + .adminLottery__ruleBlock {
-  padding-top: 0.85rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.adminLottery__ruleTitle {
-  margin: 0 0 0.45rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.35;
-}
-
-.adminLottery__ruleMark {
-  margin-right: 0.15rem;
-}
-
-.adminLottery__ruleList {
+.lot__head .admin-page-heading {
   margin: 0;
-  padding-left: 1.15rem;
-  font-size: 0.88rem;
-  line-height: 1.55;
-  color: var(--text-primary);
 }
-
-.adminLottery__ruleList li + li {
-  margin-top: 0.25rem;
+.lot__head .aBar__save,
+.lot__resultActions .aBar__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-
-.adminLottery__ruleList em {
-  font-style: normal;
-  font-weight: 600;
-  color: #ffb4a8;
-}
-
-.adminLottery__ruleText {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.55;
-  color: var(--text-primary);
-}
-
-.adminLottery__lead {
-  margin: 0 0 1.25rem;
-  color: var(--text-secondary, #a8a8b3);
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-.adminLottery__stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  margin-bottom: 1.25rem;
-  padding: 0.85rem 1rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  font-size: 0.88rem;
-}
-
-.adminLottery__stat strong {
-  color: var(--text-primary);
-}
-
-.adminLottery__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 1.5rem;
-}
-
-.adminLottery__btn {
-  padding: 0.55rem 1rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-primary);
-  font-size: 0.88rem;
-  cursor: pointer;
-}
-
-.adminLottery__btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.adminLottery__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.adminLottery__btn--primary {
-  background: var(--accent, #7c5cff);
-  border-color: transparent;
-  font-weight: 600;
-}
-
-.adminLottery__btn--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.adminLottery__btn--draw {
-  background: linear-gradient(135deg, #e85d4c, #c93b6a);
-  border-color: transparent;
-  font-weight: 700;
-}
-
-.adminLottery__grid {
+.lot__layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
+  gap: 16px;
 }
-
-@media (max-width: 860px) {
-  .adminLottery__grid {
-    grid-template-columns: 1fr;
+@media (min-width: 1000px) {
+  .lot__layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
   }
 }
-
-.adminLottery__panel {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 1rem;
-}
-
-.adminLottery__panelTitle {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.adminLottery__hint {
-  margin: 0 0 0.75rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary, #a8a8b3);
-}
-
-.adminLottery__tableWrap {
-  overflow-x: auto;
-  margin-bottom: 0.75rem;
-}
-
-.adminLottery__tableWrap--scroll {
-  max-height: min(22rem, 45vh);
-  overflow-y: auto;
-  overflow-x: auto;
-  margin-bottom: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
-  scrollbar-gutter: stable;
-}
-
-.adminLottery__tableWrap--scroll .adminLottery__table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--box-1, #1e1e1e);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.adminLottery__table {
-  width: 100%;
-  border-collapse: collapse;
+.lot__muted {
+  margin: 0;
+  padding: 10px 4px;
+  color: var(--text-more);
   font-size: 0.85rem;
 }
 
-.adminLottery__table th,
-.adminLottery__table td {
-  padding: 0.45rem 0.5rem;
-  text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.adminLottery__table th {
-  font-weight: 600;
-  color: var(--text-secondary, #a8a8b3);
-  font-size: 0.78rem;
-}
-
-.adminLottery__input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 0.4rem 0.5rem;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--text-primary);
-  font-size: 0.85rem;
-}
-
-.adminLottery__input--num {
-  max-width: 4.5rem;
-}
-
-.adminLottery__rowDel {
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  border: none;
-  background: transparent;
-  color: #f08080;
-  cursor: pointer;
-}
-
-.adminLottery__addRow {
-  width: 100%;
-  padding: 0.45rem;
-  border: 1px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary, #a8a8b3);
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.adminLottery__addRow:hover {
-  border-color: rgba(255, 255, 255, 0.35);
-  color: var(--text-primary);
-}
-
-.adminLottery__results {
-  margin-top: 1.5rem;
-  padding: 1rem;
-  background: rgba(124, 92, 255, 0.08);
-  border: 1px solid rgba(124, 92, 255, 0.25);
-  border-radius: 12px;
-}
-
-.adminLottery__resultsHead {
+/* ---------- 회차 목록 (폰: 가로로 넘기기) ---------- */
+.lot__rounds {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.85rem;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@media (min-width: 1000px) {
+  .lot__rounds {
+    position: sticky;
+    top: 20px;
+    flex-direction: column;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+  }
+}
+.lot__round {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--box-1);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lot__round strong {
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lot__round span {
+  color: var(--text-more);
+  font-size: 0.72rem;
+}
+.lot__round:hover {
+  background: var(--box-2);
+}
+.lot__round[aria-current="true"] {
+  background: var(--admin-primary);
+  color: var(--admin-on-primary);
+}
+.lot__round[aria-current="true"] span {
+  color: inherit;
+  opacity: 0.7;
 }
 
-.adminLottery__resultsTitle {
-  margin: 0 0 0.35rem;
-  font-size: 1.05rem;
+/* ---------- 회차 ---------- */
+.lot__main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.lot__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lot__title {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.2rem;
   font-weight: 700;
 }
-
-.adminLottery__resultsMeta {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--text-secondary, #a8a8b3);
+.lot__title:hover,
+.lot__title:focus {
+  border-bottom-color: var(--admin-line);
+  outline: none;
 }
-
-.adminLottery__resultsClose {
-  flex-shrink: 0;
-  padding: 0.35rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-secondary, #a8a8b3);
-  font-size: 0.82rem;
+.lot__save {
+  flex: none;
+  color: var(--text-more);
+  font-size: 0.75rem;
+}
+.lot__save[data-state="error"] button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-red);
+  font: inherit;
+  text-decoration: underline;
   cursor: pointer;
 }
-
-.adminLottery__resultsClose:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.adminLottery__resultsReopen {
-  margin-top: 1.25rem;
-  padding: 0.55rem 1rem;
-  width: 100%;
-  border-radius: 8px;
-  border: 1px dashed rgba(124, 92, 255, 0.45);
-  background: rgba(124, 92, 255, 0.06);
-  color: var(--text-primary);
-  font-size: 0.88rem;
-  cursor: pointer;
-}
-
-.adminLottery__resultsReopen:hover {
-  background: rgba(124, 92, 255, 0.12);
-}
-
-.adminLottery__resultsTable .adminLottery__table td:last-child {
-  font-weight: 600;
-}
-
-.adminLottery__error {
-  color: #f08080;
-  margin-bottom: 1rem;
-}
-
-.adminLottery__loading {
-  color: var(--text-secondary, #a8a8b3);
-}
-
-/* ---------- 상단: 제목 + 실시간 시계 ---------- */
-.adminLottery__head {
+.lot__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 20px;
-  margin-bottom: 1.25rem;
+  gap: 10px 14px;
 }
-.adminLottery__head .admin-page-heading {
-  margin: 0;
-}
-.adminLottery__clock {
+.lot__field {
   display: grid;
-  justify-items: end;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
+  gap: 4px;
 }
-.adminLottery__clockDate {
-  font-size: 0.8125rem;
+.lot__field > span {
   color: var(--text-more);
+  font-size: 0.72rem;
 }
-.adminLottery__clockTime {
-  font-size: clamp(2rem, 6vw, 3rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  color: var(--text-primary);
+.lot__field--grow {
+  flex: 1 1 240px;
+}
+.lot__date {
+  width: 150px;
+  color-scheme: inherit;
 }
 
-/* ---------- 왼쪽 안내 · 오른쪽 조작 ---------- */
-.adminLottery__top {
+.lot__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin-bottom: 1.25rem;
+  gap: 14px;
 }
-.adminLottery__topInfo > :last-child,
-.adminLottery__controls > :last-child {
-  margin-bottom: 0;
+@media (min-width: 760px) {
+  .lot__grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
 }
-.adminLottery__controls {
+.lot__panel {
   display: grid;
-  align-content: start;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 14px;
   border-radius: 12px;
   background: var(--box-1);
 }
-.adminLottery__controls .adminLottery__stats,
-.adminLottery__controls .adminLottery__toolbar {
-  margin: 0;
-}
-.adminLottery__controls .adminLottery__toolbar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.adminLottery__controls .adminLottery__btn--draw {
-  grid-column: 1 / -1;
-  order: -1;
-  min-height: 48px;
-  font-size: 1rem;
-}
-@media (min-width: 900px) {
-  .adminLottery__top {
-    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
-    align-items: start;
-  }
-  .adminLottery__clock {
-    justify-items: end;
-  }
-}
-@media (max-width: 899px) {
-  .adminLottery__clock {
-    justify-items: start;
-  }
-}
-
-/* ---------- 추첨 결과: 삭제 버튼 ---------- */
-.adminLottery__resultsActions {
+.lot__panelHead {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.adminLottery__resultsDelete {
-  padding: 6px 12px;
-  border: 1px solid var(--brand-red);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--brand-red);
-  font: inherit;
-  font-size: 0.82rem;
+.lot__panelHead h2 {
+  margin: 0;
+  font-size: 0.95rem;
   font-weight: 600;
+}
+.lot__panelHead > span {
+  flex: 1;
+  color: var(--text-more);
+  font-size: 0.75rem;
+}
+.lot__rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lot__rows--people {
+  max-height: 420px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.lot__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.lot__input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  background: var(--box-2);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+}
+textarea.lot__input {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.lot__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 4px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lot__weight {
+  width: 30px;
+  color: var(--text-more);
+  font-size: 0.75rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lot__weight[data-capped] {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.lotIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-more);
+  font-size: 1rem;
   cursor: pointer;
 }
-.adminLottery__resultsDelete:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--brand-red) 14%, transparent);
+.lotIcon:hover {
+  background: var(--admin-hover);
+  color: var(--text-primary);
 }
-.adminLottery__resultsDelete:disabled {
-  opacity: 0.5;
-  cursor: wait;
+.lot__add {
+  justify-self: start;
+}
+.lot__tools {
+  display: flex;
+  gap: 6px;
+}
+.lot__quick {
+  display: flex;
+  flex: 1;
+}
+.lot__quick .aList__search {
+  height: 36px;
+}
+.lot__search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 120px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  color: var(--text-more);
+}
+.lot__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  outline: none;
+}
+.lot__paste {
+  display: grid;
+  gap: 8px;
+}
+.lot__pasteFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lot__pasteFoot > span {
+  flex: 1;
+  color: var(--text-more);
+  font-size: 0.78rem;
+}
+
+/* ---------- 추첨 · 결과 ---------- */
+.lot__result {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--box-1);
+}
+.lot__resultHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lot__resultHead h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.lot__resultHead span {
+  color: var(--text-more);
+  font-size: 0.78rem;
+}
+.lot__resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lot__resultActions .aList__ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+}
+.lot__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.lot__group {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--box-2);
+}
+.lot__group h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.lot__group h3 span {
+  color: var(--text-more);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+.lot__group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.lot__group small {
+  margin-left: 3px;
+  color: var(--text-more);
+  font-size: 0.68rem;
+}
+.lot__danger {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* ---------- 크게 보기 (현장 화면) ---------- */
+.lotStage {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 24px;
+  padding: clamp(20px, 4vw, 56px);
+  overflow-y: auto;
+  background: var(--background-dark);
+  color: var(--text-primary);
+}
+.lotStage__head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.lotStage__head > div {
+  flex: 1;
+  min-width: 0;
+}
+.lotStage__head p {
+  margin: 0;
+  color: var(--text-more);
+  font-size: 1rem;
+}
+.lotStage__head h2 {
+  margin: 4px 0 0;
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+  letter-spacing: -0.02em;
+}
+.lotStage__clock {
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lotStage__note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: clamp(1rem, 2vw, 1.3rem);
+}
+.lotStage__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  align-content: start;
+  gap: 18px;
+}
+.lotStage__groups section {
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: var(--box-1);
+}
+.lotStage__groups h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+}
+.lotStage__groups h3 span {
+  color: var(--text-more);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.lotStage__groups p {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+:is(.lot__round, .lotIcon, .lot__title):focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
 }

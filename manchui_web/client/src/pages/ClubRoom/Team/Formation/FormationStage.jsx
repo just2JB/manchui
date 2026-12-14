@@ -163,6 +163,7 @@ const FormationStage = ({
   onMarkAdd,
   onMarkSelect,
   onMarkMove,
+  facingRing = null,
 }) => {
   const svgRef = useRef(null);
   const markDragRef = useRef(null);
@@ -224,6 +225,73 @@ const FormationStage = ({
 
   const fallback = { x: width / 2, y: depth / 2 };
   const positionOf = (id) => positions[id] ?? fallback;
+  /** 저장 좌표 방향(0 = 관객 쪽) → 화면 방향 단위 벡터 */
+  const viewDir = (deg) => {
+    const a = ((deg || 0) * Math.PI) / 180;
+    let x = Math.sin(a);
+    let y = Math.cos(a);
+    if (flipped) {
+      x = -x;
+      y = -y;
+    }
+    if (mirrored) x = -x;
+    return { x, y };
+  };
+  const ringDragRef = useRef(null);
+  // 3D 설정: 고른 사람들 가운데 원 · 손잡이를 돌려 방향 (45° 단위)
+  const ring = (() => {
+    if (!facingRing) return null;
+    const pts = facingRing.ids.map((id) => positions[id]).filter(Boolean);
+    if (pts.length === 0) return null;
+    const c = { x: pts.reduce((a, q) => a + q.x, 0) / pts.length, y: pts.reduce((a, q) => a + q.y, 0) / pts.length };
+    const radius = Math.max(0.9, ...pts.map((q) => Math.hypot(q.x - c.x, q.y - c.y) + DANCER_RADIUS + 0.35));
+    return { c, radius };
+  })();
+  const ringAngle = (e) => {
+    const q = toView(toStagePoint(svgRef.current, e.clientX, e.clientY));
+    const deg = (Math.atan2(q.x - ring.c.x, q.y - ring.c.y) * 180) / Math.PI;
+    return (((Math.round(deg / 45) * 45) % 360) + 360) % 360;
+  };
+  const ringEl = ring
+    ? (() => {
+        const cv = toView(ring.c);
+        const d = viewDir(facingRing.facing ?? 0);
+        const hx = cv.x + d.x * ring.radius;
+        const hy = cv.y + d.y * ring.radius;
+        const down = (e) => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          ringDragRef.current = e.pointerId;
+          facingRing.onRotate(null, "start");
+          facingRing.onRotate(ringAngle(e), "move");
+        };
+        const move = (e) => {
+          if (ringDragRef.current !== e.pointerId) return;
+          facingRing.onRotate(ringAngle(e), "move");
+        };
+        const up = (e) => {
+          if (ringDragRef.current !== e.pointerId) return;
+          ringDragRef.current = null;
+          facingRing.onRotate(null, "end");
+        };
+        const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
+        return (
+          <g className="fmFacingRing">
+            <circle cx={cv.x} cy={cv.y} r={ring.radius} className="fmFacingRing__band" />
+            {Array.from({ length: 8 }, (_, k) => {
+              const t = viewDir(k * 45);
+              return <circle key={k} cx={cv.x + t.x * ring.radius} cy={cv.y + t.y * ring.radius} r={0.06} className="fmFacingRing__tick" />;
+            })}
+            <line x1={cv.x} y1={cv.y} x2={hx} y2={hy} className="fmFacingRing__spoke" />
+            <circle cx={hx} cy={hy} r={0.17} className={`fmFacingRing__knob${facingRing.facing == null ? " fmFacingRing__knob--mixed" : ""}`} />
+            {/* 잡는 곳: 원 둘레 전체 */}
+            <circle cx={cv.x} cy={cv.y} r={ring.radius} className="fmFacingRing__hit" {...handlers} />
+            <circle cx={hx} cy={hy} r={0.3} className="fmFacingRing__hit fmFacingRing__hit--knob" {...handlers} />
+          </g>
+        );
+      })()
+    : null;
 
   /** 화면 좌표 (clientX, clientY) 의 무대 점이 그대로 있도록 배율을 바꾼다 */
   const zoomAround = useCallback((nextZoom, clientX, clientY) => {
@@ -992,9 +1060,20 @@ const FormationStage = ({
               <text className="fmDancer__name" y={DANCER_RADIUS + 0.34}>
                 {dancer.name}
               </text>
+              {positions[dancer.id]?.facing ? (
+                // 3D 방향을 정했으면 보는 쪽에 작은 점
+                <circle
+                  className="fmDancer__facing"
+                  cx={viewDir(positions[dancer.id].facing).x * (DANCER_RADIUS + 0.07)}
+                  cy={viewDir(positions[dancer.id].facing).y * (DANCER_RADIUS + 0.07)}
+                  r={0.06}
+                  fill={dancer.color}
+                />
+              ) : null}
             </g>
           );
         })}
+        {ringEl}
       </svg>
 
       {zoomTarget ? createPortal(zoomEl, zoomTarget) : zoomEl}

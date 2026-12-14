@@ -278,7 +278,7 @@ const StageSettings = ({
               <span>{marks.length > 0 ? `${marks.length}개 표시됨` : "T자 · X자 · +자 · 선 · 점, 색도 고를 수 있어요"}</span>
             </div>
             <button type="button" className="fmStageSet__markBtn" onClick={onStartMarking}>
-              <IoBrushOutline aria-hidden /> 무대에서 마킹하기
+              <IoBrushOutline aria-hidden /> 마킹 · 사물 놓기
             </button>
           </div>
         </>

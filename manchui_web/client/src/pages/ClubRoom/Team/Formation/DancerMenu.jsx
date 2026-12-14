@@ -3,13 +3,13 @@ import { createPortal } from "react-dom";
 import { IoTrashOutline } from "react-icons/io5";
 import { DANCER_COLORS } from "./formationModel";
 import { DancerNameInput } from "./DancerPanel";
-import PoseControls from "./PoseControls";
+import { IoCubeOutline } from "react-icons/io5";
 
 /**
  * 댄서를 꾹 누르거나 우클릭하면 그 자리에 뜨는 메뉴.
- * 고른 사람들의 이름(한 명씩)·색(한꺼번에)·3D 방향과 몸 높이(지금 대형)를 바꾸거나 안무에서 뺀다.
+ * 고른 사람들의 이름(한 명씩)·색(한꺼번에)을 바꾸거나 3D 설정(방향 · 높이)을 열거나 안무에서 뺀다.
  */
-const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, pose = null, onFacing, onLevel }) => {
+const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPose3d }) => {
   const boxRef = useRef(null);
   const count = dancers.length;
 
@@ -74,11 +74,17 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, pose 
           />
         ))}
       </div>
-      {pose ? (
-        <>
-          <p className="fmMenu__title">3D · 이 대형{count > 1 ? " (모두)" : ""}</p>
-          <PoseControls pose={pose} onFacing={onFacing} onLevel={onLevel} />
-        </>
+      {onPose3d ? (
+        <button
+          type="button"
+          className="fmMenu__item"
+          onClick={() => {
+            onClose();
+            onPose3d();
+          }}
+        >
+          <IoCubeOutline aria-hidden /> 3D 설정 (방향 · 높이)
+        </button>
       ) : null}
       <button
         type="button"

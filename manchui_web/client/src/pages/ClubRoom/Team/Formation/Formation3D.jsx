@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { floorHeightAt, markObject, stageOutline, stageShape } from "./formationModel";
+import { curvePointAt, floorHeightAt, markObject, stageOutline, stageShape } from "./formationModel";
 
 /**
  * 3D 보기: 무대 위 인원을 사람 모양으로 세워 본다 (드래그로 돌려 보기, 휠 · 두 손가락으로 확대).
@@ -10,6 +10,8 @@ import { floorHeightAt, markObject, stageOutline, stageShape } from "./formation
  */
 
 const THIGH = 0.45;
+/** 무대 아래 공간이 있을 때 무대 높이 (m) */
+const STAGE_H = 0.8;
 const SHIN = 0.45;
 const DEG = Math.PI / 180;
 
@@ -153,6 +155,39 @@ function setPose(figure, level) {
   figure.label.position.set(0, headTop + 0.3, 0);
 }
 
+/** 이전 · 다음 대형 자리에 세우는 흐린 사람 (고를 수 없고 이름 없음) */
+function makeGhost(geo, dancer, opacity) {
+  const g = makeFigure(geo, dancer);
+  for (const m of [g.mat, g.dark]) {
+    m.transparent = true;
+    m.opacity = opacity;
+    m.depthWrite = false;
+  }
+  g.root.traverse((o) => {
+    o.castShadow = false;
+    delete o.userData.dancerId;
+  });
+  g.label.visible = false;
+  return g;
+}
+
+/** 저장 좌표 → 무대 가운데 원점 3D 좌표 */
+const pathPoints = (from, to, bend, cx, cz, y) => {
+  const pts = [];
+  for (let i = 0; i <= 24; i += 1) {
+    const t = i / 24;
+    const p = bend ? curvePointAt(from, to, bend, t) : { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+    pts.push(new THREE.Vector3(p.x - cx, y, p.y - cz));
+  }
+  return pts;
+};
+
+/** 방향 정하는 원: 저장 좌표 각도(0 = 관객 쪽, 90 = 관객이 볼 때 오른쪽), 45° 단위 */
+const snapFacing = (vx, vy) => {
+  const deg = (Math.atan2(vx, vy) * 180) / Math.PI;
+  return ((Math.round(deg / 45) * 45) % 360 + 360) % 360;
+};
+
 function disposeFigure(figure) {
   figure.mat.dispose();
   figure.dark.dispose();
@@ -173,7 +208,21 @@ function buildStage(stage) {
     return o;
   };
 
-  // 무대 아래 공간 (있으면): 한 단 낮은 바닥
+  // 무대 아래 공간이 있으면 무대를 STAGE_H 만큼 올린다 (무대 위 0, 아래 -STAGE_H)
+  const outline = stageOutline(shape);
+  const drop = shape.floor ? STAGE_H : 0;
+  const onStage = (x, y) => {
+    let inside = false;
+    for (let i = 0, j = outline.length - 1; i < outline.length; j = i, i += 1) {
+      const a = outline[i];
+      const c = outline[j];
+      if (a.y > y !== c.y > y && x < ((c.x - a.x) * (y - a.y)) / (c.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+  /** 그 자리 바닥 높이: 무대 위 0, 무대 아래 공간 -drop (테두리 위는 무대로) */
+  const base = (x, y) => (drop && !onStage(x, y) && !onStage(x + 0.001, y + 0.001) && !onStage(x - 0.001, y - 0.001) ? -drop : 0);
+
   if (shape.floor) {
     const f = shape.floor;
     const plane = keep(
@@ -183,15 +232,14 @@ function buildStage(stage) {
       ),
     );
     plane.rotation.x = -Math.PI / 2;
-    plane.position.set((f.x0 + f.x1) / 2 - cx, -0.002, (f.y0 + f.y1) / 2 - cz);
+    plane.position.set((f.x0 + f.x1) / 2 - cx, -drop - 0.002, (f.y0 + f.y1) / 2 - cz);
     plane.receiveShadow = true;
     group.add(plane);
   }
 
-  // 본무대 + 돌출 무대: 두께 있는 판
-  const outline = stageOutline(shape);
+  // 본무대 + 돌출 무대: 두께 있는 판 (아래 공간이 있으면 그 바닥까지)
   const s = new THREE.Shape(outline.map((p) => new THREE.Vector2(p.x - cx, -(p.y - cz))));
-  const THICK = 0.25;
+  const THICK = drop || 0.25;
   const slab = keep(
     new THREE.Mesh(
       new THREE.ExtrudeGeometry(s, { depth: THICK, bevelEnabled: false }),
@@ -205,12 +253,19 @@ function buildStage(stage) {
 
   // 1m 칸
   const b = shape.bounds;
+  // 칸 선은 1m 조각마다 그 자리 높이에
   const pts = [];
+  const seg = (x0, y0, x1, y1) => {
+    const h = base((x0 + x1) / 2, (y0 + y1) / 2) + 0.003;
+    pts.push(x0 - cx, h, y0 - cz, x1 - cx, h, y1 - cz);
+  };
+  const ys = [b.y0, ...Array.from({ length: Math.max(0, Math.floor(b.y1) - Math.ceil(b.y0) + 1) }, (_, i) => Math.ceil(b.y0) + i), b.y1];
+  const xs = [b.x0, ...Array.from({ length: Math.max(0, Math.floor(b.x1) - Math.ceil(b.x0) + 1) }, (_, i) => Math.ceil(b.x0) + i), b.x1];
   for (let x = Math.ceil(b.x0); x <= Math.floor(b.x1); x += 1) {
-    pts.push(x - cx, 0.003, b.y0 - cz, x - cx, 0.003, b.y1 - cz);
+    for (let k = 0; k < ys.length - 1; k += 1) if (ys[k + 1] > ys[k]) seg(x, ys[k], x, ys[k + 1]);
   }
   for (let y = Math.ceil(b.y0); y <= Math.floor(b.y1); y += 1) {
-    pts.push(b.x0 - cx, 0.003, y - cz, b.x1 - cx, 0.003, y - cz);
+    for (let k = 0; k < xs.length - 1; k += 1) if (xs[k + 1] > xs[k]) seg(xs[k], y, xs[k + 1], y);
   }
   const gridGeo = new THREE.BufferGeometry();
   gridGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
@@ -218,13 +273,13 @@ function buildStage(stage) {
 
   // 가운데 세로선
   const midGeo = new THREE.BufferGeometry();
-  midGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0.004, b.y0 - cz, 0, 0.004, b.y1 - cz], 3));
+  midGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0.004, -cz, 0, 0.004, cz], 3));
   group.add(keep(new THREE.LineSegments(midGeo, new THREE.LineBasicMaterial({ color: 0x6b6b73 }))));
 
   // 마킹(바닥 테이프) · 사물(큐브 · 계단 · 단상 · 기둥)
   for (const m of stage.marks ?? []) {
     const g = new THREE.Group();
-    g.position.set(m.x - cx, 0, m.y - cz);
+    g.position.set(m.x - cx, base(m.x, m.y), m.y - cz);
     g.rotation.y = -(m.rot || 0) * DEG;
     const mat = keep({ material: new THREE.MeshStandardMaterial({ color: m.color, roughness: 0.7 }) }).material;
     const box = (w, h, d, x, y, z) => {
@@ -282,20 +337,54 @@ function buildStage(stage) {
   disposables.push(texture, audMat);
   const aud = new THREE.Sprite(audMat);
   aud.scale.set(0.4 * aspect, 0.4, 1);
-  aud.position.set(0, 0.25, b.y1 - cz + 1);
+  aud.position.set(0, 0.25 - drop, b.y1 - cz + 1);
   group.add(aud);
 
-  return { group, cx, cz, size: Math.max(b.x1 - b.x0, b.y1 - b.y0), dispose: () => disposables.forEach((d) => d.dispose()) };
+  /** 사람 · 원이 설 높이: 바닥 + 사물 위 */
+  const heightAt = (x, y) => base(x, y) + floorHeightAt(stage.marks, x, y);
+  return { group, cx, cz, heightAt, size: Math.max(b.x1 - b.x0, b.y1 - b.y0), dispose: () => disposables.forEach((d) => d.dispose()) };
 }
 
-const Formation3D = ({ stage, dancers, positions, selectedIds, flipped = false, onSelect }) => {
+function clearExtras(ctx) {
+  if (!ctx.extras) return;
+  ctx.scene.remove(ctx.extras.group);
+  for (const g of ctx.extras.ghosts) disposeFigure(g);
+  for (const d of ctx.extras.extra) d.dispose();
+  ctx.extras = null;
+  ctx.dirty = true;
+}
+
+function clearRing(ctx) {
+  if (!ctx.ring) return;
+  ctx.scene.remove(ctx.ring.group);
+  for (const d of ctx.ring.disposables) d.dispose();
+  ctx.ring = null;
+  ctx.dirty = true;
+}
+
+const Formation3D = ({
+  stage,
+  dancers,
+  positions,
+  selectedIds,
+  flipped = false,
+  onSelect,
+  previousPositions = null,
+  prevCurves = null,
+  nextPositions = null,
+  nextFrom = null,
+  nextCurves = null,
+  facingRing = null,
+}) => {
   const hostRef = useRef(null);
   const ctxRef = useRef(null);
   const [failed, setFailed] = useState(false);
   const onSelectRef = useRef(onSelect);
+  const ringRef = useRef(facingRing);
   useEffect(() => {
     onSelectRef.current = onSelect;
-  }, [onSelect]);
+    ringRef.current = facingRing;
+  }, [onSelect, facingRing]);
 
   // 장면 · 카메라 · 조명은 한 번만
   useEffect(() => {
@@ -377,30 +466,74 @@ const Formation3D = ({ stage, dancers, positions, selectedIds, flipped = false, 
     // 탭(끌지 않고 누르기)으로 사람 고르기
     const el = renderer.domElement;
     let down = null;
-    const onDown = (e) => {
-      down = { x: e.clientX, y: e.clientY };
-    };
-    const onUp = (e) => {
-      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
-      down = null;
+    let turning = null; // 방향 원을 돌리는 중
+    const rayAt = (e) => {
       const rect = el.getBoundingClientRect();
       const ray = new THREE.Raycaster();
       ray.setFromCamera(
         new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
         camera,
       );
+      return ray;
+    };
+    // 방향 원 높이의 바닥에서 누른 점 (무대 저장 좌표)
+    const floorPoint = (e) => {
+      const ring = ctx.ring;
+      if (!ring) return null;
+      const hit = new THREE.Vector3();
+      if (!rayAt(e).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -ring.y), hit)) return null;
+      return { x: hit.x + ctx.stage.cx, y: hit.z + ctx.stage.cz };
+    };
+    const turnTo = (e, phase) => {
+      const p = floorPoint(e);
+      const ring = ctx.ring;
+      if (!p || !ring) return;
+      ringRef.current?.onRotate(snapFacing(p.x - ring.c.x, p.y - ring.c.y), phase);
+    };
+    const onDown = (e) => {
+      down = { x: e.clientX, y: e.clientY };
+      const ring = ctx.ring;
+      const p = ring ? floorPoint(e) : null;
+      if (p && Math.abs(Math.hypot(p.x - ring.c.x, p.y - ring.c.y) - ring.r) < 0.45) {
+        turning = e.pointerId;
+        controls.enabled = false;
+        el.setPointerCapture?.(e.pointerId);
+        ringRef.current?.onRotate(null, "start");
+        turnTo(e, "move");
+      }
+    };
+    const onMove = (e) => {
+      if (turning === e.pointerId) turnTo(e, "move");
+    };
+    const onUp = (e) => {
+      if (turning != null) {
+        turning = null;
+        controls.enabled = true;
+        down = null;
+        ringRef.current?.onRotate(null, "end");
+        return;
+      }
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+      down = null;
+      const ray = rayAt(e);
       const roots = [...ctx.figures.values()].map((f) => f.root);
       const hit = ray.intersectObjects(roots, true).find((h) => h.object.userData.dancerId);
       onSelectRef.current?.(hit ? hit.object.userData.dancerId : null, e.shiftKey || e.metaKey || e.ctrlKey);
     };
     el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      clearExtras(ctx);
+      clearRing(ctx);
       controls.dispose();
       for (const f of ctx.figures.values()) disposeFigure(f);
       ctx.stage?.dispose();
@@ -439,7 +572,6 @@ const Formation3D = ({ stage, dancers, positions, selectedIds, flipped = false, 
     const ctx = ctxRef.current;
     if (!ctx || !ctx.stage) return;
     const { cx, cz } = ctx.stage;
-    const marks = JSON.parse(stageKey).marks ?? [];
     const alive = new Set();
     for (const dancer of dancers) {
       const p = positions?.[dancer.id];
@@ -455,7 +587,7 @@ const Formation3D = ({ stage, dancers, positions, selectedIds, flipped = false, 
       setLabel(f, dancer.name);
       setPose(f, p.level || 0);
       // 단상 · 계단 · 큐브 위에 있으면 그 높이에 선다
-      f.root.position.set(p.x - cx, floorHeightAt(marks, p.x, p.y), p.y - cz);
+      f.root.position.set(p.x - cx, ctx.stage.heightAt(p.x, p.y), p.y - cz);
       f.root.rotation.y = (p.facing || 0) * DEG;
       f.ring.visible = Boolean(selectedIds?.has?.(dancer.id));
     }
@@ -467,6 +599,102 @@ const Formation3D = ({ stage, dancers, positions, selectedIds, flipped = false, 
     }
     ctx.dirty = true;
   }, [dancers, positions, selectedIds, stageKey]);
+
+  // 이전 대형(흐린 사람 + 실선) · 다음 대형(더 흐린 사람 + 점선)
+  useEffect(() => {
+    const ctx = ctxRef.current;
+    if (!ctx || !ctx.stage) return;
+    clearExtras(ctx);
+    const { cx, cz } = ctx.stage;
+    const group = new THREE.Group();
+    const ghosts = [];
+    const extra = [];
+    const add = (dancer, at, opacity) => {
+      const g = makeGhost(ctx.geo, dancer, opacity);
+      setPose(g, at.level || 0);
+      g.root.position.set(at.x - cx, ctx.stage.heightAt(at.x, at.y), at.y - cz);
+      g.root.rotation.y = (at.facing || 0) * DEG;
+      group.add(g.root);
+      ghosts.push(g);
+    };
+    const line = (pts, color, dashed) => {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = dashed
+        ? new THREE.LineDashedMaterial({ color, dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.8 })
+        : new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.7 });
+      const l = new THREE.Line(geo, mat);
+      if (dashed) l.computeLineDistances();
+      extra.push(geo, mat);
+      group.add(l);
+    };
+    for (const dancer of dancers) {
+      const now = positions?.[dancer.id];
+      if (!now) continue;
+      const prev = previousPositions?.[dancer.id];
+      if (prev) {
+        add(dancer, prev, 0.22);
+        line(pathPoints(prev, now, prevCurves?.[dancer.id], cx, cz, 0.02), dancer.color, false);
+      }
+      const next = nextPositions?.[dancer.id];
+      if (next) {
+        const from = nextFrom?.[dancer.id] ?? now;
+        add(dancer, next, 0.14);
+        line(pathPoints(from, next, nextCurves?.[dancer.id], cx, cz, 0.025), dancer.color, true);
+      }
+    }
+    ctx.scene.add(group);
+    ctx.extras = { group, ghosts, extra };
+    ctx.dirty = true;
+  }, [dancers, positions, previousPositions, prevCurves, nextPositions, nextFrom, nextCurves, stageKey]);
+
+  // 방향 정하는 원: 고른 사람들 가운데에, 손잡이를 돌려 8방향
+  const ringIds = facingRing?.ids?.join(",") ?? "";
+  const ringFacing = facingRing?.facing ?? null;
+  useEffect(() => {
+    const ctx = ctxRef.current;
+    if (!ctx || !ctx.stage) return;
+    clearRing(ctx);
+    const ids = ringIds ? ringIds.split(",") : [];
+    const pts = ids.map((id) => positions?.[id]).filter(Boolean);
+    if (pts.length === 0) return;
+    const { cx, cz } = ctx.stage;
+    const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+    const r = Math.max(0.9, ...pts.map((p) => Math.hypot(p.x - c.x, p.y - c.y) + 0.6));
+    const y = Math.max(...pts.map((p) => ctx.stage.heightAt(p.x, p.y))) + 0.03;
+    const group = new THREE.Group();
+    group.position.set(c.x - cx, y, c.y - cz);
+    const disposables = [];
+    const mesh = (geo, mat) => {
+      disposables.push(geo, mat);
+      const m = new THREE.Mesh(geo, mat);
+      group.add(m);
+      return m;
+    };
+    const white = (opacity) => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity, depthTest: false });
+    const band = mesh(new THREE.RingGeometry(r - 0.03, r + 0.03, 64), white(0.85));
+    band.rotation.x = -Math.PI / 2;
+    for (let k = 0; k < 8; k += 1) {
+      const a = (k * 45 * Math.PI) / 180;
+      const dot = mesh(new THREE.CircleGeometry(0.06, 16), white(0.6));
+      dot.rotation.x = -Math.PI / 2;
+      dot.position.set(Math.sin(a) * r, 0.001, Math.cos(a) * r);
+    }
+    // 손잡이 + 가운데에서 이어지는 선
+    const f = ((ringFacing ?? 0) * Math.PI) / 180;
+    const knob = mesh(new THREE.CircleGeometry(0.17, 24), white(ringFacing == null ? 0.5 : 1));
+    knob.rotation.x = -Math.PI / 2;
+    knob.position.set(Math.sin(f) * r, 0.002, Math.cos(f) * r);
+    const spokeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.002, 0), new THREE.Vector3(Math.sin(f) * r, 0.002, Math.cos(f) * r)]);
+    const spokeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthTest: false });
+    disposables.push(spokeGeo, spokeMat);
+    group.add(new THREE.Line(spokeGeo, spokeMat));
+    group.traverse((o) => {
+      o.renderOrder = 20;
+    });
+    ctx.scene.add(group);
+    ctx.ring = { group, disposables, c, r, y };
+    ctx.dirty = true;
+  }, [ringIds, ringFacing, positions, stageKey]);
 
   return (
     <div className="fm3d" ref={hostRef}>

@@ -121,6 +121,7 @@ import {
   setPositions,
   setNote,
   setPose,
+  markObject,
   sharedPose,
   snapValue,
   stageShape,
@@ -1208,6 +1209,40 @@ const FormationEditor = () => {
     return next.size === selectedIds.size ? selectedIds : next;
   }, [doc, selectedIds]);
 
+  /* 3D 설정: 고른 사람들 가운데에 원을 띄워 돌려서 방향(45° 단위), 작은 창에서 몸 높이.
+   * 3D 보기에선 고르기만 하면 뜨고, 평면 무대에선 댄서 메뉴의 "3D 설정"으로 연다 (고른 사람이 바뀌면 닫힘) */
+  const [poseKey, setPoseKey] = useState(null);
+  const poseIds = [...visibleSelection];
+  const selKey = [...poseIds].sort().join(",");
+  const poseActive =
+    editMode && canEdit && poseIds.length > 0 && !view.moving && !playing && !markMode && (view3d || poseKey === selKey);
+  const poseDragRef = useRef(null);
+  const openPose = (ids) => {
+    setSelectedIds(new Set(ids));
+    setPoseKey([...ids].sort().join(","));
+  };
+  const closePose = () => {
+    setPoseKey(null);
+    if (view3d) setSelectedIds(new Set());
+  };
+  const rotateFacing = (deg, phase) => {
+    if (phase === "start") {
+      poseDragRef.current = { before: doc };
+      return;
+    }
+    const drag = poseDragRef.current;
+    if (!drag) return;
+    if (phase === "end") {
+      poseDragRef.current = null;
+      history.finishPreview(drag.before);
+      return;
+    }
+    history.preview(setPose(drag.before, currentIndex, poseIds, { facing: deg }));
+  };
+  const facingRing = poseActive
+    ? { ids: poseIds, facing: sharedPose(currentFormation?.positions, poseIds).facing, onRotate: rotateFacing }
+    : null;
+
   // 고른 사람 메뉴를 보일 때
   const editSelShown = stageEditable && !markMode && visibleSelection.size >= 1 && !playing;
   // 고른 사람이 있을 때 무대 밖(재생 바 · 타임라인 · 아래 옵션 등)을 누르면 고르기를 푼다.
@@ -2037,6 +2072,14 @@ const FormationEditor = () => {
                   selectedIds={visibleSelection}
                   flipped={flipped}
                   onSelect={pick3d}
+                  previousPositions={
+                    showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
+                  }
+                  prevCurves={jump ? null : currentFormation?.curves}
+                  nextPositions={nextPath.positions}
+                  nextFrom={nextPath.from}
+                  nextCurves={nextPath.curves}
+                  facingRing={facingRing}
                 />
               </React.Suspense>
             ) : (
@@ -2411,6 +2454,14 @@ const FormationEditor = () => {
                   selectedIds={visibleSelection}
                   flipped={flipped}
                   onSelect={pick3d}
+                  previousPositions={
+                    showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
+                  }
+                  prevCurves={jump ? null : currentFormation?.curves}
+                  nextPositions={nextPath.positions}
+                  nextFrom={nextPath.from}
+                  nextCurves={nextPath.curves}
+                  facingRing={facingRing}
                 />
               </React.Suspense>
             ) : (
@@ -2452,20 +2503,26 @@ const FormationEditor = () => {
                 onMarkAdd={handleMarkAdd}
                 onMarkSelect={setSelectedMarkId}
                 onMarkMove={handleMarkMove}
+                facingRing={facingRing}
               />
             )}
-            {view3d && editMode && canEdit && visibleSelection.size > 0 && !view.moving && !playing ? (
-              <div className="fm3dPose" role="group" aria-label="3D 자세">
-                <span className="fm3dPose__title">
-                  {visibleSelection.size === 1
-                    ? doc.dancers.find((d) => visibleSelection.has(d.id))?.name
-                    : `${visibleSelection.size}명`}
-                </span>
+            {facingRing ? (
+              <div className="fm3dPose" role="dialog" aria-label="3D 설정">
+                <div className="fm3dPose__head">
+                  <span className="fm3dPose__title">
+                    {visibleSelection.size === 1
+                      ? doc.dancers.find((d) => visibleSelection.has(d.id))?.name
+                      : `${visibleSelection.size}명`}
+                  </span>
+                  <button type="button" className="fm3dPose__close" onClick={closePose} aria-label="3D 설정 닫기">
+                    <IoClose aria-hidden />
+                  </button>
+                </div>
                 <PoseControls
-                  pose={sharedPose(currentFormation?.positions, [...visibleSelection])}
-                  onFacing={(facing) => commit(setPose(doc, currentIndex, [...visibleSelection], { facing }))}
-                  onLevel={(level) => commit(setPose(doc, currentIndex, [...visibleSelection], { level }))}
+                  level={sharedPose(currentFormation?.positions, poseIds).level}
+                  onLevel={(level) => commit(setPose(doc, currentIndex, poseIds, { level }))}
                 />
+                <p className="fm3dPose__hint">무대의 원을 돌려 방향 (8방향)</p>
               </div>
             ) : null}
             {/* 지금 대형 이름: 재생 모드처럼 무대 왼쪽 아래에 겹쳐서 (도구 줄 버튼이 밀리지 않게) */}
@@ -2642,7 +2699,7 @@ const FormationEditor = () => {
             {
               key: "mark",
               icon: <MarkIcon shape={markTool.shape} color={markTool.color} />,
-              label: "여기에 마킹",
+              label: markObject(markTool) ? `여기에 ${markObject(markTool).label} 놓기` : "여기에 마킹",
               disabled: marks.length >= MARK_MAX,
               onClick: () => {
                 const p = snap
@@ -2676,9 +2733,7 @@ const FormationEditor = () => {
           onColor={(color) => commit(updateDancers(doc, dancerMenu.ids, { color }))}
           onRename={(id, name) => commit(updateDancers(doc, [id], { name }))}
           onRemove={() => void removeSelected(dancerMenu.ids)}
-          pose={sharedPose(currentFormation?.positions, dancerMenu.ids)}
-          onFacing={(facing) => commit(setPose(doc, currentIndex, dancerMenu.ids, { facing }))}
-          onLevel={(level) => commit(setPose(doc, currentIndex, dancerMenu.ids, { level }))}
+          onPose3d={canEdit ? () => openPose(dancerMenu.ids) : undefined}
         />
       ) : null}
 

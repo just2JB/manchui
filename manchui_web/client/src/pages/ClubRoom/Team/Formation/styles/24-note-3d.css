@@ -165,46 +165,7 @@
   font-weight: 700;
 }
 
-/* 방향 8칸 + 몸 높이 */
-.fmPose {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.fmPose__dirs {
-  display: grid;
-  grid-template-columns: repeat(3, 34px);
-  gap: 4px;
-}
-.fmPose__dir {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.12));
-  border-radius: 8px;
-  background: transparent;
-  color: var(--club-text-muted);
-  font-size: 1rem;
-  cursor: pointer;
-}
-.fmPose__dir:hover {
-  color: var(--club-text);
-}
-.fmPose__dir--on {
-  border-color: var(--club-text);
-  background: var(--club-text);
-  color: var(--club-bg);
-}
-.fmPose__me {
-  align-self: center;
-  justify-self: center;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--club-text-muted);
-}
+/* 몸 높이 */
 .fmPose__levels {
   display: flex;
   gap: 4px;
@@ -226,13 +187,6 @@
   color: var(--club-bg);
   font-weight: 700;
 }
-.fmDancerMenu .fmPose {
-  align-items: flex-start;
-  margin-bottom: 6px;
-}
-.fmDancerMenu .fmPose__levels {
-  width: 110px;
-}
 
 /* 마킹 바: 사물 버튼 · 크기 */
 .fmMarkBar__objLabel {
@@ -251,10 +205,119 @@
     font-size: 0.75rem;
   }
 }
-.fmMarkBar__size {
+
+/* 마킹 바 2줄: 종류 · 모양 · 완료 / 색 · 돌리기 · 크기 · 지우기 */
+.fmMarkBar__kind {
   flex: none;
-  min-width: 34px;
+  display: inline-flex;
+  margin-right: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+}
+.fmMarkBar__kindBtn {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fmMarkBar__kindBtn--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmMarkBar__row--sub {
+  gap: 4px;
+}
+.fmMarkBar__step {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.fmMarkBar__value {
+  min-width: 40px;
   font-size: 0.75rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+.fmMarkBar__del {
+  color: var(--club-text-muted);
+}
+.fmMarkBar__del:hover {
+  color: #ef4444;
+}
+
+/* 3D 설정 창: 이름 · 닫기 / 몸 높이 / 안내 */
+.fm3dPose__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fm3dPose__close {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--club-text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.fm3dPose .fmPose__levels {
+  width: 180px;
+}
+.fm3dPose__hint {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+
+/* 평면 무대: 방향 원 · 정한 방향 점 */
+.fmFacingRing__band {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.04;
+  stroke-opacity: 0.85;
+  pointer-events: none;
+}
+.fmFacingRing__tick {
+  fill: #fff;
+  fill-opacity: 0.6;
+  pointer-events: none;
+}
+.fmFacingRing__spoke {
+  stroke: #fff;
+  stroke-width: 0.03;
+  stroke-opacity: 0.6;
+  pointer-events: none;
+}
+.fmFacingRing__knob {
+  fill: #fff;
+  pointer-events: none;
+}
+.fmFacingRing__knob--mixed {
+  fill-opacity: 0.5;
+}
+.fmFacingRing__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 0.45;
+  pointer-events: stroke;
+  cursor: grab;
+}
+.fmFacingRing__hit--knob {
+  fill: transparent;
+  pointer-events: all;
+}
+.fmFacingRing__hit:active {
+  cursor: grabbing;
+}
+.fmDancer__facing {
+  pointer-events: none;
 }

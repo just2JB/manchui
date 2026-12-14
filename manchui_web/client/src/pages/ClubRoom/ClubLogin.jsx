@@ -469,16 +469,25 @@ const ClubLogin = () => {
     }
   };
 
-  const verifyEmailCode = async () => {
+  /** 인증번호 확인. 성공하면 폰(세 쪽)에서는 비밀번호 쪽으로 넘어간다.
+   *  codeArg: 방금 입력한 번호(state 가 아직 안 바뀌었을 때) */
+  const verifyEmailCode = async (codeArg) => {
     if (loading) return;
-    if (!validateCurrentStep(3)) return;
+    const code = String(codeArg ?? emailCode).trim();
+    if (!/^\d{6}$/.test(code)) {
+      setFieldError("verify");
+      setInlineError("6자리 인증번호를 입력해 주세요.");
+      suVerifyRef.current?.focus();
+      return;
+    }
     try {
       setLoading(true);
-      const data = await verifySignupEmailCode(getSignUpEmailValue(), emailCode.trim());
+      const data = await verifySignupEmailCode(getSignUpEmailValue(), code);
       setEmailVerificationToken(data.emailVerificationToken);
       setVerifiedEmail(getSignUpEmail());
       setInlineError(null);
-      suPwRef.current?.focus();
+      if (paged && suPage === 1) goToSuPage(2);
+      else suPwRef.current?.focus();
     } catch (error) {
       setInlineError(error?.response?.data?.message || "인증번호 확인에 실패했습니다.");
       setFieldError("verify");
@@ -617,6 +626,11 @@ const ClubLogin = () => {
         if (!validateCurrentStep(step)) return;
       }
       if (suPage === 1 && !isCurrentEmailVerified()) {
+        // 번호를 넣었으면 '다음'이 곧 인증 확인 (성공하면 다음 쪽으로)
+        if (emailCode.trim()) {
+          await verifyEmailCode();
+          return;
+        }
         setFieldError("verify");
         setInlineError("이메일 인증을 완료해 주세요.");
         return;
@@ -840,9 +854,9 @@ const ClubLogin = () => {
     setInlineError(null);
     setFieldError(null);
     setEmailCode(digits);
-    /** 6자리를 다 입력하면 '인증 확인'을 누르지 않아도 바로 확인 */
+    /** 6자리를 다 입력하면 '확인'을 누르지 않아도 바로 확인 */
     if (digits.length === 6 && emailCode.length < 6) {
-      window.setTimeout(() => nextButtonRef.current?.click(), 0);
+      void verifyEmailCode(digits);
     }
   };
 

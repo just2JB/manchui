@@ -29,7 +29,6 @@ export const GRID_MAX = 2;
 export const GRID_PRESETS = [
   { label: "무대 표준", value: 1 },
   { label: "발발", value: 0.5 },
-  { label: "발옆발", value: 0.6 },
 ];
 /** 댄서 점 반지름 (m) */
 export const DANCER_RADIUS = 0.3;

@@ -167,7 +167,7 @@ const StageSettings = ({
               <strong>격자</strong>
               <span>한 칸 {gridOf(stage)}m</span>
             </div>
-            <div className="fmStageSet__presets fmStageSet__presets--3" role="group" aria-label="격자 크기 추천">
+            <div className="fmStageSet__presets fmStageSet__presets--2" role="group" aria-label="격자 크기 추천">
               {GRID_PRESETS.map((p) => {
                 const on = gridOf(stage) === p.value;
                 return (

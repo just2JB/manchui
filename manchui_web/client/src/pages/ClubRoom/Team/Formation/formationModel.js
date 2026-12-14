@@ -23,6 +23,13 @@ export const DEFAULT_HOLD_MS = 4000;
 export const DEFAULT_TRANSITION_MS = 2000;
 /** 그리드 스냅 간격 (m) */
 export const SNAP_STEP = 0.5;
+/* 격자 한 칸 (m). 선은 무대 가운데(좌우)와 앞 가장자리(앞뒤)에서 시작, 칸에 맞추기는 반 칸씩 */
+export const GRID_MIN = 0.3;
+export const GRID_MAX = 2;
+export const GRID_PRESETS = [
+  { label: "무대 표준", value: 1 },
+  { label: "발발", value: 0.5 },
+];
 /** 댄서 점 반지름 (m) */
 export const DANCER_RADIUS = 0.3;
 
@@ -79,7 +86,48 @@ export function normalizeStage(stage = {}) {
     left: side(stage.left),
     right: side(stage.right),
     thrust,
+    grid: clampN(round2(Number(stage.grid)) || 1, GRID_MIN, GRID_MAX),
     marks: normalizeMarks(stage.marks, { width, depth, ...stage }),
+  };
+}
+
+/** 격자 한 칸 (m) */
+export const gridOf = (stage) => clampN(Number(stage?.grid) || 1, GRID_MIN, GRID_MAX);
+
+/** from~to 사이(양 끝 제외)의 격자선 위치: origin 에서 step 씩 */
+export function gridTicks(from, to, origin, step) {
+  const out = [];
+  for (let k = Math.ceil((from - origin) / step + 1e-6); origin + k * step < to - 1e-6; k += 1) out.push(round2(origin + k * step));
+  return out;
+}
+/** 좌우 격자선 (무대 가운데에서 시작) */
+export const gridXs = (stage, from, to) => gridTicks(from, to, stage.width / 2, gridOf(stage));
+/** 앞뒤 격자선 (무대 앞 가장자리에서 시작) */
+export const gridYs = (stage, from, to) => gridTicks(from, to, stage.depth, gridOf(stage));
+
+/**
+ * 무대 숫자 (실제 무대 바닥 숫자처럼): 앞 가장자리에 가운데 0 에서 두 칸마다,
+ * 왼쪽 가장자리에 앞에서부터 두 칸마다. label = 칸 수
+ */
+export function distanceMarks(stage) {
+  const g = gridOf(stage);
+  const cx = stage.width / 2;
+  const xs = [];
+  for (let k = 0; k * g <= cx + 1e-6; k += 2) {
+    for (const sign of k === 0 ? [1] : [-1, 1]) xs.push({ x: round2(cx + sign * k * g), label: k, key: `${sign}${k}` });
+  }
+  const ys = [];
+  for (let k = 2; k * g <= stage.depth + 1e-6; k += 2) ys.push({ y: round2(stage.depth - k * g), label: k });
+  return { xs, ys };
+}
+
+/** 칸에 맞추기: 반 칸씩 (격자선과 칸 가운데) */
+export function snapPoint(p, stage) {
+  const h = gridOf(stage) / 2;
+  const cx = stage.width / 2;
+  return {
+    x: round2(cx + Math.round((p.x - cx) / h) * h),
+    y: round2(stage.depth + Math.round((p.y - stage.depth) / h) * h),
   };
 }
 
@@ -94,8 +142,48 @@ export const MARK_SHAPES = [
   { value: "line", label: "가로선" },
   { value: "dot", label: "점" },
 ];
+/* 무대 위 사물: 마킹과 같이 놓고 옮기고 돌린다. size 는 배율 (w · d 바닥 크기, h 높이, m 단위)
+ * 계단은 높은 쪽이 무대 뒤(그림 위쪽) */
+export const MARK_OBJECTS = [
+  { value: "cube", label: "큐브", w: 0.6, d: 0.6, h: 0.6 },
+  { value: "stairs", label: "계단", w: 1.2, d: 0.9, h: 0.6, steps: 3 },
+  { value: "riser", label: "단상", w: 2, d: 1, h: 0.4 },
+  { value: "pillar", label: "기둥", w: 0.5, d: 0.5, h: 2, round: true },
+];
+export const MARK_SIZE_MIN = 0.5;
+export const MARK_SIZE_MAX = 3;
+const OBJECT_BY_SHAPE = new Map(MARK_OBJECTS.map((o) => [o.value, o]));
+/** 사물이면 크기 (배율 적용), 마킹이면 null */
+export function markObject(mark) {
+  const o = OBJECT_BY_SHAPE.get(mark?.shape);
+  if (!o) return null;
+  const k = mark.size || 1;
+  return { ...o, w: o.w * k, d: o.d * k, h: o.h * k };
+}
+/** 사물 위 그 자리 바닥 높이 (사물 밖이면 0). 계단은 칸마다 */
+export function floorHeightAt(marks, x, y) {
+  let top = 0;
+  for (const m of marks ?? []) {
+    const o = markObject(m);
+    if (!o) continue;
+    const a = -(m.rot || 0) * (Math.PI / 180);
+    const dx = x - m.x;
+    const dy = y - m.y;
+    const lx = dx * Math.cos(a) - dy * Math.sin(a);
+    const ly = dx * Math.sin(a) + dy * Math.cos(a);
+    if (o.round ? Math.hypot(lx, ly) > o.w / 2 : Math.abs(lx) > o.w / 2 || Math.abs(ly) > o.d / 2) continue;
+    let h = o.h;
+    if (o.steps) {
+      // 앞(ly = d/2)이 첫 칸, 뒤로 갈수록 높아진다
+      const i = Math.min(o.steps - 1, Math.floor(((o.d / 2 - ly) / o.d) * o.steps));
+      h = (o.h * (i + 1)) / o.steps;
+    }
+    top = Math.max(top, h);
+  }
+  return top;
+}
 export const MARK_COLORS = ["#facc15", "#f5f5f5", "#ef4444", "#3b82f6", "#22c55e", "#ec4899"];
-const MARK_SHAPE_SET = new Set(MARK_SHAPES.map((s) => s.value));
+const MARK_SHAPE_SET = new Set([...MARK_SHAPES, ...MARK_OBJECTS].map((s) => s.value));
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 function normalizeMarks(marks, stage) {
@@ -118,6 +206,9 @@ function normalizeMarks(marks, stage) {
       shape: MARK_SHAPE_SET.has(m.shape) ? m.shape : "t",
       color: HEX_RE.test(String(m.color ?? "")) ? String(m.color).toLowerCase() : MARK_COLORS[0],
       rot: (((Math.round(Number(m.rot) || 0) % 360) + 360) % 360),
+      ...(OBJECT_BY_SHAPE.has(m.shape) && Number(m.size) && Number(m.size) !== 1
+        ? { size: round2(clampN(Number(m.size), MARK_SIZE_MIN, MARK_SIZE_MAX)) }
+        : {}),
     });
   }
   return out;
@@ -407,12 +498,79 @@ export function updateDancers(doc, ids, patch) {
 
 /* ───────── 배치 ───────── */
 
+/* ───────── 3D 보기: 보는 방향 · 몸 높이 ─────────
+ * positions[dancerId] 에 facing(도, 0 = 관객 쪽, 90 = 관객이 볼 때 오른쪽) · level(0 서기 · 1 숙이기 · 2 앉기 · 3 눕기)
+ * 기본값(0)은 넣지 않는다 */
+export const LEVELS = [
+  { value: 0, label: "서기" },
+  { value: 1, label: "숙이기" },
+  { value: 2, label: "앉기" },
+  { value: 3, label: "눕기" },
+];
+export const NOTE_MAX = 500;
+
+/** 위치에 붙은 방향 · 높이만 */
+export function poseOf(p) {
+  const pose = {};
+  if (p?.facing) pose.facing = p.facing;
+  if (p?.level) pose.level = p.level;
+  return pose;
+}
+
+const normAngle = (deg) => ((Math.round(deg) % 360) + 360) % 360;
+
+/** 고른 사람들의 방향 · 높이 바꾸기. patch: { facing?: 도, turn?: 더할 도, level? } */
+export function setPose(doc, formationIndex, ids, patch) {
+  const formations = doc.formations.map((formation, i) => {
+    if (i !== formationIndex) return formation;
+    const positions = { ...formation.positions };
+    for (const id of ids) {
+      const p = positions[id];
+      if (!p) continue;
+      const next = { ...p };
+      const facing = patch.facing != null ? patch.facing : patch.turn != null ? (p.facing || 0) + patch.turn : null;
+      if (facing != null) {
+        const f = normAngle(facing);
+        if (f) next.facing = f;
+        else delete next.facing;
+      }
+      if (patch.level != null) {
+        if (patch.level > 0) next.level = Math.min(LEVELS.length - 1, Math.round(patch.level));
+        else delete next.level;
+      }
+      positions[id] = next;
+    }
+    return { ...formation, positions };
+  });
+  return { ...doc, formations };
+}
+
+/** 고른 사람들의 공통 값 (다르면 null) */
+export function sharedPose(positions, ids) {
+  const list = ids.map((id) => positions?.[id]).filter(Boolean);
+  if (list.length === 0) return { facing: null, level: null };
+  const same = (key) => (list.every((p) => (p[key] || 0) === (list[0][key] || 0)) ? list[0][key] || 0 : null);
+  return { facing: same("facing"), level: same("level") };
+}
+
+/** 대형 메모 (한 대형에 하나) */
+export function setNote(doc, formationIndex, note) {
+  const text = String(note ?? "").slice(0, NOTE_MAX);
+  return {
+    ...doc,
+    formations: doc.formations.map((f, i) => (i === formationIndex ? { ...f, note: text } : f)),
+  };
+}
+
 /** 한 대형에서 여러 명 위치를 한꺼번에 바꾼다. moves: { [dancerId]: {x,y} } */
 export function setPositions(doc, formationIndex, moves) {
   const formations = doc.formations.map((formation, i) => {
     if (i !== formationIndex) return formation;
     const positions = { ...formation.positions };
-    for (const [id, p] of Object.entries(moves)) positions[id] = clampToStage(p, doc.stage);
+    // 자리만 옮기고 방향 · 높이는 그대로 (넘겨준 값에 있으면 그것으로)
+    for (const [id, p] of Object.entries(moves)) {
+      positions[id] = { ...poseOf(positions[id]), ...poseOf(p), ...clampToStage(p, doc.stage) };
+    }
     return { ...formation, positions };
   });
   return { ...doc, formations };
@@ -666,7 +824,16 @@ export function interpolatePositions(from, to, progress, curves) {
       continue;
     }
     const bend = curves?.[id];
-    result[id] = bend ? curvePointAt(a, b, bend, p) : lerp(a, b, p);
+    const point = bend ? curvePointAt(a, b, bend, p) : lerp(a, b, p);
+    // 3D 보기: 방향은 짧은 쪽으로 돌고, 높이는 천천히 바뀐다
+    const fa = a.facing || 0;
+    const fb = b.facing || 0;
+    if (fa || fb) {
+      const diff = ((((fb - fa) % 360) + 540) % 360) - 180;
+      point.facing = (fa + diff * p + 360) % 360;
+    }
+    if (a.level || b.level) point.level = (a.level || 0) + ((b.level || 0) - (a.level || 0)) * p;
+    result[id] = point;
   }
   return result;
 }
@@ -1406,6 +1573,157 @@ export function scaleSelection(doc, index, ids, factor) {
   if (!sel || sel.points.length < 2) return doc;
   const f = Math.max(0.05, Math.min(factor, maxScaleFactor(doc.stage, sel.points.map(([, p]) => p), sel.c)));
   return mapSelection(doc, index, ids, (p, c) => ({ x: c.x + (p.x - c.x) * f, y: c.y + (p.y - c.y) * f }));
+}
+
+/* 간격: 같은 줄 옆 사람과의 가로 거리(가운데끼리, m). 발을 어깨 너비로 벌리고 선 사람 기준
+ *  (발 가운데 ±0.2m, 발 너비 0.1m)
+ *  발안발: 옆 사람 발이 내 발 안쪽까지 · 발발: 발끼리 닿게 · 발옆발: 발 하나 띄워서 · 발옆옆발: 발 둘 띄워서 */
+export const SPACING_PRESETS = [
+  { label: "발안발", value: 0.4 },
+  { label: "발발", value: 0.5 },
+  { label: "발옆발", value: 0.6 },
+  { label: "발옆옆발", value: 0.7 },
+];
+
+/** 앞뒤 위치가 이만큼 안쪽이면 같은 줄 */
+const ROW_TOLERANCE = 0.3;
+/** 좌우 위치가 이만큼 안쪽이면 같은 칸 (앞뒤로 겹쳐 선 사람) */
+const COLUMN_TOLERANCE = 0.15;
+
+/** 모두가 두 명 이상인 가로줄에 서 있는지 (발옆발 같은 이름은 이때만 뜻이 있다) */
+function inRows(points) {
+  if (points.length < 2) return false;
+  const ys = points.map((p) => p.y).sort((a, b) => a - b);
+  let run = 1;
+  for (let i = 1; i <= ys.length; i += 1) {
+    if (i < ys.length && ys[i] - ys[i - 1] < ROW_TOLERANCE) run += 1;
+    else {
+      if (run < 2) return false;
+      run = 1;
+    }
+  }
+  return true;
+}
+
+/**
+ * 좌우 칸: 관객 쪽에서 본 가로 위치. 좌우 위치가 거의 같은 사람(앞뒤로 겹친 사람)은 한 칸.
+ * 엇갈린 두 줄이면 앞 · 뒤 사람이 번갈아 한 칸씩. [{ x, items }] 왼쪽부터
+ */
+function columnsOf(list) {
+  const items = [...list].sort((a, b) => a.p.x - b.p.x);
+  const cols = [];
+  for (const it of items) {
+    const last = cols[cols.length - 1];
+    if (last && it.p.x - last.items[last.items.length - 1].p.x < COLUMN_TOLERANCE) last.items.push(it);
+    else cols.push({ items: [it] });
+  }
+  for (const c of cols) c.x = c.items.reduce((sum, it) => sum + it.p.x, 0) / c.items.length;
+  return cols;
+}
+
+/** 옆 칸끼리 가로 간격 목록 (m). 칸이 하나뿐이면 null */
+function columnGaps(list) {
+  const cols = columnsOf(list);
+  return cols.length < 2 ? null : cols.slice(1).map((c, i) => c.x - cols[i].x);
+}
+
+const selectionItems = (doc, index, ids) => {
+  const sel = selectionPoints(doc, index, ids);
+  return sel ? sel.points.map(([id, p]) => ({ id, p })) : null;
+};
+const spotItems = (spots) => spots.map((p, i) => ({ id: i, p }));
+const meanGap = (gaps) => {
+  if (!gaps) return null;
+  const mean = gaps.reduce((a, d) => a + d, 0) / gaps.length;
+  return mean < 0.01 ? null : mean;
+};
+const lineupOf = (list) => {
+  if (!list || !inRows(list.map((it) => it.p))) return null;
+  const gaps = columnGaps(list);
+  if (!gaps) return null;
+  return Math.max(...gaps) <= Math.min(...gaps) * 1.25 ? "even" : "uneven";
+};
+
+/** 고른 사람들의 지금 간격: 관객 쪽에서 본 옆 칸끼리 가로 거리 평균 (m). 한 명 이하면 null */
+export function selectionSpacing(doc, index, ids) {
+  const list = selectionItems(doc, index, ids);
+  return list ? meanGap(columnGaps(list)) : null;
+}
+
+/** 간격이 고른지 (가로줄로 서서 옆 칸끼리 1.25배 안쪽) */
+export function selectionSpacingEven(doc, index, ids) {
+  return selectionLineup(doc, index, ids) === "even";
+}
+
+/**
+ * 가로줄로 섰는지: "even" 모두 가로줄에 같은 간격 · "uneven" 가로줄인데 간격이 다름 · null 가로줄이 아님(사선 · 원 등)
+ */
+export function selectionLineup(doc, index, ids) {
+  return lineupOf(selectionItems(doc, index, ids));
+}
+
+/** 프리셋 자리(spots)의 가로 간격 평균 (m). 없으면 null */
+export function spotsSpacing(spots) {
+  return meanGap(columnGaps(spotItems(spots)));
+}
+
+/** 프리셋 자리가 가로줄로 같은 간격인지 */
+export function spotsSpacingEven(spots) {
+  return lineupOf(spotItems(spots)) === "even";
+}
+
+/** 프리셋 자리의 가로 간격을 target(m)으로: 가운데 기준 좌우로만 */
+export function spaceSpots(spots, target, stage) {
+  const now = spotsSpacing(spots);
+  if (!now) return spots;
+  const f = target / now;
+  const cx = spots.reduce((s, p) => s + p.x, 0) / spots.length;
+  return spots.map((p) => clampToStage({ x: cx + (p.x - cx) * f, y: p.y }, stage));
+}
+
+/** 가로 간격을 target(m)으로: 좌우로만 늘이거나 줄인다 (앞뒤 위치 그대로). 기준 사람(없으면 가운데)은 제자리 */
+export function setSpacing(doc, index, ids, target, anchorId = null) {
+  const now = selectionSpacing(doc, index, ids);
+  const sel = selectionPoints(doc, index, ids);
+  if (!now || !sel) return doc;
+  const f = target / now;
+  const ax = sel.points.find(([id]) => id === anchorId)?.[1].x ?? sel.c.x;
+  const moves = {};
+  for (const [id, p] of sel.points) moves[id] = { x: ax + (p.x - ax) * f, y: p.y };
+  return setPositions(doc, index, moves);
+}
+
+/** 간격 기준으로 쓸 기본 사람: 고른 사람들 가운데에 가장 가까운 사람 */
+export function defaultSpacingAnchor(doc, index, ids) {
+  const sel = selectionPoints(doc, index, ids);
+  if (!sel) return ids[0] ?? null;
+  let best = null;
+  for (const [id, p] of sel.points) {
+    const d = Math.hypot(p.x - sel.c.x, p.y - sel.c.y);
+    if (!best || d < best.d) best = { id, d };
+  }
+  return best?.id ?? null;
+}
+
+/**
+ * 간격 고르게 (가로): 관객 쪽에서 본 칸 순서는 그대로, 옆 칸끼리 가로 간격을 모두 같게 (지금 평균 간격).
+ * 엇갈린 줄이면 앞 · 뒤 사람이 번갈아 같은 간격. 기준 사람은 제자리(없으면 가운데), 앞뒤 위치는 그대로
+ */
+export function evenSpacing(doc, index, ids, anchorId) {
+  const list = selectionItems(doc, index, ids);
+  const gap = list ? meanGap(columnGaps(list)) : null;
+  if (!gap) return doc;
+  const cols = columnsOf(list);
+  const a = cols.findIndex((c) => c.items.some((it) => it.id === anchorId));
+  const anchor = a >= 0 ? cols[a].items.find((it) => it.id === anchorId) : null;
+  const start = anchor
+    ? anchor.p.x - a * gap
+    : cols.reduce((sum, c) => sum + c.x, 0) / cols.length - ((cols.length - 1) * gap) / 2;
+  const moves = {};
+  cols.forEach((c, k) => {
+    for (const it of c.items) moves[it.id] = { x: start + k * gap, y: it.p.y };
+  });
+  return setPositions(doc, index, moves);
 }
 
 /**

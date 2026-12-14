@@ -29,7 +29,7 @@ const Switch = ({ label, checked, onChange }) => (
 );
 
 /** 내보내기: 정리표 이미지 · 데이터 파일 */
-const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false, comments = null }) => {
+const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) => {
   const [names, setNames] = useState(true);
   const [notes, setNotes] = useState(true);
   const [dark, setDark] = useState(true);
@@ -51,7 +51,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false, comm
     let alive = true;
     const timer = window.setTimeout(() => {
       const { from, to } = ranges[page];
-      const canvas = drawFormationSheet(doc, { names, notes, comments, marks, dark, flipped: audienceTop, from, to, page: page + 1, pages });
+      const canvas = drawFormationSheet(doc, { names, notes, marks, dark, flipped: audienceTop, from, to, page: page + 1, pages });
       canvas.toBlob((blob) => {
         if (!alive || !blob) return;
         setPreview(URL.createObjectURL(blob));
@@ -62,7 +62,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false, comm
       window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ranges 는 doc 에서 나온다
-  }, [doc, names, notes, comments, marks, dark, audienceTop, page, pages]);
+  }, [doc, names, notes, marks, dark, audienceTop, page, pages]);
 
   const run = async (kind, job) => {
     if (busy) return;
@@ -78,7 +78,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false, comm
 
   const saveImage = () =>
     run("image", async () => {
-      const sheets = drawFormationPages(doc, { names, notes, comments, marks, dark, flipped: audienceTop });
+      const sheets = drawFormationPages(doc, { names, notes, marks, dark, flipped: audienceTop });
       const items = [];
       for (const s of sheets) {
         items.push({
@@ -130,7 +130,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false, comm
         <div className="fmExport__opts">
           <Switch label="이름" checked={names} onChange={setNames} />
           <Switch label="메모" checked={notes} onChange={setNotes} />
-          {hasMarks ? <Switch label="마킹" checked={marks} onChange={setMarks} /> : null}
+          {hasMarks ? <Switch label="마킹 · 사물" checked={marks} onChange={setMarks} /> : null}
           <Switch label="다크" checked={dark} onChange={setDark} />
           <Switch label="관객 위" checked={audienceTop} onChange={setAudienceTop} />
         </div>

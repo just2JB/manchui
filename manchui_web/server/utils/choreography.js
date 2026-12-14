@@ -21,6 +21,9 @@ const LIMITS = {
   stageMax: 40,
   holdMsMax: 10 * 60 * 1000,
   transitionMsMax: 60 * 1000,
+  note: 500,
+  /** 몸 높이: 0 서기 · 1 숙이기 · 2 앉기 · 3 눕기 */
+  levelMax: 3,
 };
 
 const DEFAULT_STAGE = { width: 10, depth: 8 };
@@ -96,10 +99,14 @@ function cleanStage(stage) {
         }
       : null;
   const base = { width, depth, front, back, left, right, thrust };
-  return { ...base, marks: cleanMarks(stage?.marks, stageBounds(base)) };
+  // 격자 한 칸 (m)
+  const grid = round2(clampNumber(stage?.grid || 1, 0.3, 2, 1));
+  return { ...base, grid, marks: cleanMarks(stage?.marks, stageBounds(base)) };
 }
 
-const MARK_SHAPES = new Set(["t", "x", "plus", "line", "dot"]);
+// 마킹(바닥 테이프) + 사물(큐브 · 계단 · 단상 · 기둥, size 배율)
+const MARK_SHAPES = new Set(["t", "x", "plus", "line", "dot", "cube", "stairs", "riser", "pillar"]);
+const MARK_OBJECTS = new Set(["cube", "stairs", "riser", "pillar"]);
 const MARK_ID_RE = /^[a-z0-9_-]{1,40}$/i;
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 
@@ -124,6 +131,10 @@ function cleanMarks(marks, bounds) {
       color: HEX_COLOR_RE.test(String(m.color ?? "")) ? String(m.color).toLowerCase() : "#facc15",
       rot: ((Math.round(Number(m.rot) || 0) % 360) + 360) % 360,
     });
+    const size = Number(m.size);
+    if (MARK_OBJECTS.has(m.shape) && Number.isFinite(size) && size !== 1) {
+      out[out.length - 1].size = round2(clampNumber(size, 0.5, 3, 1));
+    }
   }
   return out;
 }
@@ -200,6 +211,15 @@ function cleanChoreographyPayload(body, team) {
         x: round2(clampNumber(x, bounds.x0, bounds.x1, 0)),
         y: round2(clampNumber(y, bounds.y0, bounds.y1, 0)),
       };
+      // 3D 보기: 보는 방향(도, 0 = 관객 쪽) · 몸 높이. 기본값이면 저장하지 않는다
+      const facing = Math.round(Number(p.facing));
+      if (Number.isFinite(facing) && ((facing % 360) + 360) % 360 !== 0) {
+        positions[dancerId].facing = ((facing % 360) + 360) % 360;
+      }
+      const level = Math.round(Number(p.level));
+      if (Number.isFinite(level) && level > 0) {
+        positions[dancerId].level = Math.min(level, LIMITS.levelMax);
+      }
     }
     // 동선 휘기: 곡선 가운데 점이 직선 가운데에서 비켜 난 정도 (m)
     const curves = {};
@@ -233,6 +253,8 @@ function cleanChoreographyPayload(body, team) {
       ),
       positions,
       curves,
+      // 대형 메모 (편집 권한자가 쓰는 한 개)
+      note: cleanMultiline(raw?.note, LIMITS.note),
       // 센터를 직접 정했으면 그 댄서 id (아니면 자동)
       centerId: dancerIds.has(String(raw?.centerId ?? "")) ? String(raw.centerId) : null,
     });

@@ -28,6 +28,7 @@ import {
   IoSyncOutline,
   IoShareOutline,
   IoChatbubbleOutline,
+  IoCubeOutline,
   IoChevronDown,
   IoChevronUp,
   IoRepeat,
@@ -52,8 +53,10 @@ import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
 import FormationLoading from "./FormationLoading";
 import FormationTimeline from "./FormationTimeline";
-import FormationComments from "./FormationComments";
-import { useFormationComments } from "./useFormationComments";
+import FormationNote from "./FormationNote";
+import PoseControls from "./PoseControls";
+
+const Formation3D = React.lazy(() => import("./Formation3D"));
 import ExportSheet from "./ExportSheet";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
@@ -86,7 +89,7 @@ import {
   TEMPO_GAP_MS,
   sectionBarOffset,
   MAX_FORMATIONS,
-  SNAP_STEP,
+  gridOf,
   TITLE_MAX,
   addDancers,
   clampRate,
@@ -116,7 +119,11 @@ import {
   splitCurve,
   setFormationTiming,
   setPositions,
-  snapValue,
+  setNote,
+  setPose,
+  markObject,
+  sharedPose,
+  snapPoint,
   stageShape,
   stateAt,
   totalDurationMs,
@@ -233,6 +240,7 @@ const FormationEditor = () => {
   const [snap, setSnap] = useState(true);
   // 이전 대형(이동 경로): 기본 끔 (고른 사람은 늘 보임)
   const [showGhost, setShowGhost] = useState(false);
+  const [view3d, setView3d] = useState(false); // 3D 보기
   // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
   const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
@@ -1074,13 +1082,13 @@ const FormationEditor = () => {
   const formationCount = doc?.formations.length ?? 0;
   const currentIndex = Math.min(view.index, Math.max(0, formationCount - 1));
   const currentFormation = doc?.formations[currentIndex];
-  // 대형 메모 (팀원 누구나)
-  const comments = useFormationComments(choreoId);
+  // 대형 메모: 대형마다 하나, 편집 권한자가 쓴다 (타임라인 점 표시용 개수)
   const commentCounts = useMemo(() => {
     const map = new Map();
-    for (const [id, list] of comments.byFormation) map.set(id, list.length);
+    for (const f of doc?.formations ?? []) if (f.note?.trim()) map.set(f.id, 1);
     return map;
-  }, [comments.byFormation]);
+  }, [doc?.formations]);
+  const currentNote = doc?.formations[currentIndex]?.note?.trim() ?? "";
   const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor.id) ?? -1) : -1;
   const openMemo = (e, drop = false) => {
     if (!currentFormation) return;
@@ -1165,6 +1173,22 @@ const FormationEditor = () => {
    * 무대에서 사람을 고를 때. 멈춘 자리가 대형 사이(이동 중)면 고칠 수 없어 메뉴가 안 뜨므로
    * 도착 대형으로 옮겨 가서 바로 고칠 수 있게 한다.
    */
+  /** 3D 보기에서 누른 사람 고르기 */
+  const pick3d = (id, additive) => {
+    // 여러 명 고르기를 켰거나 Shift · Ctrl 이면 더하기/빼기 (빈 곳을 눌러도 고른 건 그대로)
+    const multi = additive || multiSelectMode;
+    if (!id) {
+      if (!multi) setSelectedIds(new Set());
+      return;
+    }
+    setSelectedIds((prev) => {
+      if (!multi) return new Set([id]);
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const handleStageSelection = (next) => {
     setSelectedIds(next);
     if (editMode && !playing && view.moving && next.size > 0) selectFormation(currentIndex);
@@ -1186,6 +1210,58 @@ const FormationEditor = () => {
     const next = new Set([...selectedIds].filter((id) => alive.has(id)));
     return next.size === selectedIds.size ? selectedIds : next;
   }, [doc, selectedIds]);
+
+  /* 3D 설정: 고른 사람들 가운데에 원을 띄워 돌려서 방향(45° 단위), 작은 창에서 몸 높이.
+   * 3D 보기에선 고르기만 하면 뜨고, 평면 무대에선 댄서 메뉴의 "3D 설정"으로 연다 (고른 사람이 바뀌면 닫힘) */
+  const [poseKey, setPoseKey] = useState(null);
+  const poseIds = [...visibleSelection];
+  const selKey = [...poseIds].sort().join(",");
+  const poseActive =
+    editMode && canEdit && poseIds.length > 0 && !view.moving && !playing && !markMode && (view3d || poseKey === selKey);
+  const poseDragRef = useRef(null);
+  const openPose = (ids) => {
+    setSelectedIds(new Set(ids));
+    setPoseKey([...ids].sort().join(","));
+  };
+  const closePose = () => {
+    setPoseKey(null);
+    if (view3d) setSelectedIds(new Set());
+  };
+  const rotateFacing = (deg, phase) => {
+    if (phase === "start") {
+      poseDragRef.current = { before: doc };
+      return;
+    }
+    const drag = poseDragRef.current;
+    if (!drag) return;
+    if (phase === "end") {
+      poseDragRef.current = null;
+      history.finishPreview(drag.before);
+      return;
+    }
+    history.preview(setPose(drag.before, currentIndex, poseIds, { facing: deg }));
+  };
+  // 몸 높이 창: 고른 사람들 둘레 원 바로 아래에 뜬다 (무대 컴포넌트가 자리 잡음). 폰은 아래 메뉴에
+  const facingPanel = poseActive ? (
+    <div className="fm3dPose" role="dialog" aria-label="3D 설정">
+      <div className="fm3dPose__head">
+        <span className="fm3dPose__title">
+          {poseIds.length === 1 ? doc.dancers.find((d) => d.id === poseIds[0])?.name : `${poseIds.length}명`}
+        </span>
+        <button type="button" className="fm3dPose__close" onClick={closePose} aria-label="3D 설정 닫기">
+          <IoClose aria-hidden />
+        </button>
+      </div>
+      <PoseControls
+        level={sharedPose(currentFormation?.positions, poseIds).level}
+        onLevel={(level) => commit(setPose(doc, currentIndex, poseIds, { level }))}
+      />
+      <p className="fm3dPose__hint">원을 돌려 방향 (8방향)</p>
+    </div>
+  ) : null;
+  const facingRing = poseActive
+    ? { ids: poseIds, facing: sharedPose(currentFormation?.positions, poseIds).facing, onRotate: rotateFacing }
+    : null;
 
   // 고른 사람 메뉴를 보일 때
   const editSelShown = stageEditable && !markMode && visibleSelection.size >= 1 && !playing;
@@ -1486,8 +1562,9 @@ const FormationEditor = () => {
       let moveX = dx;
       let moveY = dy;
       if (snap && grabbed) {
-        moveX = snapValue(grabbed.x + dx) - grabbed.x;
-        moveY = snapValue(grabbed.y + dy) - grabbed.y;
+        const s = snapPoint({ x: grabbed.x + dx, y: grabbed.y + dy }, stage);
+        moveX = s.x - grabbed.x;
+        moveY = s.y - grabbed.y;
       }
       // 무리 전체가 무대 밖으로 나가지 않게 이동량을 줄인다
       const starts = ids.map((id) => drag.start[id]).filter(Boolean);
@@ -1515,6 +1592,11 @@ const FormationEditor = () => {
     setDragging(false);
     if (drag) history.finishPreview(drag.before);
   }, [history]);
+  // 3D 보기에서 사람 끌기 (2D 와 같은 처리)
+  const dancerDrag3d = useMemo(
+    () => ({ onStart: handleDragStart, onMove: handleDrag, onEnd: handleDragEnd }),
+    [handleDragStart, handleDrag, handleDragEnd],
+  );
 
   /* 동선 휘기: which "prev" = 앞 대형 → 지금, "next" = 지금 → 다음 대형 */
   const curveDragRef = useRef(null);
@@ -1625,7 +1707,7 @@ const FormationEditor = () => {
         setSelectedMarkId(null);
         return;
       }
-      const p = snap ? { x: snapValue(point.x), y: snapValue(point.y) } : point;
+      const p = snap ? snapPoint(point, doc.stage) : point;
       const { doc: next } = addMark(doc, p, markTool.shape, markTool.color);
       if (next !== doc) commit(next);
     },
@@ -1644,7 +1726,7 @@ const FormationEditor = () => {
         history.finishPreview(drag.before);
         return;
       }
-      const p = snap ? { x: snapValue(point.x), y: snapValue(point.y) } : point;
+      const p = snap ? snapPoint(point, drag.before.stage) : point;
       history.preview(updateMark(drag.before, id, { x: p.x, y: p.y }));
     },
     [doc, snap, history],
@@ -1661,6 +1743,7 @@ const FormationEditor = () => {
     setSelectedIds(new Set());
     setSelectedMarkId(null);
     setMarkMode(true);
+    setView3d(false); // 마킹은 평면 무대에서
   }, []);
   const stopMarking = useCallback(() => {
     setMarkMode(false);
@@ -1825,6 +1908,7 @@ const FormationEditor = () => {
       index={currentIndex}
       count={formationCount}
       label={formationLabel(currentFormation, currentIndex)}
+      note={currentNote}
       moving={view.moving}
       secondsToNext={secondsToNext}
       playing={playing}
@@ -1905,6 +1989,13 @@ const FormationEditor = () => {
               pressed={mirrored}
               onClick={toggleMirrored}
             />
+            <OptionTile
+              icon={IoCubeOutline}
+              label="3D 보기"
+              active={view3d}
+              pressed={view3d}
+              onClick={() => setView3d((v) => !v)}
+            />
           </OptionTiles>
         </OptionCard>
         <PlaybackSettings
@@ -1935,11 +2026,13 @@ const FormationEditor = () => {
                   onClick={() => void handleDownloadAudio(doc.audioAssetId)}
                 />
               ) : null}
-              {canEdit ? (
-                <OptionTile icon={IoCreateOutline} label="편집 모드" onClick={() => switchMode("edit")} />
-              ) : null}
             </OptionTiles>
           </OptionCard>
+        {canEdit ? (
+          <button type="button" className="fmOptEdit" onClick={() => switchMode("edit")}>
+            <IoCreateOutline aria-hidden /> 편집 모드로
+          </button>
+        ) : null}
       </>
     );
     return (
@@ -1947,15 +2040,15 @@ const FormationEditor = () => {
         {quickSheetEl}
         {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
         {commentFormation ? (
-          <FormationComments
-            choreoId={choreoId}
+          <FormationNote
+            key={commentFormation.id}
             formation={commentFormation}
             index={commentIndex}
-            comments={comments.byFormation.get(commentFormation.id) ?? []}
-            modal={modal}
+            canEdit={canEdit}
+            onSave={(text) => commit(setNote(doc, commentIndex, text))}
             anchor={commentFor?.anchor ?? null}
-          drop={Boolean(commentFor?.drop)}
-          onClose={() => setCommentFor(null)}
+            drop={Boolean(commentFor?.drop)}
+            onClose={() => setCommentFor(null)}
           />
         ) : null}
         {exportOpen ? <ExportSheet
@@ -1963,7 +2056,6 @@ const FormationEditor = () => {
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
           flipped={flipped}
-          comments={comments.byFormation}
           onClose={() => setExportOpen(false)}
         /> : null}
         <header className="fmBar">
@@ -1996,32 +2088,53 @@ const FormationEditor = () => {
 
         <main className="fmPlayer__main">
           <div className={`fmStageWrap fmPlayer__stage${beatFlash ? " fmStageWrap--one" : ""}`}>
-            <FormationStage
-              focused={stageFocus}
-              onToggleFocus={toggleStageFocus}
-              marks={marks}
-              stage={doc.stage}
-              dancers={doc.dancers}
-              positions={stagePositions}
-              previousPositions={
-                jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
-              }
-              showGhost={showGhost}
-              prevCurves={jump ? null : currentFormation?.curves}
-              nextCurves={nextPath.curves}
-              nextPositions={nextPath.positions}
-              nextFrom={nextPath.from}
-              nextStart={nextPath.start}
-              flipped={flipped}
-              mirrored={mirrored}
-              selectedIds={visibleSelection}
-              canEdit={false}
-              multiSelectMode={false}
-              onSelectionChange={setSelectedIds}
-              onDragStart={() => {}}
-              onDrag={() => {}}
-              onDragEnd={() => {}}
-            />
+            {view3d ? (
+              <React.Suspense fallback={<div className="fm3d" />}>
+                <Formation3D
+                  stage={doc.stage}
+                  dancers={doc.dancers}
+                  positions={stagePositions}
+                  selectedIds={visibleSelection}
+                  onSelect={pick3d}
+                  previousPositions={
+                    showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
+                  }
+                  prevCurves={jump ? null : currentFormation?.curves}
+                  nextPositions={nextPath.positions}
+                  nextFrom={nextPath.from}
+                  nextCurves={nextPath.curves}
+                  facingRing={facingRing}
+                  facingPanel={selDocked ? null : facingPanel}
+                />
+              </React.Suspense>
+            ) : (
+              <FormationStage
+                focused={stageFocus}
+                onToggleFocus={toggleStageFocus}
+                marks={marks}
+                stage={doc.stage}
+                dancers={doc.dancers}
+                positions={stagePositions}
+                previousPositions={
+                  jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
+                }
+                showGhost={showGhost}
+                prevCurves={jump ? null : currentFormation?.curves}
+                nextCurves={nextPath.curves}
+                nextPositions={nextPath.positions}
+                nextFrom={nextPath.from}
+                nextStart={nextPath.start}
+                flipped={flipped}
+                mirrored={mirrored}
+                selectedIds={visibleSelection}
+                canEdit={false}
+                multiSelectMode={false}
+                onSelectionChange={setSelectedIds}
+                onDragStart={() => {}}
+                onDrag={() => {}}
+                onDragEnd={() => {}}
+              />
+            )}
             {/* 지금 대형 이름: 무대 왼쪽 아래에 겹쳐서 (칸을 따로 차지하지 않게) */}
             {!stageFocus ? (
               <div className={`fmPlayer__name${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
@@ -2031,17 +2144,24 @@ const FormationEditor = () => {
                 </span>
                 <strong key={nowLabel} className="fmPlayer__nameText">{nowLabel}</strong>
                 {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
-                <button
-                  type="button"
-                  className="fmPlayer__memo fmCmtBtn"
-                  onClick={(e) => openMemo(e)}
-                  aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-                  title="메모"
-                >
-                  <IoChatbubbleOutline aria-hidden />
-                  {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-                </button>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="fmPlayer__memo fmCmtBtn"
+                    onClick={(e) => openMemo(e)}
+                    aria-label={currentNote ? "메모 고치기" : "메모 쓰기"}
+                    title="메모"
+                  >
+                    <IoChatbubbleOutline aria-hidden />
+                  </button>
+                ) : null}
               </div>
+            ) : null}
+            {/* 지금 대형 메모: 재생 중에도 무대 위에 띄워 둔다 */}
+            {currentNote && !stageFocus ? (
+              <p key={currentFormation?.id} className="fmStageNote" aria-live="polite">
+                {currentNote}
+              </p>
             ) : null}
             {focusOverlay}
             {beatDisplay}
@@ -2295,11 +2415,18 @@ const FormationEditor = () => {
       <div className="fmBody">
         <main className="fmMain">
           <div className="fmTools" role="toolbar" aria-label="무대 도구">
-            <span className="fmTools__label">
-              <strong>{currentIndex + 1}</strong> / {formationCount}
-              {` · ${formationLabel(currentFormation, currentIndex)}`}
-              {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
-            </span>
+            <button
+              type="button"
+              className={`fmToggle${view3d ? " fmToggle--on" : ""}`}
+              aria-pressed={view3d}
+              onClick={() => {
+                setView3d((v) => !v);
+                if (markMode) stopMarking();
+              }}
+              title="사람 모양으로 3D 보기 (끌어서 돌려 보기)"
+            >
+              <IoCubeOutline aria-hidden /> 3D
+            </button>
             <button
               type="button"
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
@@ -2325,7 +2452,7 @@ const FormationEditor = () => {
                   className={`fmToggle${snap ? " fmToggle--on" : ""}`}
                   aria-pressed={snap}
                   onClick={() => setSnap((v) => !v)}
-                  title={`${SNAP_STEP}m 간격에 맞추기`}
+                  title={`${gridOf(doc.stage) / 2}m 간격에 맞추기`}
                 >
                   <IoGridOutline aria-hidden /> 칸에 맞추기
                 </button>
@@ -2343,45 +2470,88 @@ const FormationEditor = () => {
           </div>
 
           <div className={`fmStageWrap${beatFlash ? " fmStageWrap--one" : ""}`}>
-            <FormationStage
-              zoomTarget={narrow && !stageFocus ? zoomSlot : null}
-              focused={stageFocus}
-              onToggleFocus={toggleStageFocus}
-              marks={marks}
-              stage={doc.stage}
-              dancers={doc.dancers}
-              positions={stagePositions}
-              previousPositions={
-                jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
-              }
-              showGhost={showGhost}
-              prevCurves={jump ? null : currentFormation?.curves}
-              nextCurves={nextPath.curves}
-              onCurveStart={handleCurveStart}
-              onCurve={handleCurve}
-              onCurveEnd={handleCurveEnd}
-              onCurveReset={handleCurveReset}
-              onCurveSplit={handleCurveSplit}
-              nextPositions={nextPath.positions}
-              nextFrom={nextPath.from}
-              nextStart={nextPath.start}
-              flipped={flipped}
-              selectedIds={visibleSelection}
-              canEdit={stageEditable}
-              tween={tween > 0 && !playing && !dragging}
-              multiSelectMode={multiSelectMode}
-              onSelectionChange={handleStageSelection}
-              onDragStart={handleDragStart}
-              onDrag={handleDrag}
-              onDragEnd={handleDragEnd}
-              onDancerMenu={editMode && !markMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
-              onStageMenu={editMode && !markMode ? (point, x, y) => setStageMenu({ point, x, y }) : undefined}
-              markMode={editMode && markMode}
-              selectedMarkId={selectedMarkId}
-              onMarkAdd={handleMarkAdd}
-              onMarkSelect={setSelectedMarkId}
-              onMarkMove={handleMarkMove}
-            />
+            {view3d ? (
+              <React.Suspense fallback={<div className="fm3d" />}>
+                <Formation3D
+                  stage={doc.stage}
+                  dancers={doc.dancers}
+                  positions={stagePositions}
+                  selectedIds={visibleSelection}
+                  onSelect={pick3d}
+                  previousPositions={
+                    showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
+                  }
+                  prevCurves={jump ? null : currentFormation?.curves}
+                  nextPositions={nextPath.positions}
+                  nextFrom={nextPath.from}
+                  nextCurves={nextPath.curves}
+                  facingRing={facingRing}
+                  facingPanel={selDocked ? null : facingPanel}
+                  drag={stageEditable ? dancerDrag3d : null}
+                  onSelectArea={(ids) => handleStageSelection(new Set([...visibleSelection, ...ids]))}
+                />
+              </React.Suspense>
+            ) : (
+              <FormationStage
+                zoomTarget={narrow && !stageFocus ? zoomSlot : null}
+                focused={stageFocus}
+                onToggleFocus={toggleStageFocus}
+                marks={marks}
+                stage={doc.stage}
+                dancers={doc.dancers}
+                positions={stagePositions}
+                previousPositions={
+                  jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
+                }
+                showGhost={showGhost}
+                prevCurves={jump ? null : currentFormation?.curves}
+                nextCurves={nextPath.curves}
+                onCurveStart={handleCurveStart}
+                onCurve={handleCurve}
+                onCurveEnd={handleCurveEnd}
+                onCurveReset={handleCurveReset}
+                onCurveSplit={handleCurveSplit}
+                nextPositions={nextPath.positions}
+                nextFrom={nextPath.from}
+                nextStart={nextPath.start}
+                flipped={flipped}
+                selectedIds={visibleSelection}
+                canEdit={stageEditable}
+                tween={tween > 0 && !playing && !dragging}
+                multiSelectMode={multiSelectMode}
+                onSelectionChange={handleStageSelection}
+                onDragStart={handleDragStart}
+                onDrag={handleDrag}
+                onDragEnd={handleDragEnd}
+                onDancerMenu={editMode && !markMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
+                onStageMenu={editMode && !markMode ? (point, x, y) => setStageMenu({ point, x, y }) : undefined}
+                markMode={editMode && markMode}
+                selectedMarkId={selectedMarkId}
+                onMarkAdd={handleMarkAdd}
+                onMarkSelect={setSelectedMarkId}
+                onMarkMove={handleMarkMove}
+                facingRing={facingRing}
+                facingPanel={selDocked ? null : facingPanel}
+              />
+            )}
+            {/* 지금 대형 이름: 재생 모드처럼 무대 왼쪽 아래에 겹쳐서 (도구 줄 버튼이 밀리지 않게) */}
+            {!stageFocus && !(editMode && markMode) ? (
+              <div className={`fmPlayer__name fmPlayer__name--edit${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
+                <span className="fmPlayer__nameIdx">
+                  {currentIndex + 1}
+                  <small> / {formationCount}</small>
+                </span>
+                <strong key={formationLabel(currentFormation, currentIndex)} className="fmPlayer__nameText">
+                  {formationLabel(currentFormation, currentIndex)}
+                </strong>
+                {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
+              </div>
+            ) : null}
+            {currentNote && playing && !stageFocus ? (
+              <p key={currentFormation?.id} className="fmStageNote" aria-live="polite">
+                {currentNote}
+              </p>
+            ) : null}
             {editMode && markMode ? (
               <MarkBar
                 tool={markTool}
@@ -2393,6 +2563,7 @@ const FormationEditor = () => {
                 onRotate={(delta) =>
                   selectedMark && commit(updateMark(doc, selectedMark.id, { rot: (selectedMark.rot || 0) + delta }))
                 }
+                onSize={(size) => selectedMark && commit(updateMark(doc, selectedMark.id, { size }))}
                 onRemove={() => {
                   commit(removeMark(doc, selectedMarkId));
                   setSelectedMarkId(null);
@@ -2426,15 +2597,17 @@ const FormationEditor = () => {
               <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
                 <IoResizeOutline aria-hidden /> 무대 설정
               </button>
-              <button
-                type="button"
-                className="fmActions__btn fmCmtBtn fmActions__memo"
-                onClick={(e) => openMemo(e)}
-                aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-              >
-                <IoChatbubbleOutline aria-hidden /> 메모
-                {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-              </button>
+              {canEdit || currentNote ? (
+                <button
+                  type="button"
+                  className="fmActions__btn fmCmtBtn fmActions__memo"
+                  onClick={(e) => openMemo(e)}
+                  aria-label={currentNote ? "메모 있음" : "메모"}
+                >
+                  <IoChatbubbleOutline aria-hidden /> 메모
+                  {currentNote ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
+                </button>
+              ) : null}
               <span className="fmActions__break" aria-hidden="true" />
               <div className="fmActions__zoom" ref={setZoomSlot} />
             </div>
@@ -2473,6 +2646,8 @@ const FormationEditor = () => {
       </div>
       <div className="fmAudioDock" ref={setAudioSlot} />
       <SelDock open={selDocked && editSelShown} strip={landscape}>
+        {/* 폰: 3D 설정(몸 높이)은 무대를 가리지 않게 아래 메뉴 위에 */}
+        {facingPanel ? <div className="fmSelDock__pose">{facingPanel}</div> : null}
         {selectionBar}
       </SelDock>
 
@@ -2502,6 +2677,7 @@ const FormationEditor = () => {
           base={currentFormation}
           baseLabel={formationLabel(currentFormation, currentIndex)}
           flipped={flipped}
+          view3d={view3d}
           onlyIds={templateIds}
           onConfirm={(positions) => {
             const moves = Object.fromEntries(templateIds.map((id) => [id, positions[id]]).filter(([, p]) => p));
@@ -2518,6 +2694,7 @@ const FormationEditor = () => {
           base={doc.formations[formationCount - 1]}
           baseLabel={formationLabel(doc.formations[formationCount - 1], formationCount - 1)}
           flipped={flipped}
+          view3d={view3d}
           onConfirm={(positions) => {
             setPresetOpen(false);
             addPreset(positions);
@@ -2535,16 +2712,14 @@ const FormationEditor = () => {
             {
               key: "mark",
               icon: <MarkIcon shape={markTool.shape} color={markTool.color} />,
-              label: "여기에 마킹",
+              label: markObject(markTool) ? `여기에 ${markObject(markTool).label} 놓기` : "여기에 마킹",
               disabled: marks.length >= MARK_MAX,
               onClick: () => {
-                const p = snap
-                  ? { x: snapValue(stageMenu.point.x), y: snapValue(stageMenu.point.y) }
-                  : stageMenu.point;
+                const p = snap ? snapPoint(stageMenu.point, doc.stage) : stageMenu.point;
                 commit(addMark(doc, p, markTool.shape, markTool.color).doc);
               },
             },
-            { key: "marks", icon: <IoBrushOutline aria-hidden />, label: "마킹 편집", onClick: startMarking },
+            { key: "marks", icon: <IoBrushOutline aria-hidden />, label: "마킹 · 사물 편집", onClick: startMarking },
             ...(posClipboard
               ? [{ key: "paste", icon: <IoClipboardOutline aria-hidden />, label: "위치 붙여넣기", onClick: pastePositions }]
               : []),
@@ -2569,16 +2744,17 @@ const FormationEditor = () => {
           onColor={(color) => commit(updateDancers(doc, dancerMenu.ids, { color }))}
           onRename={(id, name) => commit(updateDancers(doc, [id], { name }))}
           onRemove={() => void removeSelected(dancerMenu.ids)}
+          onPose3d={canEdit ? () => openPose(dancerMenu.ids) : undefined}
         />
       ) : null}
 
       {commentFormation ? (
-        <FormationComments
-          choreoId={choreoId}
+        <FormationNote
+          key={commentFormation.id}
           formation={commentFormation}
           index={commentIndex}
-          comments={comments.byFormation.get(commentFormation.id) ?? []}
-          modal={modal}
+          canEdit={canEdit}
+          onSave={(text) => commit(setNote(doc, commentIndex, text))}
           anchor={commentFor?.anchor ?? null}
           drop={Boolean(commentFor?.drop)}
           onClose={() => setCommentFor(null)}
@@ -2589,7 +2765,6 @@ const FormationEditor = () => {
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
           flipped={flipped}
-          comments={comments.byFormation}
           onClose={() => setExportOpen(false)}
         /> : null}
       {sheet ? (

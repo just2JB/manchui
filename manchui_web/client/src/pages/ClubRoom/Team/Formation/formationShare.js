@@ -6,6 +6,7 @@
 import {
   DANCER_RADIUS,
   formationLabel,
+  markObject,
   pickDoc,
   stageOutline,
   stageShape,
@@ -198,7 +199,21 @@ function drawMark(ctx, mark, cx, cy, scale, flipped, dark) {
     ctx.lineTo(x2, y2);
     ctx.stroke();
   };
-  if (mark.shape === "dot") {
+  const obj = markObject(mark);
+  if (obj) {
+    // 사물: 위에서 본 모양 (반투명 바탕 + 테두리, 계단은 칸 줄)
+    const w = obj.w * scale;
+    const d = obj.d * scale;
+    ctx.lineWidth = Math.max(1.2, 0.04 * scale);
+    ctx.beginPath();
+    if (obj.round) ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+    else ctx.rect(-w / 2, -d / 2, w, d);
+    ctx.globalAlpha = 0.3;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+    for (let i = 1; i < (obj.steps || 0); i += 1) line(-w / 2, -d / 2 + (d * i) / obj.steps, w / 2, -d / 2 + (d * i) / obj.steps);
+  } else if (mark.shape === "dot") {
     ctx.beginPath();
     ctx.arc(0, 0, Math.max(2, 0.07 * scale), 0, Math.PI * 2);
     ctx.fill();
@@ -221,12 +236,12 @@ function drawMark(ctx, mark, cx, cy, scale, flipped, dark) {
  * 대형 정리표 한 장을 그린 canvas.
  * @param {object} doc
  * @param {{ names?: boolean, notes?: boolean, dark?: boolean, from?: number, to?: number, page?: number, pages?: number }} options
- *   names: 이름 보이기(끄면 번호) · notes: 메모 넣기(comments: 대형 id → 메모 목록) · dark: 어두운 바탕 · flipped: 관객을 위로(무대 180° 돌림)
+ *   names: 이름 보이기(끄면 번호) · notes: 대형 메모 넣기 · dark: 어두운 바탕 · flipped: 관객을 위로(무대 180° 돌림)
  *   from~to: 이 장에 넣을 대형 (번호는 전체 기준)
  */
 export function drawFormationSheet(
   doc,
-  { names = true, notes = true, comments = null, marks = true, dark = true, flipped = false, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
+  { names = true, notes = true, marks = true, dark = true, flipped = false, from = 0, to = doc.formations.length, page = 1, pages = 1 } = {},
 ) {
   const c = dark ? THEMES.dark : THEMES.light;
   const shape = stageShape(doc.stage);
@@ -247,8 +262,7 @@ export function drawFormationSheet(
   measure.font = `13px ${FONT}`;
   // 메모: 한 줄에 하나씩 "· 내용"
   const noteLines = list.map((f) => {
-    const items = notes ? (comments?.get(f.id) ?? []) : [];
-    const text = items.map((cm) => `· ${cm.text}`).join("\n");
+    const text = notes ? String(f.note ?? "").trim() : "";
     return text ? wrapLines(measure, text, CELL_W - 8, NOTE_MAX_LINES) : [];
   });
   const HEAD = 30;

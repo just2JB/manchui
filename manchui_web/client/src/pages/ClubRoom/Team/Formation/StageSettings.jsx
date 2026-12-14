@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { IoAdd, IoBrushOutline, IoRemove, IoTrashOutline } from "react-icons/io5";
-import { EXTRA_MAX, MARK_SHAPES, STAGE_MAX, STAGE_MIN, stageFloor } from "./formationModel";
+import { EXTRA_MAX, GRID_MAX, GRID_MIN, GRID_PRESETS, MARK_SHAPES, STAGE_MAX, STAGE_MIN, gridOf, stageFloor } from "./formationModel";
 import { MarkGlyph } from "./MarkBar";
 
 const SIZE_PRESETS = [
@@ -12,11 +12,12 @@ const SIZE_PRESETS = [
 
 const half = (v) => Math.round(Number(v) * 2) / 2;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const tenth = (v) => Math.round(Number(v) * 10) / 10;
 
 /** − 값 + : 버튼은 반 칸씩 (1칸 = 격자 한 칸), 가운데 숫자는 눌러서 바로 입력 */
-const Stepper = ({ label, value, min, max, step = 0.5, disabled, onChange, compact }) => {
+const Stepper = ({ label, value, min, max, step = 0.5, round = half, unit = "칸", disabled, onChange, compact }) => {
   const set = (raw) => {
-    const v = clamp(half(raw), min, max);
+    const v = clamp(round(raw), min, max);
     if (Number.isFinite(v) && v !== value) onChange(v);
   };
   return (
@@ -42,7 +43,7 @@ const Stepper = ({ label, value, min, max, step = 0.5, disabled, onChange, compa
           step={step}
           defaultValue={value}
           disabled={disabled}
-          aria-label={`${label}(칸)`}
+          aria-label={`${label}(${unit})`}
           onFocus={(e) => e.currentTarget.select()}
           onBlur={(e) => set(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
@@ -163,6 +164,40 @@ const StageSettings = ({
 
           <div className="fmStageSet__card">
             <div className="fmStageSet__head">
+              <strong>격자</strong>
+              <span>한 칸 {gridOf(stage)}m</span>
+            </div>
+            <div className="fmStageSet__presets fmStageSet__presets--2" role="group" aria-label="격자 크기 추천">
+              {GRID_PRESETS.map((p) => {
+                const on = gridOf(stage) === p.value;
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    className={`fmStageSet__preset${on ? " fmStageSet__preset--on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => !on && update({ grid: p.value })}
+                  >
+                    <span>{p.label}</span>
+                    <small>{p.value}m</small>
+                  </button>
+                );
+              })}
+            </div>
+            <Stepper
+              label="한 칸"
+              unit="m"
+              value={gridOf(stage)}
+              min={GRID_MIN}
+              max={GRID_MAX}
+              step={0.1}
+              round={tenth}
+              onChange={(grid) => update({ grid })}
+            />
+          </div>
+
+          <div className="fmStageSet__card">
+            <div className="fmStageSet__head">
               <strong>무대 아래 공간</strong>
               {floorOn ? (
                 <button
@@ -258,13 +293,13 @@ const StageSettings = ({
 
           <div className="fmStageSet__card">
             <div className="fmStageSet__head">
-              <strong>마킹</strong>
+              <strong>마킹 · 사물</strong>
               {marks.length > 0 ? (
                 <button type="button" className="fmPanel__linkBtn" onClick={onClearMarks}>
                   모두 지우기
                 </button>
               ) : (
-                <span>바닥 테이프 표시</span>
+                <span>바닥 테이프 · 큐브 · 계단</span>
               )}
             </div>
             <div className="fmStageSet__marksInfo">
@@ -278,7 +313,7 @@ const StageSettings = ({
               <span>{marks.length > 0 ? `${marks.length}개 표시됨` : "T자 · X자 · +자 · 선 · 점, 색도 고를 수 있어요"}</span>
             </div>
             <button type="button" className="fmStageSet__markBtn" onClick={onStartMarking}>
-              <IoBrushOutline aria-hidden /> 무대에서 마킹하기
+              <IoBrushOutline aria-hidden /> 마킹 · 사물 놓기
             </button>
           </div>
         </>

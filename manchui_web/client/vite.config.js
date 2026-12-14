@@ -20,7 +20,7 @@ export default defineConfig({
   plugins: [react(), pretendardFontDisplayBlock],
   // 관리자 아카이브 그래프에서만 쓰는 d3-force 는 늦게 발견되면 미리 묶은 버전이 어긋나 504 로 화면이 깨진다 → 처음부터 묶기
   optimizeDeps: {
-    include: ["d3-force"],
+    include: ["d3-force", "three", "three/addons/controls/OrbitControls.js"],
   },
   server: {
     host: "0.0.0.0", // 외부 접속 허용

@@ -89,8 +89,69 @@
 .fmPs__stage.fmPreset__stage {
   position: relative;
 }
+/* 미리보기 아래: 발안발 · 발발 · 발옆발 · 발옆옆발 */
+.fmPs__gaps {
+  display: flex;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: var(--club-surface);
+}
+.fmPs__gap {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fmPs__gap--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+@media (max-width: 599px) {
+  .fmPs__gap {
+    padding: 0 5px;
+  }
+}
+/* 미리보기 2D ↔ 3D */
+.fmPs__view3d {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmPs__view3d--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmPs__stage .fm3d {
+  min-height: 0;
+}
 .fmPs__spread {
   position: absolute;
+  z-index: 2;
   left: 6px;
   bottom: 6px;
   display: flex;
@@ -412,7 +473,7 @@
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
   .fmPs__preview {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     padding: 0 6px 12px 12px;
     min-height: 0;
   }

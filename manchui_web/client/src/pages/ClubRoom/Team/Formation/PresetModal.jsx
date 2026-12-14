@@ -1,9 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoChevronBack, IoChevronForward, IoClose } from "react-icons/io5";
+import { IoChevronBack, IoChevronForward, IoClose, IoCubeOutline } from "react-icons/io5";
 import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "./FormationStage";
-import { assignSpots, centerSpotsOn, presetCatalog, sidePositions, spreadSpots } from "./formationModel";
+import {
+  SPACING_PRESETS,
+  assignSpots,
+  centerSpotsOn,
+  presetCatalog,
+  sidePositions,
+  spaceSpots,
+  spotsSpacingEven,
+  spreadSpots,
+} from "./formationModel";
+
+const Formation3D = React.lazy(() => import("./Formation3D"));
 
 const NO_SELECTION = new Set();
 /** 프리셋 간격 (%) */
@@ -54,7 +65,7 @@ function PresetThumb({ spots }) {
  * onlyIds 가 있으면 "고른 사람만 배치": 지금 대형에서 그 사람들만 템플릿 모양으로, 나머지는 그대로.
  * 템플릿은 고른 사람들 자리 가운데에 놓는다.
  */
-const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm, onClose }) => {
+const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = null, onConfirm, onClose }) => {
   const [joinedIds, setJoinedIds] = useState(() => new Set(onlyIds ?? doc.dancers.map((d) => d.id)));
   const joined = useMemo(() => doc.dancers.filter((d) => joinedIds.has(d.id)), [doc.dancers, joinedIds]);
   const left = useMemo(() => doc.dancers.filter((d) => !joinedIds.has(d.id)), [doc.dancers, joinedIds]);
@@ -67,8 +78,12 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm,
   const [itemKey, setItemKey] = useState(catalog[0]?.items[0]?.key ?? null);
   const [centerId, setCenterId] = useState(null);
   const [compare, setCompare] = useState(true);
+  // 미리보기 3D (편집 화면이 3D 보기면 3D 로 시작)
+  const [show3d, setShow3d] = useState(view3d);
   // 간격 (%): 100 = 프리셋 그대로. 무대 왼쪽 아래 버튼으로 10%씩
   const [spacing, setSpacing] = useState(100);
+  // 발안발 · 발발 등으로 정한 가로 간격 (m). 정하면 % 대신 이것
+  const [gapTarget, setGapTarget] = useState(null);
   // 댄서 설정(참여 인원 · 센터)은 한 단계 안쪽 화면
   const [dancerView, setDancerView] = useState(false);
   const activeCenterId = centerId && joinedIds.has(centerId) ? centerId : null;
@@ -99,7 +114,9 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm,
 
   const positions = useMemo(() => {
     if (!item) return base.positions;
-    let spots = spreadSpots(item.spots, spacing / 100, doc.stage);
+    let spots = gapTarget
+      ? spaceSpots(item.spots, gapTarget, doc.stage)
+      : spreadSpots(item.spots, spacing / 100, doc.stage);
     if (onlyIds) {
       // 고른 사람들 지금 자리의 가운데로
       const pts = joined.map((d) => base.positions[d.id]).filter(Boolean);
@@ -113,8 +130,14 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm,
       ...(onlyIds ? {} : sidePositions(left, doc.stage, base.positions)),
       ...assignSpots(spots, joined, doc.stage, base.positions, activeCenterId),
     };
-  }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing, onlyIds]);
+  }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing, gapTarget, onlyIds]);
   const selected = useMemo(() => (activeCenterId ? new Set([activeCenterId]) : NO_SELECTION), [activeCenterId]);
+  const gapEven = !!item && spotsSpacingEven(item.spots);
+  const stepSpacing = (d) => {
+    const from = gapTarget ? 100 : spacing;
+    setGapTarget(null);
+    setSpacing(Math.min(SPACING_MAX, Math.max(SPACING_MIN, from + d)));
+  };
   const itemTitle = item ? [item.presetLabel, item.label].filter(Boolean).join(" · ") : "";
   const nameOf = (dancer) => dancer.name || `댄서 ${doc.dancers.indexOf(dancer) + 1}`;
 
@@ -138,31 +161,53 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm,
             {/* 미리보기: 실제 무대에 놓인 모습 */}
             <section className="fmPs__preview" aria-label="미리보기">
               <div className="fmPs__stage fmPreset__stage">
-                <FormationStage
-                  stage={doc.stage}
-                  dancers={doc.dancers}
-                  marks={doc.stage.marks}
-                  positions={positions}
-                  previousPositions={base.positions}
-                  showGhost={compare}
-                  flipped={flipped}
-                  selectedIds={selected}
-                  canEdit={false}
-                  multiSelectMode={false}
-                  onSelectionChange={(ids) => {
-                    const id = [...ids][0] ?? null;
-                    setCenterId(id && joinedIds.has(id) ? id : null);
-                  }}
-                  onDragStart={noop}
-                  onDrag={noop}
-                  onDragEnd={noop}
-                />
+                {show3d ? (
+                  <React.Suspense fallback={<div className="fm3d" />}>
+                    <Formation3D
+                      stage={doc.stage}
+                      dancers={doc.dancers}
+                      positions={positions}
+                      previousPositions={compare ? base.positions : null}
+                      selectedIds={selected}
+                      onSelect={(id) => setCenterId(id && joinedIds.has(id) ? id : null)}
+                    />
+                  </React.Suspense>
+                ) : (
+                  <FormationStage
+                    stage={doc.stage}
+                    dancers={doc.dancers}
+                    marks={doc.stage.marks}
+                    positions={positions}
+                    previousPositions={base.positions}
+                    showGhost={compare}
+                    flipped={flipped}
+                    selectedIds={selected}
+                    canEdit={false}
+                    multiSelectMode={false}
+                    onSelectionChange={(ids) => {
+                      const id = [...ids][0] ?? null;
+                      setCenterId(id && joinedIds.has(id) ? id : null);
+                    }}
+                    onDragStart={noop}
+                    onDrag={noop}
+                    onDragEnd={noop}
+                  />
+                )}
+                <button
+                  type="button"
+                  className={`fmPs__view3d${show3d ? " fmPs__view3d--on" : ""}`}
+                  aria-pressed={show3d}
+                  onClick={() => setShow3d((v) => !v)}
+                  title="3D 로 보기"
+                >
+                  <IoCubeOutline aria-hidden /> 3D
+                </button>
                 <div className="fmPs__spread" role="group" aria-label="간격">
                   <button
                     type="button"
                     className="fmPs__spreadBtn"
-                    onClick={() => setSpacing((v) => Math.max(SPACING_MIN, v - SPACING_STEP))}
-                    disabled={spacing <= SPACING_MIN}
+                    onClick={() => stepSpacing(-SPACING_STEP)}
+                    disabled={!gapTarget && spacing <= SPACING_MIN}
                     aria-label="간격 좁히기"
                     title="간격 좁히기"
                   >
@@ -171,18 +216,21 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm,
                   <button
                     type="button"
                     className="fmPs__spreadValue"
-                    onClick={() => setSpacing(100)}
-                    disabled={spacing === 100}
+                    onClick={() => {
+                      setSpacing(100);
+                      setGapTarget(null);
+                    }}
+                    disabled={spacing === 100 && !gapTarget}
                     title="원래 간격으로"
-                    aria-label={`간격 ${spacing}%, 누르면 원래대로`}
+                    aria-label={`간격 ${gapTarget ? `${gapTarget}m` : `${spacing}%`}, 누르면 원래대로`}
                   >
-                    {spacing}%
+                    {gapTarget ? `${gapTarget}m` : `${spacing}%`}
                   </button>
                   <button
                     type="button"
                     className="fmPs__spreadBtn"
-                    onClick={() => setSpacing((v) => Math.min(SPACING_MAX, v + SPACING_STEP))}
-                    disabled={spacing >= SPACING_MAX}
+                    onClick={() => stepSpacing(SPACING_STEP)}
+                    disabled={!gapTarget && spacing >= SPACING_MAX}
                     aria-label="간격 넓히기"
                     title="간격 넓히기"
                   >
@@ -190,6 +238,22 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm,
                   </button>
                 </div>
               </div>
+              {gapEven ? (
+                <div className="fmPs__gaps" role="group" aria-label="가로 간격">
+                  {SPACING_PRESETS.map((sp) => (
+                    <button
+                      key={sp.label}
+                      type="button"
+                      className={`fmPs__gap${gapTarget === sp.value ? " fmPs__gap--on" : ""}`}
+                      aria-pressed={gapTarget === sp.value}
+                      onClick={() => setGapTarget(gapTarget === sp.value ? null : sp.value)}
+                      title={`옆 사람과 ${sp.value}m`}
+                    >
+                      {sp.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <div className="fmPs__caption">
                 <span className="fmPs__captionText">
                   {compare ? <span className="fmPs__from">{baseLabel} →</span> : null}

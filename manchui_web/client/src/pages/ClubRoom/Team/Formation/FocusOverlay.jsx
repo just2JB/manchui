@@ -3,13 +3,14 @@ import { IoChevronBack, IoChevronForward, IoPause, IoPlay } from "react-icons/io
 import { formatTime } from "./formationModel";
 
 /**
- * 무대 전체 보기에서 무대 위에 띄우는 것: 대형 이름(위) · 재생 조절(아래).
+ * 무대 전체 보기에서 무대 위에 띄우는 것: 대형 이름 · 메모(위) · 재생 조절(아래).
  * secondsToNext: 다음 대형으로 움직이기 시작할 때까지 남은 초 (없으면 null)
  */
 const FocusOverlay = ({
   index,
   count,
   label,
+  note = "",
   moving,
   secondsToNext,
   playing,
@@ -38,6 +39,11 @@ const FocusOverlay = ({
         </span>
       ) : null}
     </div>
+    {note ? (
+      <p key={`n${index}`} className="fmFocusNote">
+        {note}
+      </p>
+    ) : null}
     <div className="fmFocusPlay" role="group" aria-label="재생 조절">
       <div className="fmFocusPlay__buttons">
         <button

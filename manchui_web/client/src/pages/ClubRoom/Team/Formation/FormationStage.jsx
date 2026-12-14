@@ -1,13 +1,18 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoAdd, IoContractOutline, IoRemove, IoScanOutline } from "react-icons/io5";
 import { MarkGlyph } from "./MarkBar";
+import { placePanel } from "./placePanel";
 import {
   DANCER_RADIUS,
   cubicPoint,
   curveAnchors,
   curveControls,
+  distanceMarks,
+  gridXs,
+  gridYs,
   isTwoPointCurve,
+  markObject,
   stageOutline,
   stageShape,
 } from "./formationModel";
@@ -71,6 +76,7 @@ function numberInk(hex) {
 }
 
 const PATH_TRIM = DANCER_RADIUS + 0.06;
+
 
 /** 3차 베지어의 blossom f(u, v, w) */
 function blossom(pts, u, v, w) {
@@ -162,12 +168,16 @@ const FormationStage = ({
   onMarkAdd,
   onMarkSelect,
   onMarkMove,
+  facingRing = null,
+  facingPanel = null,
 }) => {
   const svgRef = useRef(null);
   const markDragRef = useRef(null);
   const gestureRef = useRef(null);
   const touchesRef = useRef(new Map());
   const [marquee, setMarquee] = useState(null);
+  // 꾹 눌러 영역 고르기가 준비된 자리 (표시용)
+  const [armedAt, setArmedAt] = useState(null);
   // 거리 숫자: 올리면(호버) 그 선을 강조, 누르면 고정 { axis: "x" | "y", at }
   const [distHover, setDistHover] = useState(null);
   const [distPin, setDistPin] = useState(null);
@@ -223,6 +233,114 @@ const FormationStage = ({
 
   const fallback = { x: width / 2, y: depth / 2 };
   const positionOf = (id) => positions[id] ?? fallback;
+  /** 저장 좌표 방향(0 = 관객 쪽) → 화면 방향 단위 벡터 */
+  const viewDir = (deg) => {
+    const a = ((deg || 0) * Math.PI) / 180;
+    let x = Math.sin(a);
+    let y = Math.cos(a);
+    if (flipped) {
+      x = -x;
+      y = -y;
+    }
+    if (mirrored) x = -x;
+    return { x, y };
+  };
+  const ringDragRef = useRef(null);
+  // 방향 원을 잡고 있는 손가락 · 마우스 자리 (가운데에서 선을 이어 잡힌 걸 보여 준다)
+  const [ringTouch, setRingTouch] = useState(null);
+  const panelRef = useRef(null);
+  const hostRef = useRef(null);
+  // 3D 설정 창: 방향 원 둘레 (원 · 사람을 가리지 않게). 화면 이동 · 확대 · 창 크기가 바뀌어도 따라가게 매 프레임 확인
+  const panelOpen = Boolean(facingRing && facingPanel);
+  useLayoutEffect(() => {
+    if (!panelOpen) return undefined;
+    let raf = 0;
+    let last = "";
+    const place = () => {
+      raf = requestAnimationFrame(place);
+      const panel = panelRef.current;
+      const svg = svgRef.current;
+      const host = hostRef.current;
+      const anchor = panel?.dataset.anchor;
+      const ctm = svg?.getScreenCTM();
+      if (!panel || !host || !anchor || !ctm) return;
+      const rect = host.getBoundingClientRect();
+      const key = `${anchor}|${ctm.a},${ctm.e},${ctm.f}|${rect.left},${rect.top},${rect.width},${rect.height}|${panel.offsetWidth},${panel.offsetHeight}`;
+      if (key === last) return;
+      last = key;
+      const [ax, ay, ar] = anchor.split(",").map(Number);
+      const pt = new DOMPoint(ax, ay).matrixTransform(ctm);
+      const r = ar * Math.hypot(ctm.a, ctm.b);
+      const x = pt.x - rect.left;
+      const y = pt.y - rect.top;
+      placePanel(panel, host, { x0: x - r, y0: y - r, x1: x + r, y1: y + r });
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [panelOpen]);
+  // 3D 설정: 고른 사람들 가운데 원 · 손잡이를 돌려 방향 (45° 단위)
+  const ring = (() => {
+    if (!facingRing) return null;
+    const pts = facingRing.ids.map((id) => positions[id]).filter(Boolean);
+    if (pts.length === 0) return null;
+    const c = { x: pts.reduce((a, q) => a + q.x, 0) / pts.length, y: pts.reduce((a, q) => a + q.y, 0) / pts.length };
+    const radius = Math.max(0.9, ...pts.map((q) => Math.hypot(q.x - c.x, q.y - c.y) + DANCER_RADIUS + 0.35));
+    return { c, radius };
+  })();
+  const ringAngle = (e) => {
+    const q = toView(toStagePoint(svgRef.current, e.clientX, e.clientY));
+    const deg = (Math.atan2(q.x - ring.c.x, q.y - ring.c.y) * 180) / Math.PI;
+    return (((Math.round(deg / 45) * 45) % 360) + 360) % 360;
+  };
+  const ringEl = ring
+    ? (() => {
+        const cv = toView(ring.c);
+        const d = viewDir(facingRing.facing ?? 0);
+        const hx = cv.x + d.x * ring.radius;
+        const hy = cv.y + d.y * ring.radius;
+        const down = (e) => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          ringDragRef.current = e.pointerId;
+          setRingTouch(toStagePoint(svgRef.current, e.clientX, e.clientY));
+          facingRing.onRotate(null, "start");
+          facingRing.onRotate(ringAngle(e), "move");
+        };
+        const move = (e) => {
+          if (ringDragRef.current !== e.pointerId) return;
+          setRingTouch(toStagePoint(svgRef.current, e.clientX, e.clientY));
+          facingRing.onRotate(ringAngle(e), "move");
+        };
+        const up = (e) => {
+          if (ringDragRef.current !== e.pointerId) return;
+          ringDragRef.current = null;
+          setRingTouch(null);
+          facingRing.onRotate(null, "end");
+        };
+        const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
+        return (
+          <g className={`fmFacingRing${ringTouch ? " fmFacingRing--active" : ""}`}>
+            <circle cx={cv.x} cy={cv.y} r={ring.radius} className="fmFacingRing__band" />
+            {ringTouch ? (
+              <>
+                <line x1={cv.x} y1={cv.y} x2={ringTouch.x} y2={ringTouch.y} className="fmFacingRing__pull" />
+                <circle cx={ringTouch.x} cy={ringTouch.y} r={0.13} className="fmFacingRing__finger" />
+              </>
+            ) : null}
+            {Array.from({ length: 8 }, (_, k) => {
+              const t = viewDir(k * 45);
+              return <circle key={k} cx={cv.x + t.x * ring.radius} cy={cv.y + t.y * ring.radius} r={0.06} className="fmFacingRing__tick" />;
+            })}
+            <line x1={cv.x} y1={cv.y} x2={hx} y2={hy} className="fmFacingRing__spoke" />
+            <circle cx={hx} cy={hy} r={ringTouch ? 0.24 : 0.17} className={`fmFacingRing__knob${facingRing.facing == null ? " fmFacingRing__knob--mixed" : ""}`} />
+            {/* 잡는 곳: 원 둘레 전체 */}
+            <circle cx={cv.x} cy={cv.y} r={ring.radius} className="fmFacingRing__hit" {...handlers} />
+            <circle cx={hx} cy={hy} r={0.3} className="fmFacingRing__hit fmFacingRing__hit--knob" {...handlers} />
+          </g>
+        );
+      })()
+    : null;
 
   /** 화면 좌표 (clientX, clientY) 의 무대 점이 그대로 있도록 배율을 바꾼다 */
   const zoomAround = useCallback((nextZoom, clientX, clientY) => {
@@ -297,6 +415,7 @@ const FormationStage = ({
     if (gesture?.kind === "dancer" && gesture.moved && gesture.canDrag) onDragEnd();
     if (gesture?.kind === "curve" && gesture.moved) onCurveEnd?.();
     if (gesture?.kind === "marquee") setMarquee(null);
+    setArmedAt(null);
     gestureRef.current = null;
   };
 
@@ -435,6 +554,9 @@ const FormationStage = ({
       onMarkAdd?.(toView(toStagePoint(svg, event.clientX, event.clientY)));
       return;
     }
+    const touch = event.pointerType === "touch";
+    // 빈 곳 끌기 = 화면 이동. Shift · Ctrl 끌기, 꾹 누른 다음 끌기 = 영역 고르기
+    const panFirst = !(event.shiftKey || event.ctrlKey || event.metaKey);
     gestureRef.current = {
       kind: "marquee",
       additive: isAdditive(event),
@@ -443,17 +565,18 @@ const FormationStage = ({
       moved: false,
       longPressed: false,
       pressTimer: null,
+      // 끌기 = 화면 이동, 꾹 누른 다음 움직이면 영역 고르기 (armed). 무대 메뉴는 오른쪽 클릭만
+      touch,
+      panFirst,
+      armed: false,
     };
     const gesture = gestureRef.current;
-    // 빈 무대 꾹 누르기: 무대 메뉴
-    if (onStageMenu) {
-      const { clientX, clientY } = event;
+    if (panFirst) {
       gesture.pressTimer = window.setTimeout(() => {
         if (gestureRef.current !== gesture || gesture.moved) return;
-        gesture.longPressed = true;
-        setMarquee(null);
+        gesture.armed = true;
+        setArmedAt(gesture.startPoint);
         navigator.vibrate?.(12);
-        onStageMenu(toView(toStagePoint(svg, clientX, clientY)), clientX, clientY);
       }, LONG_PRESS_MS);
     }
     svg.setPointerCapture(event.pointerId);
@@ -492,6 +615,17 @@ const FormationStage = ({
     }
 
     if (gesture.longPressed) return; // 메뉴를 띄웠으면 끌지 않는다
+    // 빈 곳을 바로 끌면 화면 이동 (꾹 누른 다음이면 아래로 내려가 영역 고르기)
+    if (gesture.kind === "marquee" && gesture.panFirst && !gesture.armed && !gesture.moved) {
+      if (Math.hypot(event.clientX - gesture.startClient.x, event.clientY - gesture.startClient.y) < DRAG_THRESHOLD_PX) return;
+      if (gesture.pressTimer) window.clearTimeout(gesture.pressTimer);
+      const scale = unitsPerPixel(svgRef.current);
+      const dx = event.clientX - gesture.startClient.x;
+      const dy = event.clientY - gesture.startClient.y;
+      gestureRef.current = { kind: "pan", last: { x: event.clientX, y: event.clientY }, scale };
+      setView((v) => ({ ...v, cx: v.cx - dx * scale, cy: v.cy - dy * scale }));
+      return;
+    }
     if (!gesture.moved) {
       const dist = Math.hypot(
         event.clientX - gesture.startClient.x,
@@ -499,6 +633,7 @@ const FormationStage = ({
       );
       if (dist < DRAG_THRESHOLD_PX) return;
       gesture.moved = true;
+      if (gesture.armed) setArmedAt(null);
       if (gesture.pressTimer) window.clearTimeout(gesture.pressTimer);
       if (gesture.kind === "dancer" && gesture.canDrag) onDragStart(gesture.ids);
       if (gesture.kind === "curve") onCurveStart?.();
@@ -559,7 +694,10 @@ const FormationStage = ({
     }
 
     setMarquee(null);
+    setArmedAt(null);
     if (cancelled || gesture.longPressed) return;
+    // 꾹 누르고 그냥 떼면 아무것도 안 한다
+    if (!gesture.moved && gesture.armed) return;
     if (!gesture.moved) {
       if (!gesture.additive) onSelectionChange(new Set());
       return;
@@ -575,28 +713,28 @@ const FormationStage = ({
     onSelectionChange(next);
   };
 
-  // 격자는 본무대에만 (1m 간격)
+  // 격자는 본무대에만 (무대 설정의 한 칸, 가운데 · 앞 가장자리에서 시작)
   const gridLines = [];
-  for (let x = 1; x < width; x += 1) {
+  for (const x of gridXs(stage, 0, width)) {
     const a = toView({ x, y: 0 });
     const b = toView({ x, y: depth });
     gridLines.push(<line key={`gx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
   }
-  for (let y = 1; y < depth; y += 1) {
+  for (const y of gridYs(stage, 0, depth)) {
     const a = toView({ x: 0, y });
     const b = toView({ x: width, y });
     gridLines.push(<line key={`gy${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
   }
   // 무대 바닥: 본무대 + 돌출 무대를 한 덩어리로 (사이에 선이 안 생기게)
   const t = shape.thrust;
-  // 돌출 무대 격자: 본무대와 같은 1m 칸에 맞춘다
+  // 돌출 무대 격자: 본무대와 같은 칸에 맞춘다
   if (t) {
-    for (let x = Math.floor(t.x) + 1; x < t.x + t.width; x += 1) {
+    for (const x of gridXs(stage, t.x, t.x + t.width)) {
       const a = toView({ x, y: depth });
       const b = toView({ x, y: depth + t.depth });
       gridLines.push(<line key={`tx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
     }
-    for (let y = Math.floor(depth) + 1; y < depth + t.depth; y += 1) {
+    for (const y of gridYs(stage, depth, depth + t.depth)) {
       const a = toView({ x: t.x, y });
       const b = toView({ x: t.x + t.width, y });
       gridLines.push(<line key={`ty${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
@@ -656,19 +794,14 @@ const FormationStage = ({
   const thrust = shape.thrust;
   const frontAt = (x) =>
     thrust && x >= thrust.x - 1e-6 && x <= thrust.x + thrust.width + 1e-6 ? depth + thrust.depth : depth;
-  const distanceMarks = [];
-  for (let k = 0; k <= width / 2 + 1e-6; k += 2) {
-    for (const sign of k === 0 ? [1] : [-1, 1]) {
-      const x = width / 2 + sign * k;
-      const fy = frontAt(x);
-      distanceMarks.push(
-        distMark(`dx${sign}${k}`, "x", x, k, { x, y: fy }, { x, y: fy + 0.1 }, { x, y: fy + 0.26 }),
-      );
-    }
+  const distMarks = [];
+  const marksAt = distanceMarks(stage);
+  for (const { x, label, key } of marksAt.xs) {
+    const fy = frontAt(x);
+    distMarks.push(distMark(`dx${key}`, "x", x, label, { x, y: fy }, { x, y: fy + 0.1 }, { x, y: fy + 0.26 }));
   }
-  for (let k = 2; k <= depth + 1e-6; k += 2) {
-    const y = depth - k;
-    distanceMarks.push(distMark(`dy${k}`, "y", y, k, { x: 0, y }, { x: -0.1, y }, { x: -0.26, y }));
+  for (const { y, label } of marksAt.ys) {
+    distMarks.push(distMark(`dy${label}`, "y", y, label, { x: 0, y }, { x: -0.1, y }, { x: -0.26, y }));
   }
   // 강조한 거리의 선: 본무대를 가로지른다
   const distLine = distActive
@@ -769,7 +902,7 @@ const FormationStage = ({
     </div>
   );
   return (
-    <div className="fmStageView">
+    <div className="fmStageView" ref={hostRef}>
       <svg
         ref={svgRef}
         className={`fmStage${tween ? " fmStage--tween" : ""}${markMode ? " fmStage--marking" : ""}${orientAnim}`}
@@ -793,7 +926,8 @@ const FormationStage = ({
           onPointerDown={handleBackgroundPointerDown}
           onContextMenu={(e) => {
             e.preventDefault();
-            if (!onStageMenu || markMode) return;
+            // 터치 꾹 누르기는 영역 고르기 (메뉴 없음)
+            if (!onStageMenu || markMode || gestureRef.current?.touch) return;
             onStageMenu(toView(toStagePoint(svgRef.current, e.clientX, e.clientY)), e.clientX, e.clientY);
           }}
         />
@@ -825,7 +959,7 @@ const FormationStage = ({
             pointerEvents="none"
           />
         ) : null}
-        <g>{distanceMarks}</g>
+        <g>{distMarks}</g>
         <g pointerEvents="none">
           {gridLines}
           <line x1={centerA.x} y1={centerA.y} x2={centerB.x} y2={centerB.y} className="fmStage__center" />
@@ -847,6 +981,7 @@ const FormationStage = ({
           {marks.map((mark) => {
             const p = toView(mark);
             const selected = markMode && mark.id === selectedMarkId;
+            const obj = markObject(mark);
             return (
               <g
                 key={mark.id}
@@ -882,8 +1017,14 @@ const FormationStage = ({
                 }}
               >
                 {markMode ? <circle r={0.32} className="fmMark__hit" /> : null}
-                {selected ? <circle r={0.3} className="fmMark__ring" /> : null}
-                <MarkGlyph shape={mark.shape} color={mark.color} />
+                {selected ? (
+                  obj ? (
+                    <rect x={-obj.w / 2 - 0.08} y={-obj.d / 2 - 0.08} width={obj.w + 0.16} height={obj.d + 0.16} rx={0.08} className="fmMark__ring" />
+                  ) : (
+                    <circle r={0.3} className="fmMark__ring" />
+                  )
+                ) : null}
+                <MarkGlyph shape={mark.shape} color={mark.color} size={mark.size} />
               </g>
             );
           })}
@@ -947,6 +1088,7 @@ const FormationStage = ({
           </g>
         ) : null}
 
+        {armedAt ? <circle cx={armedAt.x} cy={armedAt.y} r={0.4} className="fmStage__armed" pointerEvents="none" /> : null}
         {marquee ? (
           <rect
             x={marquee.x}
@@ -984,10 +1126,47 @@ const FormationStage = ({
               <text className="fmDancer__name" y={DANCER_RADIUS + 0.34}>
                 {dancer.name}
               </text>
+              {selected ? (
+                // 고른 사람: 보는 쪽 화살표 + 오른쪽에 세로로 몸 높이 점 4개, 위부터 채움 (서기 1 · 숙이기 2 · 앉기 3 · 눕기 4개 채움)
+                <g className="fmDancer__pose" aria-hidden="true">
+                  {(() => {
+                    const d = viewDir(positions[dancer.id]?.facing ?? 0);
+                    const n = { x: -d.y, y: d.x };
+                    const r0 = DANCER_RADIUS + 0.06;
+                    const r1 = DANCER_RADIUS + 0.22;
+                    return (
+                      <polygon
+                        className="fmDancer__arrow"
+                        points={`${d.x * r1},${d.y * r1} ${d.x * r0 + n.x * 0.1},${d.y * r0 + n.y * 0.1} ${d.x * r0 - n.x * 0.1},${d.y * r0 - n.y * 0.1}`}
+                      />
+                    );
+                  })()}
+                  {[0, 1, 2, 3].map((k) => (
+                    <circle
+                      key={k}
+                      className={`fmDancer__lvl${k <= Math.round(positions[dancer.id]?.level || 0) ? " fmDancer__lvl--on" : ""}`}
+                      cx={DANCER_RADIUS + 0.3}
+                      cy={(k - 1.5) * 0.13}
+                      r={0.045}
+                    />
+                  ))}
+                </g>
+              ) : null}
             </g>
           );
         })}
+        {ringEl}
       </svg>
+      {ring && facingPanel ? (
+        <div
+          ref={panelRef}
+          className="fmFacingPanel"
+          style={{ visibility: "hidden" }}
+          data-anchor={`${toView(ring.c).x},${toView(ring.c).y},${ring.radius}`}
+        >
+          {facingPanel}
+        </div>
+      ) : null}
 
       {zoomTarget ? createPortal(zoomEl, zoomTarget) : zoomEl}
     </div>

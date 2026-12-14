@@ -1,0 +1,431 @@
+/* 대형 메모 (한 대형에 하나) */
+.fmNote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+.fmNote__input {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.14));
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.fmNote__input:focus {
+  outline: none;
+  border-color: var(--club-text);
+}
+.fmNote__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fmNote__count {
+  margin-right: auto;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmNote__clear,
+.fmNote__done {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmNote__done {
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-weight: 700;
+}
+.fmNote__text {
+  margin: 0;
+  padding: 8px 0 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* 무대 위에 띄우는 지금 대형 메모 (재생 중) */
+.fmStageNote {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 2;
+  max-width: min(420px, calc(100% - 32px));
+  max-height: 40%;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  pointer-events: none;
+  animation: fmMotionFade 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmStageNote {
+    animation: none;
+  }
+}
+/* 무대 전체 보기: 이름 알약 아래 */
+.fmFocusNote {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  z-index: 3;
+  max-width: min(480px, calc(100% - 32px));
+  max-height: 30%;
+  margin: 0;
+  padding: 8px 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--club-surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--club-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* 3D 보기 */
+.fm3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  touch-action: none;
+}
+/* 꾹 눌러 영역 고르기 준비됨: 누른 자리 표시 */
+.fmStage__armed {
+  fill: rgba(var(--club-accent-rgb), 0.15);
+  stroke: var(--club-accent);
+  stroke-width: 0.04;
+}
+.fm3d__armed {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 2px solid var(--club-accent);
+  border-radius: 50%;
+  background: rgba(var(--club-accent-rgb), 0.15);
+  pointer-events: none;
+}
+.fm3d__armed[hidden] {
+  display: none;
+}
+.fm3d--armed canvas {
+  cursor: crosshair;
+}
+/* 3D Shift + 끌기 영역 */
+.fm3d__marquee {
+  position: absolute;
+  border: 1px dashed var(--club-accent);
+  background: rgba(var(--club-accent-rgb), 0.12);
+  pointer-events: none;
+}
+.fm3d__marquee[hidden] {
+  display: none;
+}
+.fm3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.fm3d canvas:active {
+  cursor: grabbing;
+}
+.fm3d__fail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+}
+/* 3D 설정 창 (몸 높이): 고른 사람들 둘레 원 바로 아래에 뜬다 */
+.fmFacingPanel {
+  position: absolute;
+  z-index: 4;
+}
+.fm3dPose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--club-surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgba(var(--club-ink-rgb), 0.08);
+}
+.fm3dPose__title {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* 몸 높이 */
+.fmPose__levels {
+  display: flex;
+  gap: 4px;
+}
+.fmPose__level {
+  flex: 1;
+  padding: 6px 0;
+  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.fmPose__level--on {
+  border-color: var(--club-text);
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-weight: 700;
+}
+
+/* 마킹 바: 사물 버튼 · 크기 */
+.fmMarkBar__objLabel {
+  display: none;
+}
+@media (min-width: 900px) {
+  .fmMarkBar__btn--obj {
+    display: inline-flex;
+    gap: 4px;
+    width: auto;
+    padding: 0 10px 0 8px;
+    border-radius: 999px;
+  }
+  .fmMarkBar__objLabel {
+    display: inline;
+    font-size: 0.75rem;
+  }
+}
+
+/* 마킹 바 2줄: 종류 · 모양 · 완료 / 색 · 돌리기 · 크기 · 지우기 */
+.fmMarkBar__kind {
+  flex: none;
+  display: inline-flex;
+  margin-right: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+}
+.fmMarkBar__kindBtn {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fmMarkBar__kindBtn--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmMarkBar__row--sub {
+  gap: 4px;
+}
+.fmMarkBar__step {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.fmMarkBar__value {
+  min-width: 40px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.fmMarkBar__del {
+  color: var(--club-text-muted);
+}
+.fmMarkBar__del:hover {
+  color: #ef4444;
+}
+
+/* 3D 설정 창: 이름 · 닫기 / 몸 높이 / 안내 */
+.fm3dPose__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fm3dPose__close {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--club-text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.fm3dPose .fmPose__levels {
+  width: 216px;
+}
+/* 폰: 아래 메뉴 위에 납작하게 */
+.fmSelDock__pose {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(var(--club-ink-rgb), 0.08);
+}
+.fmSelDock__pose .fm3dPose {
+  padding: 0;
+  gap: 6px;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.fmSelDock__pose .fmPose__levels {
+  width: 100%;
+}
+.fm3dPose__hint {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+
+/* 평면 무대: 방향 원 · 정한 방향 점 */
+.fmFacingRing__band {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.04;
+  stroke-opacity: 0.85;
+  pointer-events: none;
+}
+.fmFacingRing__tick {
+  fill: #fff;
+  fill-opacity: 0.6;
+  pointer-events: none;
+}
+.fmFacingRing__spoke {
+  stroke: #fff;
+  stroke-width: 0.03;
+  stroke-opacity: 0.6;
+  pointer-events: none;
+}
+.fmFacingRing__knob {
+  fill: #fff;
+  pointer-events: none;
+}
+.fmFacingRing__knob--mixed {
+  fill-opacity: 0.5;
+}
+/* 잡는 중: 원을 굵게, 가운데에서 손가락까지 선 */
+.fmFacingRing--active .fmFacingRing__band {
+  stroke-width: 0.07;
+  stroke-opacity: 1;
+}
+.fmFacingRing__pull {
+  stroke: #fff;
+  stroke-width: 0.04;
+  stroke-dasharray: 0.12 0.08;
+  pointer-events: none;
+}
+.fmFacingRing__finger {
+  fill: #fff;
+  fill-opacity: 0.35;
+  stroke: #fff;
+  stroke-width: 0.03;
+  pointer-events: none;
+}
+.fmFacingRing__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 0.45;
+  pointer-events: stroke;
+  cursor: grab;
+}
+.fmFacingRing__hit--knob {
+  fill: transparent;
+  pointer-events: all;
+}
+.fmFacingRing__hit:active {
+  cursor: grabbing;
+}
+/* 평면 무대: 고른 사람의 보는 쪽 화살표 · 몸 높이 점 */
+.fmDancer__pose {
+  pointer-events: none;
+}
+.fmDancer__arrow {
+  fill: #fff;
+}
+.fmDancer__lvl {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.02;
+  stroke-opacity: 0.7;
+}
+.fmDancer__lvl--on {
+  fill: #fff;
+  stroke-opacity: 1;
+}
+
+/* 간격 슬라이더 옆: 발안발 · 발발 · 발옆발 · 발옆옆발 */
+.fmSelBar__presets {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.fmSelBar__alignBtn--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmSelBar__anchor {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmSelBar__anchor select {
+  max-width: 96px;
+  padding: 4px 6px;
+  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.14));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+}
+.fmSelBar__even {
+  border: 1px solid var(--club-text-muted);
+}

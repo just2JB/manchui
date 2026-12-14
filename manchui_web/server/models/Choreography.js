@@ -12,6 +12,7 @@ const mongoose = require("mongoose");
  * dancers/formations 는 라우트에서 모양을 검사·정리한 뒤 통째로 저장한다.
  *   dancer:    { id, name, color, memberId|null }
  *   formation: { id, name, holdMs, transitionMs, positions: { [dancerId]: { x, y } } }
+ *              positions 값에 3D 보기용 facing(도) · level(0 서기 · 1 숙이기 · 2 앉기 · 3 눕기), note(대형 메모)
  *
  * version: 저장할 때마다 1 씩 올린다. 클라이언트가 가진 version 이 다르면
  * 다른 사람이 먼저 저장한 것이므로 덮어쓰지 않는다.
@@ -49,6 +50,8 @@ const choreographySchema = new mongoose.Schema(
       right: { type: Number, default: 0 },
       /** 돌출 무대 { width, depth, offset } 또는 null */
       thrust: { type: mongoose.Schema.Types.Mixed, default: null },
+      /** 격자 한 칸 (m) */
+      grid: { type: Number, default: 1 },
       /** 바닥 마킹 [{ id, x, y, shape, color }] */
       marks: { type: [mongoose.Schema.Types.Mixed], default: [] },
     },

@@ -3,12 +3,13 @@ import { createPortal } from "react-dom";
 import { IoTrashOutline } from "react-icons/io5";
 import { DANCER_COLORS } from "./formationModel";
 import { DancerNameInput } from "./DancerPanel";
+import { IoCubeOutline } from "react-icons/io5";
 
 /**
  * 댄서를 꾹 누르거나 우클릭하면 그 자리에 뜨는 메뉴.
- * 고른 사람들의 이름(한 명씩)·색(한꺼번에)을 바꾸거나 안무에서 뺀다.
+ * 고른 사람들의 이름(한 명씩)·색(한꺼번에)을 바꾸거나 3D 설정(방향 · 높이)을 열거나 안무에서 뺀다.
  */
-const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove }) => {
+const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPose3d }) => {
   const boxRef = useRef(null);
   const count = dancers.length;
 
@@ -73,6 +74,18 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove }) => 
           />
         ))}
       </div>
+      {onPose3d ? (
+        <button
+          type="button"
+          className="fmMenu__item"
+          onClick={() => {
+            onClose();
+            onPose3d();
+          }}
+        >
+          <IoCubeOutline aria-hidden /> 3D 설정 (방향 · 높이)
+        </button>
+      ) : null}
       <button
         type="button"
         className="fmMenu__item fmMenu__item--danger"

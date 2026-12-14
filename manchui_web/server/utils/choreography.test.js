@@ -65,6 +65,50 @@ describe("값 정리", () => {
     assert.deepEqual(r.value.formations[0].positions, { d1: { x: 0, y: 8 } });
   });
 
+  test("3D 방향 · 몸 높이: 범위 안으로, 기본값은 뺀다", () => {
+    const r = clean({
+      dancers: [
+        { id: "d1", name: "A" },
+        { id: "d2", name: "B" },
+      ],
+      formations: [
+        {
+          id: "f1",
+          positions: { d1: { x: 1, y: 1, facing: -90, level: 9 }, d2: { x: 1, y: 1, facing: 360, level: 0 } },
+        },
+      ],
+    });
+    assert.deepEqual(r.value.formations[0].positions, {
+      d1: { x: 1, y: 1, facing: 270, level: 3 },
+      d2: { x: 1, y: 1 },
+    });
+  });
+
+  test("사물(큐브 · 계단 …)은 크기 배율을 범위 안으로, 마킹은 크기 없음", () => {
+    const r = clean({
+      stage: {
+        width: 10,
+        depth: 8,
+        marks: [
+          { id: "m1", x: 1, y: 1, shape: "stairs", size: 9 },
+          { id: "m2", x: 1, y: 1, shape: "cube", size: 1 },
+          { id: "m3", x: 1, y: 1, shape: "t", size: 2 },
+        ],
+      },
+    });
+    const [m1, m2, m3] = r.value.stage.marks;
+    assert.equal(m1.shape, "stairs");
+    assert.equal(m1.size, 3);
+    assert.equal(m2.size, undefined);
+    assert.equal(m3.size, undefined);
+  });
+
+  test("대형 메모는 한 개, 길이 제한", () => {
+    const r = clean({ formations: [{ id: "f1", positions: {}, note: "  a\r\nb" + "x".repeat(900) }] });
+    assert.equal(r.value.formations[0].note.length, LIMITS.note);
+    assert.ok(r.value.formations[0].note.startsWith("a\nb"));
+  });
+
   test("무대 아래 공간·돌출 무대만큼 범위가 넓어진다", () => {
     const r = clean({
       stage: { width: 10, depth: 8, left: 2, front: 1, thrust: { width: 2, depth: 3 } },
@@ -79,6 +123,13 @@ describe("값 정리", () => {
     assert.equal(stage.depth, 8);
     assert.equal(stage.back, LIMITS.stageExtraMax);
     assert.equal(stage.thrust, null);
+  });
+
+  test("격자 한 칸: 기본 1m, 0.3~2m", () => {
+    assert.equal(clean({ stage: { width: 10, depth: 8 } }).value.stage.grid, 1);
+    assert.equal(clean({ stage: { width: 10, depth: 8, grid: 0.6 } }).value.stage.grid, 0.6);
+    assert.equal(clean({ stage: { width: 10, depth: 8, grid: 0.01 } }).value.stage.grid, 0.3);
+    assert.equal(clean({ stage: { width: 10, depth: 8, grid: null } }).value.stage.grid, 1);
   });
 
   test("마킹: 잘못된 항목은 빼고 값은 정리", () => {

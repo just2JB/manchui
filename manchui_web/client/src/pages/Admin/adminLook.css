@@ -22,6 +22,15 @@ body[data-club-theme] .admin-layout,
   --admin-on-primary: #000000;
   --admin-line: rgba(255, 255, 255, 0.07);
   --admin-hover: rgba(255, 255, 255, 0.06);
+  /* 상태 색: 기다림(노랑) → 진행(파랑) → 끝(초록), 위험(빨강), 그 밖(회색) */
+  --tone-wait: #f2b54a;
+  --tone-wait-bg: rgba(242, 181, 74, 0.14);
+  --tone-progress: #6ea8ff;
+  --tone-progress-bg: rgba(110, 168, 255, 0.15);
+  --tone-done: #45c48b;
+  --tone-done-bg: rgba(69, 196, 139, 0.15);
+  --tone-danger: #ff6b6b;
+  --tone-danger-bg: rgba(255, 107, 107, 0.14);
   color-scheme: dark;
   background: var(--background-dark);
   color: var(--text-primary);
@@ -45,8 +54,72 @@ body[data-club-theme="light"] .admin-layout {
   --admin-on-primary: #ffffff;
   --admin-line: rgba(20, 20, 20, 0.12);
   --admin-hover: rgba(20, 20, 20, 0.06);
+  --tone-wait: #8a5200;
+  --tone-wait-bg: rgba(214, 140, 20, 0.18);
+  --tone-progress: #1a56c4;
+  --tone-progress-bg: rgba(40, 100, 220, 0.13);
+  --tone-done: #12703f;
+  --tone-done-bg: rgba(30, 150, 90, 0.15);
+  --tone-danger: #b30000;
+  --tone-danger-bg: rgba(200, 30, 30, 0.12);
   color-scheme: light;
 }
+
+/* ---------- 상태 표시: <span class="aTag" data-tone="done">끝</span> (점 + 글자색 + 옅은 바탕) ---------- */
+.aTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--box-2);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.aTag::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.aTag--plain::before {
+  content: none;
+}
+:is(.aTag, .aToned)[data-tone="wait"] {
+  background: var(--tone-wait-bg);
+  color: var(--tone-wait);
+}
+:is(.aTag, .aToned)[data-tone="progress"] {
+  background: var(--tone-progress-bg);
+  color: var(--tone-progress);
+}
+:is(.aTag, .aToned)[data-tone="done"] {
+  background: var(--tone-done-bg);
+  color: var(--tone-done);
+}
+:is(.aTag, .aToned)[data-tone="danger"] {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger);
+}
+/* 점만: <i class="aDot" data-tone="wait" /> */
+.aDot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-more);
+}
+.aDot[data-tone="wait"] { background: var(--tone-wait); }
+.aDot[data-tone="progress"] { background: var(--tone-progress); }
+.aDot[data-tone="done"] { background: var(--tone-done); }
+.aDot[data-tone="danger"] { background: var(--tone-danger); }
 
 /* ---------- 주 버튼·선택 상태: 반전 ---------- */
 .admin-layout :is(

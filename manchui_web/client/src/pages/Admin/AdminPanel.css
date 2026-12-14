@@ -210,3 +210,23 @@
     padding-right: 400px;
   }
 }
+/* 상태 고르기: 고른 것은 그 상태 색으로 */
+.aPanel__choices button[aria-pressed="true"]:is([data-tone="wait"], [data-tone="progress"], [data-tone="done"], [data-tone="danger"]) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.aPanel__choices button[aria-pressed="true"][data-tone="wait"] {
+  background: var(--tone-wait-bg);
+  color: var(--tone-wait);
+}
+.aPanel__choices button[aria-pressed="true"][data-tone="progress"] {
+  background: var(--tone-progress-bg);
+  color: var(--tone-progress);
+}
+.aPanel__choices button[aria-pressed="true"][data-tone="done"] {
+  background: var(--tone-done-bg);
+  color: var(--tone-done);
+}
+.aPanel__choices button[aria-pressed="true"][data-tone="danger"] {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger);
+}

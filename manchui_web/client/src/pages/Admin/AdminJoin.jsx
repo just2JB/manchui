@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { LOADING_TEXT } from "../../constants/loadingText";
 import AdminPanel, { PanelRows } from "./AdminPanel";
+import { joinStatusTone } from "./adminStatus";
 
 const STATUS_OPTIONS = ["신청", "입금확인", "톡방초대완료"];
 const SORT_OPTIONS = [
@@ -205,6 +206,9 @@ const AdminJoin = () => {
   const [sortOrder, setSortOrder] = useState("desc");
   const [detailData, setDetailData] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
+  /** 체크한 신청 id (지금 목록에 보이는 것만 한꺼번에 바꾼다) */
+  const [picked, setPicked] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const fetchConfig = async () => {
     if (!serverUrl) {
@@ -265,7 +269,7 @@ const AdminJoin = () => {
         formOpen,
         currentGeneration: roundedGen,
       });
-      manchuiModal("설정이 저장되었습니다.");
+      notify("저장했어요");
       fetchConfig();
       void refreshJoinConfig();
     } catch (err) {
@@ -439,6 +443,42 @@ const AdminJoin = () => {
     const ok = await writeClipboard(text);
     notify(ok ? notice : "복사하지 못했어요");
   };
+  const pickedRows = sortedList.filter((d) => picked.has(d._id));
+  const allPicked = sortedList.length > 0 && pickedRows.length === sortedList.length;
+  const togglePick = (id) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const togglePickAll = () => setPicked(allPicked ? new Set() : new Set(sortedList.map((d) => d._id)));
+  /** 고른 신청을 한 상태로 (이미 그 상태인 건 건너뜀) */
+  const bulkStatus = async (status) => {
+    if (!serverUrl || !user?._id) return;
+    const targets = pickedRows.filter((d) => (d.status || "신청") !== status);
+    if (!targets.length) {
+      notify(`이미 모두 ${status}`);
+      return;
+    }
+    setBulkBusy(true);
+    const results = await Promise.allSettled(
+      targets.map((d) => apiClient.patch(`/api/join/${d._id}`, { userId: user._id, status }, { withCredentials: true })),
+    );
+    const done = new Map();
+    results.forEach((r, i) => {
+      if (r.status === "fulfilled") done.set(targets[i]._id, r.value.data.join.status);
+    });
+    setJoinData((prev) => prev.map((d) => (done.has(d._id) ? { ...d, status: done.get(d._id) } : d)));
+    setDetailData((prev) => (prev && done.has(prev._id) ? { ...prev, status: done.get(prev._id) } : prev));
+    setBulkBusy(false);
+    const failed = targets.length - done.size;
+    if (failed) notify(`${done.size}명 바꿈 · ${failed}명 실패`);
+    else {
+      notify(`${done.size}명 → ${status}`);
+      setPicked(new Set());
+    }
+  };
   /** 칸 클릭 = 그 칸 텍스트 복사 (드래그로 고르는 중이면 건너뜀) */
   const copyCell = (text) => {
     if (window.getSelection()?.toString()) return;
@@ -499,10 +539,7 @@ const AdminJoin = () => {
           <>
             <div className="joinConfigBar__state">
               <span className="joinConfigBar__title">가입 폼</span>
-              <span
-                className={`joinConfigBar__status${savedConfig.formOpen ? " joinConfigBar__status--on" : ""}`}
-              >
-                <i aria-hidden="true" />
+              <span className="aTag" data-tone={savedConfig.formOpen ? "done" : undefined}>
                 {savedConfig.formOpen ? `${savedConfig.generation}기 모집 중` : "모집 닫힘"}
               </span>
             </div>
@@ -637,6 +674,7 @@ const AdminJoin = () => {
                 className="joinList__tab"
                 onClick={() => setStatusFilter(value)}
               >
+                {value !== "all" ? <i className="aDot" data-tone={joinStatusTone(value)} aria-hidden /> : null}
                 {label}
                 <span>{count}</span>
               </button>
@@ -694,7 +732,16 @@ const AdminJoin = () => {
             onCopy={handleTableCopy}
           >
             <div className="joinList__row joinList__row--head" role="row">
-              <span role="columnheader">이름</span>
+              <span role="columnheader" className="joinList__name">
+                <input
+                  type="checkbox"
+                  className="joinList__pick"
+                  checked={allPicked}
+                  onChange={togglePickAll}
+                  aria-label="보이는 신청 모두 고르기"
+                />
+                이름
+              </span>
               <span role="columnheader">학번</span>
               <span role="columnheader">단과대 · 전공</span>
               <span role="columnheader">연락처</span>
@@ -712,6 +759,13 @@ const AdminJoin = () => {
                   className={`joinList__row${detailData?._id === data._id ? " joinList__row--selected" : ""}`}
                 >
                   <span role="cell" className="joinList__name">
+                    <input
+                      type="checkbox"
+                      className="joinList__pick"
+                      checked={picked.has(data._id)}
+                      onChange={() => togglePick(data._id)}
+                      aria-label={`${data.name} 고르기`}
+                    />
                     <span {...copyProps(data.name)}>{data.name}</span>
                   </span>
                   <span role="cell" className="joinList__num">
@@ -737,7 +791,8 @@ const AdminJoin = () => {
                   </span>
                   <span role="cell">
                     <select
-                      className={`joinList__status status-${status.replace(/ /g, "")}`}
+                      className="joinList__status"
+                      data-tone={joinStatusTone(status)}
                       value={status}
                       onChange={(e) => handleStatusChange(data._id, e.target.value)}
                       disabled={updatingId === data._id}
@@ -770,6 +825,27 @@ const AdminJoin = () => {
             })}
           </div>
         )}
+        {pickedRows.length ? (
+          <div className="joinBulk" role="region" aria-label="고른 신청">
+            <strong>{pickedRows.length}명</strong>
+            <span className="joinBulk__label">상태를</span>
+            {STATUS_OPTIONS.map((option) => (
+              <button
+                type="button"
+                key={option}
+                className="joinBulk__btn aToned"
+                data-tone={joinStatusTone(option)}
+                disabled={bulkBusy}
+                onClick={() => void bulkStatus(option)}
+              >
+                {option}
+              </button>
+            ))}
+            <button type="button" className="joinBulk__clear" onClick={() => setPicked(new Set())} disabled={bulkBusy}>
+              고르기 풀기
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <p
@@ -806,6 +882,7 @@ const AdminJoin = () => {
                         type="button"
                         key={option}
                         aria-pressed={status === option}
+                        data-tone={joinStatusTone(option)}
                         disabled={updatingId === detailData._id}
                         onClick={() => status !== option && void handleStatusChange(detailData._id, option)}
                       >

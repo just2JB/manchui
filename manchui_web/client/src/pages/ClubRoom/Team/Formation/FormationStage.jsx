@@ -1080,7 +1080,7 @@ const FormationStage = ({
                 {dancer.name}
               </text>
               {selected ? (
-                // 고른 사람: 보는 쪽 화살표 + 몸 높이 점 4개 (서기 1 · 숙이기 2 · 앉기 3 · 눕기 4개 채움)
+                // 고른 사람: 보는 쪽 화살표 + 오른쪽에 세로로 몸 높이 점 4개, 위부터 채움 (서기 1 · 숙이기 2 · 앉기 3 · 눕기 4개 채움)
                 <g className="fmDancer__pose" aria-hidden="true">
                   {(() => {
                     const d = viewDir(positions[dancer.id]?.facing ?? 0);
@@ -1098,8 +1098,8 @@ const FormationStage = ({
                     <circle
                       key={k}
                       className={`fmDancer__lvl${k <= Math.round(positions[dancer.id]?.level || 0) ? " fmDancer__lvl--on" : ""}`}
-                      cx={(k - 1.5) * 0.13}
-                      cy={DANCER_RADIUS + 0.76}
+                      cx={DANCER_RADIUS + 0.3}
+                      cy={(k - 1.5) * 0.13}
                       r={0.045}
                     />
                   ))}

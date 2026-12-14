@@ -1,40 +1,25 @@
-import { apiClient, refreshAccessToken, serverUrl } from "./apiClient";
+import { apiClient, refreshAccessToken, refreshSession, serverUrl } from "./apiClient";
 import {
   decodeJwtPayload,
   getAccessToken,
   setAccessToken,
 } from "./tokenStorage";
 
+/** 지금 로그인한 사용자 (없으면 null). 토큰이 없거나 만료면 refresh 쿠키로 다시 받는다 */
 export async function fetchSessionUser() {
-  if (!getAccessToken()) {
+  if (getAccessToken()) {
     try {
-      const { data } = await apiClient.post("/api/auth/session", {});
-      const token = data.accessToken || data.token;
-      if (token) setAccessToken(token);
-      return data?.user ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  try {
-    const { data } = await apiClient.post("/api/auth/verify-token", {});
-    return data?.user ?? null;
-  } catch {
-    try {
-      await refreshAccessToken();
       const { data } = await apiClient.post("/api/auth/verify-token", {});
       return data?.user ?? null;
     } catch {
-      try {
-        const { data } = await apiClient.post("/api/auth/session", {});
-        const token = data.accessToken || data.token;
-        if (token) setAccessToken(token);
-        return data?.user ?? null;
-      } catch {
-        return null;
-      }
+      /* 아래에서 refresh 쿠키로 */
     }
+  }
+  try {
+    const data = await refreshSession();
+    return data?.user ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -164,17 +149,11 @@ export async function completeKakaoCallbackAuth() {
     return data;
   }
 
-  const { data } = await apiClient.post("/api/auth/session", {});
-  const token = data.accessToken || data.token;
-  if (token) setAccessToken(token);
-  return data;
+  return refreshSession();
 }
 
-export async function establishSessionFromCookies() {
-  const { data } = await apiClient.post("/api/auth/session", {});
-  const token = data.accessToken || data.token;
-  if (token) setAccessToken(token);
-  return data;
+export function establishSessionFromCookies() {
+  return refreshSession();
 }
 
 export async function completeKakaoSignup({ signupToken, nickname, Identification }) {
@@ -197,8 +176,10 @@ export async function startKakaoLink(fromPath = "/club/mypage/profile") {
   const { data } = await apiClient.post("/api/auth/kakao/link/start", {
     from: fromPath,
   });
-  if (data?.authorizeUrl) {
-    window.location.assign(data.authorizeUrl);
+  // 주소창으로 서버를 거쳐 카카오로 간다 (서버가 이 브라우저에 확인용 쿠키를 둔다)
+  const target = data?.startPath ? `${serverUrl}${data.startPath}` : data?.authorizeUrl;
+  if (target) {
+    window.location.assign(target);
   }
   return data;
 }

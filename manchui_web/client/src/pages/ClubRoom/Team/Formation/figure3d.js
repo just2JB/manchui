@@ -228,12 +228,12 @@ export function makeGhost(geo, dancer, opacity) {
   return g;
 }
 
-/** 팔: 보통은 아래로 늘어지게, 건배 중이면 한 팔을 들어 술병을 입에 (몸통 기준이라 모든 몸 높이에서) */
+/** 팔: 보통은 아래로 늘어지게, 만취 포즈면 한 팔을 들어 손이 입 위로 (몸통 기준이라 모든 몸 높이에서) */
 function setArms(figure) {
   const { lean = 0, lie = 0, level = 0 } = figure.armPose ?? {};
-  // 마실 때는 몸을 왼쪽으로 틀고 고개(윗몸)를 뒤로 젖힌다
-  if (figure.cheers) figure.torso.rotation.set(lean - 0.4 * (1 - lie), 0.55, 0);
-  else figure.torso.rotation.set(lean, 0, 0);
+  // 마실 때는 몸을 왼쪽으로 완전히 돌려 오른쪽 옆구리가 보는 쪽으로, 윗몸은 뒤로 젖힌다
+  figure.hips.rotation.y = figure.cheers ? Math.PI / 2 : 0;
+  figure.torso.rotation.set(figure.cheers ? lean - 0.4 * (1 - lie) : lean, 0, 0);
   figure.arms.forEach((arm, i) => {
     if (figure.cheers && i === 0) {
       // 오른팔을 앞 위로 들고 팔꿈치를 굽혀 손이 입 위로
@@ -247,30 +247,13 @@ function setArms(figure) {
   });
 }
 
-/** 만취 시그니처 포즈 (숨은 기능): 한 팔을 들어 초록 술병을 입에 붓는다 */
+/** 만취 시그니처 포즈 (숨은 기능): 몸을 왼쪽으로 돌려 한 팔을 들고 입에 붓는 시늉 */
 export function setCheers(figure, on) {
-  if (on && !figure.bottle) {
-    const glass = new THREE.MeshStandardMaterial({ color: 0x2f8a4a, roughness: 0.25, transparent: true, opacity: 0.85 });
-    const bodyGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.15, 14);
-    const neckGeo = new THREE.CylinderGeometry(0.013, 0.03, 0.07, 12);
-    const bottle = new THREE.Group();
-    const body = new THREE.Mesh(bodyGeo, glass);
-    const neck = new THREE.Mesh(neckGeo, glass);
-    neck.position.y = 0.11;
-    bottle.add(body, neck);
-    // 손 안에서 병 목이 입 쪽으로
-    bottle.position.set(0, -0.29, 0);
-    bottle.rotation.set(1.107, -0.175, -0.283);
-    figure.arms[0].elbow.add(bottle);
-    figure.bottle = { group: bottle, dispose: () => [glass, bodyGeo, neckGeo].forEach((d) => d.dispose()) };
-  }
   figure.cheers = on;
-  if (figure.bottle) figure.bottle.group.visible = on;
   setArms(figure);
 }
 
 export function disposeFigure(figure) {
-  figure.bottle?.dispose();
   figure.mat.dispose();
   figure.dark.dispose();
   figure.numMat.map?.dispose();

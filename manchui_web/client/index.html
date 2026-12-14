@@ -19,18 +19,18 @@
 
     <meta
       name="description"
-      content="만취는 한양대학교 ERICA 댄스동아리입니다. 만가지를 취하다. 정기공연, 축제,다양한 댄스 활동을 합니다. 한양대 댄스동아리 만취 공식 홈페이지."
+      content="만취는 한양대학교 ERICA 댄스동아리입니다. 만가지를 취하다. 정기공연, 축제, 다양한 댄스 활동을 합니다. 한양대 댄스동아리 만취 공식 홈페이지."
     />
     <meta
       name="keywords"
-      content="만취, 한양대 ERICA 댄스, 한양대 댄스동아리, 한양대 댄스, 댄스동아리, 한양대학교 동아리, HYU 댄스, 만가지를 취하다, 에리카 댄스동아리, ,ERICA, ERICA 댄스동아리"
+      content="만취, 한양대 ERICA 댄스, 한양대 댄스동아리, 한양대 댄스, 댄스동아리, 한양대학교 동아리, HYU 댄스, 만가지를 취하다, 에리카 댄스동아리, ERICA 댄스동아리"
     />
     <meta name="author" content="만취" />
     <meta
       name="naver-site-verification"
       content="63966d28fb3a1fc95a58a297fc4db977c39ac36d"
     />
-    <link rel="canonical" href="https://maaaaaaanchui.com/" />
+    <link rel="canonical" href="https://www.maaaaaaanchui.com/" />
 
     <!-- 디스플레이 폰트: Bebas Neue(영문, 모바일 네비·팀 목록), Black Han Sans(한글, 팀 목록 배경 글자) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,11 +47,12 @@
       content="만가지를 취하다. 한양대 ERICA 댄스동아리 만취 공식 홈페이지."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://maaaaaaanchui.com/" />
+    <meta property="og:site_name" content="만취" />
+    <meta property="og:url" content="https://www.maaaaaaanchui.com/" />
     <!-- 공유 썸네일: public/og-image.png → 프로덕션에서 /og-image.png (절대 URL 필수) -->
     <meta
       property="og:image"
-      content="https://maaaaaaanchui.com/og-image.png"
+      content="https://www.maaaaaaanchui.com/og-image.png"
     />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -61,27 +62,47 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:image"
-      content="https://maaaaaaanchui.com/og-image.png"
+      content="https://www.maaaaaaanchui.com/og-image.png"
     />
 
     <!-- 구조화 데이터: 검색엔진이 동아리 정보를 더 잘 이해하도록 -->
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "만취",
-        "alternateName": "한양대 ERICA 댄스동아리 만취",
-        "description": "한양대학교 ERICA 댄스동아리 만취. 만가지를 취하다.",
-        "url": "https://maaaaaaanchui.com",
-        "memberOf": {
+      [
+        {
+          "@context": "https://schema.org",
           "@type": "Organization",
-          "name": "한양대학교"
+          "name": "만취",
+          "alternateName": "한양대 ERICA 댄스동아리 만취",
+          "description": "한양대학교 ERICA 댄스동아리 만취. 만가지를 취하다.",
+          "url": "https://www.maaaaaaanchui.com/",
+          "logo": "https://www.maaaaaaanchui.com/icon-512.png",
+          "sameAs": [
+            "https://www.instagram.com/maaaaaaanchui/",
+            "https://www.youtube.com/@manchui10007"
+          ],
+          "memberOf": { "@type": "Organization", "name": "한양대학교" }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "name": "만취",
+          "alternateName": "만취 댄스동아리",
+          "url": "https://www.maaaaaaanchui.com/"
         }
-      }
+      ]
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>만취 — 한양대학교 ERICA 댄스동아리</h1>
+      <p>만가지를 취하다. 정기공연, 축제, 다양한 댄스 활동을 하는 한양대 ERICA 댄스동아리 만취 공식 홈페이지입니다.</p>
+      <ul>
+        <li><a href="/join">가입 신청</a></li>
+        <li><a href="/contact">연락처</a></li>
+        <li><a href="/goods">굿즈</a></li>
+      </ul>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

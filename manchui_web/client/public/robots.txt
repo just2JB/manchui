@@ -1,6 +1,11 @@
-# 만취 한양대 댄스동아리 - 검색엔진 크롤링 허용
+# 만취 한양대 ERICA 댄스동아리
 User-agent: *
 Allow: /
+# 로그인해야 쓰는 곳 · 서버 · 내 신청 확인은 빼기
+Disallow: /admin
+Disallow: /club
+Allow: /club/login
+Disallow: /api/
+Disallow: /join/check
 
-# 사이트맵 위치 (실제 배포 URL로 변경 권장)
-Sitemap: https://maaaaaaanchui.com/sitemap.xml
+Sitemap: https://www.maaaaaaanchui.com/sitemap.xml

@@ -399,7 +399,7 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
 .aPlace__bulk {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + var(--admin-tabbar-h, env(safe-area-inset-bottom, 0px)));
   z-index: 50;
   width: min(640px, calc(100vw - 24px));
   transform: translateX(-50%);

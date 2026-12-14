@@ -35,8 +35,8 @@
   }
   .adminArchive__side {
     position: sticky;
-    top: 76px;
-    max-height: calc(100dvh - 96px);
+    top: 20px;
+    max-height: calc(100dvh - 40px);
     overflow-y: auto;
     scrollbar-width: thin;
   }
@@ -433,7 +433,7 @@
 .adminArchive__toast {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  bottom: calc(28px + var(--admin-tabbar-h, 0px));
   z-index: 1300;
   margin: 0;
   padding: 10px 16px;

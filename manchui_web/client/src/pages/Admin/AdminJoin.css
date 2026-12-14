@@ -736,7 +736,7 @@ body[data-club-theme="light"] .joinList__status.status-톡방초대완료 {
 .joinList__toast {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  bottom: calc(28px + var(--admin-tabbar-h, 0px));
   z-index: 1000;
   max-width: calc(100vw - 32px);
   margin: 0;

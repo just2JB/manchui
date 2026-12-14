@@ -48,68 +48,6 @@ body[data-club-theme="light"] .admin-layout {
   color-scheme: light;
 }
 
-/* ---------- 상단 바: 그라데이션 없이 바탕과 같은 층 + 옅은 선 ---------- */
-.admin-layout .admin-nav {
-  background: var(--background-dark);
-  border-bottom-color: var(--admin-line);
-  box-shadow: none;
-  backdrop-filter: none;
-}
-.admin-layout .admin-nav__link {
-  border-radius: 999px;
-}
-.admin-layout .admin-nav__link:hover {
-  background: var(--admin-hover);
-}
-/* 선택된 메뉴: 빨간 틴트 대신 반전 알약 */
-.admin-layout .admin-nav__link--active,
-.admin-layout .admin-nav__link--active:hover {
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
-  box-shadow: none;
-}
-/* 로그인한 임원 이름: 빨간 틴트 대신 무채색 */
-.admin-layout .admin-nav__user {
-  border-color: var(--admin-line);
-  background: var(--box-2);
-  color: var(--text-primary);
-}
-.admin-layout .admin-nav__link--active .admin-nav__linkIcon {
-  color: var(--admin-on-primary);
-}
-.admin-layout :is(.admin-nav__club, .admin-nav__logout) {
-  border-color: var(--admin-line);
-  background: transparent;
-}
-.admin-layout :is(.admin-nav__club, .admin-nav__logout):hover {
-  border-color: var(--admin-line);
-  background: var(--admin-hover);
-  color: var(--text-primary);
-}
-
-/* 다크·라이트 전환 (상단 바) */
-.admin-layout .admin-nav__theme {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--admin-line);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 1rem;
-  cursor: pointer;
-}
-.admin-layout .admin-nav__theme:hover {
-  background: var(--admin-hover);
-}
-.admin-layout .admin-nav__theme:focus-visible {
-  outline: 2px solid var(--admin-primary);
-  outline-offset: 2px;
-}
-
 /* ---------- 주 버튼·선택 상태: 반전 ---------- */
 .admin-layout :is(
     .adminJoinConfig .configSave,
@@ -232,16 +170,6 @@ body[data-club-theme="light"] .admin-layout {
   box-shadow: none;
   background: var(--club-accent);
   color: var(--club-on-accent);
-}
-
-/* 메뉴가 늘어나 PC에서는 아이콘 없이 글자만 → 한 줄 */
-@media (min-width: 900px) {
-  .admin-layout .admin-nav__links {
-    flex-wrap: nowrap;
-  }
-  .admin-layout .admin-nav__linkIcon {
-    display: none;
-  }
 }
 
 /* 라이트 모드 바탕의 옅은 콘크리트 결 (clubPalette.css 와 같은 결). 이 파일의 background 단축 속성보다 뒤에 둔다. */

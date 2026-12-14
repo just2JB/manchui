@@ -1,4 +1,6 @@
+/* 폰: 위 막대 + 내용 + 아래 탭(--admin-tabbar-h) / PC(900px~): 왼쪽 막대 + 내용 */
 .admin-layout {
+  --admin-tabbar-h: calc(58px + env(safe-area-inset-bottom, 0px));
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -13,8 +15,20 @@
   max-width: 1200px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: clamp(1rem, 3vw, 1.5rem) clamp(0.85rem, 3vw, 1.5rem)
-    max(1.25rem, env(safe-area-inset-bottom));
+  padding: clamp(1rem, 3vw, 1.5rem) clamp(0.85rem, 3vw, 1.5rem) calc(var(--admin-tabbar-h) + 1.25rem);
+}
+
+@media (min-width: 900px) {
+  .admin-layout {
+    --admin-tabbar-h: 0px;
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    align-items: start;
+  }
+  .admin-layout__main {
+    grid-column: 2;
+    padding: 28px clamp(1.25rem, 3vw, 2.25rem) max(2rem, env(safe-area-inset-bottom));
+  }
 }
 
 .admin-page-heading {

@@ -346,9 +346,24 @@
   background: var(--club-text);
   color: var(--club-bg);
 }
-.fmSelBar__presetsOff {
+.fmSelBar__anchor {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--club-text-muted);
   font-size: 0.75rem;
-  white-space: nowrap;
+}
+.fmSelBar__anchor select {
+  max-width: 96px;
+  padding: 4px 6px;
+  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.14));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+}
+.fmSelBar__even {
+  border: 1px solid var(--club-text-muted);
 }

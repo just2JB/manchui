@@ -17,6 +17,8 @@ import {
   rotateSelection,
   selectionSpacing,
   selectionSpacingEven,
+  defaultSpacingAnchor,
+  evenSpacing,
   setSpacing,
   swapSelection,
 } from "./formationModel";
@@ -91,12 +93,14 @@ const SelectionBar = ({
             last: doc,
             gestureStart: null,
             key: selectionKey,
+            // 간격 기준 사람 (제자리 고정)
+            anchor: kind === "spacing" ? defaultSpacingAnchor(doc, index, ids) : null,
           },
     );
 
   const count = ids.length;
   const apply = (base, kind, value) =>
-    kind === "spacing" ? setSpacing(base, index, ids, value) : rotateSelection(base, index, ids, value);
+    kind === "spacing" ? setSpacing(base, index, ids, value, active?.anchor) : rotateSelection(base, index, ids, value);
   // 회전 값은 -n ~ n 칸 안에서 돈다 (n칸 = 한 바퀴 = 제자리)
   const wrapSteps = (v) => {
     let w = v;
@@ -140,10 +144,21 @@ const SelectionBar = ({
   /** 간격 바로 정하기 (발안발 · 발옆발 · 발옆옆발) */
   const spacingTo = (value) => {
     if (!active) return;
-    const next = setSpacing(active.base, index, ids, value);
+    const next = setSpacing(active.base, index, ids, value, active.anchor);
     onAnimate?.();
     onCommit(next);
     setTool({ ...active, value, last: next, gestureStart: null });
+  };
+
+  /** 간격 고르게 (기준 사람은 제자리) */
+  const evenOut = () => {
+    if (!active) return;
+    const next = evenSpacing(doc, index, ids, active.anchor);
+    if (next === doc) return;
+    onAnimate?.();
+    onCommit(next);
+    const value = Math.round((selectionSpacing(next, index, ids) ?? active.value) * 20) / 20;
+    setTool({ ...active, value, base: next, last: next, gestureStart: null });
   };
 
   const alignBy = (mode) => {
@@ -213,8 +228,28 @@ const SelectionBar = ({
             aria-label={active.kind === "spacing" ? "옆 사람과의 간격" : "회전 칸 수"}
           />
           <span className="fmSelBar__value">{label}</span>
+          {active.kind === "spacing" ? (
+            <label className="fmSelBar__anchor" title="기준 사람은 제자리에 두고 나머지를 움직여요">
+              <span>기준</span>
+              <select
+                value={active.anchor ?? ""}
+                onChange={(e) => setTool({ ...active, anchor: e.target.value })}
+                aria-label="간격 기준 사람"
+              >
+                {doc.dancers
+                  .filter((d) => ids.includes(d.id))
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ) : null}
           {active.kind === "spacing" && !selectionSpacingEven(doc, index, ids) ? (
-            <span className="fmSelBar__presetsOff">간격이 고르지 않아요</span>
+            <button type="button" className="fmSelBar__alignBtn fmSelBar__even" onClick={evenOut} title="기준 사람은 제자리, 나머지를 같은 간격으로">
+              간격 고르게
+            </button>
           ) : active.kind === "spacing" ? (
             <div className="fmSelBar__presets" role="group" aria-label="간격 바로 정하기">
               {SPACING_PRESETS.map((p) => (

@@ -17,6 +17,11 @@
     { "source": "/robots.txt", "destination": "/robots.txt" },
     { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
     { "source": "/favicon.png", "destination": "/favicon.png" },
+    { "source": "/join", "destination": "/join/index.html" },
+    { "source": "/contact", "destination": "/contact/index.html" },
+    { "source": "/goods", "destination": "/goods/index.html" },
+    { "source": "/privacy", "destination": "/privacy/index.html" },
+    { "source": "/terms", "destination": "/terms/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

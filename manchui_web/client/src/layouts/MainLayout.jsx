@@ -6,6 +6,7 @@ import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTop
 import Loading from "../components/Loading/Loading";
 import PreparingPage from "./PreparingPage";
 import { useAppSettings } from "../context/AppSettingsContext";
+import RouteSeo from "../seo/RouteSeo";
 
 const JOIN_PATHS = ["/join", "/join/check", "/join/form"];
 
@@ -33,6 +34,7 @@ const MainLayout = () => {
   return (
     <div className="layout-wrapper">
       <ScrollToTopOnRoute />
+      <RouteSeo />
       <Navbar
         siteRestricted={navbarSiteRestricted}
         assistantEnabled={navbarAssistantEnabled}

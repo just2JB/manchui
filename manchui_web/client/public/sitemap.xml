@@ -1,23 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://maaaaaaanchui.com/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <loc>https://www.maaaaaaanchui.com/</loc>
+    <lastmod>2026-12-15</lastmod>
   </url>
   <url>
-    <loc>https://maaaaaaanchui.com/join</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://www.maaaaaaanchui.com/join</loc>
+    <lastmod>2026-12-15</lastmod>
   </url>
   <url>
-    <loc>https://maaaaaaanchui.com/contact</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://www.maaaaaaanchui.com/contact</loc>
+    <lastmod>2026-12-15</lastmod>
   </url>
   <url>
-    <loc>https://maaaaaaanchui.com/goods</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://www.maaaaaaanchui.com/goods</loc>
+    <lastmod>2026-12-15</lastmod>
   </url>
 </urlset>

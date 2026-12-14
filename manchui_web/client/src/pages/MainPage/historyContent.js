@@ -46,6 +46,19 @@ export const DEFAULT_HISTORY = [
   },
 ];
 
+/** 메인에서 펼쳐 두는 최근 연도 수 (나머지는 '더 보기') */
+export const HISTORY_VISIBLE_YEARS = 5;
+
+const AWARDS_HIGHLIGHT_REGEX = /(에리카 댄스 대표|1위 대상|ON:BOARD|장려상|우수상|대상|대표|1등)/g;
+const AWARDS_HIGHLIGHT_WORDS = new Set(["에리카 댄스 대표", "1위 대상", "ON:BOARD", "장려상", "우수상", "대상", "대표", "1등"]);
+
+/** 행적 한 줄 → [{ text, strong }]: 수상 · 대표 말은 굵게 (메인과 관리자 편집 화면이 같이 씀) */
+export const splitAwardHighlights = (text) =>
+  String(text ?? "")
+    .split(AWARDS_HIGHLIGHT_REGEX)
+    .filter((part) => part !== "")
+    .map((part) => ({ text: part, strong: AWARDS_HIGHLIGHT_WORDS.has(part) }));
+
 /** 관리자 웹페이지 설정에 저장된 주요 행적 (없으면 기본 문구) */
 export function useClubHistory() {
   const { joinConfig, ensureJoinConfigLoaded } = useAppSettings();

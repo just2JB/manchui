@@ -8,6 +8,7 @@ import { LOADING_TEXT } from "../../constants/loadingText";
 import { CLUB_ROOM_RULES_ITEMS } from "../ClubRoom/Reservation/clubRoomRulesContent";
 import { DEFAULT_HISTORY } from "../MainPage/historyContent";
 import AdminHistoryEditor from "./AdminHistoryEditor";
+import { useAdminToast } from "./useAdminToast";
 
 const EMPTY_PRESIDENT = { name: "", contact: "", major: "" };
 
@@ -29,6 +30,7 @@ function SettingSection({ title, desc, children }) {
 const AdminSetting = () => {
   const { user } = useAuth();
   const modal = useManchuiModal();
+  const { toast, showToast } = useAdminToast();
   const { joinConfig, joinConfigLoading, refreshJoinConfig, ensureJoinConfigLoaded } =
     useAppSettings();
 
@@ -118,7 +120,7 @@ const AdminSetting = () => {
     setSavingPresident(true);
     try {
       await putConfig({ president });
-      await modal("회장 정보를 저장했어요.");
+      showToast("회장 정보를 저장했어요");
       void refreshJoinConfig();
     } catch (err) {
       await modal(err.response?.data?.message || "저장에 실패했습니다.");
@@ -148,7 +150,7 @@ const AdminSetting = () => {
     setSavingRules(true);
     try {
       await putConfig({ clubRoomRules: cleanedRules });
-      await modal("동아리방 이용 수칙을 저장했어요.");
+      showToast("이용 수칙을 저장했어요");
       void refreshJoinConfig();
     } catch (err) {
       await modal(err.response?.data?.message || "저장에 실패했습니다.");
@@ -161,7 +163,7 @@ const AdminSetting = () => {
     if (!serverUrl || !user?._id) return;
     try {
       await putConfig({ history });
-      await modal("주요 행적을 저장했어요.");
+      showToast("주요 행적을 저장했어요");
       void refreshJoinConfig();
     } catch (err) {
       await modal(err.response?.data?.message || "저장에 실패했습니다.");
@@ -296,10 +298,11 @@ const AdminSetting = () => {
 
       <SettingSection
         title="주요 행적"
-        desc="메인 페이지 HISTORY에 보여요. 연도마다 한 줄에 하나씩 적어 주세요. '대상', '우수상', '대표' 같은 말은 자동으로 굵게 보여요. 연도가 5개를 넘으면 메인에서는 최근 5개만 펼쳐 두고 나머지는 '더 보기'로 접어요."
+        desc="메인 페이지 HISTORY 에 보여요. 대상 · 우수상 · 대표 같은 말은 굵게 보여요."
       >
         <AdminHistoryEditor savedHistory={savedHistory} onSave={saveHistory} />
       </SettingSection>
+      {toast}
     </div>
   );
 };

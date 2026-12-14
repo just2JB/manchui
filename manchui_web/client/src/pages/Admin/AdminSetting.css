@@ -252,40 +252,165 @@
   cursor: default;
 }
 
-/* 주요 행적: 연도 칸 하나 = 연도 + 항목(한 줄에 하나) */
-.aSet__history {
+/* ---------- 주요 행적: 빠른 추가 · 한 줄씩 고치기 · 아래 저장 막대 ---------- */
+.aHist {
+  display: grid;
   gap: 14px;
 }
-.aSet__historyYear {
+.aHist__quick {
   display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
   gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--set-line);
-  border-radius: 12px;
 }
-.aSet__historyHead {
+@media (max-width: 560px) {
+  .aHist__quick {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+  .aHist__quick .aSet__save {
+    grid-column: 1 / -1;
+  }
+}
+.aHist__years {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aHist__year {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--box-1);
+}
+.aHist__yearHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 8px 4px 14px;
+  border-bottom: 1px solid var(--admin-line);
+}
+.aHist__yearName {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: text;
+}
+.aHist__yearName--edit {
+  width: 140px;
+  padding: 6px 10px;
+}
+.aHist__meta {
+  flex: 1;
+  color: var(--text-more);
+  font-size: 0.75rem;
+}
+.aHist__meta[data-over] {
+  color: var(--brand-red);
+}
+.aHist__items {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.aHist__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px 0 14px;
+}
+.aHist__item:hover {
+  background: var(--admin-hover);
+}
+.aHist__text {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  text-align: left;
+  cursor: text;
+}
+.aHist__text strong {
+  color: var(--text-primary);
+}
+.aHist__text--edit {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+}
+.aHist__placeholder {
+  color: var(--text-more);
+}
+.aHist__tools {
+  display: flex;
+  gap: 2px;
+  opacity: 0.35;
+}
+.aHist__item:hover .aHist__tools,
+.aHist__item:focus-within .aHist__tools {
+  opacity: 1;
+}
+@media (hover: none) {
+  .aHist__tools {
+    opacity: 1;
+  }
+}
+.aHist__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-more);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.aHist__icon:hover:not(:disabled) {
+  background: var(--admin-hover);
+  color: var(--text-primary);
+}
+.aHist__icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.aHist__foot {
+  display: flex;
+  justify-content: flex-start;
+}
+/* 바꾼 게 있을 때만: 화면 아래에 붙는 저장 막대 */
+.aHist__bar {
+  position: sticky;
+  bottom: calc(12px + var(--admin-tabbar-h, 0px));
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--box-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
-.aSet__historyYearInput {
-  flex: 0 1 180px;
+.aHist__bar > span {
+  flex: 1;
   min-width: 0;
-  font-weight: 700;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
 }
-.aSet__historyCount {
-  margin-left: auto;
-  font-size: 0.78rem;
-  color: var(--text-more, #9a9a9a);
-  font-variant-numeric: tabular-nums;
-}
-.aSet__historyCount[data-over] {
-  color: #ff6b6b;
-}
-.aSet__historyHead .aSet__ruleTools {
-  padding-top: 0;
-}
-.aSet__warn {
-  color: #ff6b6b;
-  text-align: right;
+:is(.aHist__yearName, .aHist__text, .aHist__icon):focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
 }

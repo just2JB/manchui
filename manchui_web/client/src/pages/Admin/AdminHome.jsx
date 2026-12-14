@@ -1,34 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  IoArchiveOutline,
-  IoCalendarOutline,
-  IoChevronForward,
-  IoClipboardOutline,
-  IoGiftOutline,
-  IoPin,
-  IoMusicalNotesOutline,
-  IoPeopleOutline,
-  IoPeopleCircleOutline,
-  IoSettingsOutline,
-} from "react-icons/io5";
+import { Link, useNavigate } from "react-router-dom";
+import { IoChevronForward, IoPin } from "react-icons/io5";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useAuth } from "../../context/AuthContext";
 import { fetchAllReservations } from "../../queries/clubFetchers";
 import { formatPracticeTimeShort, normalizeDateKey } from "../ClubRoom/Team/teamCalendarUtils";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
+import { ArchiveAround } from "./ArchiveFlow.jsx";
+import { categoryOf, generationKey, groupOf } from "./archiveCatalogData.js";
+import { todayKey } from "./archiveFlow.js";
+import { archiveRecordHref } from "./archiveNavigation.js";
 import "./AdminHome.css";
-
-const MENU = [
-  { to: "/admin/team", label: "팀 관리", desc: "팀 · 연습실 예약 · 결산", Icon: IoPeopleCircleOutline },
-  { to: "/admin/join", label: "가입 신청", desc: "신청 확인 · 상태 · 모집 기수", Icon: IoClipboardOutline },
-  { to: "/admin/reservation", label: "동방 예약", desc: "동아리방 예약 · 건수 제한", Icon: IoCalendarOutline },
-  { to: "/admin/member", label: "부원", desc: "직책 · 탈퇴 처리", Icon: IoPeopleOutline },
-  { to: "/admin/recommendation", label: "곡 추천", desc: "추천곡 관리", Icon: IoMusicalNotesOutline },
-  { to: "/admin/lottery", label: "상품 추첨", desc: "상품 · 참여자 · 추첨", Icon: IoGiftOutline },
-  { to: "/admin/setting", label: "웹 설정", desc: "사이트 · 어시스턴트 설정", Icon: IoSettingsOutline },
-  { to: "/admin/archive", label: "아카이브", desc: "행사별 공지 보관 · 검색", Icon: IoArchiveOutline },
-];
 
 const pad = (n) => String(n).padStart(2, "0");
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -104,6 +86,23 @@ const useHomeSummary = (userId) => {
   return summary;
 };
 
+/** 작년 이맘때 칸: 항목 날짜가 있는 아카이브 전체 (실패하면 빈 목록) */
+const useArchiveEvents = () => {
+  const [events, setEvents] = useState(null);
+  useEffect(() => {
+    if (!serverUrl) return undefined;
+    let alive = true;
+    apiClient
+      .get("/api/archive/graph")
+      .then((res) => alive && setEvents(Array.isArray(res.data?.events) ? res.data.events : []))
+      .catch(() => alive && setEvents([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return events;
+};
+
 const Stat = ({ to, label, value, sub, accent }) => (
   <Link to={to} className={`adminHome__stat${accent ? " adminHome__stat--accent" : ""}`}>
     <span className="adminHome__statLabel">{label}</span>
@@ -114,7 +113,19 @@ const Stat = ({ to, label, value, sub, accent }) => (
 
 const AdminHome = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const s = useHomeSummary(user?._id);
+  const archive = useArchiveEvents();
+  const openArchive = (event, noticeId) =>
+    navigate(
+      archiveRecordHref({
+        category: categoryOf(event),
+        group: groupOf(event),
+        generation: generationKey(event),
+        record: String(event._id),
+        notice: noticeId ? String(noticeId) : undefined,
+      }),
+    );
   const now = new Date();
   const todayLabel = now.toLocaleDateString("ko-KR", {
     month: "long",
@@ -167,23 +178,7 @@ const AdminHome = () => {
       </section>
 
       <div className="adminHome__grid">
-        {/* 왼쪽: 메뉴 / 오른쪽: 고정한 팀 · 오늘 동방 예약 */}
-        <div className="adminHome__col">
-        {/* 메뉴 */}
-        <nav className="adminHome__menu" aria-label="관리 메뉴">
-          {MENU.map(({ to, label, desc, Icon }) => (
-            <Link key={to} to={to} className="adminHome__menuItem">
-              <Icon className="adminHome__menuIcon" aria-hidden />
-              <span className="adminHome__menuText">
-                <span className="adminHome__menuLabel">{label}</span>
-                <span className="adminHome__menuDesc">{desc}</span>
-              </span>
-              <IoChevronForward className="adminHome__menuArrow" aria-hidden />
-            </Link>
-          ))}
-        </nav>
-        </div>
-
+        {/* 왼쪽: 오늘 할 일 (고정한 팀 · 오늘 동방 예약) / 오른쪽: 작년 이맘때 (아카이브) */}
         <div className="adminHome__col">
         {/* 고정한 팀: 장소 미정 연습 개수 · 다음 연습 */}
         <section className="adminHome__panel" aria-labelledby="admin-home-pinned">
@@ -268,7 +263,30 @@ const AdminHome = () => {
             </ul>
           )}
         </section>
+        </div>
 
+        <div className="adminHome__col">
+          {archive === null ? (
+            <section className="adminHome__panel" aria-label="작년 이맘때">
+              <div className="adminHome__panelHead">
+                <h2 className="adminHome__panelTitle">작년 이맘때</h2>
+              </div>
+              <p className="adminHome__empty">불러오는 중…</p>
+            </section>
+          ) : (
+            <ArchiveAround
+              events={archive}
+              today={todayKey()}
+              onOpen={openArchive}
+              className="adminHome__panel archiveAround--home"
+              emptyText="작년 이맘때 남긴 기록이 없어요."
+              headerExtra={
+                <Link to="/admin/archive" className="adminHome__more">
+                  아카이브 <IoChevronForward aria-hidden />
+                </Link>
+              }
+            />
+          )}
         </div>
       </div>
     </div>

@@ -82,7 +82,7 @@
   opacity: 0.65;
 }
 
-/* ---------- 오늘 동아리방 + 메뉴 ---------- */
+/* ---------- 오늘 할 일 + 작년 이맘때 ---------- */
 .adminHome__grid {
   display: grid;
   gap: 16px;
@@ -95,7 +95,7 @@
 }
 @media (min-width: 900px) {
   .adminHome__grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
   }
 }
@@ -165,73 +165,6 @@
   color: var(--text-more, #9a9a9a);
 }
 
-.adminHome__menu {
-  display: grid;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--box-1, #121212);
-}
-@media (min-width: 640px) {
-  .adminHome__menu {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.adminHome__menuItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--admin-line, rgba(255, 255, 255, 0.07));
-  color: inherit;
-  text-decoration: none;
-}
-.adminHome__menuItem:first-child {
-  border-top: 0;
-}
-@media (min-width: 640px) {
-  .adminHome__menuItem:nth-child(2) {
-    border-top: 0;
-  }
-  .adminHome__menuItem:nth-child(odd) {
-    border-right: 1px solid var(--admin-line, rgba(255, 255, 255, 0.07));
-  }
-}
-.adminHome__menuItem:hover {
-  background: var(--admin-hover, rgba(255, 255, 255, 0.05));
-}
-.adminHome__menuItem:focus-visible {
-  outline: 2px solid var(--admin-primary, #fff);
-  outline-offset: -2px;
-}
-.adminHome__menuIcon {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--text-secondary, #b4b4b4);
-}
-.adminHome__menuText {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-.adminHome__menuLabel {
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.adminHome__menuDesc {
-  overflow: hidden;
-  font-size: 0.75rem;
-  color: var(--text-more, #9a9a9a);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.adminHome__menuArrow {
-  flex: none;
-  color: var(--text-more, #9a9a9a);
-}
-
 /* 고정한 팀 */
 .adminHome__pinList {
   display: grid;
@@ -290,4 +223,9 @@
   background: transparent;
   color: var(--text-more, #9a9a9a);
   font-weight: 600;
+}
+
+/* 작년 이맘때 (ArchiveFlow.css 의 목록을 홈 칸 크기로) */
+.adminHome .archiveAround--home h3 {
+  font-size: 0.95rem;
 }

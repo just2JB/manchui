@@ -248,20 +248,34 @@ const FormationStage = ({
   const ringDragRef = useRef(null);
   const panelRef = useRef(null);
   const hostRef = useRef(null);
-  // 3D 설정 창: 방향 원 바로 아래 (그릴 때마다 화면 위치 다시 계산)
+  // 3D 설정 창: 방향 원 둘레 (원 · 사람을 가리지 않게). 화면 이동 · 확대 · 창 크기가 바뀌어도 따라가게 매 프레임 확인
+  const panelOpen = Boolean(facingRing && facingPanel);
   useLayoutEffect(() => {
-    const panel = panelRef.current;
-    const svg = svgRef.current;
-    const host = hostRef.current;
-    const anchor = panel?.dataset.anchor;
-    if (!panel || !svg || !host || !anchor) return;
-    const [ax, ay] = anchor.split(",").map(Number);
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return;
-    const pt = new DOMPoint(ax, ay).matrixTransform(ctm);
-    const rect = host.getBoundingClientRect();
-    placePanel(panel, host, pt.x - rect.left, pt.y - rect.top);
-  });
+    if (!panelOpen) return undefined;
+    let raf = 0;
+    let last = "";
+    const place = () => {
+      raf = requestAnimationFrame(place);
+      const panel = panelRef.current;
+      const svg = svgRef.current;
+      const host = hostRef.current;
+      const anchor = panel?.dataset.anchor;
+      const ctm = svg?.getScreenCTM();
+      if (!panel || !host || !anchor || !ctm) return;
+      const rect = host.getBoundingClientRect();
+      const key = `${anchor}|${ctm.a},${ctm.e},${ctm.f}|${rect.left},${rect.top},${rect.width},${rect.height}|${panel.offsetWidth},${panel.offsetHeight}`;
+      if (key === last) return;
+      last = key;
+      const [ax, ay, ar] = anchor.split(",").map(Number);
+      const pt = new DOMPoint(ax, ay).matrixTransform(ctm);
+      const r = ar * Math.hypot(ctm.a, ctm.b);
+      const x = pt.x - rect.left;
+      const y = pt.y - rect.top;
+      placePanel(panel, host, { x0: x - r, y0: y - r, x1: x + r, y1: y + r });
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [panelOpen]);
   // 3D 설정: 고른 사람들 가운데 원 · 손잡이를 돌려 방향 (45° 단위)
   const ring = (() => {
     if (!facingRing) return null;
@@ -1137,7 +1151,7 @@ const FormationStage = ({
           ref={panelRef}
           className="fmFacingPanel"
           style={{ visibility: "hidden" }}
-          data-anchor={`${toView(ring.c).x},${toView(ring.c).y + ring.radius}`}
+          data-anchor={`${toView(ring.c).x},${toView(ring.c).y},${ring.radius}`}
         >
           {facingPanel}
         </div>

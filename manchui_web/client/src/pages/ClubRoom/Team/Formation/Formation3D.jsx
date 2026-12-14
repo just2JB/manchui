@@ -321,13 +321,21 @@ const Formation3D = ({
         if (panel && ctx.ring) {
           const { c, r, y } = ctx.ring;
           const { cx, cz } = ctx.stage;
-          let best = null;
+          // 원 둘레 + 사람 키 높이까지 화면 범위 (창이 사람을 가리지 않게)
+          const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
           for (let k = 0; k < 16; k += 1) {
             const a = (k / 16) * Math.PI * 2;
-            const v = new THREE.Vector3(c.x - cx + Math.sin(a) * r, y, c.y - cz + Math.cos(a) * r).project(camera);
-            if (!best || v.y < best.y) best = v;
+            for (const up of [0, 1.9]) {
+              const v = new THREE.Vector3(c.x - cx + Math.sin(a) * r, y + up, c.y - cz + Math.cos(a) * r).project(camera);
+              const sx = ((v.x + 1) / 2) * host.clientWidth;
+              const sy = ((1 - v.y) / 2) * host.clientHeight;
+              box.x0 = Math.min(box.x0, sx);
+              box.x1 = Math.max(box.x1, sx);
+              box.y0 = Math.min(box.y0, sy);
+              box.y1 = Math.max(box.y1, sy);
+            }
           }
-          placePanel(panel, host, ((best.x + 1) / 2) * host.clientWidth, ((1 - best.y) / 2) * host.clientHeight);
+          placePanel(panel, host, box);
         }
       }
     };

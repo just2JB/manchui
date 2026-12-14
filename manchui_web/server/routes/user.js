@@ -26,6 +26,7 @@ function asString(value) {
 }
 const kakaoAuthRouter = require("./kakaoAuth");
 const emailVerificationRouter = require("./emailVerification");
+const { loginLimiter, loginAccountLimiter, signupLimiter } = require("../middleware/rateLimits");
 const {
   verifyEmailVerificationToken,
   normalizeEmail,
@@ -40,7 +41,7 @@ async function sendAuthSuccess(res, user) {
   res.json(buildAuthResponse(user, accessToken, refreshToken));
 }
 
-router.post("/signup", async (req, res) => {
+router.post("/signup", signupLimiter, async (req, res) => {
   try {
     const username = asString(req.body?.username).trim();
     const email = asString(req.body?.email);
@@ -97,7 +98,7 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", loginLimiter, loginAccountLimiter, async (req, res) => {
   try {
     // 문자열만 받는다: {"$ne": null} 같은 객체로 조회 조건을 바꾸는 것을 막음
     const email = asString(req.body?.email);

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   IoAlbumsOutline,
+  IoChevronBack,
+  IoChevronForward,
   IoClose,
   IoGridOutline,
   IoLogOutOutline,
@@ -18,7 +20,7 @@ import "./AdminNavbar.css";
  * 관리자 메뉴.
  * PC: 왼쪽 막대에 하는 일끼리 묶어서. 폰: 아래 탭 4개 + '전체' 시트.
  */
-const AdminNavbar = ({ user, theme, onToggleTheme }) => {
+const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCollapsed }) => {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const manchuiModal = useManchuiModal();
@@ -58,7 +60,8 @@ const AdminNavbar = ({ user, theme, onToggleTheme }) => {
     </button>
   ) : null;
 
-  const groups = (onPick) =>
+  /** compact: 접힌 PC 막대 (아이콘만, 이름은 툴팁 · 스크린리더로) */
+  const groups = (onPick, compact = false) =>
     ADMIN_NAV_GROUPS.map((group) => (
       <div className="adminNav__group" key={group.key}>
         {group.label ? <p className="adminNav__groupLabel">{group.label}</p> : null}
@@ -68,6 +71,8 @@ const AdminNavbar = ({ user, theme, onToggleTheme }) => {
             to={to}
             end={Boolean(end)}
             onClick={onPick}
+            title={compact ? label : undefined}
+            aria-label={compact ? label : undefined}
             className={({ isActive }) => `adminNav__link${isActive ? " adminNav__link--active" : ""}`}
           >
             <Icon className="adminNav__icon" aria-hidden />
@@ -77,7 +82,18 @@ const AdminNavbar = ({ user, theme, onToggleTheme }) => {
       </div>
     ));
 
-  const account = (onPick) => (
+  const account = (onPick, compact = false) =>
+    compact ? (
+      <div className="adminNav__account adminNav__account--compact">
+        {themeButton}
+        <Link to="/club" className="adminNav__iconBtn" aria-label="동아리방" title="동아리방">
+          <IoAlbumsOutline aria-hidden />
+        </Link>
+        <button type="button" className="adminNav__iconBtn" onClick={handleLogout} aria-label="로그아웃" title="로그아웃">
+          <IoLogOutOutline aria-hidden />
+        </button>
+      </div>
+    ) : (
     <div className="adminNav__account">
       <div className="adminNav__who">
         <span className="adminNav__user" title="로그인 계정">{user?.username ?? ""}</span>
@@ -98,16 +114,31 @@ const AdminNavbar = ({ user, theme, onToggleTheme }) => {
 
   return (
     <>
-      {/* PC: 왼쪽 막대 */}
-      <aside className="adminSide">
-        <Link to="/admin" className="adminNav__brand" title="관리자 홈">
-          <span className="adminNav__brandMark">MANCHUI</span>
-          <span className="adminNav__brandSub">임원진</span>
-        </Link>
+      {/* PC: 왼쪽 막대 (화면에 고정, 접으면 아이콘만) */}
+      <aside className="adminSide" data-collapsed={collapsed || undefined}>
+        <div className="adminSide__top">
+          {!collapsed ? (
+            <Link to="/admin" className="adminNav__brand" title="관리자 홈">
+              <span className="adminNav__brandMark">MANCHUI</span>
+              <span className="adminNav__brandSub">임원진</span>
+            </Link>
+          ) : null}
+          {onToggleCollapsed ? (
+            <button
+              type="button"
+              className="adminNav__iconBtn adminSide__toggle"
+              onClick={onToggleCollapsed}
+              aria-label={collapsed ? "메뉴 펼치기" : "메뉴 접기"}
+              title={collapsed ? "메뉴 펼치기" : "메뉴 접기"}
+            >
+              {collapsed ? <IoChevronForward aria-hidden /> : <IoChevronBack aria-hidden />}
+            </button>
+          ) : null}
+        </div>
         <nav className="adminSide__nav" aria-label="관리자 메뉴">
-          {groups()}
+          {groups(undefined, collapsed)}
         </nav>
-        {account()}
+        {account(undefined, collapsed)}
       </aside>
 
       {/* 폰: 위 막대 + 아래 탭 */}

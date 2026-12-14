@@ -245,24 +245,75 @@
   .adminSheet {
     display: none;
   }
+  /* 화면에 고정: 내용을 스크롤해도 그대로 (폭은 AdminLayout.css 의 --admin-side-w) */
   .adminSide {
-    position: sticky;
+    position: fixed;
     top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 80;
     display: flex;
     flex-direction: column;
     gap: 22px;
-    height: 100vh;
-    height: 100dvh;
+    width: var(--admin-side-w, 232px);
     box-sizing: border-box;
-    padding: 22px 14px 16px;
+    padding: 18px 14px 16px;
     border-right: 1px solid var(--admin-line);
+    background: var(--background-dark);
     overflow-y: auto;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
   }
-  .adminSide .adminNav__brand {
-    padding: 0 10px;
+  .adminSide__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 34px;
+    padding-left: 10px;
+  }
+  .adminSide__toggle {
+    border-color: transparent;
+    color: var(--text-more);
+  }
+  .adminSide__toggle:hover {
+    color: var(--text-primary);
   }
   .adminSide__nav {
     flex: 1;
+  }
+
+  /* 접힘: 아이콘만 */
+  .adminSide[data-collapsed] {
+    align-items: center;
+    padding: 18px 10px 16px;
+  }
+  .adminSide[data-collapsed] .adminSide__top {
+    justify-content: center;
+    padding-left: 0;
+  }
+  .adminSide[data-collapsed] .adminNav__groupLabel {
+    height: 1px;
+    margin: 6px 8px 8px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--admin-line);
+    color: transparent;
+  }
+  .adminSide[data-collapsed] .adminNav__group + .adminNav__group {
+    margin-top: 8px;
+  }
+  .adminSide[data-collapsed] .adminNav__link {
+    justify-content: center;
+    width: 44px;
+    min-height: 40px;
+    padding: 0;
+  }
+  .adminSide[data-collapsed] .adminNav__link span {
+    display: none;
+  }
+  .adminNav__account--compact {
+    justify-items: center;
+    gap: 6px;
   }
 }

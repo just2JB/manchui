@@ -15,9 +15,10 @@ const EMPTY_PRESIDENT = { name: "", contact: "", major: "" };
 const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
 
 /** 왼쪽 제목·설명, 오른쪽 설정 (모바일은 위아래) */
-function SettingSection({ title, desc, children }) {
+/** wide: 제목을 위에 두고 내용을 가로 전체로 (주요 행적처럼 넓게 쓰는 칸) */
+function SettingSection({ title, desc, wide = false, children }) {
   return (
-    <section className="aSet__section">
+    <section className={`aSet__section${wide ? " aSet__section--wide" : ""}`}>
       <div className="aSet__about">
         <h2 className="aSet__title">{title}</h2>
         {desc ? <p className="aSet__desc">{desc}</p> : null}
@@ -297,8 +298,9 @@ const AdminSetting = () => {
       </SettingSection>
 
       <SettingSection
+        wide
         title="주요 행적"
-        desc="메인 페이지 HISTORY 에 보여요. 대상 · 우수상 · 대표 같은 말은 굵게 보여요."
+        desc="메인 페이지 HISTORY 에 보여요. 최근 연도를 위에 쓰면 메인에는 오래된 연도부터 보여요."
       >
         <AdminHistoryEditor savedHistory={savedHistory} onSave={saveHistory} />
       </SettingSection>

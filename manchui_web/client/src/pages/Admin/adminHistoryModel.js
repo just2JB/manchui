@@ -1,5 +1,5 @@
 /**
- * 웹 설정 '주요 행적' 편집 (순수 함수). 저장 형식은 그대로 [{ year, items }] · 오래된 연도부터.
+ * 웹 설정 '주요 행적' 편집 (순수 함수). 화면에서는 글로 쓰고, 저장 형식은 그대로 [{ year, items }] · 오래된 연도부터.
  * 연도 순서는 손으로 옮기지 않고 앞의 숫자로 자동 정렬 ("2012~2022" → 2012), 같은 연도 이름은 하나로 합친다.
  */
 export const MAX_YEARS = 60;
@@ -40,42 +40,63 @@ export const cleanHistory = (history) =>
     })),
   ).filter((block) => block.items.length > 0);
 
-const mapYear = (history, year, fn) => history.map((block) => (block.year === year ? { ...block, items: fn(block.items) } : block));
+/* ---------- 글로 쓰기: 연도 줄 아래 한 줄에 행적 하나 ---------- */
+const YEAR_LINE = /^(\d{4})\s*(?:[~\-–]\s*(\d{2}|\d{4}))?\s*년?$/;
+const BULLET = /^(?:[-•·]|\*(?!\*))\s+/;
 
-/** 그 연도 맨 뒤에 추가 (연도가 없으면 새로 만들고 정렬) */
-export const addItem = (history, year, text) => {
-  const label = year.trim().slice(0, MAX_YEAR_LENGTH);
-  const item = text.trim().slice(0, MAX_ITEM_LENGTH);
-  if (!label || !item) return history;
-  if (history.some((block) => block.year === label)) return mapYear(history, label, (items) => [...items, item]);
-  return sortHistory([...history, { year: label, items: [item] }]);
+/** 숫자 연도(2026 · 2012~2022)는 그대로, 그 밖의 이름은 '# 이름' 줄로 */
+const headingOf = (year) => (YEAR_LINE.test(year) ? year : `# ${year}`);
+
+/** [{ year, items }] → 글 (최근 연도부터, 연도 사이 빈 줄) */
+export const historyToText = (history) =>
+  [...normalizeHistory(history)]
+    .reverse()
+    .map((block) => [headingOf(block.year), ...block.items].join("\n"))
+    .join("\n\n");
+
+/**
+ * 글 → { history, errors }. history 는 저장 형식 (오래된 연도부터, 같은 연도는 합침).
+ * 연도 줄: 2026 · 2012~2022 · 2024년, 또는 '# 이름'. 그 아래 줄마다 행적 하나 (앞의 - · • 는 지움). 빈 줄은 무시.
+ * errors: [{ line (1부터, 줄과 상관없으면 0), message }]
+ */
+export const parseHistoryText = (text) => {
+  const errors = [];
+  const blocks = [];
+  let current = null;
+  String(text ?? "")
+    .split(/\r?\n/)
+    .forEach((raw, index) => {
+      const line = raw.trim();
+      const at = index + 1;
+      if (!line) return;
+      const year = line.match(YEAR_LINE);
+      if (year || line.startsWith("#")) {
+        let label = line.replace(/^#+\s*/, "");
+        if (year) label = year[2] ? `${year[1]}~${year[2].length === 2 ? year[1].slice(0, 2) + year[2] : year[2]}` : year[1];
+        if (!label) {
+          errors.push({ line: at, message: "'#' 뒤에 연도 이름을 써 주세요" });
+          current = null;
+          return;
+        }
+        if (label.length > MAX_YEAR_LENGTH) errors.push({ line: at, message: `연도 이름은 ${MAX_YEAR_LENGTH}자까지예요` });
+        current = { year: label, items: [] };
+        blocks.push(current);
+        return;
+      }
+      if (!current) {
+        errors.push({ line: at, message: "위에 연도 줄(예: 2026)이 있어야 해요" });
+        return;
+      }
+      const item = line.replace(BULLET, "").trim();
+      if (item.length > MAX_ITEM_LENGTH) errors.push({ line: at, message: `한 줄은 ${MAX_ITEM_LENGTH}자까지예요 (지금 ${item.length}자)` });
+      current.items.push(item);
+    });
+  const history = cleanHistory(blocks);
+  for (const block of history) {
+    if (block.items.length > MAX_ITEMS) errors.push({ line: 0, message: `${block.year}: 한 해에 ${MAX_ITEMS}개까지예요` });
+  }
+  if (history.length > MAX_YEARS) errors.push({ line: 0, message: `연도는 ${MAX_YEARS}개까지예요` });
+  return { history, errors };
 };
-
-export const updateItem = (history, year, index, text) =>
-  mapYear(history, year, (items) => items.map((item, i) => (i === index ? text.slice(0, MAX_ITEM_LENGTH) : item)));
-
-export const removeItem = (history, year, index) => mapYear(history, year, (items) => items.filter((_, i) => i !== index));
-
-export const moveItem = (history, year, index, delta) =>
-  mapYear(history, year, (items) => {
-    const target = index + delta;
-    if (target < 0 || target >= items.length) return items;
-    const next = [...items];
-    [next[index], next[target]] = [next[target], next[index]];
-    return next;
-  });
-
-/** 연도 이름 바꾸기: 이미 있는 이름이면 그 연도 뒤에 합친다 */
-export const renameYear = (history, from, to) => {
-  const label = to.trim().slice(0, MAX_YEAR_LENGTH);
-  if (!label || label === from) return history;
-  const moving = history.find((block) => block.year === from);
-  if (!moving) return history;
-  const rest = history.filter((block) => block.year !== from);
-  if (rest.some((block) => block.year === label)) return mapYear(rest, label, (items) => [...items, ...moving.items]);
-  return sortHistory([...rest, { year: label, items: moving.items }]);
-};
-
-export const removeYear = (history, year) => history.filter((block) => block.year !== year);
 
 export const sameHistory = (a, b) => JSON.stringify(a) === JSON.stringify(b);

@@ -9,7 +9,7 @@ import { buildWikiIndex } from "./archiveGraphData.js";
 import { noticeTagsOf } from "./archiveNoticeTags.js";
 import { branchOf, branchOptions, inferBranch } from "./archiveBranches.js";
 import { readArchiveLocation, archiveSearchParams } from "./archiveNavigation.js";
-import { CATEGORIES, PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE, categoryOf, groupOf, generationKey, generationGroups } from "./archiveCatalogData.js";
+import { CATEGORIES, PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE, categoryOf, groupOf, generationKey } from "./archiveCatalogData.js";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import "./adminList.css";
@@ -422,18 +422,20 @@ const AdminArchive = () => {
     else selectEvent(id);
   };
 
-  const navigateCatalog = (category, group) => {
-    if (group) {
-      const records = events.filter((event) => categoryOf(event) === category && groupOf(event) === group);
-      const generations = generationGroups(records);
-      const latest = (generations.filter((item) => item.key !== "none").at(-1) || generations[0])?.records[0];
-      if (latest) {
-        selectEvent(String(latest._id));
-        return;
-      }
-    }
-    changeLocation({ category, group });
-  };
+  /** 묶음(행사)을 고르면 기수별 흐름 · 기록 목록부터 (기록은 거기서 연다) */
+  const navigateCatalog = (category, group) => changeLocation({ category, group });
+
+  /** 다른 화면(관리자 홈 '작년 이맘때')에서 ?record=…&notice=… 로 온 항목: 한 번 열고 주소에서 지운다 */
+  const noticeParam = searchParams.get("notice");
+  useEffect(() => {
+    if (!noticeParam) return;
+    if (selectedId) setJump({ eventId: selectedId, noticeId: noticeParam, q: "" });
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("notice");
+      return next;
+    }, { replace: true, preventScrollReset: true });
+  }, [noticeParam, selectedId, setSearchParams]);
 
   /** 그래프·[[위키링크]]에서 기록(과 그 안의 항목)을 연다. */
   const openRecord = (recordId, noticeId) => {
@@ -677,8 +679,10 @@ const AdminArchive = () => {
       <ArchiveCatalog events={events} category={catFilter} group={groupFilter} generation={genFilter}
         selectedId={selectedId} query={query} onQuery={setQuery} loading={listLoading} error={error}
         onNavigate={navigateCatalog} onSelect={(event) => selectEvent(String(event._id))} onOpenNotice={openNotice}
+        flowEvents={graphEvents} onOpenRecord={(event, noticeId) => openRecord(String(event._id), noticeId)}
         onGeneration={(key, records) => {
-          if (selectedId && records[0]) selectEvent(String(records[0]._id));
+          if (key === "all") changeLocation({ category: catFilter, group: groupFilter });
+          else if (selectedId && records[0]) selectEvent(String(records[0]._id));
           else changeLocation({ category: catFilter, group: groupFilter, generation: key });
         }} />
       {selectedId ? <div className="adminArchive__detailPage">

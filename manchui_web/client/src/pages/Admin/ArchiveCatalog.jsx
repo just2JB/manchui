@@ -1,5 +1,8 @@
 import { IoArrowForwardOutline, IoMusicalNotesOutline, IoPeopleOutline, IoFolderOpenOutline, IoDocumentTextOutline, IoSettingsOutline, IoChevronForward, IoSearchOutline } from "react-icons/io5";
+import { useMemo } from "react";
 import { CATEGORIES, categoryOf, categoryExamples, catalogGroups, generationGroups, generationKey, generationLabel, groupOf, yearTimeline } from "./archiveCatalogData.js";
+import { recurringGroups, todayKey } from "./archiveFlow.js";
+import ArchiveFlow, { ArchiveAround } from "./ArchiveFlow.jsx";
 
 const CATEGORY_INFO = {
   공연: { icon: IoMusicalNotesOutline, text: "무대에 오른 공연과 준비 과정" },
@@ -23,7 +26,7 @@ const Mark = ({ text, query }) => {
   return parts.map((part, i) => (part.toLowerCase() === q.toLowerCase() ? <mark key={i}>{part}</mark> : part));
 };
 
-export default function ArchiveCatalog({ events, category, group, generation, selectedId, query, onQuery, loading, error, onNavigate, onSelect, onGeneration, onOpenNotice }) {
+export default function ArchiveCatalog({ events, flowEvents = [], category, group, generation, selectedId, query, onQuery, loading, error, onNavigate, onSelect, onGeneration, onOpenNotice, onOpenRecord }) {
   // 지금 보고 있는 분류·폴더 안에서 본문이 일치한 항목 (최신 기록 먼저)
   const hits = events
     .filter((event) => (category === "all" || categoryOf(event) === category) && (!group || groupOf(event) === group))
@@ -34,6 +37,11 @@ export default function ArchiveCatalog({ events, category, group, generation, se
   const records = events.filter((event) => categoryOf(event) === category && groupOf(event) === group);
   const generations = generationGroups(records);
   const visible = generations.filter((item) => generation === "all" || item.key === generation);
+  // 행사 흐름 · 작년 이맘때 · 반복 행사는 항목 날짜가 있는 전체 기록(그래프용 목록)으로
+  const groupEvents = useMemo(() => flowEvents.filter((event) => categoryOf(event) === category && groupOf(event) === group), [flowEvents, category, group]);
+  const recurring = useMemo(() => recurringGroups(flowEvents), [flowEvents]);
+  const today = todayKey();
+  const showHome = category === "all" && !query.trim();
   return <div className="archiveCatalog">
     <nav className="archiveCatalog__crumbs" aria-label="아카이브 위치">
       <button type="button" onClick={() => onNavigate("all", "")} aria-current={category === "all" ? "page" : undefined}>전체 분류</button>
@@ -62,6 +70,18 @@ export default function ArchiveCatalog({ events, category, group, generation, se
     {error ? <p className="aList__error" role="alert">{error}</p> : null}
     {loading ? <p className="archiveCatalog__loading" role="status">기록 불러오는 중…</p> : null}
 
+    {showHome && flowEvents.length ? <div className="archiveCatalog__band">
+      <ArchiveAround events={flowEvents} today={today} onOpen={onOpenRecord} className="archiveAround--panel" />
+      {recurring.length ? <section className="archiveRepeat" aria-labelledby="archiveRepeatTitle">
+        <h3 id="archiveRepeatTitle">반복 행사</h3>
+        <div className="archiveRepeat__list">
+          {recurring.map((item) => <button type="button" className="archiveRepeat__item" key={item.name} onClick={() => onNavigate(item.category, item.name)}>
+            <strong>{item.name}</strong><span>{item.generations}개 기수</span>
+          </button>)}
+        </div>
+      </section> : null}
+    </div> : null}
+
     {category === "all" ? <div className="archiveCatalog__cards">
       {CATEGORIES.map((name) => {
         const { icon: Icon, text } = CATEGORY_INFO[name];
@@ -89,9 +109,10 @@ export default function ArchiveCatalog({ events, category, group, generation, se
       {!folders.length && !loading ? <p className="aList__empty">아직 기록이 없어요. ‘새 기록’으로 첫 기록을 남겨 보세요.</p> : null}
     </div> : <>
       {generations.length ? <div className="archiveCatalog__generations" role="group" aria-label="기수 선택">
-        {!selectedId ? <button type="button" aria-pressed={generation === "all"} onClick={() => onGeneration("all", records)}>전체 기수</button> : null}
+        <button type="button" aria-pressed={generation === "all" && !selectedId} onClick={() => onGeneration("all", records)}>전체 기수 · 흐름</button>
         {generations.map((item) => <button type="button" key={item.key} aria-pressed={generation === item.key} onClick={() => onGeneration(item.key, item.records)}>{item.label}<span>{item.records.length}</span></button>)}
       </div> : null}
+      {!selectedId && generation === "all" && !query.trim() ? <ArchiveFlow events={groupEvents} onOpen={onOpenRecord} /> : null}
       {!selectedId ? visible.map((item) => <section className="archiveCatalog__generation" key={item.key}>
         <h3>{item.label}<span>{item.records.length}개 기록</span></h3>
         <div className="archiveCatalog__records">{item.records.map((record) => <button type="button" className="archiveCatalog__record" key={record._id} onClick={() => onSelect(record)}>

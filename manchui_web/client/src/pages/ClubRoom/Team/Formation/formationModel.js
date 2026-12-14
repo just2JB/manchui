@@ -450,9 +450,8 @@ export function updateDancers(doc, ids, patch) {
 
 /* ───────── 배치 ───────── */
 
-/** 한 대형에서 여러 명 위치를 한꺼번에 바꾼다. moves: { [dancerId]: {x,y} } */
 /* ───────── 3D 보기: 보는 방향 · 몸 높이 ─────────
- * positions[dancerId] 에 facing(도, 0 = 관객 쪽, 시계 방향) · level(0 서기 · 1 숙이기 · 2 앉기)
+ * positions[dancerId] 에 facing(도, 0 = 관객 쪽, 90 = 관객이 볼 때 오른쪽) · level(0 서기 · 1 숙이기 · 2 앉기)
  * 기본값(0)은 넣지 않는다 */
 export const LEVELS = [
   { value: 0, label: "서기" },
@@ -514,6 +513,7 @@ export function setNote(doc, formationIndex, note) {
   };
 }
 
+/** 한 대형에서 여러 명 위치를 한꺼번에 바꾼다. moves: { [dancerId]: {x,y} } */
 export function setPositions(doc, formationIndex, moves) {
   const formations = doc.formations.map((formation, i) => {
     if (i !== formationIndex) return formation;

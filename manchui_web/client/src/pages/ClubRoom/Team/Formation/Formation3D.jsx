@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { placePanel } from "./placePanel";
-import { DEG, disposeFigure, labelTexture, makeFigure, makeGeometry, makeGhost, setLabel, setNumber, setPose } from "./figure3d";
+import { DEG, disposeFigure, labelTexture, makeFigure, makeGeometry, makeGhost, setCheers, setLabel, setNumber, setPose } from "./figure3d";
 import { curvePointAt, distanceMarks, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "./formationModel";
 
 /**
@@ -351,6 +351,8 @@ const Formation3D = ({
     let moving = null; // 사람을 끄는 중 { id, pointerId, y, start, ids, started }
     let area = null; // Shift + 끌기 · 터치 꾹 누른 다음 끌기 영역 { pointerId, x0, y0, x1, y1, moved, touch }
     let pressTimer = null; // 터치 꾹 누르기
+    let taps = null; // 같은 사람 빠르게 누른 횟수 { id, n, at }
+    const cheersTimers = [];
     let touches = 0;
     const stopPress = () => {
       if (pressTimer) window.clearTimeout(pressTimer);
@@ -575,7 +577,25 @@ const Formation3D = ({
       const ray = rayAt(e);
       const roots = [...ctx.figures.values()].map((f) => f.root);
       const hit = ray.intersectObjects(roots, true).find((h) => h.object.userData.dancerId);
-      onSelectRef.current?.(hit ? hit.object.userData.dancerId : null, e.shiftKey || e.metaKey || e.ctrlKey);
+      const hitId = hit ? hit.object.userData.dancerId : null;
+      onSelectRef.current?.(hitId, e.shiftKey || e.metaKey || e.ctrlKey);
+      // 숨은 기능: 같은 사람을 빠르게 5번 누르면 만취 시그니처 포즈 (4초)
+      const now = performance.now();
+      taps = hitId && taps?.id === hitId && now - taps.at < 450 ? { id: hitId, n: taps.n + 1, at: now } : { id: hitId, n: 1, at: now };
+      if (hitId && taps.n >= 5) {
+        taps = null;
+        const f = ctx.figures.get(hitId);
+        if (f && !f.cheers) {
+          setCheers(f, true);
+          ctx.dirty = true;
+          cheersTimers.push(
+            window.setTimeout(() => {
+              setCheers(f, false);
+              ctx.dirty = true;
+            }, 4000),
+          );
+        }
+      }
     };
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMove);
@@ -590,6 +610,7 @@ const Formation3D = ({
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       stopPress();
+      cheersTimers.forEach((t) => window.clearTimeout(t));
       hidePull();
       box.remove();
       armed.remove();

@@ -200,17 +200,13 @@ export function setPose(figure, level) {
   // 눕기: 몸 전체를 뒤로 눕혀 등을 바닥에, 발은 보는 쪽으로. 엉덩이가 제자리에 오게 민다
   figure.tilt.rotation.x = (-Math.PI / 2) * lie;
   figure.tilt.position.set(0, 0.15 * lie, hipY * lie);
-  figure.torso.rotation.x = lean;
   for (const leg of figure.legs) {
     leg.hip.rotation.x = -knee;
     leg.knee.rotation.x = 2 * knee;
     leg.foot.rotation.x = -knee;
   }
-  for (const arm of figure.arms) {
-    // 숙여도 팔은 아래로 늘어지게
-    arm.shoulder.rotation.x = -lean * 0.85;
-    arm.elbow.rotation.x = (-0.15 - Math.min(level, 2) * 0.2) * (1 - lie) - 0.05 * lie;
-  }
+  figure.armPose = { lean, lie, level };
+  setArms(figure);
   // 이름은 머리 위
   const headTop = hipY + Math.cos(lean) * 0.92;
   figure.label.position.set(0, (headTop + 0.3) * (1 - lie) + 0.7 * lie, -0.9 * lie);
@@ -232,7 +228,49 @@ export function makeGhost(geo, dancer, opacity) {
   return g;
 }
 
+/** 팔: 보통은 아래로 늘어지게, 건배 중이면 한 팔을 들어 술병을 입에 (몸통 기준이라 모든 몸 높이에서) */
+function setArms(figure) {
+  const { lean = 0, lie = 0, level = 0 } = figure.armPose ?? {};
+  // 마실 때는 몸을 왼쪽으로 틀고 고개(윗몸)를 뒤로 젖힌다
+  if (figure.cheers) figure.torso.rotation.set(lean - 0.4 * (1 - lie), 0.55, 0);
+  else figure.torso.rotation.set(lean, 0, 0);
+  figure.arms.forEach((arm, i) => {
+    if (figure.cheers && i === 0) {
+      // 오른팔을 앞 위로 들고 팔꿈치를 굽혀 손이 입 위로
+      arm.shoulder.rotation.set(-2.1, 0.9, -0.2);
+      arm.elbow.rotation.set(-1.35, 0, 0);
+      return;
+    }
+    // 숙여도 팔은 아래로 늘어지게
+    arm.shoulder.rotation.set(-lean * 0.85, 0, (i === 0 ? -1 : 1) * 0.12);
+    arm.elbow.rotation.set((-0.15 - Math.min(level, 2) * 0.2) * (1 - lie) - 0.05 * lie, 0, 0);
+  });
+}
+
+/** 만취 시그니처 포즈 (숨은 기능): 한 팔을 들어 초록 술병을 입에 붓는다 */
+export function setCheers(figure, on) {
+  if (on && !figure.bottle) {
+    const glass = new THREE.MeshStandardMaterial({ color: 0x2f8a4a, roughness: 0.25, transparent: true, opacity: 0.85 });
+    const bodyGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.15, 14);
+    const neckGeo = new THREE.CylinderGeometry(0.013, 0.03, 0.07, 12);
+    const bottle = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, glass);
+    const neck = new THREE.Mesh(neckGeo, glass);
+    neck.position.y = 0.11;
+    bottle.add(body, neck);
+    // 손 안에서 병 목이 입 쪽으로
+    bottle.position.set(0, -0.29, 0);
+    bottle.rotation.set(1.107, -0.175, -0.283);
+    figure.arms[0].elbow.add(bottle);
+    figure.bottle = { group: bottle, dispose: () => [glass, bodyGeo, neckGeo].forEach((d) => d.dispose()) };
+  }
+  figure.cheers = on;
+  if (figure.bottle) figure.bottle.group.visible = on;
+  setArms(figure);
+}
+
 export function disposeFigure(figure) {
+  figure.bottle?.dispose();
   figure.mat.dispose();
   figure.dark.dispose();
   figure.numMat.map?.dispose();

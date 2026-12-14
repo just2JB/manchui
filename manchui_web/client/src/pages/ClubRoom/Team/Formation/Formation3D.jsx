@@ -131,6 +131,8 @@ function makeFigure(geo, dancer) {
   const legs = [-1, 1].map((side) => {
     const hip = new THREE.Group();
     hip.position.set(side * 0.1, 0, 0);
+    // 기본 자세: 발을 어깨 너비(±0.2m)로 벌린다
+    hip.rotation.z = side * 0.11;
     const thigh = mesh(geo.thigh);
     thigh.position.y = -THIGH / 2;
     hip.add(thigh);
@@ -141,6 +143,7 @@ function makeFigure(geo, dancer) {
     knee.add(shin);
     const foot = mesh(geo.foot, dark);
     foot.position.set(0, -SHIN, 0.06);
+    foot.rotation.z = -side * 0.11; // 발바닥은 바닥에 평평하게
     knee.add(foot);
     hip.add(knee);
     hips.add(hip);

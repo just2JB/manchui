@@ -212,6 +212,11 @@ input.fmBar__title:focus {
 
 .fmStage__hit {
   fill: transparent;
+  /* 빈 곳 끌기 = 화면 이동 */
+  cursor: grab;
+}
+.fmStage__hit:active {
+  cursor: grabbing;
 }
 .fmStage__floor {
   fill: var(--club-surface);

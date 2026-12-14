@@ -526,6 +526,9 @@ const FormationStage = ({
       onMarkAdd?.(toView(toStagePoint(svg, event.clientX, event.clientY)));
       return;
     }
+    const touch = event.pointerType === "touch";
+    // 빈 곳 끌기 = 화면 이동. Shift · Ctrl 끌기, 꾹 누른 다음 끌기 = 영역 고르기
+    const panFirst = !(event.shiftKey || event.ctrlKey || event.metaKey);
     gestureRef.current = {
       kind: "marquee",
       additive: isAdditive(event),
@@ -534,17 +537,17 @@ const FormationStage = ({
       moved: false,
       longPressed: false,
       pressTimer: null,
+      // 끌기 = 화면 이동, 꾹 누른 다음 움직이면 영역 고르기 (armed). 무대 메뉴는 오른쪽 클릭만
+      touch,
+      panFirst,
+      armed: false,
     };
     const gesture = gestureRef.current;
-    // 빈 무대 꾹 누르기: 무대 메뉴
-    if (onStageMenu) {
-      const { clientX, clientY } = event;
+    if (panFirst) {
       gesture.pressTimer = window.setTimeout(() => {
         if (gestureRef.current !== gesture || gesture.moved) return;
-        gesture.longPressed = true;
-        setMarquee(null);
+        gesture.armed = true;
         navigator.vibrate?.(12);
-        onStageMenu(toView(toStagePoint(svg, clientX, clientY)), clientX, clientY);
       }, LONG_PRESS_MS);
     }
     svg.setPointerCapture(event.pointerId);
@@ -583,6 +586,17 @@ const FormationStage = ({
     }
 
     if (gesture.longPressed) return; // 메뉴를 띄웠으면 끌지 않는다
+    // 빈 곳을 바로 끌면 화면 이동 (꾹 누른 다음이면 아래로 내려가 영역 고르기)
+    if (gesture.kind === "marquee" && gesture.panFirst && !gesture.armed && !gesture.moved) {
+      if (Math.hypot(event.clientX - gesture.startClient.x, event.clientY - gesture.startClient.y) < DRAG_THRESHOLD_PX) return;
+      if (gesture.pressTimer) window.clearTimeout(gesture.pressTimer);
+      const scale = unitsPerPixel(svgRef.current);
+      const dx = event.clientX - gesture.startClient.x;
+      const dy = event.clientY - gesture.startClient.y;
+      gestureRef.current = { kind: "pan", last: { x: event.clientX, y: event.clientY }, scale };
+      setView((v) => ({ ...v, cx: v.cx - dx * scale, cy: v.cy - dy * scale }));
+      return;
+    }
     if (!gesture.moved) {
       const dist = Math.hypot(
         event.clientX - gesture.startClient.x,
@@ -651,6 +665,8 @@ const FormationStage = ({
 
     setMarquee(null);
     if (cancelled || gesture.longPressed) return;
+    // 꾹 누르고 그냥 떼면 아무것도 안 한다
+    if (!gesture.moved && gesture.armed) return;
     if (!gesture.moved) {
       if (!gesture.additive) onSelectionChange(new Set());
       return;
@@ -879,7 +895,8 @@ const FormationStage = ({
           onPointerDown={handleBackgroundPointerDown}
           onContextMenu={(e) => {
             e.preventDefault();
-            if (!onStageMenu || markMode) return;
+            // 터치 꾹 누르기는 영역 고르기 (메뉴 없음)
+            if (!onStageMenu || markMode || gestureRef.current?.touch) return;
             onStageMenu(toView(toStagePoint(svgRef.current, e.clientX, e.clientY)), e.clientX, e.clientY);
           }}
         />

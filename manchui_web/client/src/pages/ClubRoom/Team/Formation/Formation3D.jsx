@@ -341,7 +341,27 @@ const Formation3D = ({
     let down = null;
     let turning = null; // 방향 원을 돌리는 중
     let moving = null; // 사람을 끄는 중 { id, pointerId, y, start, ids, started }
-    let area = null; // Shift + 끌기 영역 { pointerId, x0, y0, x1, y1, moved }
+    let area = null; // Shift + 끌기 · 터치 꾹 누른 다음 끌기 영역 { pointerId, x0, y0, x1, y1, moved, touch }
+    let pressTimer = null; // 터치 꾹 누르기
+    let touches = 0;
+    const stopPress = () => {
+      if (pressTimer) window.clearTimeout(pressTimer);
+      pressTimer = null;
+    };
+    // 터치로 빈 곳을 꾹(0.5초) 누르면 그다음 움직임은 화면 돌리기 대신 영역 고르기
+    const armTouchArea = (e) => {
+      if (e.pointerType !== "touch" || touches !== 1 || !areaRef.current) return;
+      const p = local(e);
+      const pointerId = e.pointerId;
+      stopPress();
+      pressTimer = window.setTimeout(() => {
+        pressTimer = null;
+        if (!down || moving || turning != null || touches !== 1) return;
+        area = { pointerId, x0: p.x, y0: p.y, x1: p.x, y1: p.y, moved: false, touch: true };
+        controls.enabled = false;
+        navigator.vibrate?.(12);
+      }, 500);
+    };
     const box = document.createElement("div");
     box.className = "fm3d__marquee";
     box.hidden = true;
@@ -384,6 +404,8 @@ const Formation3D = ({
       ringRef.current?.onRotate(snapFacing(p.x - ring.c.x, p.y - ring.c.y), phase);
     };
     const onDown = (e) => {
+      if (e.pointerType === "touch") touches += 1;
+      if (touches > 1) stopPress(); // 두 손가락: 확대 · 돌리기
       down = { x: e.clientX, y: e.clientY };
       const ring = ctx.ring;
       const p = ring ? floorPoint(e) : null;
@@ -404,17 +426,20 @@ const Formation3D = ({
         return;
       }
       // 사람을 누르면 화면 돌리기 대신 끌어 옮기기 (고른 사람을 누르면 고른 사람 모두)
-      if (!dragRef.current || e.shiftKey || e.metaKey || e.ctrlKey) return;
-      const id = dancerAt(e);
+      const id = dragRef.current && !(e.shiftKey || e.metaKey || e.ctrlKey) ? dancerAt(e) : null;
       const f = id ? ctx.figures.get(id) : null;
       const start = f ? planePoint(e, f.root.position.y) : null;
-      if (!start) return;
+      if (!start) {
+        armTouchArea(e);
+        return;
+      }
       const sel = selectedRef.current;
       moving = { id, pointerId: e.pointerId, y: f.root.position.y, start, ids: sel?.has?.(id) ? [...sel] : [id], started: false };
       controls.enabled = false;
       el.setPointerCapture?.(e.pointerId);
     };
     const onMove = (e) => {
+      if (pressTimer && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) stopPress();
       if (turning === e.pointerId) turnTo(e, "move");
       if (area?.pointerId === e.pointerId) {
         const p = local(e);
@@ -441,11 +466,17 @@ const Formation3D = ({
       if (p) dragRef.current?.onMove({ dx: p.x - moving.start.x, dy: p.y - moving.start.y }, moving.id, moving.ids);
     };
     const onUp = (e) => {
+      if (e.pointerType === "touch") touches = Math.max(0, touches - 1);
+      stopPress();
       if (area) {
         const a = area;
         area = null;
         box.hidden = true;
         controls.enabled = true;
+        if (a.touch && !a.moved) {
+          down = null;
+          return;
+        }
         if (a.moved) {
           down = null;
           // 사람 허리 높이를 화면에 비춰 영역 안이면 고른다
@@ -503,6 +534,7 @@ const Formation3D = ({
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
+      stopPress();
       box.remove();
       clearExtras(ctx);
       clearRing(ctx);

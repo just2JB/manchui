@@ -1539,54 +1539,70 @@ export const SPACING_PRESETS = [
 
 /** 앞뒤 위치가 이만큼 안쪽이면 같은 줄 */
 const ROW_TOLERANCE = 0.3;
+/** 좌우 위치가 이만큼 안쪽이면 같은 칸 (앞뒤로 겹쳐 선 사람) */
+const COLUMN_TOLERANCE = 0.15;
+
+/** 모두가 두 명 이상인 가로줄에 서 있는지 (발옆발 같은 이름은 이때만 뜻이 있다) */
+function inRows(points) {
+  if (points.length < 2) return false;
+  const ys = points.map((p) => p.y).sort((a, b) => a - b);
+  let run = 1;
+  for (let i = 1; i <= ys.length; i += 1) {
+    if (i < ys.length && ys[i] - ys[i - 1] < ROW_TOLERANCE) run += 1;
+    else {
+      if (run < 2) return false;
+      run = 1;
+    }
+  }
+  return true;
+}
 
 /**
- * 고른 사람들을 줄(앞뒤 위치가 비슷한 사람끼리)로 묶는다. 줄 안은 왼쪽부터.
- * 두 명 이상인 줄이 없으면(사선 등) 모두를 한 줄로 본다.
+ * 좌우 칸: 관객 쪽에서 본 가로 위치. 좌우 위치가 거의 같은 사람(앞뒤로 겹친 사람)은 한 칸.
+ * 엇갈린 두 줄이면 앞 · 뒤 사람이 번갈아 한 칸씩. [{ x, items }] 왼쪽부터
  */
-function selectionRows(doc, index, ids) {
-  const sel = selectionPoints(doc, index, ids);
-  if (!sel || sel.points.length < 2) return null;
-  return rowsOf(sel.points.map(([id, p]) => ({ id, p })));
-}
-
-/** [{ id, p }] → 줄 목록 (selectionRows 참고) */
-function rowsOf(list, strict = false) {
-  if (list.length < 2) return null;
-  const items = [...list].sort((a, b) => a.p.y - b.p.y);
-  let rows = [];
+function columnsOf(list) {
+  const items = [...list].sort((a, b) => a.p.x - b.p.x);
+  const cols = [];
   for (const it of items) {
-    const last = rows[rows.length - 1];
-    if (last && it.p.y - last[last.length - 1].p.y < ROW_TOLERANCE) last.push(it);
-    else rows.push([it]);
+    const last = cols[cols.length - 1];
+    if (last && it.p.x - last.items[last.items.length - 1].p.x < COLUMN_TOLERANCE) last.items.push(it);
+    else cols.push({ items: [it] });
   }
-  // strict: 모두가 두 명 이상인 가로줄에 서 있어야 (발옆발 같은 이름은 이때만 뜻이 있다)
-  if (strict && rows.some((r) => r.length < 2)) return null;
-  rows = rows.filter((r) => r.length >= 2);
-  if (rows.length === 0) rows = [items];
-  return rows.map((r) => [...r].sort((a, b) => a.p.x - b.p.x));
+  for (const c of cols) c.x = c.items.reduce((sum, it) => sum + it.p.x, 0) / c.items.length;
+  return cols;
 }
 
-/** 같은 줄 옆 사람끼리 가로 간격 목록 (m). 없으면 null */
-function rowGaps(doc, index, ids) {
-  return gapsOf(selectionRows(doc, index, ids));
+/** 옆 칸끼리 가로 간격 목록 (m). 칸이 하나뿐이면 null */
+function columnGaps(list) {
+  const cols = columnsOf(list);
+  return cols.length < 2 ? null : cols.slice(1).map((c, i) => c.x - cols[i].x);
 }
 
-function gapsOf(rows) {
-  if (!rows) return null;
-  const gaps = rows.flatMap((r) => r.slice(1).map((it, i) => it.p.x - r[i].p.x));
-  return gaps.length > 0 ? gaps : null;
-}
-
-/** 고른 사람들의 지금 간격: 같은 줄 옆 사람과의 가로 거리 평균 (m). 한 명 이하면 null */
-export function selectionSpacing(doc, index, ids) {
-  const gaps = rowGaps(doc, index, ids);
+const selectionItems = (doc, index, ids) => {
+  const sel = selectionPoints(doc, index, ids);
+  return sel ? sel.points.map(([id, p]) => ({ id, p })) : null;
+};
+const spotItems = (spots) => spots.map((p, i) => ({ id: i, p }));
+const meanGap = (gaps) => {
   if (!gaps) return null;
   const mean = gaps.reduce((a, d) => a + d, 0) / gaps.length;
   return mean < 0.01 ? null : mean;
+};
+const lineupOf = (list) => {
+  if (!list || !inRows(list.map((it) => it.p))) return null;
+  const gaps = columnGaps(list);
+  if (!gaps) return null;
+  return Math.max(...gaps) <= Math.min(...gaps) * 1.25 ? "even" : "uneven";
+};
+
+/** 고른 사람들의 지금 간격: 관객 쪽에서 본 옆 칸끼리 가로 거리 평균 (m). 한 명 이하면 null */
+export function selectionSpacing(doc, index, ids) {
+  const list = selectionItems(doc, index, ids);
+  return list ? meanGap(columnGaps(list)) : null;
 }
 
-/** 간격이 고른지: 가로 간격들이 서로 1.25배 안쪽 (발옆발 같은 이름은 이때만 뜻이 있다) */
+/** 간격이 고른지 (가로줄로 서서 옆 칸끼리 1.25배 안쪽) */
 export function selectionSpacingEven(doc, index, ids) {
   return selectionLineup(doc, index, ids) === "even";
 }
@@ -1595,25 +1611,17 @@ export function selectionSpacingEven(doc, index, ids) {
  * 가로줄로 섰는지: "even" 모두 가로줄에 같은 간격 · "uneven" 가로줄인데 간격이 다름 · null 가로줄이 아님(사선 · 원 등)
  */
 export function selectionLineup(doc, index, ids) {
-  const sel = selectionPoints(doc, index, ids);
-  if (!sel) return null;
-  const gaps = gapsOf(rowsOf(sel.points.map(([id, p]) => ({ id, p })), true));
-  if (!gaps) return null;
-  return Math.max(...gaps) <= Math.min(...gaps) * 1.25 ? "even" : "uneven";
+  return lineupOf(selectionItems(doc, index, ids));
 }
 
 /** 프리셋 자리(spots)의 가로 간격 평균 (m). 없으면 null */
 export function spotsSpacing(spots) {
-  const gaps = gapsOf(rowsOf(spots.map((p, i) => ({ id: i, p }))));
-  if (!gaps) return null;
-  const mean = gaps.reduce((a, d) => a + d, 0) / gaps.length;
-  return mean < 0.01 ? null : mean;
+  return meanGap(columnGaps(spotItems(spots)));
 }
 
-/** 프리셋 자리의 가로 간격이 고른지 (1.25배 안쪽) */
+/** 프리셋 자리가 가로줄로 같은 간격인지 */
 export function spotsSpacingEven(spots) {
-  const gaps = gapsOf(rowsOf(spots.map((p, i) => ({ id: i, p })), true));
-  return !!gaps && Math.max(...gaps) <= Math.min(...gaps) * 1.25;
+  return lineupOf(spotItems(spots)) === "even";
 }
 
 /** 프리셋 자리의 가로 간격을 target(m)으로: 가운데 기준 좌우로만 */
@@ -1650,24 +1658,23 @@ export function defaultSpacingAnchor(doc, index, ids) {
 }
 
 /**
- * 간격 고르게 (가로): 줄마다 왼쪽부터 순서는 그대로, 옆 사람과의 가로 간격을 모두 같게 (지금 평균 간격).
- * 기준 사람 줄은 기준 사람이 제자리, 다른 줄은 줄 가운데가 제자리. 앞뒤 위치는 그대로
+ * 간격 고르게 (가로): 관객 쪽에서 본 칸 순서는 그대로, 옆 칸끼리 가로 간격을 모두 같게 (지금 평균 간격).
+ * 엇갈린 줄이면 앞 · 뒤 사람이 번갈아 같은 간격. 기준 사람은 제자리(없으면 가운데), 앞뒤 위치는 그대로
  */
 export function evenSpacing(doc, index, ids, anchorId) {
-  const rows = selectionRows(doc, index, ids);
-  const gap = selectionSpacing(doc, index, ids);
-  if (!rows || !gap) return doc;
+  const list = selectionItems(doc, index, ids);
+  const gap = list ? meanGap(columnGaps(list)) : null;
+  if (!gap) return doc;
+  const cols = columnsOf(list);
+  const a = cols.findIndex((c) => c.items.some((it) => it.id === anchorId));
+  const anchor = a >= 0 ? cols[a].items.find((it) => it.id === anchorId) : null;
+  const start = anchor
+    ? anchor.p.x - a * gap
+    : cols.reduce((sum, c) => sum + c.x, 0) / cols.length - ((cols.length - 1) * gap) / 2;
   const moves = {};
-  for (const row of rows) {
-    const a = row.findIndex((it) => it.id === anchorId);
-    const start =
-      a >= 0
-        ? row[a].p.x - a * gap
-        : row.reduce((sum, it) => sum + it.p.x, 0) / row.length - ((row.length - 1) * gap) / 2;
-    row.forEach((it, k) => {
-      moves[it.id] = { x: start + k * gap, y: it.p.y };
-    });
-  }
+  cols.forEach((c, k) => {
+    for (const it of c.items) moves[it.id] = { x: start + k * gap, y: it.p.y };
+  });
   return setPositions(doc, index, moves);
 }
 

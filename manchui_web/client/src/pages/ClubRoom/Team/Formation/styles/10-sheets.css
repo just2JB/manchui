@@ -112,6 +112,29 @@
   }
 }
 
+/* 재생 모드 설정 맨 아래: 편집 모드로 (크게) */
+.fmOptEdit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmOptEdit svg {
+  font-size: 1.15rem;
+}
+.fmPlayer__settings .fmOptEdit {
+  grid-column: 1 / -1;
+}
 .fmOptCard {
   padding: 14px 14px 16px;
   border-radius: 18px;

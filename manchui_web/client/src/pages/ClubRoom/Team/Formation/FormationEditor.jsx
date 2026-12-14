@@ -1989,6 +1989,13 @@ const FormationEditor = () => {
               pressed={mirrored}
               onClick={toggleMirrored}
             />
+            <OptionTile
+              icon={IoCubeOutline}
+              label="3D 보기"
+              active={view3d}
+              pressed={view3d}
+              onClick={() => setView3d((v) => !v)}
+            />
           </OptionTiles>
         </OptionCard>
         <PlaybackSettings
@@ -2019,11 +2026,13 @@ const FormationEditor = () => {
                   onClick={() => void handleDownloadAudio(doc.audioAssetId)}
                 />
               ) : null}
-              {canEdit ? (
-                <OptionTile icon={IoCreateOutline} label="편집 모드" onClick={() => switchMode("edit")} />
-              ) : null}
             </OptionTiles>
           </OptionCard>
+        {canEdit ? (
+          <button type="button" className="fmOptEdit" onClick={() => switchMode("edit")}>
+            <IoCreateOutline aria-hidden /> 편집 모드로
+          </button>
+        ) : null}
       </>
     );
     return (
@@ -2058,16 +2067,6 @@ const FormationEditor = () => {
             <IoPlay aria-hidden />
             재생 모드
           </span>
-          <button
-            type="button"
-            className={`fmIconBtn fm3dBtn${view3d ? " fm3dBtn--on" : ""}`}
-            onClick={() => setView3d((v) => !v)}
-            aria-pressed={view3d}
-            aria-label="3D 보기"
-            title="3D 보기"
-          >
-            <IoCubeOutline aria-hidden />
-          </button>
           <div className="fmPlayer__menuWrap">
             <button
               type="button"

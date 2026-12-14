@@ -167,11 +167,6 @@
   color: var(--club-text-muted);
   font-size: 0.875rem;
 }
-.fm3dBtn--on {
-  background: var(--club-surface-2);
-  color: var(--club-text);
-}
-
 /* 3D 설정 창 (몸 높이): 고른 사람들 둘레 원 바로 아래에 뜬다 */
 .fmFacingPanel {
   position: absolute;

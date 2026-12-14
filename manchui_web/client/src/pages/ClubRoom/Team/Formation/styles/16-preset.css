@@ -89,8 +89,36 @@
 .fmPs__stage.fmPreset__stage {
   position: relative;
 }
+/* 미리보기 2D ↔ 3D */
+.fmPs__view3d {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--club-surface-2);
+  border-radius: 999px;
+  background: var(--club-surface);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmPs__view3d--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmPs__stage .fm3d {
+  min-height: 0;
+}
 .fmPs__spread {
   position: absolute;
+  z-index: 2;
   left: 6px;
   bottom: 6px;
   display: flex;
@@ -317,9 +345,6 @@
   aspect-ratio: 1;
   max-height: 84px;
   margin-bottom: 4px;
-}
-.fmPs__thumb--3d {
-  object-fit: contain;
 }
 .fmPs__dot {
   fill: currentColor;

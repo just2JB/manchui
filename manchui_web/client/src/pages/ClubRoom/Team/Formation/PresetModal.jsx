@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoChevronBack, IoChevronForward, IoClose } from "react-icons/io5";
+import { IoChevronBack, IoChevronForward, IoClose, IoCubeOutline } from "react-icons/io5";
 import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "./FormationStage";
 import { assignSpots, centerSpotsOn, presetCatalog, sidePositions, spreadSpots } from "./formationModel";
+
+const Formation3D = React.lazy(() => import("./Formation3D"));
 
 const NO_SELECTION = new Set();
 /** 프리셋 간격 (%) */
@@ -42,22 +44,6 @@ function PresetThumb({ spots }) {
   );
 }
 
-/** 3D 보기일 때: 관객 쪽에서 본 사람 모양 그림 (그리는 동안은 점 그림) */
-function Preset3DThumb({ spots }) {
-  const [shot, setShot] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    import("./presetThumb3d")
-      .then((m) => alive && setShot({ spots, url: m.presetThumb3d(spots) }))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [spots]);
-  if (shot?.spots !== spots || !shot.url) return <PresetThumb spots={spots} />;
-  return <img className="fmPs__thumb fmPs__thumb--3d" src={shot.url} alt="" draggable={false} />;
-}
-
 /**
  * 프리셋 고르기 창.
  * - 참여 인원: 고른 사람만 프리셋 자리로, 빠진 사람은 무대 양쪽 끝으로
@@ -83,6 +69,8 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
   const [itemKey, setItemKey] = useState(catalog[0]?.items[0]?.key ?? null);
   const [centerId, setCenterId] = useState(null);
   const [compare, setCompare] = useState(true);
+  // 미리보기 3D (편집 화면이 3D 보기면 3D 로 시작)
+  const [show3d, setShow3d] = useState(view3d);
   // 간격 (%): 100 = 프리셋 그대로. 무대 왼쪽 아래 버튼으로 10%씩
   const [spacing, setSpacing] = useState(100);
   // 댄서 설정(참여 인원 · 센터)은 한 단계 안쪽 화면
@@ -154,25 +142,48 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
             {/* 미리보기: 실제 무대에 놓인 모습 */}
             <section className="fmPs__preview" aria-label="미리보기">
               <div className="fmPs__stage fmPreset__stage">
-                <FormationStage
-                  stage={doc.stage}
-                  dancers={doc.dancers}
-                  marks={doc.stage.marks}
-                  positions={positions}
-                  previousPositions={base.positions}
-                  showGhost={compare}
-                  flipped={flipped}
-                  selectedIds={selected}
-                  canEdit={false}
-                  multiSelectMode={false}
-                  onSelectionChange={(ids) => {
-                    const id = [...ids][0] ?? null;
-                    setCenterId(id && joinedIds.has(id) ? id : null);
-                  }}
-                  onDragStart={noop}
-                  onDrag={noop}
-                  onDragEnd={noop}
-                />
+                {show3d ? (
+                  <React.Suspense fallback={<div className="fm3d" />}>
+                    <Formation3D
+                      stage={doc.stage}
+                      dancers={doc.dancers}
+                      positions={positions}
+                      previousPositions={compare ? base.positions : null}
+                      selectedIds={selected}
+                      flipped={flipped}
+                      onSelect={(id) => setCenterId(id && joinedIds.has(id) ? id : null)}
+                    />
+                  </React.Suspense>
+                ) : (
+                  <FormationStage
+                    stage={doc.stage}
+                    dancers={doc.dancers}
+                    marks={doc.stage.marks}
+                    positions={positions}
+                    previousPositions={base.positions}
+                    showGhost={compare}
+                    flipped={flipped}
+                    selectedIds={selected}
+                    canEdit={false}
+                    multiSelectMode={false}
+                    onSelectionChange={(ids) => {
+                      const id = [...ids][0] ?? null;
+                      setCenterId(id && joinedIds.has(id) ? id : null);
+                    }}
+                    onDragStart={noop}
+                    onDrag={noop}
+                    onDragEnd={noop}
+                  />
+                )}
+                <button
+                  type="button"
+                  className={`fmPs__view3d${show3d ? " fmPs__view3d--on" : ""}`}
+                  aria-pressed={show3d}
+                  onClick={() => setShow3d((v) => !v)}
+                  title="3D 로 보기"
+                >
+                  <IoCubeOutline aria-hidden /> 3D
+                </button>
                 <div className="fmPs__spread" role="group" aria-label="간격">
                   <button
                     type="button"
@@ -337,7 +348,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                                 className={`fmPs__card${on ? " fmPs__card--on" : ""}`}
                                 onClick={() => setItemKey(option.key)}
                               >
-                                {view3d ? <Preset3DThumb spots={option.spots} /> : <PresetThumb spots={option.spots} />}
+                                <PresetThumb spots={option.spots} />
                                 <span className="fmPs__cardName">{option.presetLabel}</span>
                                 {option.label ? <span className="fmPs__cardSub">{option.label}</span> : null}
                               </button>

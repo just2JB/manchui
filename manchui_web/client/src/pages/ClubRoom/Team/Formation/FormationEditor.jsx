@@ -52,8 +52,7 @@ import { getAudioContext } from "./syncPlayer";
 import FormationStage from "./FormationStage";
 import FormationLoading from "./FormationLoading";
 import FormationTimeline from "./FormationTimeline";
-import FormationComments from "./FormationComments";
-import { useFormationComments } from "./useFormationComments";
+import FormationNote from "./FormationNote";
 import ExportSheet from "./ExportSheet";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
@@ -116,6 +115,7 @@ import {
   splitCurve,
   setFormationTiming,
   setPositions,
+  setNote,
   snapValue,
   stageShape,
   stateAt,
@@ -1074,13 +1074,13 @@ const FormationEditor = () => {
   const formationCount = doc?.formations.length ?? 0;
   const currentIndex = Math.min(view.index, Math.max(0, formationCount - 1));
   const currentFormation = doc?.formations[currentIndex];
-  // 대형 메모 (팀원 누구나)
-  const comments = useFormationComments(choreoId);
+  // 대형 메모: 대형마다 하나, 편집 권한자가 쓴다 (타임라인 점 표시용 개수)
   const commentCounts = useMemo(() => {
     const map = new Map();
-    for (const [id, list] of comments.byFormation) map.set(id, list.length);
+    for (const f of doc?.formations ?? []) if (f.note?.trim()) map.set(f.id, 1);
     return map;
-  }, [comments.byFormation]);
+  }, [doc?.formations]);
+  const currentNote = doc?.formations[currentIndex]?.note?.trim() ?? "";
   const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor.id) ?? -1) : -1;
   const openMemo = (e, drop = false) => {
     if (!currentFormation) return;
@@ -1825,6 +1825,7 @@ const FormationEditor = () => {
       index={currentIndex}
       count={formationCount}
       label={formationLabel(currentFormation, currentIndex)}
+      note={currentNote}
       moving={view.moving}
       secondsToNext={secondsToNext}
       playing={playing}
@@ -1947,15 +1948,15 @@ const FormationEditor = () => {
         {quickSheetEl}
         {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
         {commentFormation ? (
-          <FormationComments
-            choreoId={choreoId}
+          <FormationNote
+            key={commentFormation.id}
             formation={commentFormation}
             index={commentIndex}
-            comments={comments.byFormation.get(commentFormation.id) ?? []}
-            modal={modal}
+            canEdit={canEdit}
+            onSave={(text) => commit(setNote(doc, commentIndex, text))}
             anchor={commentFor?.anchor ?? null}
-          drop={Boolean(commentFor?.drop)}
-          onClose={() => setCommentFor(null)}
+            drop={Boolean(commentFor?.drop)}
+            onClose={() => setCommentFor(null)}
           />
         ) : null}
         {exportOpen ? <ExportSheet
@@ -1963,7 +1964,6 @@ const FormationEditor = () => {
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
           flipped={flipped}
-          comments={comments.byFormation}
           onClose={() => setExportOpen(false)}
         /> : null}
         <header className="fmBar">
@@ -2031,17 +2031,24 @@ const FormationEditor = () => {
                 </span>
                 <strong key={nowLabel} className="fmPlayer__nameText">{nowLabel}</strong>
                 {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
-                <button
-                  type="button"
-                  className="fmPlayer__memo fmCmtBtn"
-                  onClick={(e) => openMemo(e)}
-                  aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-                  title="메모"
-                >
-                  <IoChatbubbleOutline aria-hidden />
-                  {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-                </button>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="fmPlayer__memo fmCmtBtn"
+                    onClick={(e) => openMemo(e)}
+                    aria-label={currentNote ? "메모 고치기" : "메모 쓰기"}
+                    title="메모"
+                  >
+                    <IoChatbubbleOutline aria-hidden />
+                  </button>
+                ) : null}
               </div>
+            ) : null}
+            {/* 지금 대형 메모: 재생 중에도 무대 위에 띄워 둔다 */}
+            {currentNote && !stageFocus ? (
+              <p key={currentFormation?.id} className="fmStageNote" aria-live="polite">
+                {currentNote}
+              </p>
             ) : null}
             {focusOverlay}
             {beatDisplay}
@@ -2390,6 +2397,11 @@ const FormationEditor = () => {
                 {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
               </div>
             ) : null}
+            {currentNote && playing && !stageFocus ? (
+              <p key={currentFormation?.id} className="fmStageNote" aria-live="polite">
+                {currentNote}
+              </p>
+            ) : null}
             {editMode && markMode ? (
               <MarkBar
                 tool={markTool}
@@ -2434,15 +2446,17 @@ const FormationEditor = () => {
               <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
                 <IoResizeOutline aria-hidden /> 무대 설정
               </button>
-              <button
-                type="button"
-                className="fmActions__btn fmCmtBtn fmActions__memo"
-                onClick={(e) => openMemo(e)}
-                aria-label={`메모 ${commentCounts.get(currentFormation?.id) ?? 0}개`}
-              >
-                <IoChatbubbleOutline aria-hidden /> 메모
-                {commentCounts.get(currentFormation?.id) ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-              </button>
+              {canEdit || currentNote ? (
+                <button
+                  type="button"
+                  className="fmActions__btn fmCmtBtn fmActions__memo"
+                  onClick={(e) => openMemo(e)}
+                  aria-label={currentNote ? "메모 있음" : "메모"}
+                >
+                  <IoChatbubbleOutline aria-hidden /> 메모
+                  {currentNote ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
+                </button>
+              ) : null}
               <span className="fmActions__break" aria-hidden="true" />
               <div className="fmActions__zoom" ref={setZoomSlot} />
             </div>
@@ -2581,12 +2595,12 @@ const FormationEditor = () => {
       ) : null}
 
       {commentFormation ? (
-        <FormationComments
-          choreoId={choreoId}
+        <FormationNote
+          key={commentFormation.id}
           formation={commentFormation}
           index={commentIndex}
-          comments={comments.byFormation.get(commentFormation.id) ?? []}
-          modal={modal}
+          canEdit={canEdit}
+          onSave={(text) => commit(setNote(doc, commentIndex, text))}
           anchor={commentFor?.anchor ?? null}
           drop={Boolean(commentFor?.drop)}
           onClose={() => setCommentFor(null)}
@@ -2597,7 +2611,6 @@ const FormationEditor = () => {
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
           flipped={flipped}
-          comments={comments.byFormation}
           onClose={() => setExportOpen(false)}
         /> : null}
       {sheet ? (

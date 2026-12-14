@@ -1,0 +1,110 @@
+/* 대형 메모 (한 대형에 하나) */
+.fmNote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+.fmNote__input {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.14));
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.fmNote__input:focus {
+  outline: none;
+  border-color: var(--club-text);
+}
+.fmNote__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fmNote__count {
+  margin-right: auto;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmNote__clear,
+.fmNote__done {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.fmNote__done {
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-weight: 700;
+}
+.fmNote__text {
+  margin: 0;
+  padding: 8px 0 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* 무대 위에 띄우는 지금 대형 메모 (재생 중) */
+.fmStageNote {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 2;
+  max-width: min(420px, calc(100% - 32px));
+  max-height: 40%;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  pointer-events: none;
+  animation: fmMotionFade 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmStageNote {
+    animation: none;
+  }
+}
+/* 무대 전체 보기: 이름 알약 아래 */
+.fmFocusNote {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  z-index: 3;
+  max-width: min(480px, calc(100% - 32px));
+  max-height: 30%;
+  margin: 0;
+  padding: 8px 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--club-surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--club-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

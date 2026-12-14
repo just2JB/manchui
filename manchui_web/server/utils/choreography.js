@@ -21,6 +21,9 @@ const LIMITS = {
   stageMax: 40,
   holdMsMax: 10 * 60 * 1000,
   transitionMsMax: 60 * 1000,
+  note: 500,
+  /** 몸 높이: 0 서기 · 1 숙이기 · 2 앉기 */
+  levelMax: 2,
 };
 
 const DEFAULT_STAGE = { width: 10, depth: 8 };
@@ -200,6 +203,15 @@ function cleanChoreographyPayload(body, team) {
         x: round2(clampNumber(x, bounds.x0, bounds.x1, 0)),
         y: round2(clampNumber(y, bounds.y0, bounds.y1, 0)),
       };
+      // 3D 보기: 보는 방향(도, 0 = 관객 쪽) · 몸 높이. 기본값이면 저장하지 않는다
+      const facing = Math.round(Number(p.facing));
+      if (Number.isFinite(facing) && ((facing % 360) + 360) % 360 !== 0) {
+        positions[dancerId].facing = ((facing % 360) + 360) % 360;
+      }
+      const level = Math.round(Number(p.level));
+      if (Number.isFinite(level) && level > 0) {
+        positions[dancerId].level = Math.min(level, LIMITS.levelMax);
+      }
     }
     // 동선 휘기: 곡선 가운데 점이 직선 가운데에서 비켜 난 정도 (m)
     const curves = {};
@@ -233,6 +245,8 @@ function cleanChoreographyPayload(body, team) {
       ),
       positions,
       curves,
+      // 대형 메모 (편집 권한자가 쓰는 한 개)
+      note: cleanMultiline(raw?.note, LIMITS.note),
       // 센터를 직접 정했으면 그 댄서 id (아니면 자동)
       centerId: dancerIds.has(String(raw?.centerId ?? "")) ? String(raw.centerId) : null,
     });

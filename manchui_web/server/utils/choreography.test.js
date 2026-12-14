@@ -65,6 +65,31 @@ describe("값 정리", () => {
     assert.deepEqual(r.value.formations[0].positions, { d1: { x: 0, y: 8 } });
   });
 
+  test("3D 방향 · 몸 높이: 범위 안으로, 기본값은 뺀다", () => {
+    const r = clean({
+      dancers: [
+        { id: "d1", name: "A" },
+        { id: "d2", name: "B" },
+      ],
+      formations: [
+        {
+          id: "f1",
+          positions: { d1: { x: 1, y: 1, facing: -90, level: 9 }, d2: { x: 1, y: 1, facing: 360, level: 0 } },
+        },
+      ],
+    });
+    assert.deepEqual(r.value.formations[0].positions, {
+      d1: { x: 1, y: 1, facing: 270, level: 2 },
+      d2: { x: 1, y: 1 },
+    });
+  });
+
+  test("대형 메모는 한 개, 길이 제한", () => {
+    const r = clean({ formations: [{ id: "f1", positions: {}, note: "  a\r\nb" + "x".repeat(900) }] });
+    assert.equal(r.value.formations[0].note.length, LIMITS.note);
+    assert.ok(r.value.formations[0].note.startsWith("a\nb"));
+  });
+
   test("무대 아래 공간·돌출 무대만큼 범위가 넓어진다", () => {
     const r = clean({
       stage: { width: 10, depth: 8, left: 2, front: 1, thrust: { width: 2, depth: 3 } },

@@ -408,11 +408,69 @@ export function updateDancers(doc, ids, patch) {
 /* ───────── 배치 ───────── */
 
 /** 한 대형에서 여러 명 위치를 한꺼번에 바꾼다. moves: { [dancerId]: {x,y} } */
+/* ───────── 3D 보기: 보는 방향 · 몸 높이 ─────────
+ * positions[dancerId] 에 facing(도, 0 = 관객 쪽, 시계 방향) · level(0 서기 · 1 숙이기 · 2 앉기)
+ * 기본값(0)은 넣지 않는다 */
+export const LEVELS = [
+  { value: 0, label: "서기" },
+  { value: 1, label: "숙이기" },
+  { value: 2, label: "앉기" },
+];
+export const NOTE_MAX = 500;
+
+/** 위치에 붙은 방향 · 높이만 */
+export function poseOf(p) {
+  const pose = {};
+  if (p?.facing) pose.facing = p.facing;
+  if (p?.level) pose.level = p.level;
+  return pose;
+}
+
+const normAngle = (deg) => ((Math.round(deg) % 360) + 360) % 360;
+
+/** 고른 사람들의 방향 · 높이 바꾸기. patch: { facing?: 도, turn?: 더할 도, level? } */
+export function setPose(doc, formationIndex, ids, patch) {
+  const formations = doc.formations.map((formation, i) => {
+    if (i !== formationIndex) return formation;
+    const positions = { ...formation.positions };
+    for (const id of ids) {
+      const p = positions[id];
+      if (!p) continue;
+      const next = { ...p };
+      const facing = patch.facing != null ? patch.facing : patch.turn != null ? (p.facing || 0) + patch.turn : null;
+      if (facing != null) {
+        const f = normAngle(facing);
+        if (f) next.facing = f;
+        else delete next.facing;
+      }
+      if (patch.level != null) {
+        if (patch.level > 0) next.level = Math.min(2, Math.round(patch.level));
+        else delete next.level;
+      }
+      positions[id] = next;
+    }
+    return { ...formation, positions };
+  });
+  return { ...doc, formations };
+}
+
+/** 대형 메모 (한 대형에 하나) */
+export function setNote(doc, formationIndex, note) {
+  const text = String(note ?? "").slice(0, NOTE_MAX);
+  return {
+    ...doc,
+    formations: doc.formations.map((f, i) => (i === formationIndex ? { ...f, note: text } : f)),
+  };
+}
+
 export function setPositions(doc, formationIndex, moves) {
   const formations = doc.formations.map((formation, i) => {
     if (i !== formationIndex) return formation;
     const positions = { ...formation.positions };
-    for (const [id, p] of Object.entries(moves)) positions[id] = clampToStage(p, doc.stage);
+    // 자리만 옮기고 방향 · 높이는 그대로 (넘겨준 값에 있으면 그것으로)
+    for (const [id, p] of Object.entries(moves)) {
+      positions[id] = { ...poseOf(positions[id]), ...poseOf(p), ...clampToStage(p, doc.stage) };
+    }
     return { ...formation, positions };
   });
   return { ...doc, formations };
@@ -666,7 +724,16 @@ export function interpolatePositions(from, to, progress, curves) {
       continue;
     }
     const bend = curves?.[id];
-    result[id] = bend ? curvePointAt(a, b, bend, p) : lerp(a, b, p);
+    const point = bend ? curvePointAt(a, b, bend, p) : lerp(a, b, p);
+    // 3D 보기: 방향은 짧은 쪽으로 돌고, 높이는 천천히 바뀐다
+    const fa = a.facing || 0;
+    const fb = b.facing || 0;
+    if (fa || fb) {
+      const diff = ((((fb - fa) % 360) + 540) % 360) - 180;
+      point.facing = (fa + diff * p + 360) % 360;
+    }
+    if (a.level || b.level) point.level = (a.level || 0) + ((b.level || 0) - (a.level || 0)) * p;
+    result[id] = point;
   }
   return result;
 }

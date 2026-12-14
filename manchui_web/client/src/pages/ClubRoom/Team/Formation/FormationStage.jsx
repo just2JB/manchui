@@ -856,17 +856,6 @@ const FormationStage = ({
       </button>
     </div>
   );
-  // 가까이 붙어 서면(발발 · 발옆발 등) 원 · 번호 · 이름을 함께 줄여 겹치지 않게 (옆 사람과 거리 중앙값 기준, 절반까지)
-  const crowdScale = (() => {
-    const pts = dancers.map((d) => positions[d.id]).filter(Boolean);
-    if (pts.length < 2) return 1;
-    const near = pts
-      .map((p, i) => Math.min(...pts.filter((_, j) => j !== i).map((q) => Math.hypot(q.x - p.x, q.y - p.y))))
-      .sort((x, y) => x - y);
-    const mid = near[Math.floor(near.length / 2)];
-    return Math.min(1, Math.max(0.5, mid / (DANCER_RADIUS * 2 + 0.15)));
-  })();
-
   return (
     <div className="fmStageView" ref={hostRef}>
       <svg
@@ -1066,12 +1055,11 @@ const FormationStage = ({
 
         {dancers.map((dancer, index) => {
           const p = toView(positionOf(dancer.id));
-          const k = crowdScale;
           const selected = selectedIds.has(dancer.id);
           return (
             <g
               key={dancer.id}
-              style={{ transform: `translate(${p.x}px, ${p.y}px)${k < 1 ? ` scale(${k})` : ""}` }}
+              style={{ transform: `translate(${p.x}px, ${p.y}px)` }}
               className={`fmDancer${selected ? " fmDancer--selected" : ""}${canEdit ? " fmDancer--draggable" : ""}`}
               onPointerDown={(e) => handleDancerPointerDown(e, dancer.id)}
               onContextMenu={(e) => handleDancerContextMenu(e, dancer.id)}

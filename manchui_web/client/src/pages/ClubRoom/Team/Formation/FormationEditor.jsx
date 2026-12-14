@@ -28,6 +28,7 @@ import {
   IoSyncOutline,
   IoShareOutline,
   IoChatbubbleOutline,
+  IoCubeOutline,
   IoChevronDown,
   IoChevronUp,
   IoRepeat,
@@ -53,6 +54,9 @@ import FormationStage from "./FormationStage";
 import FormationLoading from "./FormationLoading";
 import FormationTimeline from "./FormationTimeline";
 import FormationNote from "./FormationNote";
+import PoseControls from "./PoseControls";
+
+const Formation3D = React.lazy(() => import("./Formation3D"));
 import ExportSheet from "./ExportSheet";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
@@ -116,6 +120,8 @@ import {
   setFormationTiming,
   setPositions,
   setNote,
+  setPose,
+  sharedPose,
   snapValue,
   stageShape,
   stateAt,
@@ -233,6 +239,7 @@ const FormationEditor = () => {
   const [snap, setSnap] = useState(true);
   // 이전 대형(이동 경로): 기본 끔 (고른 사람은 늘 보임)
   const [showGhost, setShowGhost] = useState(false);
+  const [view3d, setView3d] = useState(false); // 3D 보기
   // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
   const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
@@ -1165,6 +1172,20 @@ const FormationEditor = () => {
    * 무대에서 사람을 고를 때. 멈춘 자리가 대형 사이(이동 중)면 고칠 수 없어 메뉴가 안 뜨므로
    * 도착 대형으로 옮겨 가서 바로 고칠 수 있게 한다.
    */
+  /** 3D 보기에서 누른 사람 고르기 (Shift · Ctrl 은 더하기/빼기) */
+  const pick3d = (id, additive) => {
+    if (!id) {
+      setSelectedIds(new Set());
+      return;
+    }
+    setSelectedIds((prev) => {
+      if (!additive) return new Set([id]);
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const handleStageSelection = (next) => {
     setSelectedIds(next);
     if (editMode && !playing && view.moving && next.size > 0) selectFormation(currentIndex);
@@ -1661,6 +1682,7 @@ const FormationEditor = () => {
     setSelectedIds(new Set());
     setSelectedMarkId(null);
     setMarkMode(true);
+    setView3d(false); // 마킹은 평면 무대에서
   }, []);
   const stopMarking = useCallback(() => {
     setMarkMode(false);
@@ -1975,6 +1997,16 @@ const FormationEditor = () => {
             <IoPlay aria-hidden />
             재생 모드
           </span>
+          <button
+            type="button"
+            className={`fmIconBtn fm3dBtn${view3d ? " fm3dBtn--on" : ""}`}
+            onClick={() => setView3d((v) => !v)}
+            aria-pressed={view3d}
+            aria-label="3D 보기"
+            title="3D 보기"
+          >
+            <IoCubeOutline aria-hidden />
+          </button>
           <div className="fmPlayer__menuWrap">
             <button
               type="button"
@@ -1996,32 +2028,45 @@ const FormationEditor = () => {
 
         <main className="fmPlayer__main">
           <div className={`fmStageWrap fmPlayer__stage${beatFlash ? " fmStageWrap--one" : ""}`}>
-            <FormationStage
-              focused={stageFocus}
-              onToggleFocus={toggleStageFocus}
-              marks={marks}
-              stage={doc.stage}
-              dancers={doc.dancers}
-              positions={stagePositions}
-              previousPositions={
-                jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
-              }
-              showGhost={showGhost}
-              prevCurves={jump ? null : currentFormation?.curves}
-              nextCurves={nextPath.curves}
-              nextPositions={nextPath.positions}
-              nextFrom={nextPath.from}
-              nextStart={nextPath.start}
-              flipped={flipped}
-              mirrored={mirrored}
-              selectedIds={visibleSelection}
-              canEdit={false}
-              multiSelectMode={false}
-              onSelectionChange={setSelectedIds}
-              onDragStart={() => {}}
-              onDrag={() => {}}
-              onDragEnd={() => {}}
-            />
+            {view3d ? (
+              <React.Suspense fallback={<div className="fm3d" />}>
+                <Formation3D
+                  stage={doc.stage}
+                  dancers={doc.dancers}
+                  positions={stagePositions}
+                  selectedIds={visibleSelection}
+                  flipped={flipped}
+                  onSelect={pick3d}
+                />
+              </React.Suspense>
+            ) : (
+              <FormationStage
+                focused={stageFocus}
+                onToggleFocus={toggleStageFocus}
+                marks={marks}
+                stage={doc.stage}
+                dancers={doc.dancers}
+                positions={stagePositions}
+                previousPositions={
+                  jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
+                }
+                showGhost={showGhost}
+                prevCurves={jump ? null : currentFormation?.curves}
+                nextCurves={nextPath.curves}
+                nextPositions={nextPath.positions}
+                nextFrom={nextPath.from}
+                nextStart={nextPath.start}
+                flipped={flipped}
+                mirrored={mirrored}
+                selectedIds={visibleSelection}
+                canEdit={false}
+                multiSelectMode={false}
+                onSelectionChange={setSelectedIds}
+                onDragStart={() => {}}
+                onDrag={() => {}}
+                onDragEnd={() => {}}
+              />
+            )}
             {/* 지금 대형 이름: 무대 왼쪽 아래에 겹쳐서 (칸을 따로 차지하지 않게) */}
             {!stageFocus ? (
               <div className={`fmPlayer__name${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
@@ -2304,6 +2349,18 @@ const FormationEditor = () => {
           <div className="fmTools" role="toolbar" aria-label="무대 도구">
             <button
               type="button"
+              className={`fmToggle${view3d ? " fmToggle--on" : ""}`}
+              aria-pressed={view3d}
+              onClick={() => {
+                setView3d((v) => !v);
+                if (markMode) stopMarking();
+              }}
+              title="사람 모양으로 3D 보기 (끌어서 돌려 보기)"
+            >
+              <IoCubeOutline aria-hidden /> 3D
+            </button>
+            <button
+              type="button"
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
               aria-pressed={showGhost}
               onClick={() => setShowGhost((v) => !v)}
@@ -2345,45 +2402,72 @@ const FormationEditor = () => {
           </div>
 
           <div className={`fmStageWrap${beatFlash ? " fmStageWrap--one" : ""}`}>
-            <FormationStage
-              zoomTarget={narrow && !stageFocus ? zoomSlot : null}
-              focused={stageFocus}
-              onToggleFocus={toggleStageFocus}
-              marks={marks}
-              stage={doc.stage}
-              dancers={doc.dancers}
-              positions={stagePositions}
-              previousPositions={
-                jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
-              }
-              showGhost={showGhost}
-              prevCurves={jump ? null : currentFormation?.curves}
-              nextCurves={nextPath.curves}
-              onCurveStart={handleCurveStart}
-              onCurve={handleCurve}
-              onCurveEnd={handleCurveEnd}
-              onCurveReset={handleCurveReset}
-              onCurveSplit={handleCurveSplit}
-              nextPositions={nextPath.positions}
-              nextFrom={nextPath.from}
-              nextStart={nextPath.start}
-              flipped={flipped}
-              selectedIds={visibleSelection}
-              canEdit={stageEditable}
-              tween={tween > 0 && !playing && !dragging}
-              multiSelectMode={multiSelectMode}
-              onSelectionChange={handleStageSelection}
-              onDragStart={handleDragStart}
-              onDrag={handleDrag}
-              onDragEnd={handleDragEnd}
-              onDancerMenu={editMode && !markMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
-              onStageMenu={editMode && !markMode ? (point, x, y) => setStageMenu({ point, x, y }) : undefined}
-              markMode={editMode && markMode}
-              selectedMarkId={selectedMarkId}
-              onMarkAdd={handleMarkAdd}
-              onMarkSelect={setSelectedMarkId}
-              onMarkMove={handleMarkMove}
-            />
+            {view3d ? (
+              <React.Suspense fallback={<div className="fm3d" />}>
+                <Formation3D
+                  stage={doc.stage}
+                  dancers={doc.dancers}
+                  positions={stagePositions}
+                  selectedIds={visibleSelection}
+                  flipped={flipped}
+                  onSelect={pick3d}
+                />
+              </React.Suspense>
+            ) : (
+              <FormationStage
+                zoomTarget={narrow && !stageFocus ? zoomSlot : null}
+                focused={stageFocus}
+                onToggleFocus={toggleStageFocus}
+                marks={marks}
+                stage={doc.stage}
+                dancers={doc.dancers}
+                positions={stagePositions}
+                previousPositions={
+                  jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
+                }
+                showGhost={showGhost}
+                prevCurves={jump ? null : currentFormation?.curves}
+                nextCurves={nextPath.curves}
+                onCurveStart={handleCurveStart}
+                onCurve={handleCurve}
+                onCurveEnd={handleCurveEnd}
+                onCurveReset={handleCurveReset}
+                onCurveSplit={handleCurveSplit}
+                nextPositions={nextPath.positions}
+                nextFrom={nextPath.from}
+                nextStart={nextPath.start}
+                flipped={flipped}
+                selectedIds={visibleSelection}
+                canEdit={stageEditable}
+                tween={tween > 0 && !playing && !dragging}
+                multiSelectMode={multiSelectMode}
+                onSelectionChange={handleStageSelection}
+                onDragStart={handleDragStart}
+                onDrag={handleDrag}
+                onDragEnd={handleDragEnd}
+                onDancerMenu={editMode && !markMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
+                onStageMenu={editMode && !markMode ? (point, x, y) => setStageMenu({ point, x, y }) : undefined}
+                markMode={editMode && markMode}
+                selectedMarkId={selectedMarkId}
+                onMarkAdd={handleMarkAdd}
+                onMarkSelect={setSelectedMarkId}
+                onMarkMove={handleMarkMove}
+              />
+            )}
+            {view3d && editMode && canEdit && visibleSelection.size > 0 && !view.moving && !playing ? (
+              <div className="fm3dPose" role="group" aria-label="3D 자세">
+                <span className="fm3dPose__title">
+                  {visibleSelection.size === 1
+                    ? doc.dancers.find((d) => visibleSelection.has(d.id))?.name
+                    : `${visibleSelection.size}명`}
+                </span>
+                <PoseControls
+                  pose={sharedPose(currentFormation?.positions, [...visibleSelection])}
+                  onFacing={(facing) => commit(setPose(doc, currentIndex, [...visibleSelection], { facing }))}
+                  onLevel={(level) => commit(setPose(doc, currentIndex, [...visibleSelection], { level }))}
+                />
+              </div>
+            ) : null}
             {/* 지금 대형 이름: 재생 모드처럼 무대 왼쪽 아래에 겹쳐서 (도구 줄 버튼이 밀리지 않게) */}
             {!stageFocus && !(editMode && markMode) ? (
               <div className={`fmPlayer__name fmPlayer__name--edit${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
@@ -2591,6 +2675,9 @@ const FormationEditor = () => {
           onColor={(color) => commit(updateDancers(doc, dancerMenu.ids, { color }))}
           onRename={(id, name) => commit(updateDancers(doc, [id], { name }))}
           onRemove={() => void removeSelected(dancerMenu.ids)}
+          pose={sharedPose(currentFormation?.positions, dancerMenu.ids)}
+          onFacing={(facing) => commit(setPose(doc, currentIndex, dancerMenu.ids, { facing }))}
+          onLevel={(level) => commit(setPose(doc, currentIndex, dancerMenu.ids, { level }))}
         />
       ) : null}
 

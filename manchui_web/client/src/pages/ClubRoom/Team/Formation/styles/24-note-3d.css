@@ -108,3 +108,128 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
+
+/* 3D 보기 */
+.fm3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  touch-action: none;
+}
+.fm3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.fm3d canvas:active {
+  cursor: grabbing;
+}
+.fm3d__fail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+}
+.fm3dBtn--on {
+  background: var(--club-surface-2);
+  color: var(--club-text);
+}
+
+/* 3D 보기에서 고른 사람의 방향 · 높이 (무대 오른쪽 위) */
+.fm3dPose {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--club-surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgba(var(--club-ink-rgb), 0.08);
+}
+.fm3dPose__title {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* 방향 8칸 + 몸 높이 */
+.fmPose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fmPose__dirs {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  gap: 4px;
+}
+.fmPose__dir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fmPose__dir:hover {
+  color: var(--club-text);
+}
+.fmPose__dir--on {
+  border-color: var(--club-text);
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmPose__me {
+  align-self: center;
+  justify-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--club-text-muted);
+}
+.fmPose__levels {
+  display: flex;
+  gap: 4px;
+}
+.fmPose__level {
+  flex: 1;
+  padding: 6px 0;
+  border: 1px solid var(--club-border, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.fmPose__level--on {
+  border-color: var(--club-text);
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-weight: 700;
+}
+.fmDancerMenu .fmPose {
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+.fmDancerMenu .fmPose__levels {
+  width: 110px;
+}

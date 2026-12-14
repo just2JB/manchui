@@ -454,6 +454,14 @@ export function setPose(doc, formationIndex, ids, patch) {
   return { ...doc, formations };
 }
 
+/** 고른 사람들의 공통 값 (다르면 null) */
+export function sharedPose(positions, ids) {
+  const list = ids.map((id) => positions?.[id]).filter(Boolean);
+  if (list.length === 0) return { facing: null, level: null };
+  const same = (key) => (list.every((p) => (p[key] || 0) === (list[0][key] || 0)) ? list[0][key] || 0 : null);
+  return { facing: same("facing"), level: same("level") };
+}
+
 /** 대형 메모 (한 대형에 하나) */
 export function setNote(doc, formationIndex, note) {
   const text = String(note ?? "").slice(0, NOTE_MAX);

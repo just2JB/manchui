@@ -348,24 +348,37 @@ const Formation3D = ({
       if (pressTimer) window.clearTimeout(pressTimer);
       pressTimer = null;
     };
-    // 터치로 빈 곳을 꾹(0.5초) 누르면 그다음 움직임은 화면 돌리기 대신 영역 고르기
-    const armTouchArea = (e) => {
-      if (e.pointerType !== "touch" || touches !== 1 || !areaRef.current) return;
+    // 빈 곳을 꾹(0.5초) 누르면 그다음 움직임은 화면 돌리기 대신 영역 고르기 (누른 자리에 표시)
+    const armArea = (e) => {
+      const isTouch = e.pointerType === "touch";
+      if ((isTouch ? touches !== 1 : e.button !== 0) || !areaRef.current) return;
       const p = local(e);
       const pointerId = e.pointerId;
       stopPress();
       pressTimer = window.setTimeout(() => {
         pressTimer = null;
-        if (!down || moving || turning != null || touches !== 1) return;
-        area = { pointerId, x0: p.x, y0: p.y, x1: p.x, y1: p.y, moved: false, touch: true };
+        if (!down || moving || turning != null || (isTouch && touches !== 1)) return;
+        area = { pointerId, x0: p.x, y0: p.y, x1: p.x, y1: p.y, moved: false, held: true };
         controls.enabled = false;
+        armed.style.left = `${p.x}px`;
+        armed.style.top = `${p.y}px`;
+        armed.hidden = false;
+        host.classList.add("fm3d--armed");
         navigator.vibrate?.(12);
       }, 500);
+    };
+    const disarm = () => {
+      armed.hidden = true;
+      host.classList.remove("fm3d--armed");
     };
     const box = document.createElement("div");
     box.className = "fm3d__marquee";
     box.hidden = true;
     host.appendChild(box);
+    const armed = document.createElement("div");
+    armed.className = "fm3d__armed";
+    armed.hidden = true;
+    host.appendChild(armed);
     const local = (e) => {
       const r = host.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -430,7 +443,7 @@ const Formation3D = ({
       const f = id ? ctx.figures.get(id) : null;
       const start = f ? planePoint(e, f.root.position.y) : null;
       if (!start) {
-        armTouchArea(e);
+        armArea(e);
         return;
       }
       const sel = selectedRef.current;
@@ -447,6 +460,7 @@ const Formation3D = ({
         area.y1 = p.y;
         if (!area.moved && Math.hypot(area.x1 - area.x0, area.y1 - area.y0) > 6) area.moved = true;
         if (area.moved) {
+          disarm();
           box.hidden = false;
           box.style.left = `${Math.min(area.x0, area.x1)}px`;
           box.style.top = `${Math.min(area.y0, area.y1)}px`;
@@ -472,8 +486,9 @@ const Formation3D = ({
         const a = area;
         area = null;
         box.hidden = true;
+        disarm();
         controls.enabled = true;
-        if (a.touch && !a.moved) {
+        if (a.held && !a.moved) {
           down = null;
           return;
         }
@@ -536,6 +551,8 @@ const Formation3D = ({
       el.removeEventListener("pointercancel", onUp);
       stopPress();
       box.remove();
+      armed.remove();
+      host.classList.remove("fm3d--armed");
       clearExtras(ctx);
       clearRing(ctx);
       controls.dispose();

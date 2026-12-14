@@ -176,6 +176,8 @@ const FormationStage = ({
   const gestureRef = useRef(null);
   const touchesRef = useRef(new Map());
   const [marquee, setMarquee] = useState(null);
+  // 꾹 눌러 영역 고르기가 준비된 자리 (표시용)
+  const [armedAt, setArmedAt] = useState(null);
   // 거리 숫자: 올리면(호버) 그 선을 강조, 누르면 고정 { axis: "x" | "y", at }
   const [distHover, setDistHover] = useState(null);
   const [distPin, setDistPin] = useState(null);
@@ -388,6 +390,7 @@ const FormationStage = ({
     if (gesture?.kind === "dancer" && gesture.moved && gesture.canDrag) onDragEnd();
     if (gesture?.kind === "curve" && gesture.moved) onCurveEnd?.();
     if (gesture?.kind === "marquee") setMarquee(null);
+    setArmedAt(null);
     gestureRef.current = null;
   };
 
@@ -547,6 +550,7 @@ const FormationStage = ({
       gesture.pressTimer = window.setTimeout(() => {
         if (gestureRef.current !== gesture || gesture.moved) return;
         gesture.armed = true;
+        setArmedAt(gesture.startPoint);
         navigator.vibrate?.(12);
       }, LONG_PRESS_MS);
     }
@@ -604,6 +608,7 @@ const FormationStage = ({
       );
       if (dist < DRAG_THRESHOLD_PX) return;
       gesture.moved = true;
+      if (gesture.armed) setArmedAt(null);
       if (gesture.pressTimer) window.clearTimeout(gesture.pressTimer);
       if (gesture.kind === "dancer" && gesture.canDrag) onDragStart(gesture.ids);
       if (gesture.kind === "curve") onCurveStart?.();
@@ -664,6 +669,7 @@ const FormationStage = ({
     }
 
     setMarquee(null);
+    setArmedAt(null);
     if (cancelled || gesture.longPressed) return;
     // 꾹 누르고 그냥 떼면 아무것도 안 한다
     if (!gesture.moved && gesture.armed) return;
@@ -1057,6 +1063,7 @@ const FormationStage = ({
           </g>
         ) : null}
 
+        {armedAt ? <circle cx={armedAt.x} cy={armedAt.y} r={0.4} className="fmStage__armed" pointerEvents="none" /> : null}
         {marquee ? (
           <rect
             x={marquee.x}

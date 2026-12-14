@@ -117,6 +117,28 @@
   min-height: 200px;
   touch-action: none;
 }
+/* 꾹 눌러 영역 고르기 준비됨: 누른 자리 표시 */
+.fmStage__armed {
+  fill: rgba(var(--club-accent-rgb), 0.15);
+  stroke: var(--club-accent);
+  stroke-width: 0.04;
+}
+.fm3d__armed {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 2px solid var(--club-accent);
+  border-radius: 50%;
+  background: rgba(var(--club-accent-rgb), 0.15);
+  pointer-events: none;
+}
+.fm3d__armed[hidden] {
+  display: none;
+}
+.fm3d--armed canvas {
+  cursor: crosshair;
+}
 /* 3D Shift + 끌기 영역 */
 .fm3d__marquee {
   position: absolute;

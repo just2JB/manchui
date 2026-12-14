@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { stageOutline, stageShape } from "./formationModel";
+import { floorHeightAt, markObject, stageOutline, stageShape } from "./formationModel";
 
 /**
  * 3D 보기: 무대 위 인원을 사람 모양으로 세워 본다 (드래그로 돌려 보기, 휠 · 두 손가락으로 확대).
@@ -221,6 +221,61 @@ function buildStage(stage) {
   midGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0.004, b.y0 - cz, 0, 0.004, b.y1 - cz], 3));
   group.add(keep(new THREE.LineSegments(midGeo, new THREE.LineBasicMaterial({ color: 0x6b6b73 }))));
 
+  // 마킹(바닥 테이프) · 사물(큐브 · 계단 · 단상 · 기둥)
+  for (const m of stage.marks ?? []) {
+    const g = new THREE.Group();
+    g.position.set(m.x - cx, 0, m.y - cz);
+    g.rotation.y = -(m.rot || 0) * DEG;
+    const mat = keep({ material: new THREE.MeshStandardMaterial({ color: m.color, roughness: 0.7 }) }).material;
+    const box = (w, h, d, x, y, z) => {
+      const o = new THREE.Mesh(keep({ geometry: new THREE.BoxGeometry(w, h, d) }).geometry, mat);
+      o.position.set(x, y, z);
+      o.castShadow = h > 0.05;
+      o.receiveShadow = true;
+      g.add(o);
+    };
+    const obj = markObject(m);
+    if (obj?.round) {
+      const o = new THREE.Mesh(keep({ geometry: new THREE.CylinderGeometry(obj.w / 2, obj.w / 2, obj.h, 28) }).geometry, mat);
+      o.position.y = obj.h / 2;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      g.add(o);
+    } else if (obj?.steps) {
+      // 앞(+Z)이 첫 칸, 뒤로 갈수록 높게
+      const step = obj.d / obj.steps;
+      for (let i = 0; i < obj.steps; i += 1) {
+        const h = (obj.h * (i + 1)) / obj.steps;
+        box(obj.w, h, step, 0, h / 2, obj.d / 2 - (i + 0.5) * step);
+      }
+    } else if (obj) {
+      box(obj.w, obj.h, obj.d, 0, obj.h / 2, 0);
+    } else {
+      // 바닥 테이프: 2D 그림과 같은 선 (S = 0.17)
+      const S = 0.17;
+      const T = 0.045;
+      const y = 0.006;
+      if (m.shape === "dot") box(0.14, 0.004, 0.14, 0, y, 0);
+      else if (m.shape === "line") box(S * 2.8, 0.004, T, 0, y, 0);
+      else if (m.shape === "plus") {
+        box(S * 2, 0.004, T, 0, y, 0);
+        box(T, 0.004, S * 2, 0, y, 0);
+      } else if (m.shape === "x") {
+        const a = new THREE.Group();
+        a.rotation.y = Math.PI / 4;
+        g.add(a);
+        // X 자는 45° 돌린 +자
+        a.add(new THREE.Mesh(keep({ geometry: new THREE.BoxGeometry(S * 2.8, 0.004, T) }).geometry, mat).translateY(y));
+        a.add(new THREE.Mesh(keep({ geometry: new THREE.BoxGeometry(T, 0.004, S * 2.8) }).geometry, mat).translateY(y));
+      } else {
+        // T 자: 가로 막대가 무대 뒤쪽
+        box(S * 2, 0.004, T, 0, y, -S);
+        box(T, 0.004, S * 2, 0, y, 0);
+      }
+    }
+    group.add(g);
+  }
+
   // 관객 쪽 글자
   const { texture, aspect } = labelTexture("관객");
   const audMat = new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0.7 });
@@ -384,6 +439,7 @@ const Formation3D = ({ stage, dancers, positions, selectedIds, flipped = false, 
     const ctx = ctxRef.current;
     if (!ctx || !ctx.stage) return;
     const { cx, cz } = ctx.stage;
+    const marks = JSON.parse(stageKey).marks ?? [];
     const alive = new Set();
     for (const dancer of dancers) {
       const p = positions?.[dancer.id];
@@ -398,7 +454,8 @@ const Formation3D = ({ stage, dancers, positions, selectedIds, flipped = false, 
       f.mat.color.set(dancer.color);
       setLabel(f, dancer.name);
       setPose(f, p.level || 0);
-      f.root.position.set(p.x - cx, 0, p.y - cz);
+      // 단상 · 계단 · 큐브 위에 있으면 그 높이에 선다
+      f.root.position.set(p.x - cx, floorHeightAt(marks, p.x, p.y), p.y - cz);
       f.root.rotation.y = (p.facing || 0) * DEG;
       f.ring.visible = Boolean(selectedIds?.has?.(dancer.id));
     }

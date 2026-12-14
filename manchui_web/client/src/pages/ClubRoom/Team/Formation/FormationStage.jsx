@@ -8,6 +8,7 @@ import {
   curveAnchors,
   curveControls,
   isTwoPointCurve,
+  markObject,
   stageOutline,
   stageShape,
 } from "./formationModel";
@@ -847,6 +848,7 @@ const FormationStage = ({
           {marks.map((mark) => {
             const p = toView(mark);
             const selected = markMode && mark.id === selectedMarkId;
+            const obj = markObject(mark);
             return (
               <g
                 key={mark.id}
@@ -882,8 +884,14 @@ const FormationStage = ({
                 }}
               >
                 {markMode ? <circle r={0.32} className="fmMark__hit" /> : null}
-                {selected ? <circle r={0.3} className="fmMark__ring" /> : null}
-                <MarkGlyph shape={mark.shape} color={mark.color} />
+                {selected ? (
+                  obj ? (
+                    <rect x={-obj.w / 2 - 0.08} y={-obj.d / 2 - 0.08} width={obj.w + 0.16} height={obj.d + 0.16} rx={0.08} className="fmMark__ring" />
+                  ) : (
+                    <circle r={0.3} className="fmMark__ring" />
+                  )
+                ) : null}
+                <MarkGlyph shape={mark.shape} color={mark.color} size={mark.size} />
               </g>
             );
           })}

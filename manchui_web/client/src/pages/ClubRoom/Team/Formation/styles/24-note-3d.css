@@ -233,3 +233,28 @@
 .fmDancerMenu .fmPose__levels {
   width: 110px;
 }
+
+/* 마킹 바: 사물 버튼 · 크기 */
+.fmMarkBar__objLabel {
+  display: none;
+}
+@media (min-width: 900px) {
+  .fmMarkBar__btn--obj {
+    display: inline-flex;
+    gap: 4px;
+    width: auto;
+    padding: 0 10px 0 8px;
+    border-radius: 999px;
+  }
+  .fmMarkBar__objLabel {
+    display: inline;
+    font-size: 0.75rem;
+  }
+}
+.fmMarkBar__size {
+  flex: none;
+  min-width: 34px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

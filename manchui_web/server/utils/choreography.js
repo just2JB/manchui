@@ -102,7 +102,9 @@ function cleanStage(stage) {
   return { ...base, marks: cleanMarks(stage?.marks, stageBounds(base)) };
 }
 
-const MARK_SHAPES = new Set(["t", "x", "plus", "line", "dot"]);
+// 마킹(바닥 테이프) + 사물(큐브 · 계단 · 단상 · 기둥, size 배율)
+const MARK_SHAPES = new Set(["t", "x", "plus", "line", "dot", "cube", "stairs", "riser", "pillar"]);
+const MARK_OBJECTS = new Set(["cube", "stairs", "riser", "pillar"]);
 const MARK_ID_RE = /^[a-z0-9_-]{1,40}$/i;
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
 
@@ -127,6 +129,10 @@ function cleanMarks(marks, bounds) {
       color: HEX_COLOR_RE.test(String(m.color ?? "")) ? String(m.color).toLowerCase() : "#facc15",
       rot: ((Math.round(Number(m.rot) || 0) % 360) + 360) % 360,
     });
+    const size = Number(m.size);
+    if (MARK_OBJECTS.has(m.shape) && Number.isFinite(size) && size !== 1) {
+      out[out.length - 1].size = round2(clampNumber(size, 0.5, 3, 1));
+    }
   }
   return out;
 }

@@ -130,7 +130,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
         <div className="fmExport__opts">
           <Switch label="이름" checked={names} onChange={setNames} />
           <Switch label="메모" checked={notes} onChange={setNotes} />
-          {hasMarks ? <Switch label="마킹" checked={marks} onChange={setMarks} /> : null}
+          {hasMarks ? <Switch label="마킹 · 사물" checked={marks} onChange={setMarks} /> : null}
           <Switch label="다크" checked={dark} onChange={setDark} />
           <Switch label="관객 위" checked={audienceTop} onChange={setAudienceTop} />
         </div>

@@ -2497,6 +2497,7 @@ const FormationEditor = () => {
                 onRotate={(delta) =>
                   selectedMark && commit(updateMark(doc, selectedMark.id, { rot: (selectedMark.rot || 0) + delta }))
                 }
+                onSize={(size) => selectedMark && commit(updateMark(doc, selectedMark.id, { size }))}
                 onRemove={() => {
                   commit(removeMark(doc, selectedMarkId));
                   setSelectedMarkId(null);
@@ -2650,7 +2651,7 @@ const FormationEditor = () => {
                 commit(addMark(doc, p, markTool.shape, markTool.color).doc);
               },
             },
-            { key: "marks", icon: <IoBrushOutline aria-hidden />, label: "마킹 편집", onClick: startMarking },
+            { key: "marks", icon: <IoBrushOutline aria-hidden />, label: "마킹 · 사물 편집", onClick: startMarking },
             ...(posClipboard
               ? [{ key: "paste", icon: <IoClipboardOutline aria-hidden />, label: "위치 붙여넣기", onClick: pastePositions }]
               : []),

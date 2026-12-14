@@ -6,6 +6,7 @@
 import {
   DANCER_RADIUS,
   formationLabel,
+  markObject,
   pickDoc,
   stageOutline,
   stageShape,
@@ -198,7 +199,21 @@ function drawMark(ctx, mark, cx, cy, scale, flipped, dark) {
     ctx.lineTo(x2, y2);
     ctx.stroke();
   };
-  if (mark.shape === "dot") {
+  const obj = markObject(mark);
+  if (obj) {
+    // 사물: 위에서 본 모양 (반투명 바탕 + 테두리, 계단은 칸 줄)
+    const w = obj.w * scale;
+    const d = obj.d * scale;
+    ctx.lineWidth = Math.max(1.2, 0.04 * scale);
+    ctx.beginPath();
+    if (obj.round) ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+    else ctx.rect(-w / 2, -d / 2, w, d);
+    ctx.globalAlpha = 0.3;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+    for (let i = 1; i < (obj.steps || 0); i += 1) line(-w / 2, -d / 2 + (d * i) / obj.steps, w / 2, -d / 2 + (d * i) / obj.steps);
+  } else if (mark.shape === "dot") {
     ctx.beginPath();
     ctx.arc(0, 0, Math.max(2, 0.07 * scale), 0, Math.PI * 2);
     ctx.fill();

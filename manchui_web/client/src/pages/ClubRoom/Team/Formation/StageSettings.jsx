@@ -258,13 +258,13 @@ const StageSettings = ({
 
           <div className="fmStageSet__card">
             <div className="fmStageSet__head">
-              <strong>마킹</strong>
+              <strong>마킹 · 사물</strong>
               {marks.length > 0 ? (
                 <button type="button" className="fmPanel__linkBtn" onClick={onClearMarks}>
                   모두 지우기
                 </button>
               ) : (
-                <span>바닥 테이프 표시</span>
+                <span>바닥 테이프 · 큐브 · 계단</span>
               )}
             </div>
             <div className="fmStageSet__marksInfo">

@@ -84,6 +84,25 @@ describe("값 정리", () => {
     });
   });
 
+  test("사물(큐브 · 계단 …)은 크기 배율을 범위 안으로, 마킹은 크기 없음", () => {
+    const r = clean({
+      stage: {
+        width: 10,
+        depth: 8,
+        marks: [
+          { id: "m1", x: 1, y: 1, shape: "stairs", size: 9 },
+          { id: "m2", x: 1, y: 1, shape: "cube", size: 1 },
+          { id: "m3", x: 1, y: 1, shape: "t", size: 2 },
+        ],
+      },
+    });
+    const [m1, m2, m3] = r.value.stage.marks;
+    assert.equal(m1.shape, "stairs");
+    assert.equal(m1.size, 3);
+    assert.equal(m2.size, undefined);
+    assert.equal(m3.size, undefined);
+  });
+
   test("대형 메모는 한 개, 길이 제한", () => {
     const r = clean({ formations: [{ id: "f1", positions: {}, note: "  a\r\nb" + "x".repeat(900) }] });
     assert.equal(r.value.formations[0].note.length, LIMITS.note);

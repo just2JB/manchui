@@ -81,6 +81,12 @@ export function makeFigure(geo, dancer) {
   root.add(tilt);
   const hips = new THREE.Group();
   tilt.add(hips);
+  // 누르기 쉽게: 몸을 감싼 안 보이는 기둥 (다리 사이 · 팔 옆을 눌러도 그 사람)
+  const hit = mesh(geo.hit);
+  hit.visible = false;
+  hit.castShadow = false;
+  hit.position.y = 0.88;
+  tilt.add(hit);
 
   const torso = new THREE.Group();
   hips.add(torso);
@@ -252,5 +258,6 @@ export function makeGeometry() {
     foot: new THREE.BoxGeometry(0.1, 0.05, 0.22),
     ring: new THREE.RingGeometry(0.32, 0.38, 32),
     ringMat: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }),
+    hit: new THREE.CylinderGeometry(0.3, 0.3, 1.76, 12),
   };
 }

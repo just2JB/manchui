@@ -212,6 +212,8 @@ const Formation3D = ({
   nextCurves = null,
   facingRing = null,
   facingPanel = null,
+  // 사람 끌어 옮기기: { onStart(ids), onMove({ dx, dy }, grabbedId, ids), onEnd() } (2D 무대와 같은 약속). 없으면 못 옮김
+  drag = null,
 }) => {
   const panelRef = useRef(null);
   const hostRef = useRef(null);
@@ -219,10 +221,14 @@ const Formation3D = ({
   const [failed, setFailed] = useState(false);
   const onSelectRef = useRef(onSelect);
   const ringRef = useRef(facingRing);
+  const dragRef = useRef(drag);
+  const selectedRef = useRef(selectedIds);
   useEffect(() => {
     onSelectRef.current = onSelect;
     ringRef.current = facingRing;
-  }, [onSelect, facingRing]);
+    dragRef.current = drag;
+    selectedRef.current = selectedIds;
+  }, [onSelect, facingRing, drag, selectedIds]);
 
   // 장면 · 카메라 · 조명은 한 번만
   useEffect(() => {
@@ -307,6 +313,7 @@ const Formation3D = ({
     const el = renderer.domElement;
     let down = null;
     let turning = null; // 방향 원을 돌리는 중
+    let moving = null; // 사람을 끄는 중 { id, pointerId, y, start, ids, started }
     const rayAt = (e) => {
       const rect = el.getBoundingClientRect();
       const ray = new THREE.Raycaster();
@@ -324,6 +331,16 @@ const Formation3D = ({
       if (!rayAt(e).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -ring.y), hit)) return null;
       return { x: hit.x + ctx.stage.cx, y: hit.z + ctx.stage.cz };
     };
+    // 높이 y 인 바닥 평면에서 누른 점 (무대 저장 좌표)
+    const planePoint = (e, y) => {
+      const hit = new THREE.Vector3();
+      if (!rayAt(e).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hit)) return null;
+      return { x: hit.x + ctx.stage.cx, y: hit.z + ctx.stage.cz };
+    };
+    const dancerAt = (e) => {
+      const roots = [...ctx.figures.values()].map((f) => f.root);
+      return rayAt(e).intersectObjects(roots, true).find((h) => h.object.userData.dancerId)?.object.userData.dancerId ?? null;
+    };
     const turnTo = (e, phase) => {
       const p = floorPoint(e);
       const ring = ctx.ring;
@@ -340,12 +357,42 @@ const Formation3D = ({
         el.setPointerCapture?.(e.pointerId);
         ringRef.current?.onRotate(null, "start");
         turnTo(e, "move");
+        return;
       }
+      // 사람을 누르면 화면 돌리기 대신 끌어 옮기기 (고른 사람을 누르면 고른 사람 모두)
+      if (!dragRef.current || e.shiftKey || e.metaKey || e.ctrlKey) return;
+      const id = dancerAt(e);
+      const f = id ? ctx.figures.get(id) : null;
+      const start = f ? planePoint(e, f.root.position.y) : null;
+      if (!start) return;
+      const sel = selectedRef.current;
+      moving = { id, pointerId: e.pointerId, y: f.root.position.y, start, ids: sel?.has?.(id) ? [...sel] : [id], started: false };
+      controls.enabled = false;
+      el.setPointerCapture?.(e.pointerId);
     };
     const onMove = (e) => {
       if (turning === e.pointerId) turnTo(e, "move");
+      if (moving?.pointerId !== e.pointerId) return;
+      if (!moving.started) {
+        if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6) return;
+        moving.started = true;
+        if (!selectedRef.current?.has?.(moving.id)) onSelectRef.current?.(moving.id, false);
+        dragRef.current?.onStart(moving.ids);
+      }
+      const p = planePoint(e, moving.y);
+      if (p) dragRef.current?.onMove({ dx: p.x - moving.start.x, dy: p.y - moving.start.y }, moving.id, moving.ids);
     };
     const onUp = (e) => {
+      if (moving) {
+        const m = moving;
+        moving = null;
+        controls.enabled = true;
+        if (m.started) {
+          down = null;
+          dragRef.current?.onEnd();
+          return;
+        }
+      }
       if (turning != null) {
         turning = null;
         controls.enabled = true;

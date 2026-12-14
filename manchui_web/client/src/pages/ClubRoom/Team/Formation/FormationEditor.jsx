@@ -1591,6 +1591,11 @@ const FormationEditor = () => {
     setDragging(false);
     if (drag) history.finishPreview(drag.before);
   }, [history]);
+  // 3D 보기에서 사람 끌기 (2D 와 같은 처리)
+  const dancerDrag3d = useMemo(
+    () => ({ onStart: handleDragStart, onMove: handleDrag, onEnd: handleDragEnd }),
+    [handleDragStart, handleDrag, handleDragEnd],
+  );
 
   /* 동선 휘기: which "prev" = 앞 대형 → 지금, "next" = 지금 → 다음 대형 */
   const curveDragRef = useRef(null);
@@ -2484,6 +2489,7 @@ const FormationEditor = () => {
                   nextCurves={nextPath.curves}
                   facingRing={facingRing}
                   facingPanel={facingPanel}
+                  drag={stageEditable ? dancerDrag3d : null}
                 />
               </React.Suspense>
             ) : (

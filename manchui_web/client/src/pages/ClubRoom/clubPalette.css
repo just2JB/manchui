@@ -107,13 +107,13 @@ body[data-club-theme] .ClubRoomSideNav__item--active {
 body[data-club-theme] .ClubRoomSideNav__logo { color: #fff; }
 body[data-club-theme="light"] .ClubRoomSideNav__logo { color: #000; }
 body[data-club-theme] .clubScheduleEditor__dateWeeklyBtn--loaded { color: var(--club-text); }
-body[data-club-theme] :is(.teamCalSheet__writeBtn, .teamInvite__acceptBtn, .clubLoginForm__nextButton) {
+body[data-club-theme] :is(.teamCalSheet__writeBtn, .clubLoginForm__nextButton) {
   background: var(--club-action);
   color: var(--club-on-action);
   border-radius: var(--club-radius-sm);
   box-shadow: none;
 }
-body[data-club-theme] :is(.teamCalSheet__writeBtn, .teamInvite__acceptBtn, .clubLoginForm__nextButton):hover:not(:disabled) {
+body[data-club-theme] :is(.teamCalSheet__writeBtn, .clubLoginForm__nextButton):hover:not(:disabled) {
   background: var(--club-action-hover);
   box-shadow: none;
 }

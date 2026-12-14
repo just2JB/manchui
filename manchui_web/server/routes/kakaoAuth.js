@@ -7,7 +7,10 @@ const {
   issueTokenPair,
   setAuthCookies,
   buildAuthResponse,
+  cookieOptions,
+  verifyAccessToken,
 } = require("../utils/tokens");
+const { getAccessToken } = require("../utils/getToken");
 
 const requireAuth = require("../middleware/requireAuth");
 const { kakaoSignupLimiter } = require("../middleware/rateLimits");
@@ -40,17 +43,41 @@ function safeFromPath(raw, fallback = "/club") {
   return value;
 }
 
+/** → { state, nonce }. nonce 는 state 안에도 넣고, 시작한 브라우저의 쿠키에도 둔다 (콜백에서 둘을 맞춰 본다) */
 function signOAuthState({ fromPath, purpose = "kakao_oauth", userId }) {
-  return jwt.sign(
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const state = jwt.sign(
     {
       purpose,
-      nonce: crypto.randomBytes(16).toString("hex"),
+      nonce,
       from: safeFromPath(fromPath),
       ...(userId ? { userId: String(userId) } : {}),
     },
     getSignupSecret(),
     { expiresIn: "10m" },
   );
+  return { state, nonce };
+}
+
+/* 카카오 로그인 · 연동 요청을 시작한 브라우저에 묶는다 (OAuth CSRF 방지) */
+const OAUTH_NONCE_COOKIE = "kakaoOAuthNonce";
+const OAUTH_NONCE_PATH = "/api/auth/kakao";
+const OAUTH_NONCE_MS = 10 * 60 * 1000;
+
+function setOAuthNonce(res, nonce) {
+  res.cookie(OAUTH_NONCE_COOKIE, nonce, cookieOptions(OAUTH_NONCE_MS, OAUTH_NONCE_PATH));
+}
+
+function clearOAuthNonce(res) {
+  // eslint-disable-next-line no-unused-vars
+  const { maxAge, ...opts } = cookieOptions(0, OAUTH_NONCE_PATH);
+  res.clearCookie(OAUTH_NONCE_COOKIE, opts);
+}
+
+function oauthNonceMatches(req, nonce) {
+  const got = Buffer.from(String(req.cookies?.[OAUTH_NONCE_COOKIE] || ""));
+  const want = Buffer.from(String(nonce || ""));
+  return got.length > 0 && got.length === want.length && crypto.timingSafeEqual(got, want);
 }
 
 function buildKakaoAuthorizeUrl(state) {
@@ -347,8 +374,9 @@ router.get("/kakao", (req, res) => {
   }
 
   const from = typeof req.query.from === "string" ? req.query.from : "/club";
-  const state = signOAuthState({ fromPath: from, purpose: "kakao_oauth" });
+  const { state, nonce } = signOAuthState({ fromPath: from, purpose: "kakao_oauth" });
 
+  setOAuthNonce(res, nonce);
   return res.redirect(buildKakaoAuthorizeUrl(state));
 });
 
@@ -375,7 +403,7 @@ router.post("/kakao/exchange", async (req, res) => {
 
     const { accessToken, refreshToken } = await issueTokenPair(user);
     setAuthCookies(res, accessToken, refreshToken);
-    res.json(buildAuthResponse(user, accessToken, refreshToken));
+    res.json(buildAuthResponse(user, accessToken));
   } catch (error) {
     console.error("Kakao exchange error:", error.message);
     res.status(500).json({ message: "카카오 로그인 처리 중 오류가 발생했습니다." });
@@ -390,13 +418,45 @@ router.post("/kakao/link/start", requireAuth, (req, res) => {
 
   const from =
     typeof req.body?.from === "string" ? req.body.from : "/club/mypage/profile";
-  const state = signOAuthState({
+  const { state } = signOAuthState({
     fromPath: from,
     purpose: "kakao_link",
     userId: req.userId,
   });
 
-  res.json({ authorizeUrl: buildKakaoAuthorizeUrl(state) });
+  // 쿠키는 주소창 이동(아래 link/go)에서 둔다: fetch 응답 쿠키는 iOS Safari 가 막을 수 있다
+  res.json({ startPath: `/api/auth/kakao/link/go?${new URLSearchParams({ state })}` });
+});
+
+/** 연동 시작 (주소창 이동): 로그인한 그 사람의 브라우저인지 확인하고 nonce 쿠키를 둔 뒤 카카오로 */
+router.get("/kakao/link/go", (req, res) => {
+  const state = typeof req.query.state === "string" ? req.query.state : "";
+  let statePayload;
+  try {
+    statePayload = verifyOAuthState(state);
+  } catch {
+    return redirectWithError(res, "카카오 연동 시간이 지났습니다. 다시 시도해 주세요.");
+  }
+  if (statePayload.purpose !== "kakao_link") {
+    return redirectWithError(res, "카카오 연동 정보가 올바르지 않습니다.");
+  }
+
+  let viewerId = null;
+  try {
+    const token = getAccessToken(req);
+    if (token) viewerId = verifyAccessToken(token).userId;
+  } catch {
+    viewerId = null;
+  }
+  if (!viewerId || String(viewerId) !== String(statePayload.userId)) {
+    return redirectWithLinkResult(res, {
+      fromPath: statePayload.from,
+      error: "로그인 상태를 확인하지 못했습니다. 새로고침한 뒤 다시 연동해 주세요.",
+    });
+  }
+
+  setOAuthNonce(res, statePayload.nonce);
+  return res.redirect(buildKakaoAuthorizeUrl(state));
 });
 
 router.get("/kakao/callback", async (req, res) => {
@@ -432,6 +492,17 @@ router.get("/kakao/callback", async (req, res) => {
 
     if (!statePayload) {
       return redirectWithError(res, "카카오 로그인 상태가 만료되었습니다.");
+    }
+
+    // 이 브라우저에서 시작한 요청인지 (쿠키의 nonce 와 state 의 nonce)
+    const sameBrowser = oauthNonceMatches(req, statePayload.nonce);
+    clearOAuthNonce(res);
+    if (!sameBrowser) {
+      const message = "카카오 로그인을 시작한 브라우저에서 다시 시도해 주세요.";
+      if (statePayload.purpose === "kakao_link") {
+        return redirectWithLinkResult(res, { fromPath: statePayload.from, error: message });
+      }
+      return redirectWithError(res, message);
     }
 
     const tokenData = await exchangeKakaoCode(code);
@@ -555,7 +626,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
     if (existingKakao) {
       const { accessToken, refreshToken } = await issueTokenPair(existingKakao);
       setAuthCookies(res, accessToken, refreshToken);
-      return res.json(buildAuthResponse(existingKakao, accessToken, refreshToken));
+      return res.json(buildAuthResponse(existingKakao, accessToken));
     }
 
     const existingEmail = await findUserByEmail(email);
@@ -568,13 +639,13 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
         );
         const { accessToken, refreshToken } = await issueTokenPair(linkedUser);
         setAuthCookies(res, accessToken, refreshToken);
-        return res.json(buildAuthResponse(linkedUser, accessToken, refreshToken));
+        return res.json(buildAuthResponse(linkedUser, accessToken));
       } catch (linkErr) {
         const owner = await findUserByKakaoId(kakaoId);
         if (owner) {
           const { accessToken, refreshToken } = await issueTokenPair(owner);
           setAuthCookies(res, accessToken, refreshToken);
-          return res.json(buildAuthResponse(owner, accessToken, refreshToken));
+          return res.json(buildAuthResponse(owner, accessToken));
         }
         return res.status(401).json({
           message: linkErr.message || "카카오 연동에 실패했습니다.",
@@ -605,7 +676,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
 
     const { accessToken, refreshToken } = await issueTokenPair(user);
     setAuthCookies(res, accessToken, refreshToken);
-    res.status(201).json(buildAuthResponse(user, accessToken, refreshToken));
+    res.status(201).json(buildAuthResponse(user, accessToken));
   } catch (error) {
     console.error("Kakao complete-signup error:", error.message);
     res.status(500).json({ message: "회원가입 처리 중 오류가 발생했습니다." });

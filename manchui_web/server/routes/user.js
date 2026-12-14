@@ -38,7 +38,7 @@ router.use(emailVerificationRouter);
 async function sendAuthSuccess(res, user) {
   const { accessToken, refreshToken } = await issueTokenPair(user);
   setAuthCookies(res, accessToken, refreshToken);
-  res.json(buildAuthResponse(user, accessToken, refreshToken));
+  res.json(buildAuthResponse(user, accessToken));
 }
 
 router.post("/signup", signupLimiter, async (req, res) => {
@@ -190,7 +190,7 @@ router.post("/session", async (req, res) => {
     const { accessToken, refreshToken: newRefreshToken } =
       await issueTokenPair(user);
     setAuthCookies(res, accessToken, newRefreshToken);
-    res.json(buildAuthResponse(user, accessToken, newRefreshToken));
+    res.json(buildAuthResponse(user, accessToken));
   } catch (error) {
     console.log("session 오류:", error.message);
     res.status(500).json({ message: "세션 확인에 실패했습니다." });

@@ -1528,11 +1528,13 @@ export function scaleSelection(doc, index, ids, factor) {
 }
 
 /* 간격: 같은 줄 옆 사람과의 가로 거리(가운데끼리, m). 발을 어깨 너비로 벌리고 선 사람 기준
- *  발안발: 옆 사람 발 안쪽까지 · 발옆발: 발끼리 닿게 · 발옆옆발: 발 하나 들어갈 만큼 띄워서 */
+ *  (발 가운데 ±0.2m, 발 너비 0.1m)
+ *  발안발: 옆 사람 발이 내 발 안쪽까지 · 발발: 발끼리 닿게 · 발옆발: 발 하나 띄워서 · 발옆옆발: 발 둘 띄워서 */
 export const SPACING_PRESETS = [
   { label: "발안발", value: 0.4 },
-  { label: "발옆발", value: 0.5 },
-  { label: "발옆옆발", value: 0.75 },
+  { label: "발발", value: 0.5 },
+  { label: "발옆발", value: 0.6 },
+  { label: "발옆옆발", value: 0.7 },
 ];
 
 /** 앞뒤 위치가 이만큼 안쪽이면 같은 줄 */

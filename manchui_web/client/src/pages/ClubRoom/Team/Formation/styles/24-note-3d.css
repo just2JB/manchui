@@ -336,7 +336,7 @@
   stroke-opacity: 1;
 }
 
-/* 간격 슬라이더 옆: 발안발 · 발옆발 · 발옆옆발 */
+/* 간격 슬라이더 옆: 발안발 · 발발 · 발옆발 · 발옆옆발 */
 .fmSelBar__presets {
   flex: none;
   display: inline-flex;

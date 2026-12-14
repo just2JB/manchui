@@ -42,7 +42,7 @@ const ALIGN_MODES = [
 /**
  * 사람을 고르면 무대 아래쪽에 떠 있는 메뉴.
  * - 늘 있는 것: 위치 복사 · 붙여넣기 · 댄서 설정
- * - 두 명 이상: 간격(슬라이더 + 발안발 · 발옆발 · 발옆옆발) · 회전(대형 자리를 따라 돌기: 슬라이더 + 한 칸씩) · 좌우 / 앞뒤 뒤집기
+ * - 두 명 이상: 간격(슬라이더 + 발안발 · 발발 · 발옆발 · 발옆옆발) · 회전(대형 자리를 따라 돌기: 슬라이더 + 한 칸씩) · 좌우 / 앞뒤 뒤집기
  *
  * 슬라이더는 열었을 때의 대형을 기준으로 값을 바로 적용한다.
  * 한 번 끌기 = 되돌리기 한 칸. 다른 곳에서 문서가 바뀌면(되돌리기 등) 슬라이더는 닫힌다.
@@ -141,7 +141,7 @@ const SelectionBar = ({
     setTool({ ...active, value, last: next, gestureStart: null });
   };
 
-  /** 간격 바로 정하기 (발안발 · 발옆발 · 발옆옆발) */
+  /** 간격 바로 정하기 (발안발 · 발발 · 발옆발 · 발옆옆발) */
   const spacingTo = (value) => {
     if (!active) return;
     const next = setSpacing(active.base, index, ids, value, active.anchor);

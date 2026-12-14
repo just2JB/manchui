@@ -73,6 +73,11 @@
   color: var(--text-more);
   font-size: 0.72rem;
 }
+.lot__round .lot__roundMeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
 .lot__round:hover {
   background: var(--box-2);
 }

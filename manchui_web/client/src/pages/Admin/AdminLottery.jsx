@@ -316,8 +316,9 @@ const AdminLottery = () => {
               onClick={() => void openRound(item._id)}
             >
               <strong>{item.title || "이름 없는 회차"}</strong>
-              <span>
-                {md(item.date)} · {item.drawnAt ? "추첨 끝" : `참여 ${item.participantCount}명`}
+              <span className="lot__roundMeta">
+                <span className="aDot" data-tone={item.drawnAt ? "done" : "wait"} aria-hidden />
+                {md(item.date)} · {item.drawnAt ? "추첨 끝" : `추첨 전 · 참여 ${item.participantCount}명`}
               </span>
             </button>
           ))}

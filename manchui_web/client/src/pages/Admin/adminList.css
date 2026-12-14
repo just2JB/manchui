@@ -330,3 +330,9 @@
   opacity: 0.35;
   cursor: default;
 }
+
+/* 탭 앞 상태 점 */
+.aList__tab .aDot,
+.joinList__tab .aDot {
+  margin-right: 2px;
+}

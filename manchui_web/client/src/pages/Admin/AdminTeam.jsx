@@ -321,6 +321,7 @@ const AdminTeam = () => {
                   className="aList__tab"
                   onClick={() => setTab(value)}
                 >
+                  <span className="aDot" data-tone={value === "active" ? "progress" : undefined} aria-hidden />
                   {label}
                   <span>{count}</span>
                 </button>

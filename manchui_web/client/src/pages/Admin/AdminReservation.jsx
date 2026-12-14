@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { IoCloseOutline, IoMapOutline } from "react-icons/io5";
 import ClubRoomLocationModal from "../../components/ClubRoomMapEmbed/ClubRoomLocationModal";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { useAdminToast } from "./useAdminToast";
 import "../ClubRoom/Reservation/Reservation.css";
 import { formatReservationTimeRange } from "../ClubRoom/Reservation/reservationTimeFormat";
 import ClubRoomRulesBar from "../ClubRoom/Reservation/ClubRoomRulesBar";
@@ -219,6 +220,7 @@ function AdminDayReservationList({
 
 const AdminReservation = () => {
   const modal = useManchuiModal();
+  const { toast, showToast } = useAdminToast();
 
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(new Date()));
   const [allReservations, setAllReservations] = useState([]);
@@ -428,7 +430,7 @@ const AdminReservation = () => {
         },
       );
       setSheetOpen(false);
-      await modal("예약이 완료되었습니다.", "alert");
+      showToast("예약했어요");
       setSelectedHours([]);
       setTeamName("");
       setHeadcount(1);
@@ -451,7 +453,7 @@ const AdminReservation = () => {
       await apiClient.delete(
         `/api/reservation/admin/by-id/${id}`,
       );
-      await modal("삭제되었습니다.", "alert");
+      showToast("삭제했어요");
       await loadList();
     } catch (err) {
       const msg =
@@ -476,7 +478,7 @@ const AdminReservation = () => {
         {},
       );
       const n = res.data?.deletedCount ?? 0;
-      await modal(`보관 만료 예약 ${n}건을 삭제했습니다.`, "alert");
+      showToast(n ? `지난 예약 ${n}건을 지웠어요` : "지울 예약이 없어요");
       await loadList();
     } catch (err) {
       const msg =
@@ -861,6 +863,7 @@ const AdminReservation = () => {
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
       />
+      {toast}
     </div>
   );
 };

@@ -2295,11 +2295,6 @@ const FormationEditor = () => {
       <div className="fmBody">
         <main className="fmMain">
           <div className="fmTools" role="toolbar" aria-label="무대 도구">
-            <span className="fmTools__label">
-              <strong>{currentIndex + 1}</strong> / {formationCount}
-              {` · ${formationLabel(currentFormation, currentIndex)}`}
-              {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
-            </span>
             <button
               type="button"
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
@@ -2382,6 +2377,19 @@ const FormationEditor = () => {
               onMarkSelect={setSelectedMarkId}
               onMarkMove={handleMarkMove}
             />
+            {/* 지금 대형 이름: 재생 모드처럼 무대 왼쪽 아래에 겹쳐서 (도구 줄 버튼이 밀리지 않게) */}
+            {!stageFocus && !(editMode && markMode) ? (
+              <div className={`fmPlayer__name fmPlayer__name--edit${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
+                <span className="fmPlayer__nameIdx">
+                  {currentIndex + 1}
+                  <small> / {formationCount}</small>
+                </span>
+                <strong key={formationLabel(currentFormation, currentIndex)} className="fmPlayer__nameText">
+                  {formationLabel(currentFormation, currentIndex)}
+                </strong>
+                {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
+              </div>
+            ) : null}
             {editMode && markMode ? (
               <MarkBar
                 tool={markTool}

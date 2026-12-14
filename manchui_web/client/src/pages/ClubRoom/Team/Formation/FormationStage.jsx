@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoAdd, IoContractOutline, IoRemove, IoScanOutline } from "react-icons/io5";
 import { MarkGlyph } from "./MarkBar";
+import { placePanel } from "./placePanel";
 import {
   DANCER_RADIUS,
   cubicPoint,
@@ -72,6 +73,7 @@ function numberInk(hex) {
 }
 
 const PATH_TRIM = DANCER_RADIUS + 0.06;
+
 
 /** 3차 베지어의 blossom f(u, v, w) */
 function blossom(pts, u, v, w) {
@@ -164,6 +166,7 @@ const FormationStage = ({
   onMarkSelect,
   onMarkMove,
   facingRing = null,
+  facingPanel = null,
 }) => {
   const svgRef = useRef(null);
   const markDragRef = useRef(null);
@@ -238,6 +241,22 @@ const FormationStage = ({
     return { x, y };
   };
   const ringDragRef = useRef(null);
+  const panelRef = useRef(null);
+  const hostRef = useRef(null);
+  // 3D 설정 창: 방향 원 바로 아래 (그릴 때마다 화면 위치 다시 계산)
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const svg = svgRef.current;
+    const host = hostRef.current;
+    const anchor = panel?.dataset.anchor;
+    if (!panel || !svg || !host || !anchor) return;
+    const [ax, ay] = anchor.split(",").map(Number);
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const pt = new DOMPoint(ax, ay).matrixTransform(ctm);
+    const rect = host.getBoundingClientRect();
+    placePanel(panel, host, pt.x - rect.left, pt.y - rect.top);
+  });
   // 3D 설정: 고른 사람들 가운데 원 · 손잡이를 돌려 방향 (45° 단위)
   const ring = (() => {
     if (!facingRing) return null;
@@ -838,7 +857,7 @@ const FormationStage = ({
     </div>
   );
   return (
-    <div className="fmStageView">
+    <div className="fmStageView" ref={hostRef}>
       <svg
         ref={svgRef}
         className={`fmStage${tween ? " fmStage--tween" : ""}${markMode ? " fmStage--marking" : ""}${orientAnim}`}
@@ -1075,6 +1094,16 @@ const FormationStage = ({
         })}
         {ringEl}
       </svg>
+      {ring && facingPanel ? (
+        <div
+          ref={panelRef}
+          className="fmFacingPanel"
+          style={{ visibility: "hidden" }}
+          data-anchor={`${toView(ring.c).x},${toView(ring.c).y + ring.radius}`}
+        >
+          {facingPanel}
+        </div>
+      ) : null}
 
       {zoomTarget ? createPortal(zoomEl, zoomTarget) : zoomEl}
     </div>

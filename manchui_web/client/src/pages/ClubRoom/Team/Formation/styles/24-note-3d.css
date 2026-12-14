@@ -140,12 +140,12 @@
   color: var(--club-text);
 }
 
-/* 3D 보기에서 고른 사람의 방향 · 높이 (무대 오른쪽 위) */
-.fm3dPose {
+/* 3D 설정 창 (몸 높이): 고른 사람들 둘레 원 바로 아래에 뜬다 */
+.fmFacingPanel {
   position: absolute;
-  top: 12px;
-  right: 14px;
-  z-index: 3;
+  z-index: 4;
+}
+.fm3dPose {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -270,7 +270,7 @@
   cursor: pointer;
 }
 .fm3dPose .fmPose__levels {
-  width: 180px;
+  width: 168px;
 }
 .fm3dPose__hint {
   margin: 0;

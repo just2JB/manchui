@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { placePanel } from "./placePanel";
 import { curvePointAt, floorHeightAt, markObject, stageOutline, stageShape } from "./formationModel";
 
 /**
@@ -53,17 +54,17 @@ function numberInk(hex) {
   return lum > 0.6 ? "#141414" : "#ffffff";
 }
 
-/** 몸통 앞 · 뒤 번호 (굵은 숫자, 바탕 투명) */
-function numberTexture(n, ink) {
+/** 몸에 적는 글자 (머리 번호 · 배 "앞" · 등 "뒤"), 바탕 투명 */
+function textTexture(text, ink) {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = ink;
-  ctx.font = `800 ${n >= 10 ? 80 : 104}px Pretendard, 'Noto Sans KR', sans-serif`;
+  ctx.font = `800 ${text.length >= 2 ? 80 : 104}px Pretendard, 'Noto Sans KR', sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(String(n), 64, 70);
+  ctx.fillText(text, 64, 70);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -93,18 +94,18 @@ function makeFigure(geo, dancer) {
   head.position.y = 0.8;
   torso.add(head);
   // 얼굴 쪽 표시 (보는 방향)
-  const visor = mesh(geo.visor, dark);
-  visor.position.set(0, 0.82, 0.095);
-  torso.add(visor);
-  // 리허설처럼 몸통 앞 · 뒤에 번호
+  // 리허설처럼 머리 앞 · 뒤에 번호
   const numMat = new THREE.MeshBasicMaterial({ transparent: true });
-  for (const side of [1, -1]) {
-    const num = mesh(geo.bibNum, numMat);
-    num.castShadow = false;
-    num.position.set(0, 0.34, side * 0.156);
-    if (side < 0) num.rotation.y = Math.PI;
-    torso.add(num);
-  }
+  const decal = (g, m, y, z, back) => {
+    const o = mesh(g, m);
+    o.castShadow = false;
+    o.position.set(0, y, z);
+    if (back) o.rotation.y = Math.PI;
+    torso.add(o);
+  };
+  decal(geo.headNum, numMat, 0.8, 0.112, false);
+  decal(geo.headNum, numMat, 0.8, -0.112, true);
+
 
   const arms = [-1, 1].map((side) => {
     const shoulder = new THREE.Group();
@@ -142,6 +143,13 @@ function makeFigure(geo, dancer) {
     return { hip, knee, foot };
   });
 
+  // 보는 쪽: 발 밑 화살표 (몸 색)
+  const arrow = new THREE.Mesh(geo.arrow, mat);
+  arrow.rotation.x = -Math.PI / 2;
+  arrow.position.y = 0.012;
+  arrow.userData.dancerId = dancer.id;
+  root.add(arrow);
+
   const ring = new THREE.Mesh(geo.ring, geo.ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.01;
@@ -171,8 +179,9 @@ function setNumber(figure, n, color) {
   const key = `${n}${color}`;
   if (figure.num === key) return;
   figure.num = key;
+  const ink = numberInk(color);
   figure.numMat.map?.dispose();
-  figure.numMat.map = numberTexture(n, numberInk(color));
+  figure.numMat.map = textTexture(String(n), ink);
   figure.numMat.needsUpdate = true;
 }
 
@@ -420,7 +429,9 @@ const Formation3D = ({
   nextFrom = null,
   nextCurves = null,
   facingRing = null,
+  facingPanel = null,
 }) => {
+  const panelRef = useRef(null);
   const hostRef = useRef(null);
   const ctxRef = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -468,9 +479,12 @@ const Formation3D = ({
 
     const geo = {
       torso: new THREE.CapsuleGeometry(0.15, 0.3, 4, 12),
-      bibNum: new THREE.PlaneGeometry(0.25, 0.25),
       head: new THREE.SphereGeometry(0.11, 16, 12),
-      visor: new THREE.BoxGeometry(0.12, 0.04, 0.04),
+      headNum: new THREE.PlaneGeometry(0.18, 0.18),
+      // 발 밑 화살표: 선택 고리 바깥, 앞(+Z)을 가리킨다
+      arrow: new THREE.ShapeGeometry(
+        new THREE.Shape([new THREE.Vector2(0, -0.66), new THREE.Vector2(-0.14, -0.44), new THREE.Vector2(0.14, -0.44)]),
+      ),
       upperArm: new THREE.CapsuleGeometry(0.05, 0.22, 3, 8),
       foreArm: new THREE.CapsuleGeometry(0.045, 0.2, 3, 8),
       thigh: new THREE.CapsuleGeometry(0.07, THIGH - 0.1, 3, 8),
@@ -502,6 +516,19 @@ const Formation3D = ({
       if (moved || ctx.dirty) {
         ctx.dirty = false;
         renderer.render(scene, camera);
+        // 3D 설정 창: 방향 원 앞쪽(화면 아래쪽) 끝에 붙여 따라다니게
+        const panel = panelRef.current;
+        if (panel && ctx.ring) {
+          const { c, r, y } = ctx.ring;
+          const { cx, cz } = ctx.stage;
+          let best = null;
+          for (let k = 0; k < 16; k += 1) {
+            const a = (k / 16) * Math.PI * 2;
+            const v = new THREE.Vector3(c.x - cx + Math.sin(a) * r, y, c.y - cz + Math.cos(a) * r).project(camera);
+            if (!best || v.y < best.y) best = v;
+          }
+          placePanel(panel, host, ((best.x + 1) / 2) * host.clientWidth, ((1 - best.y) / 2) * host.clientHeight);
+        }
       }
     };
     controls.addEventListener("change", () => {
@@ -748,6 +775,11 @@ const Formation3D = ({
   return (
     <div className="fm3d" ref={hostRef}>
       {failed ? <p className="fm3d__fail">이 기기에서는 3D 보기를 쓸 수 없어요</p> : null}
+      {facingRing && facingPanel ? (
+        <div ref={panelRef} className="fmFacingPanel" style={{ visibility: "hidden" }}>
+          {facingPanel}
+        </div>
+      ) : null}
     </div>
   );
 };

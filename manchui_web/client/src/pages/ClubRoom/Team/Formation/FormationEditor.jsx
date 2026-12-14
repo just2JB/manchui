@@ -1239,6 +1239,24 @@ const FormationEditor = () => {
     }
     history.preview(setPose(drag.before, currentIndex, poseIds, { facing: deg }));
   };
+  // 몸 높이 창: 고른 사람들 둘레 원 바로 아래에 뜬다 (무대 컴포넌트가 자리 잡음)
+  const facingPanel = poseActive ? (
+    <div className="fm3dPose" role="dialog" aria-label="3D 설정">
+      <div className="fm3dPose__head">
+        <span className="fm3dPose__title">
+          {poseIds.length === 1 ? doc.dancers.find((d) => d.id === poseIds[0])?.name : `${poseIds.length}명`}
+        </span>
+        <button type="button" className="fm3dPose__close" onClick={closePose} aria-label="3D 설정 닫기">
+          <IoClose aria-hidden />
+        </button>
+      </div>
+      <PoseControls
+        level={sharedPose(currentFormation?.positions, poseIds).level}
+        onLevel={(level) => commit(setPose(doc, currentIndex, poseIds, { level }))}
+      />
+      <p className="fm3dPose__hint">원을 돌려 방향 (8방향)</p>
+    </div>
+  ) : null;
   const facingRing = poseActive
     ? { ids: poseIds, facing: sharedPose(currentFormation?.positions, poseIds).facing, onRotate: rotateFacing }
     : null;
@@ -2080,6 +2098,7 @@ const FormationEditor = () => {
                   nextFrom={nextPath.from}
                   nextCurves={nextPath.curves}
                   facingRing={facingRing}
+                  facingPanel={facingPanel}
                 />
               </React.Suspense>
             ) : (
@@ -2462,6 +2481,7 @@ const FormationEditor = () => {
                   nextFrom={nextPath.from}
                   nextCurves={nextPath.curves}
                   facingRing={facingRing}
+                  facingPanel={facingPanel}
                 />
               </React.Suspense>
             ) : (
@@ -2504,27 +2524,9 @@ const FormationEditor = () => {
                 onMarkSelect={setSelectedMarkId}
                 onMarkMove={handleMarkMove}
                 facingRing={facingRing}
+                facingPanel={facingPanel}
               />
             )}
-            {facingRing ? (
-              <div className="fm3dPose" role="dialog" aria-label="3D 설정">
-                <div className="fm3dPose__head">
-                  <span className="fm3dPose__title">
-                    {visibleSelection.size === 1
-                      ? doc.dancers.find((d) => visibleSelection.has(d.id))?.name
-                      : `${visibleSelection.size}명`}
-                  </span>
-                  <button type="button" className="fm3dPose__close" onClick={closePose} aria-label="3D 설정 닫기">
-                    <IoClose aria-hidden />
-                  </button>
-                </div>
-                <PoseControls
-                  level={sharedPose(currentFormation?.positions, poseIds).level}
-                  onLevel={(level) => commit(setPose(doc, currentIndex, poseIds, { level }))}
-                />
-                <p className="fm3dPose__hint">무대의 원을 돌려 방향 (8방향)</p>
-              </div>
-            ) : null}
             {/* 지금 대형 이름: 재생 모드처럼 무대 왼쪽 아래에 겹쳐서 (도구 줄 버튼이 밀리지 않게) */}
             {!stageFocus && !(editMode && markMode) ? (
               <div className={`fmPlayer__name fmPlayer__name--edit${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">

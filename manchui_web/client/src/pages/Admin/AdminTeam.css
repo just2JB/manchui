@@ -193,63 +193,6 @@
   color: var(--brand-red);
 }
 
-.adminTeam__overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1400;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.adminTeam__modal {
-  width: min(640px, 100%);
-  max-height: min(88vh, 900px);
-  overflow-y: auto;
-  padding: 18px;
-  border: 1px solid var(--box-3);
-  border-radius: 14px;
-  background: var(--box-1);
-  color: var(--text-primary);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
-}
-
-.adminTeam__modalHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.adminTeam__modalTitle {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-.adminTeam__modalMeta {
-  margin: 6px 0 0;
-  font-size: 0.82rem;
-  color: var(--text-more);
-}
-
-.adminTeam__modalClose {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border: 1px solid var(--box-3);
-  border-radius: 8px;
-  background: var(--box-2);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .adminTeam__section {
   margin-bottom: 18px;
   padding-top: 14px;

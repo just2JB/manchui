@@ -140,7 +140,7 @@ const AdminMember = () => {
   const removeMember = async (memberId, memberName) => {
     if (
       !(await manchuiModal(
-        `「${memberName}」회원을 탈퇴(삭제) 처리할까요? 이 작업은 되돌릴 수 없습니다.`,
+        `「${memberName}」회원을 탈퇴(삭제) 처리할까요? 되돌릴 수 없어요.\n· 곡장인 팀은 부곡장(없으면 먼저 들어온 팀원)에게 넘어가요.\n· 앞으로의 동방 예약은 취소돼요.\n· 곡 추천 글은 '탈퇴한 부원' 이름으로 남아요.`,
         "confirm",
       ))
     ) {

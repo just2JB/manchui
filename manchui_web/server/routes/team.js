@@ -5,10 +5,10 @@ const Team = require("../models/Team");
 const Schedule = require("../models/Schedule");
 const Practice = require("../models/Practice");
 const Setting = require("../models/Setting");
-const TeamPoll = require("../models/TeamPoll");
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
-const { deleteTeamAssets, deleteTeamChoreographies } = require("../utils/teamAssets");
+const { deleteTeamCompletely, repairTeamMembers, ghostMemberIds } = require("../utils/teamCleanup");
+const { planTeamAfterRemoval, applyTeamPlan } = require("../utils/teamHandover");
 const { avatarVersionOf } = require("../utils/avatarFiles");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
@@ -19,7 +19,6 @@ function isTeamMember(team, userId) {
   return (team.members || []).some((member) => String(member) === String(userId));
 }
 const { buildAdminTeamSummaries, getTeamCreatedAt } = require("../utils/teamActivity");
-const { releaseScheduleHoldbacksForPractices } = require("../utils/practiceScheduleHold");
 const {
   isMainTeamLeader,
   isCoTeamLeader,
@@ -28,48 +27,6 @@ const {
   removeMemberFromCoLeaders,
 } = require("../utils/teamRoles");
 
-/**
- * 팀을 지울 때 연습 정리: 연습실이 배정된 연습은 결산 기록으로 남기고(팀 이름·색 저장),
- * 연습실이 없는 연습만 지운다. 멤버 일정에서 비워 둔 시간은 모두 되돌린다.
- */
-async function removeTeamPracticesKeepingPlaceRecords(team) {
-  const teamId = String(team._id);
-  const teamPractices = await Practice.find({ teamId });
-  await releaseScheduleHoldbacksForPractices(teamPractices);
-  const hasPlace = (practice) => {
-    const place = String(practice.place ?? "").trim();
-    return place && place !== "미확정";
-  };
-  const keepIds = teamPractices.filter(hasPlace).map((practice) => practice._id);
-  const dropIds = teamPractices.filter((practice) => !hasPlace(practice)).map((practice) => practice._id);
-  if (dropIds.length > 0) await Practice.deleteMany({ _id: { $in: dropIds } });
-  if (keepIds.length > 0) {
-    // 결산에 필요한 것만 남기고 참석자 이름(멤버·게스트)은 지운다
-    const deletedAt = new Date();
-    await Practice.bulkWrite(
-      teamPractices.filter(hasPlace).map((practice) => ({
-        updateOne: {
-          filter: { _id: practice._id },
-          update: {
-            $set: {
-              teamNameSnapshot: team.name ?? null,
-              teamColorSnapshot: team.teamColor ?? null,
-              teamDeletedAt: deletedAt,
-              memberCountSnapshot:
-                (Array.isArray(practice.members) ? practice.members.length : 0) +
-                (Array.isArray(practice.guestNames) ? practice.guestNames.length : 0),
-              members: [],
-              memberByHour: [],
-              guestNames: [],
-              scheduleHoldbacks: [],
-            },
-          },
-        },
-      })),
-    );
-  }
-  return { kept: keepIds.length, deleted: dropIds.length };
-}
 
 router.get("/admin/list", requireExecutive, async (req, res) => {
   try {
@@ -279,18 +236,25 @@ router.post("/admin/practices/place", requireExecutive, async (req, res) => {
 
 router.get("/admin/:teamId", requireExecutive, async (req, res) => {
   try {
-    const team = await Team.findById(req.params.teamId).lean();
-    if (!team) {
+    const teamDoc = await Team.findById(req.params.teamId);
+    if (!teamDoc) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
 
     // 관리자 화면은 이름 · 아이디만 쓴다 (이메일 · 카카오 ID 등은 보내지 않음)
     const ADMIN_MEMBER_FIELDS = "username Identification position";
-    const memberDetails = await User.find({
-      _id: { $in: Array.isArray(team.members) ? team.members : [] },
+    const listed = await User.find({
+      _id: { $in: Array.isArray(teamDoc.members) ? teamDoc.members : [] },
     })
       .select(ADMIN_MEMBER_FIELDS)
       .lean();
+    await repairTeamMembers(
+      teamDoc,
+      listed.map((member) => String(member._id)),
+    ).catch((err) => console.error("team repair:", err?.name));
+    const team = teamDoc.toObject();
+    const alive = new Set(team.members.map(String));
+    const memberDetails = listed.filter((member) => alive.has(String(member._id)));
 
     const leader = team.leaderId
       ? await User.findById(team.leaderId).select(ADMIN_MEMBER_FIELDS).lean()
@@ -353,11 +317,7 @@ router.delete("/admin/:teamId", requireExecutive, async (req, res) => {
       });
     }
 
-    await removeTeamPracticesKeepingPlaceRecords(team);
-    await TeamPoll.deleteMany({ teamId: String(team._id) });
-    await deleteTeamChoreographies(team._id);
-    await deleteTeamAssets(team._id);
-    await Team.findByIdAndDelete(team._id);
+    await deleteTeamCompletely(team);
 
     res.json({ message: "팀이 삭제되었습니다." });
   } catch (error) {
@@ -399,11 +359,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     if (!isMainTeamLeader(team, req.userId)) {
       return res.status(403).json({ message: "곡장만 팀을 삭제할 수 있습니다." });
     }
-    await removeTeamPracticesKeepingPlaceRecords(team);
-    await TeamPoll.deleteMany({ teamId: String(team._id) });
-    await deleteTeamChoreographies(team._id);
-    await deleteTeamAssets(team._id);
-    await Team.findByIdAndDelete(req.params.id);
+    await deleteTeamCompletely(team);
     res.json({ message: "팀이 삭제되었습니다." });
   } catch (error) {
     res.status(500).json({ message: "서버 에러 발생" });
@@ -487,22 +443,21 @@ router.post("/quit", requireAuth, async (req, res) => {
     if (!isTeamMember(team, userId)) {
       return res.status(403).json({ message: "팀원이 아닙니다." });
     }
-    const afterMembers = team.members.filter(
-      (member) => String(member) !== String(userId),
-    );
-    if (afterMembers.length > 0) {
-      team.members = afterMembers;
-      removeMemberFromCoLeaders(team, userId);
-      await team.save();
-      return res.status(201).json({ message: "탈퇴되었습니다" });
-    } else {
-      await Team.findByIdAndDelete(teamId);
-      await TeamPoll.deleteMany({ teamId: String(teamId) });
-      await deleteTeamChoreographies(teamId);
-      await deleteTeamAssets(teamId);
-      console.log("팀 인원 0명으로 팀 삭제");
-      return res.status(201).json({ message: "탈퇴되었습니다" });
+    // 곡장이 나가면 부곡장 → 없으면 먼저 들어온 팀원이 곡장. 마지막 한 명이면 팀을 지운다
+    const plan = planTeamAfterRemoval(team, [userId, ...(await ghostMemberIds(team))]);
+    if (plan.remove) {
+      await deleteTeamCompletely(team);
+      return res.status(201).json({ message: "마지막 팀원이라 팀도 지웠어요." });
     }
+    applyTeamPlan(team, plan);
+    await team.save();
+    if (plan.handedTo) {
+      const next = await User.findById(plan.handedTo).select("username").lean();
+      return res.status(201).json({
+        message: `팀에서 나왔어요. 곡장은 ${next?.username || "다른 팀원"} 님에게 넘어갔어요.`,
+      });
+    }
+    return res.status(201).json({ message: "팀에서 나왔어요." });
   } catch (error) {
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
@@ -704,18 +659,20 @@ router.get("/:teamId", requireAuth, async (req, res) => {
     if (!team) {
       return res.status(404).json({ message: "팀 찾을 수 없습니다." });
     }
-    const schedules = await Schedule.find();
-    const confirmScheduls = schedules.filter(
-      (schedule) => schedule.category !== "temp",
-    );
-    const memberIds = team.members.map((m) => String(m));
-    const memberSchedules = confirmScheduls.filter((schedule) =>
-      memberIds.includes(String(schedule.userId)),
-    );
-
     const memberDetails = await User.find({ _id: { $in: team.members } }).select(
       PUBLIC_MEMBER_FIELDS,
     );
+    // 지워진 계정이 팀에 남아 있으면 정리 (곡장이었으면 다음 사람에게 넘김)
+    await repairTeamMembers(
+      team,
+      memberDetails.map((member) => String(member._id)),
+    ).catch((err) => console.error("team repair:", err?.name));
+    const memberIds = team.members.map((m) => String(m));
+    const memberSchedules = await Schedule.find({
+      userId: { $in: memberIds },
+      category: { $ne: "temp" },
+    });
+
     const teamPayload = team.toObject();
     teamPayload.members = memberDetails.map((member) => {
       const { avatarKey, ...rest } = member.toObject();

@@ -136,7 +136,10 @@ const EditProfile = () => {
   };
 
   const deleteUserHandle = async () => {
-    const ok = await manchuiModal("정말로 삭제하시겠습니까", "confirm");
+    const ok = await manchuiModal(
+      "계정을 지울까요? 되돌릴 수 없어요.\n· 곡장인 팀은 부곡장(없으면 먼저 들어온 팀원)에게 넘어가요.\n· 앞으로의 동방 예약은 취소돼요.\n· 곡 추천 글은 '탈퇴한 부원' 이름으로 남아요.",
+      "confirm",
+    );
     if (!ok) return;
     try {
       const response = await apiClient.post(

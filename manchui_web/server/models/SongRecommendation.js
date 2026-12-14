@@ -19,6 +19,8 @@ const songRecommendationSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    /** 글쓴이 계정이 지워진 뒤 보여 줄 이름 (예: 탈퇴한 부원) */
+    authorLabel: { type: String, default: "" },
   },
   { timestamps: true },
 );

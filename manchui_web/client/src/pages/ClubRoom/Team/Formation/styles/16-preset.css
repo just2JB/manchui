@@ -318,6 +318,9 @@
   max-height: 84px;
   margin-bottom: 4px;
 }
+.fmPs__thumb--3d {
+  object-fit: contain;
+}
 .fmPs__dot {
   fill: currentColor;
 }

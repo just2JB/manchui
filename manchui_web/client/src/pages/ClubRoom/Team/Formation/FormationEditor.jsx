@@ -2670,6 +2670,7 @@ const FormationEditor = () => {
           base={currentFormation}
           baseLabel={formationLabel(currentFormation, currentIndex)}
           flipped={flipped}
+          view3d={view3d}
           onlyIds={templateIds}
           onConfirm={(positions) => {
             const moves = Object.fromEntries(templateIds.map((id) => [id, positions[id]]).filter(([, p]) => p));
@@ -2686,6 +2687,7 @@ const FormationEditor = () => {
           base={doc.formations[formationCount - 1]}
           baseLabel={formationLabel(doc.formations[formationCount - 1], formationCount - 1)}
           flipped={flipped}
+          view3d={view3d}
           onConfirm={(positions) => {
             setPresetOpen(false);
             addPreset(positions);

@@ -42,6 +42,22 @@ function PresetThumb({ spots }) {
   );
 }
 
+/** 3D 보기일 때: 관객 쪽에서 본 사람 모양 그림 (그리는 동안은 점 그림) */
+function Preset3DThumb({ spots }) {
+  const [shot, setShot] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    import("./presetThumb3d")
+      .then((m) => alive && setShot({ spots, url: m.presetThumb3d(spots) }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [spots]);
+  if (shot?.spots !== spots || !shot.url) return <PresetThumb spots={spots} />;
+  return <img className="fmPs__thumb fmPs__thumb--3d" src={shot.url} alt="" draggable={false} />;
+}
+
 /**
  * 프리셋 고르기 창.
  * - 참여 인원: 고른 사람만 프리셋 자리로, 빠진 사람은 무대 양쪽 끝으로
@@ -54,7 +70,7 @@ function PresetThumb({ spots }) {
  * onlyIds 가 있으면 "고른 사람만 배치": 지금 대형에서 그 사람들만 템플릿 모양으로, 나머지는 그대로.
  * 템플릿은 고른 사람들 자리 가운데에 놓는다.
  */
-const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm, onClose }) => {
+const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = null, onConfirm, onClose }) => {
   const [joinedIds, setJoinedIds] = useState(() => new Set(onlyIds ?? doc.dancers.map((d) => d.id)));
   const joined = useMemo(() => doc.dancers.filter((d) => joinedIds.has(d.id)), [doc.dancers, joinedIds]);
   const left = useMemo(() => doc.dancers.filter((d) => !joinedIds.has(d.id)), [doc.dancers, joinedIds]);
@@ -321,7 +337,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, onlyIds = null, onConfirm,
                                 className={`fmPs__card${on ? " fmPs__card--on" : ""}`}
                                 onClick={() => setItemKey(option.key)}
                               >
-                                <PresetThumb spots={option.spots} />
+                                {view3d ? <Preset3DThumb spots={option.spots} /> : <PresetThumb spots={option.spots} />}
                                 <span className="fmPs__cardName">{option.presetLabel}</span>
                                 {option.label ? <span className="fmPs__cardSub">{option.label}</span> : null}
                               </button>

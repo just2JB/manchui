@@ -35,7 +35,7 @@ function verifyAccessToken(token) {
   return decoded;
 }
 
-function cookieOptions(maxAge) {
+function cookieOptions(maxAge, path) {
   const sameSite = (process.env.COOKIE_SAME_SITE || "none").toLowerCase();
   const opts = {
     httpOnly: true,
@@ -47,6 +47,9 @@ function cookieOptions(maxAge) {
   const domain = (process.env.COOKIE_DOMAIN || "").trim();
   if (domain) {
     opts.domain = domain;
+  }
+  if (path) {
+    opts.path = path;
   }
 
   return opts;
@@ -133,12 +136,12 @@ function sanitizeUser(user) {
   return obj;
 }
 
-function buildAuthResponse(user, accessToken, refreshToken) {
+/** refresh 토큰은 httpOnly 쿠키로만 준다 (본문에 넣으면 스크립트가 읽을 수 있다) */
+function buildAuthResponse(user, accessToken) {
   return {
     user: sanitizeUser(user),
     accessToken,
     token: accessToken,
-    refreshToken,
   };
 }
 
@@ -157,4 +160,5 @@ module.exports = {
   buildAuthResponse,
   hashToken,
   getAccessSecret,
+  cookieOptions,
 };

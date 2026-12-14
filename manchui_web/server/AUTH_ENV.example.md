@@ -98,13 +98,20 @@ R2_BUCKET=manchui-dev
 
 ## Production (Vercel + API server)
 
-**Server `.env`**
-- `CLIENT_URL` = 실제 프론트 URL (예: `https://www.manchui.com`)
-- `KAKAO_REDIRECT_URI` = API 서버 콜백 (예: `https://api.manchui.com/api/auth/kakao/callback`)
-- 카카오 콘솔 Redirect URI / Web 도메인도 위와 동일하게 등록
+프론트(Vercel)가 `/api` 를 API 서버로 넘긴다 (`client/vercel.json` rewrites). 그래서 브라우저에는 API 가 프론트와 같은 주소로 보이고,
+refresh 쿠키가 iOS Safari 에서도 막히지 않아 액세스 토큰을 메모리에만 둔다.
 
 **Vercel (client) Environment Variables** — 빌드 시점에 박힘
-- `VITE_SERVER_URL` = API 서버 URL (예: `https://api.manchui.com`)
+- `VITE_SERVER_URL` = **비움** (같은 주소 `/api` 사용). API 주소를 직접 넣으면 예전처럼 토큰을 localStorage 에 둔다
+
+**Server `.env`** (Render)
+- `CLIENT_URL` = 실제 프론트 URL (예: `https://www.maaaaaaanchui.com`)
+- `KAKAO_REDIRECT_URI` = **프론트 주소** 의 콜백 (예: `https://www.maaaaaaanchui.com/api/auth/kakao/callback`). 로그인을 시작한 주소와 콜백 주소가 같아야 확인용 쿠키가 맞는다
+- 카카오 콘솔 Redirect URI 에도 위 주소 등록
+- `TRUST_PROXY=2` (Vercel + Render 두 단계 뒤의 실제 IP 로 로그인 시도 횟수를 센다)
+- `COOKIE_SAME_SITE=lax` (같은 주소라 none 이 필요 없다), `COOKIE_DOMAIN` 은 비움
+
+카카오 로그인 · 연동은 시작한 브라우저의 쿠키(`kakaoOAuthNonce`)와 state 를 맞춰 본다. vercel.app 주소로 들어와 로그인하면 콜백 주소(www)와 달라 실패하므로, Vercel 에서 vercel.app 주소를 www 로 넘기도록 해 둔다.
 
 배포 후 프론트에서 카카오 로그인 → API 콜백 → `kakaoTicket`으로 세션 교환 (`POST /api/auth/kakao/exchange`).
 
@@ -129,5 +136,5 @@ R2_BUCKET=manchui-dev
 
 ## Token behavior
 
-- **Access token**: 15 minutes, returned in JSON and optional httpOnly cookie; client stores in `localStorage` as `accessToken`.
+- **Access token**: 15 minutes, returned in JSON and httpOnly cookie; client keeps it in memory (same-origin `/api`) or `localStorage` (API on another site).
 - **Refresh token**: 30 days, httpOnly cookie only; stored hashed in MongoDB with rotation on `/api/auth/refresh`.

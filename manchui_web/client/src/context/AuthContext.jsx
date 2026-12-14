@@ -12,6 +12,7 @@ import {
   clearAccessToken,
   decodeJwtPayload,
   getAccessToken,
+  keepTokenInMemory,
 } from "../api/tokenStorage";
 
 const AuthContext = createContext(null);
@@ -37,12 +38,13 @@ function toSnapshot(user) {
 
 function readSnapshot() {
   try {
-    const token = getAccessToken();
-    if (!token) return null;
-    const payload = decodeJwtPayload(token);
     const snap = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "null");
-    if (!snap?._id || !payload?.userId) return null;
-    return String(snap._id) === String(payload.userId) ? snap : null;
+    if (!snap?._id) return null;
+    const token = getAccessToken();
+    // 토큰을 메모리에만 두면 새로 고친 뒤엔 없다: 저장된 사용자로 먼저 띄우고 refresh 쿠키로 확인한다
+    if (!token) return keepTokenInMemory ? snap : null;
+    const payload = decodeJwtPayload(token);
+    return String(snap._id) === String(payload?.userId) ? snap : null;
   } catch {
     return null;
   }

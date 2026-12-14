@@ -576,9 +576,12 @@ router.put("/trash/days", requireAuth, async (req, res) => {
       await User.updateOne({ _id: req.userId }, { $set: { formationTrashDays: days } });
       match = { ownerId: toObjectId(req.userId), teamId: null };
     }
-    await Choreography.updateMany({ ...match, deletedAt: { $ne: null } }, [
-      { $set: { purgeAt: { $add: ["$deletedAt", days * DAY_MS] } } },
-    ]);
+    // 집계 파이프라인 갱신 (mongoose 9 는 updatePipeline 을 밝혀야 받는다)
+    await Choreography.updateMany(
+      { ...match, deletedAt: { $ne: null } },
+      [{ $set: { purgeAt: { $add: ["$deletedAt", days * DAY_MS] } } }],
+      { updatePipeline: true },
+    );
     res.json({ days });
   } catch (err) {
     console.error(err);

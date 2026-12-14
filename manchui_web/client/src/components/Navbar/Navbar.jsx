@@ -6,6 +6,7 @@ import FormationMark from "../../pages/Formation/FormationMark";
 import {
   isSameLinkDestination,
   scrollWindowTopAfterNav,
+  smoothScrollTop,
 } from "../../utils/navScroll";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import "./Navbar.css";
@@ -43,6 +44,9 @@ const ASSISTANT_LINKS = [
  * 어시스턴트 버튼 + 드롭다운 (PC · 모바일 위쪽 줄 공용)
  * 동아리방이 꺼져 있으면(준비 중) 동아리방만 안내 창을 띄운다.
  */
+/** 모바일 메뉴 바탕을 덮는 가로 띠 수 */
+const MENU_STRIPS = 12;
+
 const AssistantMenu = ({ compact = false, clubPreparing, onPreparing }) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -183,7 +187,7 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
 
   const toMainPage = () => {
     if (isSameLinkDestination("/", location)) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      smoothScrollTop();
       return;
     }
     nav("/");
@@ -250,7 +254,6 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
             <span className="shortLogo mobileShortLogo">MANCHUI</span>
           </div>
           <div className="mobile-actions">
-            <AssistantMenu compact clubPreparing={showPreparingOnly} onPreparing={showPreparingFeatureModal} />
             <button
               type="button"
               className="menu_btn"
@@ -270,6 +273,12 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
           aria-modal="true"
           aria-label="모바일 메뉴"
         >
+          {/* 바탕: 가로 띠가 차례로 뻗어 화면을 덮는다 (스플래시가 걷힐 때와 같은 띠) */}
+          <div className="mobileMenu-strips" aria-hidden="true">
+            {Array.from({ length: MENU_STRIPS }, (_, i) => (
+              <span key={i} style={{ "--i": i }} />
+            ))}
+          </div>
           <div className="mobileMenu-shell">
             <header className="mobileMenu-top">
               <span className="mobileMenu-top-spacer" aria-hidden="true" />
@@ -287,12 +296,13 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
             </header>
             <nav className="mobileMenu-nav" aria-label="페이지 이동">
               <ul className="mobileMenu-list">
-                {pages.map((page) => (
+                {pages.map((page, i) => (
                   <li
                     key={
                       page.scrollToId ? `scroll-${page.scrollToId}` : page.path
                     }
                     className="mobileMenu-item"
+                    style={{ "--i": i }}
                   >
                     <Link
                       className={`mobileMenu-link ${isNavItemActive(page, location) ? "mobileMenu-link--active" : ""}`}

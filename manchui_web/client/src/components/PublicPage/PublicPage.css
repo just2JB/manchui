@@ -1,4 +1,4 @@
-/* 가입·문의·굿즈: 장식 없이 글자와 선만 */
+/* 가입·문의·굿즈: 장식 없이 글자와 선만. 바탕은 홈과 같은 생 블랙 */
 .public-page {
   --public-border: rgba(255, 255, 255, .12);
   /* 한 화면을 꽉 채워 첫 화면에 푸터가 보이지 않게 */
@@ -9,8 +9,25 @@
   align-content: center;
   padding: 120px 24px 80px;
   color: var(--text-primary);
-  background: var(--background-dark);
+  background: #000;
+  position: relative;
+  isolation: isolate;
 }
+/* 마우스 근처만 붉은 배경이 동그랗게 비친다 (PublicPage.jsx, PC 마우스에서만) */
+.public-page__spot {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  -webkit-mask: radial-gradient(circle 300px at var(--mx, 50%) var(--my, 50%), #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
+  mask: radial-gradient(circle 300px at var(--mx, 50%) var(--my, 50%), #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
+}
+.public-page__spot.is-lit { opacity: 1; }
+/* 위 메뉴 막 · 바닥글 · 넘쳐 당길 때 보이는 바탕도 같은 검정 */
+body:has(.public-page) { --background-dark: #000; background: #000; }
+body:has(.public-page) .footer { background: #000; }
 .public-page__inner { width: min(100%, 520px); margin: 0 auto; justify-self: center; display: grid; gap: 36px; }
 .public-page__heading { min-width: 0; }
 .public-page__label { font-family: "Moderniz", sans-serif; color: var(--brand-red); font-size: 11px; letter-spacing: .2em; margin: 0 0 14px; }

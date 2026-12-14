@@ -6,12 +6,14 @@ import "./MainPage.css";
 // WebGL 배경(ogl 포함)은 장식이라 본문이 뜬 뒤에 따로 받는다
 const DarkVeil = lazy(() => import("../../components/DarkVeil/DarkVeil"));
 import { useClubHistory } from "./historyContent";
-import { Reveal, RevealGroup, RevealItem } from "./Reveal";
+import { Reveal, RevealGroup, RevealItem, HudLabel } from "./Reveal";
 import KeywordMarquee from "./KeywordMarquee";
 import HistoryTimeline from "./HistoryTimeline";
 import RailToc from "./RailToc";
+import TypeText from "../../components/TypeText/TypeText";
 import Splash from "../../components/Splash/Splash";
 import { veilState } from "../../components/DarkVeil/veilState";
+import { SCROLL_TOP_EVENT } from "../../utils/navScroll";
 
 const EASE = [0.22, 1, 0.36, 1];
 /** 첫 화면: 줄마다 차례로 올라오고, 로고는 흐릿했다가 또렷해진다 */
@@ -24,7 +26,7 @@ const HERO_LOGO = {
   shown: { opacity: 1, scale: 1, filter: "blur(0px)", transition: { duration: 0.9, ease: EASE } },
 };
 
-/** 스플래시는 한 번 열린 탭에서 처음 들어올 때만 */
+/** 스플래시는 한 번 열린 탭에서 처음 들어올 때, 그리고 동아리방에서 홈페이지로 나올 때 (링크 state.splash) */
 const SPLASH_KEY = "manchui.splash.v1";
 /** 배경이 이보다 오래 걸리면 기다리지 않고 연다 */
 const SPLASH_MAX_WAIT_MS = 4000;
@@ -121,11 +123,33 @@ const renderAwardsTextWithHighlight = (text) =>
       ),
     );
 
+/** 첫 화면 로고 글리치 때 번쩍이는 얇은 빨간 줄: [위 %, 왼쪽 %, 폭 %, 두께 px, 튀는 거리 px, 늦게 시작 s] */
+const LOGO_GLITCH_LINES = [
+  [16, -8, 58, 2, 18, 0],
+  [38, 28, 84, 1, -26, 0.05],
+  [55, -12, 46, 3, 14, 0.13],
+  [71, 42, 72, 2, -20, 0.02],
+  [29, 8, 34, 1, 30, 0.2],
+  [86, -4, 56, 2, -12, 0.09],
+];
+
 const MainPage = () => {
   const location = useLocation();
   const calmMotion = useReducedMotion();
   // 첫 화면 준비: 배경(WebGL) 첫 장면 + 글꼴 + 로고 그림
-  const [usedSplash] = useState(() => !hasSeenSplash() && !window.location.hash);
+  const [usedSplash] = useState(
+    () => (location.state?.splash || !hasSeenSplash()) && !window.location.hash,
+  );
+  // 동아리방에서 나온 표시는 한 번만 쓴다: 새로고침 · 뒤로 가기로 다시 오면 스플래시 없이
+  useEffect(() => {
+    if (!location.state?.splash) return;
+    try {
+      const { usr: _used, ...rest } = window.history.state ?? {};
+      window.history.replaceState(rest, "");
+    } catch {
+      /* 못 지워도 같은 기록으로 돌아올 때 한 번 더 보일 뿐 */
+    }
+  }, [location.state]);
   const [showSplash, setShowSplash] = useState(usedSplash);
   const [heroGo, setHeroGo] = useState(!usedSplash);
   // 이미 한 번 그려 둔 배경이면 (다른 페이지에서 돌아옴) 기다리지 않고 바로 보인다
@@ -143,7 +167,11 @@ const MainPage = () => {
   const { scrollY } = useScroll();
   // 왼쪽 세로 목차: 화면 가운데를 지난 마지막 섹션이 지금 섹션 (섹션 사이 전광판에서도 끊기지 않게)
   const [activeSection, setActiveSection] = useState("top");
+  /** ABOUT 머리가 화면 위에 맞춰졌는지: 그 뒤부터 왼쪽 목차를 보인다 */
+  const [pastAbout, setPastAbout] = useState(false);
   useMotionValueEvent(scrollY, "change", () => {
+    const about = document.getElementById("about")?.getBoundingClientRect();
+    setPastAbout(Boolean(about && about.top <= 2));
     const mid = window.innerHeight / 2;
     let current = "top";
     for (const id of ["about", "session", "awards", "qna", "toJoin"]) {
@@ -151,6 +179,35 @@ const MainPage = () => {
       if (r && r.top <= mid) current = id;
     }
     setActiveSection(current);
+  });
+  // 홈 · 로고를 눌러 맨 위로 가는 중에는 왼쪽 목차를 바로 숨긴다 (다 올라가거나 직접 스크롤하면 풀림)
+  const [goingTop, setGoingTop] = useState(false);
+  useEffect(() => {
+    const start = () => setGoingTop(true);
+    const stop = () => setGoingTop(false);
+    window.addEventListener(SCROLL_TOP_EVENT, start);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    return () => {
+      window.removeEventListener(SCROLL_TOP_EVENT, start);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+    };
+  }, []);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    if (y < 4) setGoingTop(false);
+  });
+  // 바탕이 꽉 찬 섹션(주요 활동 · FAQ)이 화면을 다 덮으면 배경 그리기를 쉰다
+  const [bgCovered, setBgCovered] = useState(false);
+  useMotionValueEvent(scrollY, "change", () => {
+    const h = window.innerHeight;
+    const covered = ["session", "awards"].some((id) => {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      return r && r.top <= 2 && r.bottom >= h - 2; // 소수점 어긋남 허용
+    });
+    setBgCovered(covered);
   });
   const heroY = useTransform(scrollY, [0, 700], [0, -120]);
   const heroOpacity = useTransform(scrollY, [0, 520], [1, 0.1]);
@@ -163,12 +220,38 @@ const MainPage = () => {
   const aboutLogoY = useTransform(aboutProgress, [0, 1], [90, -90]);
   const aboutLogoRotate = useTransform(aboutProgress, [0, 1], [-7, 5]);
 
+  // 첫 화면 로고 글리치: 클래스를 뺐다 다시 붙여 애니메이션을 처음부터
+  const playLogoGlitch = (e) => {
+    const el = e.currentTarget;
+    el.classList.remove("is-glitch");
+    void el.offsetWidth;
+    el.classList.add("is-glitch");
+  };
+  const endLogoGlitch = (e) => {
+    // 빨간 띠(로고 모양)가 가장 늦게 끝난다
+    if (e.target.classList.contains("logoGlitch__ghost")) e.currentTarget.classList.remove("is-glitch");
+  };
+
   // PC: 스크롤이 멈추면 가까운 섹션 머리에 화면을 맞춘다 (CSS scroll-snap, 이 페이지에서만)
-  useEffect(() => {
+  // 떠날 때는 다음 페이지가 맨 위로 올리기 전에 풀어야 한다 (useLayoutEffect).
+  // 남아 있으면 다음 페이지의 바닥글 끝(맞춤 지점)으로 끌려가 스크롤이 내려간 채 열린다
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.add("main-snap");
-    return () => root.classList.remove("main-snap");
+    return () => root.classList.remove("main-snap", "main-snap--free");
   }, []);
+  // 주요 행적은 자유롭게 읽게: 주요 활동 머리를 지나 가입 안내 머리에 닿기 전까지는 맞춤을 끈다.
+  // 주요 활동 · 가입 안내 머리에 맞춰 있을 때는 켜져 있어서, 휠 한 번이면 주요 행적 머리로 들어온다
+  // (꺼 두면 브라우저가 다음 맞춤 지점인 가입 안내로 건너뛰어 주요 행적을 지나쳐 버린다)
+  const [snapFree, setSnapFree] = useState(false);
+  useMotionValueEvent(scrollY, "change", () => {
+    const a = document.getElementById("awards")?.getBoundingClientRect();
+    const j = document.getElementById("toJoin")?.getBoundingClientRect();
+    setSnapFree(Boolean(a && j && a.top < -1 && j.top > 1));
+  });
+  useEffect(() => {
+    document.documentElement.classList.toggle("main-snap--free", snapFree);
+  }, [snapFree]);
 
   useEffect(() => {
     let alive = true;
@@ -231,22 +314,48 @@ const MainPage = () => {
               speed={0.35}
               scanlineFrequency={1}
               warpAmount={1.2}
-              offsetY={-0.4}
+              offsetY={-0.7}
               onReady={() => setBgReady(true)}
+              resolutionScale={0.5}
+              fps={30}
+              paused={bgCovered}
+              interactive
+              rotated
             />
           </Suspense>
         )}
       </div>
-      <RailToc visible={heroGo && activeSection !== "top" && activeSection !== "toJoin"} active={activeSection} />
+      <RailToc visible={heroGo && !goingTop && pastAbout && activeSection !== "toJoin"} active={activeSection} />
       <section className="copy copy--header" id="top">
         <motion.div className="copy-header"
           style={calmMotion ? undefined : { y: heroY, opacity: heroOpacity }}
           initial={calmMotion ? false : "hidden"} animate={heroGo || calmMotion ? "shown" : "hidden"}
           variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } } }}>
-          <motion.p className="copy-header-tagline" variants={HERO_ITEM}>BY CHANCE · HOWEVER · YOU DANCE · FOREVER</motion.p>
-          <motion.h1 variants={usedSplash ? HERO_LOGO_HANDOFF : HERO_LOGO}><img src="/logos/longLogo_white.png" alt="만취" className="copy-header-logo" /></motion.h1>
-          <motion.p className="copy-header-crew" variants={HERO_ITEM}>MANCHUI DANCE CREW</motion.p>
-          <motion.p className="copy-header-desc" variants={HERO_ITEM}>한양대학교 ERICA 중앙동아리 소속 종합예술 댄스동아리</motion.p>
+          {/* 문구들은 스플래시가 걷히면 타이핑되어 나온다 */}
+          <p className="copy-header-tagline">
+            <TypeText text="BY CHANCE · HOWEVER · YOU DANCE · FOREVER" start={heroGo} delay={0.05} speed={10} calm={calmMotion} />
+          </p>
+          <motion.h1 variants={usedSplash ? HERO_LOGO_HANDOFF : HERO_LOGO}>
+            {/* 로고를 누르면 잠깐 글리치 (누를 때마다 처음부터) */}
+            <span className="logoGlitch" onClick={playLogoGlitch} onAnimationEnd={endLogoGlitch}>
+              <img src="/logos/longLogo_white.png" alt="만취" className="copy-header-logo" />
+              <span className="logoGlitch__ghost" aria-hidden="true" />
+              {LOGO_GLITCH_LINES.map(([top, left, width, h, shift, delay]) => (
+                <span
+                  key={`${top}-${left}`}
+                  className="logoGlitch__line"
+                  aria-hidden="true"
+                  style={{ top: `${top}%`, left: `${left}%`, width: `${width}%`, height: h, "--shift": `${shift}px`, animationDelay: `${delay}s` }}
+                />
+              ))}
+            </span>
+          </motion.h1>
+          <p className="copy-header-crew">
+            <TypeText text="MANCHUI DANCE CREW" start={heroGo} delay={0.2} speed={18} calm={calmMotion} />
+          </p>
+          <p className="copy-header-desc">
+            <TypeText text="한양대학교 ERICA 중앙동아리 소속 종합예술 댄스동아리" start={heroGo} delay={0.32} speed={13} calm={calmMotion} />
+          </p>
           <motion.div className="copy-header-buttons" variants={HERO_ITEM}>
             <Link to="/join" className="copy-header-btn copy-header-btn--primary"
               onClick={() => scrollWindowTopAfterNav("/join", location)}>가입하기 <span aria-hidden="true">→</span></Link>
@@ -267,6 +376,7 @@ const MainPage = () => {
         <div className="about-inner">
           <motion.div
             className="about-visual"
+           
             aria-hidden="true"
             style={calmMotion ? undefined : { y: aboutLogoY, rotate: aboutLogoRotate }}
           >
@@ -280,8 +390,8 @@ const MainPage = () => {
             />
           </motion.div>
           <div className="about-text">
-            <Reveal as="p" variant="spread" className="main-eyebrow main-eyebrow--start">ABOUT US</Reveal>
-            <Reveal as="h2" variant="mask" delay={0.1} className="about-title">
+            <HudLabel index="01" className="main-eyebrow main-eyebrow--start">ABOUT US</HudLabel>
+            <Reveal as="h2" variant="wipe" delay={0.1} className="about-title">
               만 가지를 취하다
             </Reveal>
             <RevealGroup className="about-body" stagger={0.12} delay={0.25}>
@@ -311,8 +421,8 @@ const MainPage = () => {
       <section className="session" id="session">
         <div className="session-inner">
           <div className="session-head">
-            <Reveal as="p" variant="spread" className="main-eyebrow main-eyebrow--start">ACTIVITIES</Reveal>
-            <Reveal as="h2" variant="mask" delay={0.1} className="session-heading">주요 활동</Reveal>
+            <HudLabel index="02" className="main-eyebrow main-eyebrow--start">ACTIVITIES</HudLabel>
+            <Reveal as="h2" variant="wipe" delay={0.1} className="session-heading">주요 활동</Reveal>
             <Reveal as="p" variant="up" delay={0.2} className="session-count">
               <span>0{sessionIndex + 1}</span> / 0{SESSION_ITEMS.length}
             </Reveal>
@@ -374,8 +484,8 @@ const MainPage = () => {
       <section className="faq" id="awards">
         <div className="faq-inner">
           <div className="faq-head">
-            <Reveal as="p" variant="spread" className="main-eyebrow main-eyebrow--start">FAQ</Reveal>
-            <Reveal as="h2" variant="mask" delay={0.1} className="faq-heading">자주 묻는 질문</Reveal>
+            <HudLabel index="03" className="main-eyebrow main-eyebrow--start">FAQ</HudLabel>
+            <Reveal as="h2" variant="wipe" delay={0.1} className="faq-heading">자주 묻는 질문</Reveal>
             <Reveal variant="up" delay={0.2} className="faq-more">
               <Link to="/contact" onClick={() => scrollWindowTopAfterNav("/contact", location)}>
                 다른 질문은 문의하기 <span aria-hidden="true">→</span>
@@ -438,8 +548,8 @@ const MainPage = () => {
         </div>
       </section>
       <section className="qna qna--awards" id="qna">
-        <Reveal as="p" variant="spread" className="main-eyebrow">HISTORY</Reveal>
-        <Reveal as="h2" variant="mask" delay={0.1} className="qna-heading">주요 행적</Reveal>
+        <HudLabel index="04" className="main-eyebrow">HISTORY</HudLabel>
+        <Reveal as="h2" variant="wipe" delay={0.1} className="qna-heading">주요 행적</Reveal>
         {hiddenHistoryCount > 0 ? (
           <button type="button" className="qna-history-more" onClick={() => setShowAllHistory(true)}>
             이전 행적 {hiddenHistoryCount}개 더 보기 <span aria-hidden="true">↑</span>
@@ -451,10 +561,10 @@ const MainPage = () => {
       </section>
       <section className="toJoin" id="toJoin">
         <div className="toJoin-inner">
-          <Reveal as="p" variant="spread" className="main-eyebrow toJoin-tagline">JOIN THE CREW</Reveal>
+          <HudLabel index="05" className="main-eyebrow toJoin-tagline">JOIN THE CREW</HudLabel>
           <h2 className="toJoin-title">
-            <Reveal as="span" variant="mask" duration={0.8} className="toJoin-title-line">누구나</Reveal>
-            <Reveal as="span" variant="mask" duration={0.8} delay={0.15} className="toJoin-title-line">함께</Reveal>
+            <Reveal as="span" variant="chars" duration={0.7} className="toJoin-title-line">누구나</Reveal>
+            <Reveal as="span" variant="chars" duration={0.7} delay={0.3} className="toJoin-title-line">함께</Reveal>
           </h2>
           <Reveal variant="pop" delay={0.35} className="toJoin-buttons">
             <Link

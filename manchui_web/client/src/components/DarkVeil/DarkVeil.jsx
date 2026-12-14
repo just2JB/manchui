@@ -20,6 +20,8 @@ uniform float uScan;
 uniform float uScanFreq;
 uniform float uWarp;
 uniform float uOffsetY;
+uniform vec2 uMouse;
+uniform float uMouseAmt;
 #define iTime uTime
 #define iResolution uResolution
 
@@ -68,8 +70,13 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
 }
 
 void main(){
-    vec4 col;mainImage(col,gl_FragCoord.xy);
+    // 마우스 근처: 무늬가 살짝 부풀고(렌즈) 밝아진다
+    vec2 toMouse=gl_FragCoord.xy-uMouse;
+    float md=length(toMouse)/uResolution.y;
+    float near=exp(-md*md*14.0)*uMouseAmt;
+    vec4 col;mainImage(col,gl_FragCoord.xy-toMouse*near*0.22);
     col.rgb=hueShiftRGB(col.rgb,uHueShift);
+    col.rgb*=1.0+near*0.55;
     float scanline_val=sin(gl_FragCoord.y*uScanFreq)*0.5+0.5;
     col.rgb*=1.-(scanline_val*scanline_val)*uScan;
     col.rgb+=(rand(gl_FragCoord.xy+uTime)-0.5)*uNoise;
@@ -87,7 +94,8 @@ function getVeil() {
   if (cache) return cache;
   const canvas = document.createElement("canvas");
   canvas.className = "darkveil-canvas";
-  const renderer = new Renderer({ dpr: Math.min(window.devicePixelRatio, 2), canvas });
+  // 화면 배율(dpr)은 쓰지 않는다: 무늬가 흐릿한 노이즈라 낮은 해상도로 그려 늘려도 티가 안 난다
+  const renderer = new Renderer({ dpr: 1, canvas });
   const gl = renderer.gl;
   const program = new Program(gl, {
     vertex,
@@ -101,6 +109,8 @@ function getVeil() {
       uScanFreq: { value: 0 },
       uWarp: { value: 0 },
       uOffsetY: { value: 0 },
+      uMouse: { value: new Vec2(-9999, -9999) },
+      uMouseAmt: { value: 0 },
     },
   });
   const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });
@@ -125,12 +135,22 @@ export default function DarkVeil({
   offsetY = 0,
   /** 첫 장면을 그린 뒤 한 번 부른다 (스플래시가 기다림) */
   onReady,
+  /** 배경이 가려져 안 보일 때 true: 그리기를 쉰다 */
+  paused = false,
+  /** 1초에 그리는 횟수 */
+  fps = 30,
+  /** 스크롤하는 동안 1초에 그리는 횟수: 줄여서 스크롤과 그래픽 장치를 덜 나눠 쓴다 (멈추지는 않음) */
+  scrollFps = 15,
+  /** 마우스 근처 무늬가 부풀고 밝아진다 (마우스가 있는 PC에서만) */
+  interactive = false,
+  /** 배경 칸이 CSS 로 180도 돌아가 있으면 true (마우스 위치를 맞추려고) */
+  rotated = false,
 }) {
   const hostRef = useRef(null);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const optsRef = useRef(null);
-  optsRef.current = { hueShift, noiseIntensity, scanlineIntensity, speed, scanlineFrequency, warpAmount, resolutionScale, offsetY };
+  optsRef.current = { hueShift, noiseIntensity, scanlineIntensity, speed, scanlineFrequency, warpAmount, resolutionScale, offsetY, paused, fps, scrollFps, interactive, rotated };
 
   useEffect(() => {
     const parent = hostRef.current;
@@ -138,28 +158,82 @@ export default function DarkVeil({
     const { canvas, renderer, program, mesh } = veil;
     parent.appendChild(canvas);
 
+    // 화면 크기 × resolutionScale 로 그리고, 캔버스는 CSS 로 화면에 꽉 차게 늘린다
+    let pxRatio = 1;
     const resize = () => {
       const w = parent.clientWidth;
       const h = parent.clientHeight;
       const scale = optsRef.current.resolutionScale;
-      renderer.setSize(w * scale, h * scale);
-      program.uniforms.uResolution.value.set(w, h);
+      renderer.setSize(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+      pxRatio = w > 0 ? canvas.width / w : 1;
+      program.uniforms.uResolution.value.set(canvas.width, canvas.height);
     };
     window.addEventListener("resize", resize);
     resize();
 
     let frame = 0;
     let drawn = 0;
-    const loop = () => {
+    let last = 0;
+    // 마지막 스크롤 뒤 이만큼 지나면 원래 횟수로 그린다
+    const SCROLL_REST_MS = 200;
+    let scrolledAt = -Infinity;
+    const onScroll = () => {
+      scrolledAt = performance.now();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    // 마우스: 화면 좌표를 캔버스 픽셀로 바꿔 둔다 (WebGL 은 아래가 0).
+    // 배경 칸이 180도 돌아가 있으면 가로가 뒤집히고 세로는 위가 0 인 화면 좌표와 같아진다
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const mouse = { x: -9999, y: -9999, sx: -9999, sy: -9999, in: 0, amt: 0 };
+    const toCanvas = (e) => {
+      const rect = parent.getBoundingClientRect();
+      const flip = optsRef.current.rotated;
+      return [
+        (flip ? rect.right - e.clientX : e.clientX - rect.left) * pxRatio,
+        (flip ? e.clientY - rect.top : rect.bottom - e.clientY) * pxRatio,
+      ];
+    };
+    const onPointer = (e) => {
+      if (e.pointerType !== "mouse") return;
+      [mouse.x, mouse.y] = toCanvas(e);
+      if (mouse.sx < -999) {
+        mouse.sx = mouse.x;
+        mouse.sy = mouse.y;
+      }
+      mouse.in = 1;
+    };
+    const onLeave = () => {
+      mouse.in = 0;
+    };
+    if (finePointer) {
+      window.addEventListener("pointermove", onPointer, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+    }
+    const loop = (now = performance.now()) => {
+      frame = requestAnimationFrame(loop);
       const o = optsRef.current;
+      // 가려져 있으면 쉬고, 첫 두 장면 뒤로는 fps 만큼만 그린다 (화면 주사율이 높아도)
+      const rate = now - scrolledAt < SCROLL_REST_MS ? Math.min(o.fps, o.scrollFps) : o.fps;
+      if (drawn >= 2 && (o.paused || now - last < 1000 / rate - 4)) return;
+      last = now;
       const u = program.uniforms;
       u.uTime.value = ((performance.now() - veil.start) / 1000) * o.speed;
       u.uHueShift.value = o.hueShift;
       u.uNoise.value = o.noiseIntensity;
       u.uScan.value = o.scanlineIntensity;
-      u.uScanFreq.value = o.scanlineFrequency;
+      // 줄무늬 굵기는 그리는 해상도와 상관없이 화면에서 같게
+      u.uScanFreq.value = o.scanlineFrequency / pxRatio;
       u.uWarp.value = o.warpAmount;
       u.uOffsetY.value = o.offsetY;
+      // 마우스는 그릴 때마다 조금씩 따라간다 (그리는 횟수가 적어도 부드럽게)
+      mouse.sx += (mouse.x - mouse.sx) * 0.25;
+      mouse.sy += (mouse.y - mouse.sy) * 0.25;
+      mouse.amt += ((o.interactive && finePointer ? mouse.in : 0) - mouse.amt) * 0.12;
+      u.uMouse.value.set(mouse.sx, mouse.sy);
+      u.uMouseAmt.value = mouse.amt;
       renderer.render({ scene: mesh });
       // 셰이더 컴파일이 끝나고 두 장면을 그린 뒤에 "준비됨"
       drawn += 1;
@@ -167,13 +241,15 @@ export default function DarkVeil({
         veilState.warm = true;
         onReadyRef.current?.();
       }
-      frame = requestAnimationFrame(loop);
     };
     loop();
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onPointer);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
       if (canvas.parentNode === parent) parent.removeChild(canvas);
     };
   }, []);

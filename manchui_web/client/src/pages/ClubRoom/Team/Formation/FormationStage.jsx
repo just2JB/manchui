@@ -8,6 +8,7 @@ import {
   cubicPoint,
   curveAnchors,
   curveControls,
+  distanceMarks,
   gridXs,
   gridYs,
   isTwoPointCurve,
@@ -746,19 +747,14 @@ const FormationStage = ({
   const thrust = shape.thrust;
   const frontAt = (x) =>
     thrust && x >= thrust.x - 1e-6 && x <= thrust.x + thrust.width + 1e-6 ? depth + thrust.depth : depth;
-  const distanceMarks = [];
-  for (let k = 0; k <= width / 2 + 1e-6; k += 2) {
-    for (const sign of k === 0 ? [1] : [-1, 1]) {
-      const x = width / 2 + sign * k;
-      const fy = frontAt(x);
-      distanceMarks.push(
-        distMark(`dx${sign}${k}`, "x", x, k, { x, y: fy }, { x, y: fy + 0.1 }, { x, y: fy + 0.26 }),
-      );
-    }
+  const distMarks = [];
+  const marksAt = distanceMarks(stage);
+  for (const { x, label, key } of marksAt.xs) {
+    const fy = frontAt(x);
+    distMarks.push(distMark(`dx${key}`, "x", x, label, { x, y: fy }, { x, y: fy + 0.1 }, { x, y: fy + 0.26 }));
   }
-  for (let k = 2; k <= depth + 1e-6; k += 2) {
-    const y = depth - k;
-    distanceMarks.push(distMark(`dy${k}`, "y", y, k, { x: 0, y }, { x: -0.1, y }, { x: -0.26, y }));
+  for (const { y, label } of marksAt.ys) {
+    distMarks.push(distMark(`dy${label}`, "y", y, label, { x: 0, y }, { x: -0.1, y }, { x: -0.26, y }));
   }
   // 강조한 거리의 선: 본무대를 가로지른다
   const distLine = distActive
@@ -915,7 +911,7 @@ const FormationStage = ({
             pointerEvents="none"
           />
         ) : null}
-        <g>{distanceMarks}</g>
+        <g>{distMarks}</g>
         <g pointerEvents="none">
           {gridLines}
           <line x1={centerA.x} y1={centerA.y} x2={centerB.x} y2={centerB.y} className="fmStage__center" />

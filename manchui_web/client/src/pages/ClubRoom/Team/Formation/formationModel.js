@@ -106,6 +106,22 @@ export const gridXs = (stage, from, to) => gridTicks(from, to, stage.width / 2, 
 /** 앞뒤 격자선 (무대 앞 가장자리에서 시작) */
 export const gridYs = (stage, from, to) => gridTicks(from, to, stage.depth, gridOf(stage));
 
+/**
+ * 무대 숫자 (실제 무대 바닥 숫자처럼): 앞 가장자리에 가운데 0 에서 두 칸마다,
+ * 왼쪽 가장자리에 앞에서부터 두 칸마다. label = 칸 수
+ */
+export function distanceMarks(stage) {
+  const g = gridOf(stage);
+  const cx = stage.width / 2;
+  const xs = [];
+  for (let k = 0; k * g <= cx + 1e-6; k += 2) {
+    for (const sign of k === 0 ? [1] : [-1, 1]) xs.push({ x: round2(cx + sign * k * g), label: k, key: `${sign}${k}` });
+  }
+  const ys = [];
+  for (let k = 2; k * g <= stage.depth + 1e-6; k += 2) ys.push({ y: round2(stage.depth - k * g), label: k });
+  return { xs, ys };
+}
+
 /** 칸에 맞추기: 반 칸씩 (격자선과 칸 가운데) */
 export function snapPoint(p, stage) {
   const h = gridOf(stage) / 2;

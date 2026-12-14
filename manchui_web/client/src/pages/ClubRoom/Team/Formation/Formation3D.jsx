@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { placePanel } from "./placePanel";
 import { DEG, disposeFigure, labelTexture, makeFigure, makeGeometry, makeGhost, setLabel, setNumber, setPose } from "./figure3d";
-import { curvePointAt, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "./formationModel";
+import { curvePointAt, distanceMarks, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "./formationModel";
 
 /**
  * 3D 보기: 무대 위 인원을 사람 모양으로 세워 본다 (드래그로 돌려 보기, 휠 · 두 손가락으로 확대).
@@ -171,6 +171,23 @@ function buildStage(stage) {
     }
     group.add(g);
   }
+
+  // 무대 숫자: 바닥 테이프처럼 앞 · 왼쪽 가장자리 안쪽에 눕혀서 (2D 와 같은 자리)
+  const frontAt = (x) => (st && x >= st.x - 1e-6 && x <= st.x + st.width + 1e-6 ? shape.depth + st.depth : shape.depth);
+  const numberAt = (label, x, z) => {
+    const { texture: tex, aspect: asp } = labelTexture(String(label));
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.75, depthWrite: false });
+    disposables.push(tex, mat);
+    const geom = new THREE.PlaneGeometry(0.34 * asp, 0.34);
+    disposables.push(geom);
+    const m = new THREE.Mesh(geom, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x - cx, 0.006, z - cz);
+    group.add(m);
+  };
+  const nums = distanceMarks(stage);
+  for (const { x, label } of nums.xs) numberAt(label, x, frontAt(x) - 0.2);
+  for (const { y, label } of nums.ys) numberAt(label, 0.22, y);
 
   // 관객 쪽 글자
   const { texture, aspect } = labelTexture("관객");

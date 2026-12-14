@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addDays, aroundThisTime, daysBetween, ddayLabel, groupFlow, phaseOf, recurringGroups, shiftYears } from "./archiveFlow.js";
+import { addDays, aroundThisTime, daysBetween, ddayLabel, flowTable, missingSteps, phaseOf, recordFlow, recurringGroups, relOf, sameStepItems, shiftYears, stepKeyOf, stepNameOf } from "./archiveFlow.js";
 
 test("날짜 계산은 시간대와 상관없이 일 단위", () => {
   assert.equal(daysBetween("2026-03-01", "2026-03-31"), 30);
@@ -39,24 +39,47 @@ const show14 = {
   ],
 };
 
-test("기수별 줄은 최근 기수부터, 항목은 행사 첫날 기준 D-day 로", () => {
-  const flow = groupFlow([show13, show14, { _id: "c", title: "날짜 없는 기록", generation: 12 }]);
-  assert.deepEqual(flow.rows.map((row) => row.label), ["14기", "13기"]);
-  assert.deepEqual(flow.rows[1].notices.map((n) => n.offset), [-49, -5]);
-  assert.equal(flow.rows[0].len, 1);
-  assert.equal(flow.rows[1].notices[0].branch, "곡장");
-  assert.equal(flow.skipped, 2);
-  assert.ok(flow.min <= -49 && flow.min % 7 === 0);
-  assert.ok(flow.max >= 8 && flow.max % 7 === 0);
-  assert.ok(flow.ticks.includes(0));
+test("단계 이름: 말머리 · 기수 · 행사 이름 · 공지 꼬리를 빼고, 적어 둔 단계가 먼저", () => {
+  const show = { title: "14기 정기공연", eventGroup: "정기공연", category: "공연" };
+  assert.equal(stepNameOf({ title: "[정기공연] 14기 곡장 모집 공지" }, show), "곡장 모집");
+  assert.equal(stepNameOf({ title: "정기공연 곡 수요조사" }, show), "곡 수요조사");
+  assert.equal(stepNameOf({ title: "안내" }, show), "안내");
+  assert.equal(stepNameOf({ title: "곡장 모집", step: "곡장 뽑기" }, show), "곡장 뽑기");
+  assert.equal(stepKeyOf("포스터 · 홍보 일정"), stepKeyOf("포스터·홍보일정"));
 });
 
-test("구간별 목록은 같은 시기의 공지를 기수끼리 모아 준다", () => {
-  const flow = groupFlow([show13, show14]);
-  const w8 = flow.phases.find((phase) => phase.key === "w8");
-  assert.deepEqual(w8.items.map((item) => [item.row.label, item.offset]), [["13기", -49], ["14기", -47]]);
-  assert.deepEqual(flow.phases.map((phase) => phase.key), ["w8", "w1", "after"]);
-  assert.equal(groupFlow([show13]).phases.find((p) => p.key === "w1").items.length, 1);
+test("행사 기준 표시: 끝난 뒤는 마지막 날부터", () => {
+  assert.equal(relOf(-3), "D-3");
+  assert.equal(relOf(0), "D-day");
+  assert.equal(relOf(1, 2), "2일차");
+  assert.equal(relOf(3, 2), "D+1");
+  assert.equal(relOf(null), "");
+});
+
+test("단계 × 기수 표: 열은 최근 기수부터, 같은 일은 한 줄, 보통 하는 때 순", () => {
+  const table = flowTable([show13, show14, { _id: "c", title: "날짜 없는 기록", generation: 12, notices: [{ _id: "c1", title: "메모" }] }]);
+  assert.deepEqual(table.columns.map((column) => column.label), ["14기", "13기"]);
+  assert.deepEqual(table.rows.map((row) => row.name), ["곡장 모집", "공연진 리허설", "뒤풀이 정산"]);
+  const first = table.rows[0];
+  assert.deepEqual([first.cells.b[0].rel, first.cells.a[0].rel, first.offset, first.count], ["D-47", "D-49", -48, 2]);
+  assert.equal(table.rows[2].cells.b[0].rel, "D+7");
+  assert.deepEqual(table.sections.map((section) => section.key), ["w8", "w1", "after"]);
+  assert.equal(table.skipped, 2);
+});
+
+test("같은 단계의 다른 기수 · 이 기록에만 빠진 단계", () => {
+  const table = flowTable([show13, show14]);
+  assert.deepEqual(sameStepItems(table, "b", show14.notices[0], show14).map(({ column, item }) => [column.label, item.rel]), [["13기", "D-49"]]);
+  assert.deepEqual(missingSteps(table, "b").map(({ row, column }) => [row.name, column.label]), [["공연진 리허설", "13기"]]);
+  assert.deepEqual(missingSteps(table, "a").map(({ row }) => row.name), ["뒤풀이 정산"]);
+  assert.deepEqual(missingSteps(table, "zz"), []);
+});
+
+test("한 기록의 흐름: 날짜순, 날짜 없는 항목은 따로", () => {
+  const flow = recordFlow(show13);
+  assert.deepEqual(flow.items.map((item) => [item.notice._id, item.rel, item.phase]), [["a1", "D-49", "w8"], ["a2", "D-5", "w1"]]);
+  assert.deepEqual(flow.undated.map((item) => item.notice._id), ["a3"]);
+  assert.equal(recordFlow({ notices: [{ _id: "x", title: "만든 날만", createdAt: "2026-03-02T03:00:00Z" }] }).items[0].rel, "");
 });
 
 test("작년 이맘때: 1년 전 같은 무렵의 공지 · 행사, 없으면 그 전 해", () => {

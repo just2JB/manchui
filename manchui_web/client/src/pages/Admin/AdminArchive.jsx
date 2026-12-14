@@ -4,7 +4,9 @@ import { useSearchParams } from "react-router-dom";
 import { IoAddOutline, IoCloseOutline, IoGitNetworkOutline, IoGridOutline } from "react-icons/io5";
 import ArchiveCatalog from "./ArchiveCatalog.jsx";
 import ArchiveBody from "./ArchiveBody.jsx";
-import { ArchiveGraphView, ArchiveLocalGraph } from "./ArchiveGraphView.jsx";
+import { ArchiveGraphView } from "./ArchiveGraphView.jsx";
+import { ArchiveRecordFlow } from "./ArchiveFlow.jsx";
+import { flowTable, missingSteps, recordFlow, sameStepItems, stepNameOf } from "./archiveFlow.js";
 import { buildWikiIndex } from "./archiveGraphData.js";
 import { noticeTagsOf } from "./archiveNoticeTags.js";
 import { branchOf, branchOptions, inferBranch } from "./archiveBranches.js";
@@ -31,29 +33,14 @@ const todayKey = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 };
-const keyOf = (raw) => {
-  if (!raw) return "";
-  const d = new Date(raw);
-  return Number.isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-};
 /** 예전 단일 날짜(eventDate)도 기간으로 읽기 */
 const startOf = (ev) => ev?.startDate || ev?.eventDate || "";
 const endOf = (ev) => ev?.endDate || startOf(ev);
-const noticeDate = (n) => n.date || keyOf(n.createdAt);
 const dayDiff = (a, b) => {
   const [y1, m1, d1] = a.split("-").map(Number);
   const [y2, m2, d2] = b.split("-").map(Number);
   return Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y2, m2 - 1, d2)) / 86400000);
 };
-/** 행사 기준 상대 표시: D-21 · D-day · 행사 중 · D+2 */
-const relLabel = (date, start, end) => {
-  if (!date || !start) return "";
-  if (date < start) return `D-${dayDiff(start, date)}`;
-  if (date === start) return "D-day";
-  if (date <= end) return "행사 중";
-  return `D+${dayDiff(date, end)}`;
-};
-
 const formatEventDate = (d) => {
   if (!d) return "";
   const [y, m, day] = d.split("-").map(Number);
@@ -69,10 +56,6 @@ const formatPeriod = (start, end) => {
   if (!start) return "";
   if (!end || end === start) return formatEventDate(start);
   return `${formatEventDate(start)} – ${end.slice(0, 4) === start.slice(0, 4) ? formatShort(end) : formatEventDate(end)}`;
-};
-const formatPeriodShort = (start, end) => {
-  if (!start) return "";
-  return !end || end === start ? formatShort(start) : `${formatShort(start)}–${formatShort(end)}`;
 };
 const periodDays = (start, end) => (start && end ? dayDiff(end, start) + 1 : 0);
 
@@ -200,91 +183,11 @@ const NOTICE_FIELDS = [
   { name: "title", label: "제목", placeholder: "예: 정기공연 참가 신청 공지", maxLength: 120, autoFocus: true },
   { name: "date", label: "날짜 (타임라인 위치)", type: "date", half: true },
   { name: "endDate", label: "끝 날짜 (기간이면)", type: "date", half: true },
-  { name: "branch", label: "갈래 (누구에게 낸 공지인지)", placeholder: "예: 공연진, 곡장", maxLength: 30,
-    hint: (v) => !String(v.branch ?? "").trim() && inferBranch(v.title)
-      ? `비워 두면 제목을 보고 「${inferBranch(v.title)}」 갈래로 묶어요.` : "그래프에서 이 이름으로 갈라져 뻗어 나가요." },
+  { name: "branch", label: "갈래 (누구에게)", placeholder: "예: 공연진, 곡장", maxLength: 30, half: true,
+    hint: (v) => (!String(v.branch ?? "").trim() && inferBranch(v.title) ? `비워 두면 「${inferBranch(v.title)}」` : "") },
+  { name: "step", label: "단계 (기수끼리 맞출 이름)", placeholder: "예: 곡장 모집", maxLength: 40, half: true },
   { name: "body", label: "본문", placeholder: "단톡방·인스타에 올렸던 공지 내용을 그대로 붙여넣기", multiline: true, rows: 12, maxLength: 20000 },
 ];
-
-/* ---------- 날짜 비례 타임라인 ---------- */
-const DAY_MS = 86400000;
-const dayNum = (d) => {
-  const [y, m, day] = d.split("-").map(Number);
-  return Date.UTC(y, m - 1, day) / DAY_MS;
-};
-/** 날짜 간격에 비례해서 배치하고 겹치는 일정은 위 행에 표시. */
-const DateTimeline = ({ items, activeKey, onSelect, getTags }) => {
-  const wrapRef = useRef(null);
-  const [width, setWidth] = useState(640);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    if (wrapRef.current) observer.observe(wrapRef.current);
-    return () => observer.disconnect();
-  }, []);
-  const dated = items.filter((it) => it.date);
-  const min = Math.min(...dated.map((it) => dayNum(it.date)));
-  const max = Math.max(...dated.map((it) => dayNum(it.notice.endDate || it.date)));
-  const span = Math.max(1, max - min);
-  const scale = Math.max(12, (width - 228) / span);
-  const lanes = [];
-  const placed = dated.map((it) => {
-    const left = (dayNum(it.date) - min) * scale;
-    const duration = Math.max(0, dayNum(it.notice.endDate || it.date) - dayNum(it.date)) * scale;
-    const occupied = Math.max(180, duration + 90);
-    let lane = lanes.findIndex((end) => end + 16 <= left);
-    if (lane < 0) lane = lanes.length;
-    lanes[lane] = left + occupied;
-    return { ...it, left, duration, lane };
-  });
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    const selected = wrap?.querySelector('[aria-pressed="true"]');
-    if (!selected) return;
-    wrap.scrollTo({ left: Math.max(0, selected.parentElement.offsetLeft - width / 3), behavior: 'auto' });
-  }, [activeKey, width]);
-  return (
-    <div className="archiveDates" ref={wrapRef}>
-      {placed.length > 0 ? <ol className="archiveDates__canvas" aria-label="날짜별 일정"
-        style={{ width: Math.max(width, span * scale + 228), height: lanes.length * 82 + 4 }}>
-        <li className="archiveDates__connections" aria-hidden="true">
-          <svg width="100%" height="100%">
-            <path d={`M 8 ${lanes.length * 82 - 46} H ${span * scale + 106}`} />
-            {placed.filter((it) => it.lane > 0).map((it) => {
-              const x = it.left + 106;
-              const y = (lanes.length - it.lane) * 82 - 46;
-              const base = lanes.length * 82 - 46;
-              return <path key={it.notice._id}
-                d={`M ${x - 98} ${base} V ${y + 10} Q ${x - 98} ${y} ${x - 88} ${y} H ${x}`} />;
-            })}
-          </svg>
-        </li>
-        {placed.map((it) => (
-          <li key={it.notice._id} className="archiveDates__item"
-            style={{ left: it.left + 106, bottom: it.lane * 82 + 4, width: 180 }}>
-            <button type="button" className="archiveDates__button"
-              aria-pressed={activeKey === String(it.notice._id)} onClick={() => onSelect(String(it.notice._id))}
-              title={it.notice.title}>
-              <span className="archiveDates__date">{formatPeriodShort(it.date, it.notice.endDate)}
-                <span>{getTags(it).includes("행사") || getTags(it).includes("공연") ? "" : it.rel}</span>
-              </span>
-              <span className="archiveDates__mark" aria-hidden="true">
-                {it.duration > 0 ? <span className="archiveDates__duration" style={{ width: it.duration }} /> : null}
-                {getTags(it).includes("공연")
-                  ? <span className="archiveDates__performance" />
-                  : <span className="archiveDates__dot" />}
-              </span>
-              <span className="archiveDates__title">
-                {it.notice.title}
-              </span>
-              {it.duration > 0 ? <span className="archiveDates__days">{periodDays(it.date, it.notice.endDate)}일간</span> : null}
-            </button>
-          </li>
-        ))}
-      </ol> : null}
-    </div>
-  );
-};
-
 
 const AdminArchive = () => {
   const modal = useManchuiModal();
@@ -522,6 +425,7 @@ const AdminArchive = () => {
           endDate: v.endDate && v.date && v.endDate > v.date ? v.endDate : "",
           kind: v.kind === "공지" ? "공지" : "일정",
           branch: v.branch ?? "",
+          step: v.step ?? "",
           tags: v.tags || [],
         };
         // 수정할 때 태그를 건드리지 않았으면 보내지 않는다 (태그를 보내면 서버가 날짜 기준 자동 태그를 고정함).
@@ -580,24 +484,12 @@ const AdminArchive = () => {
       .join(" · ");
   };
 
-  /**
-   * 상세 타임라인: 항목만 날짜순으로. 행사 기간은 따로 그리지 않고(머리에 이미 있음)
-   * 각 항목의 D-표시 기준으로만 씀. 날짜 없는 건 맨 뒤.
-   */
-  const timeline = useMemo(() => {
-    if (!detail) return [];
-    const start = startOf(detail);
-    const end = endOf(detail);
-    const items = (detail.notices ?? []).map((n) => ({ kind: "notice", date: noticeDate(n), notice: n }));
-    return items
-      .map((it, i) => ({ ...it, i }))
-      .sort((a, b) => {
-        if (!a.date !== !b.date) return a.date ? -1 : 1;
-        if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-        return a.i - b.i;
-      })
-      .map((it) => ({ ...it, rel: relLabel(it.date, start, end) }));
-  }, [detail]);
+  /** 상세 흐름: 날짜순 항목 (날짜 없는 건 맨 뒤) */
+  const flow = useMemo(() => (detail ? recordFlow(detail) : null), [detail]);
+  const timeline = useMemo(
+    () => (flow ? [...flow.items, ...flow.undated].map((it) => ({ kind: "notice", date: it.day, notice: it.notice, rel: it.rel })) : []),
+    [flow],
+  );
 
   /** 가로 타임라인에서 고른 항목 ("event" 또는 공지 id) */
   const [activeKey, setActiveKey] = useState(null);
@@ -651,6 +543,33 @@ const AdminArchive = () => {
   });
   const getTags = (item) => noticeTagsOf(item.notice, detail, item.date);
   const isEventDay = (item) => getTags(item).some((tag) => tag === "행사" || tag === "공연");
+  /** 같은 행사 묶음의 기수별 표: 이 기록에 빠진 단계 · 같은 단계의 다른 기수 */
+  const recordTable = useMemo(() => {
+    if (!detail) return null;
+    const category = categoryOf(detail);
+    const group = groupOf(detail);
+    return flowTable(graphEvents.filter((event) => categoryOf(event) === category && groupOf(event) === group));
+  }, [detail, graphEvents]);
+  const missing = useMemo(() => (recordTable ? missingSteps(recordTable, detail._id) : []), [recordTable, detail]);
+  const sameStep = recordTable && activeItem ? sameStepItems(recordTable, detail._id, activeItem.notice, detail) : [];
+  const stepSuggestions = useMemo(() => (recordTable ? [...new Set(recordTable.rows.map((row) => row.name))] : []), [recordTable]);
+  /** 아직 안 끝난 행사면 '다른 기수엔 있던 단계'를 펼쳐 둔다 (할 일 목록처럼) */
+  const upcoming = Boolean(flow?.start) && flow.end >= todayKey();
+  const contentRef = useRef(null);
+  const pickItem = (key) => {
+    setActiveKey(key);
+    if (window.matchMedia?.("(max-width: 899px)").matches) contentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  /** 항목 추가: 기본 날짜는 오늘 (지난 행사면 행사 첫날) */
+  const openAddNotice = () => {
+    const start = startOf(detail);
+    const t = todayKey();
+    setSheet({
+      kind: "notice",
+      mode: "create",
+      value: { title: "", body: "", kind: "일정", tags: [], endDate: "", branch: "", step: "", date: start && t > endOf(detail) ? start : t },
+    });
+  };
 
   return (
     <div className="adminArchive adminArchive--catalog">
@@ -743,71 +662,13 @@ const AdminArchive = () => {
                 </p>
               ) : null}
 
-              <ArchiveLocalGraph events={graphEvents} recordId={String(detail._id)}
-                activeNoticeId={activeItem?.kind === "notice" ? String(activeItem.notice._id) : null} onOpen={openGraphNode} />
-
-              <div className="adminArchive__noticesHead">
-                <button
-                  type="button"
-                  className="aList__btn aList__btn--primary"
-                  onClick={() => {
-                    // 기본 위치: 오늘 (지난 행사면 행사 시작일)
-                    const start = startOf(detail);
-                    const t = todayKey();
-                    setSheet({
-                      kind: "notice",
-                      mode: "create",
-                      value: { title: "", body: "", kind: "일정", tags: [], endDate: "", branch: "", date: start && t > endOf(detail) ? start : t },
-                    });
-                  }}
-                >
-                  항목 추가
-                </button>
-              </div>
-
-              {timeline.length === 0 ? (
-                <p className="aList__empty">아직 항목이 없어요. 그때 올렸던 공지나 일정을 날짜와 함께 넣어 두세요.</p>
-              ) : (
-                <>
-                  {/* 위: 실제 날짜 간격 선 · 아래: 카드 줄 (누르면 아래에 크게) */}
-                  <DateTimeline items={timeline} activeKey={activeKey} onSelect={setActiveKey} getTags={getTags} />
-
-                  {timeline.some((it) => !it.date) ? (
-                    <div className="scaleTl__undated">
-                      <span>날짜 없음</span>
-                      {timeline
-                        .filter((it) => !it.date)
-                        .map((it) => (
-                          <button
-                            key={keyOfItem(it)}
-                            type="button"
-                            className="aList__btn"
-                            aria-pressed={activeKey === keyOfItem(it)}
-                            onClick={() => setActiveKey(keyOfItem(it))}
-                          >
-                            {it.notice.title}
-                          </button>
-                        ))}
-                    </div>
-                  ) : null}
-
-                  {/* 고른 항목 크게 */}
-                  {activeItem ? (
-                    activeItem.kind === "event" ? (
-                      <article className="adminArchive__focus adminArchive__focus--event">
-                        <p className="adminArchive__focusWhen">
-                          <span className="adminArchive__tlRel">행사</span>
-                          {formatPeriod(startOf(detail), endOf(detail))}
-                          {periodDays(startOf(detail), endOf(detail)) > 1
-                            ? ` · ${periodDays(startOf(detail), endOf(detail))}일간`
-                            : ""}
-                        </p>
-                        <h4 className="adminArchive__focusTitle">{detail.title}</h4>
-                        <p className="adminArchive__focusHint">
-                          앞뒤 항목에서 행사 전 준비(D-)와 끝난 뒤 정리(D+)를 볼 수 있어요.
-                        </p>
-                      </article>
-                    ) : (
+              <div className="archiveRecord">
+                <ArchiveRecordFlow flow={flow} activeKey={activeKey} onSelect={pickItem} onAdd={openAddNotice} isNotice={isNoticeKind}
+                  missing={missing} missingOpen={upcoming} onOpenOther={(event, noticeId) => openRecord(String(event._id), String(noticeId))} />
+                <div className="archiveRecord__content" ref={contentRef}>
+                  {timeline.length === 0 ? (
+                    <p className="aList__empty">아직 항목이 없어요. 그때 올렸던 공지나 일정을 날짜와 함께 넣어 두세요.</p>
+                  ) : activeItem ? (
                       <article className="adminArchive__focus">
                         <div className="adminArchive__noticeHead">
                           <div>
@@ -826,6 +687,17 @@ const AdminArchive = () => {
                             <h4 className="adminArchive__focusTitle">
                               <Highlight text={activeItem.notice.title} query={appliedQuery} />
                             </h4>
+                            {sameStep.length ? (
+                              <p className="archiveRecord__same">
+                                <span>다른 기수</span>
+                                {sameStep.map(({ column, item }) => (
+                                  <button type="button" key={column.key} title={item.notice.title}
+                                    onClick={() => openRecord(column.key, String(item.notice._id))}>
+                                    {column.label} <strong>{item.rel}</strong>
+                                  </button>
+                                ))}
+                              </p>
+                            ) : null}
                           </div>
                         </div>
                         <ArchiveBody
@@ -849,6 +721,7 @@ const AdminArchive = () => {
                               date: activeItem.notice.date ?? "",
                               endDate: activeItem.notice.endDate ?? "",
                               branch: activeItem.notice.branch ?? "",
+                              step: activeItem.notice.step ?? "",
                               kind: activeItem.notice.kind ?? "일정",
                               tags: getTags(activeItem),
                             },
@@ -923,10 +796,9 @@ const AdminArchive = () => {
                           </button>
                         </nav>
                       </article>
-                    )
                   ) : null}
-                </>
-              )}
+                </div>
+              </div>
             </>
           ) : null}
         </section>
@@ -948,7 +820,9 @@ const AdminArchive = () => {
             ...field, label: "공연 분류", options: ["", ...PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE,
               ...(sheet.value.eventGroup && ![...PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE].includes(sheet.value.eventGroup) ? [sheet.value.eventGroup] : [])],
           } : field) : NOTICE_FIELDS.map((field) => field.name === "branch"
-            ? { ...field, suggestions: branchOptions(detail?.notices) } : field)}
+            ? { ...field, suggestions: branchOptions(detail?.notices) }
+            : field.name === "step" ? { ...field, suggestions: stepSuggestions,
+              hint: (v) => (!String(v.step ?? "").trim() && String(v.title ?? "").trim() ? `비워 두면 「${stepNameOf({ title: v.title }, detail)}」` : "") } : field)}
           value={sheet.value}
           onChange={(value) => setSheet((s) => ({ ...s, value: s.kind === "event" && s.value.category !== value.category ? { ...value, eventGroup: "" } : value }))}
           onClose={() => setSheet(null)}

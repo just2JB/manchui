@@ -1,8 +1,7 @@
 import { categoryOf, generationKey, generationLabel, groupOf } from "./archiveCatalogData.js";
-import { branchOf } from "./archiveBranches.js";
 
 /**
- * 행사 흐름: 같은 행사(묶음)의 기수별 기록을 '행사 첫날 = D-day' 로 맞춰 겹쳐 본다.
+ * 행사 흐름: 같은 행사(묶음)의 기수별 기록을 '행사 첫날 = D-day' 로 맞춰, 같은 일(단계)끼리 한 줄로 본다.
  * 작년 이맘때: 1년 전 같은 무렵에 올린 공지 · 열린 행사.
  * 날짜는 모두 "YYYY-MM-DD" 문자열 (시간대 영향 없게 UTC 로만 계산).
  */
@@ -46,54 +45,170 @@ const byGeneration = (a, b) => {
   return b.start.localeCompare(a.start);
 };
 
+const startOfEvent = (event) => [event?.startDate, event?.eventDate].find(isDateKey) ?? "";
+const lengthOf = (event, start) => (isDateKey(event?.endDate) && event.endDate > start ? daysBetween(start, event.endDate) : 0);
+const localKey = (raw) => {
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? "" : todayKey(date);
+};
+/** 항목 날짜: 적어 둔 날짜, 없으면 만든 날 */
+export const noticeDay = (notice) => (isDateKey(notice?.date) ? notice.date : notice?.createdAt ? localKey(notice.createdAt) : "");
+
+/** 행사 기준 표시: D-21 · D-day · 2일차 · D+3 (끝난 뒤는 마지막 날부터 센다) */
+export const relOf = (offset, len = 0) => {
+  if (offset == null) return "";
+  if (offset < 0) return `D${offset}`;
+  if (offset === 0) return "D-day";
+  if (offset <= len) return `${offset + 1}일차`;
+  return `D+${offset - len}`;
+};
+
+/* ---------- 단계: 기수마다 같은 일을 한 줄로 ---------- */
+const TAIL = /\s*(?:공지사항|공지글|공지|안내|알림)$/;
 /**
- * 한 묶음(같은 행사)의 기록들 → 기수별 줄 · 구간별 목록.
- * 첫날이 없는 기록과 날짜 없는 항목은 흐름에서 빼고 개수만 센다.
+ * 단계 이름: 적어 둔 단계, 없으면 제목에서 [말머리] · 기수 · 행사 이름 · '공지/안내' 꼬리를 뺀 것.
+ * 예) "[정기공연] 14기 곡장 모집 공지" → "곡장 모집"
  */
-export const groupFlow = (events) => {
+export const stepNameOf = (notice, event) => {
+  const own = String(notice?.step ?? "").trim();
+  if (own) return own;
+  const title = String(notice?.title ?? "").trim();
+  let name = title
+    .replace(/[[(【][^\])】]*[\])】]/g, " ")
+    .replace(/\d+(?:\.\d+)?\s*기/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const group = event ? groupOf(event) : "";
+  if (group && name.includes(group)) {
+    const rest = name.replace(group, " ").replace(/\s+/g, " ").trim();
+    if (rest) name = rest;
+  }
+  const cut = name.replace(TAIL, "").trim();
+  if (cut) name = cut;
+  return name || title;
+};
+/** 띄어쓰기 · 가운뎃점 차이는 같은 단계로 */
+export const stepKeyOf = (name) => String(name ?? "").toLowerCase().replace(/[\s·・,./:~_-]+/g, "");
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+};
+const PHASE_INDEX = Object.fromEntries(PHASES.map((phase, index) => [phase.key, index]));
+
+/**
+ * 같은 행사(묶음)의 기수별 기록 → '단계 × 기수' 표.
+ * 열: 첫날이 있는 기록 (최근 기수부터). 줄: 단계 (기수마다 같은 일은 한 줄), 보통 하는 때 순.
+ * 첫날 없는 기록의 항목 · 날짜 없는 항목은 빼고 개수만 센다.
+ */
+export const flowTable = (events) => {
   let skipped = 0;
-  const rows = [];
+  const columns = [];
   for (const event of events) {
-    const start = event.startDate || event.eventDate || "";
-    if (!isDateKey(start)) {
-      skipped += 1;
+    const start = startOfEvent(event);
+    if (!start) {
+      skipped += event.notices?.length ?? 0;
       continue;
     }
-    const end = isDateKey(event.endDate) && event.endDate >= start ? event.endDate : start;
-    const len = daysBetween(start, end);
-    const notices = [];
-    for (const notice of event.notices ?? []) {
-      if (!isDateKey(notice.date)) {
+    columns.push({ key: String(event._id), event, start, len: lengthOf(event, start), label: generationLabel(generationKey(event)) });
+  }
+  columns.sort(byGeneration);
+
+  const rows = new Map();
+  for (const column of columns) {
+    for (const notice of column.event.notices ?? []) {
+      const day = noticeDay(notice);
+      if (!day) {
         skipped += 1;
         continue;
       }
-      const offset = daysBetween(start, notice.date);
-      notices.push({ notice, offset, branch: branchOf(notice), phase: phaseOf(offset, len).key });
+      const name = stepNameOf(notice, column.event);
+      const key = stepKeyOf(name) || `id:${notice._id}`;
+      let row = rows.get(key);
+      if (!row) {
+        row = { key, name, named: false, cells: {}, offsets: [], phases: [] };
+        rows.set(key, row);
+      }
+      // 직접 적은 단계 이름이 있으면 그 이름으로 (없으면 최근 기수 제목에서 뽑은 이름)
+      if (!row.named && String(notice.step ?? "").trim()) {
+        row.name = name;
+        row.named = true;
+      }
+      const offset = daysBetween(column.start, day);
+      row.offsets.push(offset);
+      row.phases.push(PHASE_INDEX[phaseOf(offset, column.len).key]);
+      if (!row.cells[column.key]) row.cells[column.key] = [];
+      row.cells[column.key].push({ notice, day, offset, rel: relOf(offset, column.len), event: column.event });
     }
-    notices.sort((a, b) => a.offset - b.offset);
-    rows.push({ event, start, end, len, notices, key: generationKey(event), label: generationLabel(generationKey(event)) });
   }
-  rows.sort(byGeneration);
 
-  const offsets = rows.flatMap((row) => [0, row.len, ...row.notices.map((n) => n.offset)]);
-  const week = 7;
-  const min = rows.length ? Math.floor(Math.min(-14, ...offsets) / week) * week : -14;
-  const max = rows.length ? Math.ceil(Math.max(7, ...offsets.map((o) => o + 1)) / week) * week : 7;
-  const span = max - min;
-  const step = span > 120 ? 28 : span > 56 ? 14 : 7;
-  const ticks = [];
-  for (let t = Math.ceil(min / step) * step; t <= max; t += step) ticks.push(t);
+  const list = [...rows.values()].map((row) => {
+    for (const items of Object.values(row.cells)) items.sort((a, b) => a.offset - b.offset);
+    return {
+      key: row.key,
+      name: row.name,
+      cells: row.cells,
+      count: Object.keys(row.cells).length,
+      offset: median(row.offsets),
+      phase: PHASES[median(row.phases)].key,
+    };
+  });
+  list.sort((a, b) => PHASE_INDEX[a.phase] - PHASE_INDEX[b.phase] || a.offset - b.offset || a.name.localeCompare(b.name, "ko"));
 
-  const multiDay = rows.some((row) => row.len > 0);
-  const phases = PHASES.map((phase) => ({
-    ...phase,
+  const multiDay = columns.some((column) => column.len > 0);
+  const sections = PHASES.map((phase) => ({
+    key: phase.key,
     label: phase.key === "during" && !multiDay ? "행사 당일" : phase.label,
-    items: rows
-      .flatMap((row) => row.notices.filter((n) => n.phase === phase.key).map((n) => ({ ...n, row })))
-      .sort((a, b) => a.offset - b.offset || byGeneration(a.row, b.row)),
-  })).filter((phase) => phase.items.length);
+    range: phase.range,
+    rows: list.filter((row) => row.phase === phase.key),
+  })).filter((section) => section.rows.length);
 
-  return { rows, phases, min, max, ticks, skipped };
+  return { columns, rows: list, sections, skipped };
+};
+
+/** 표에서: 이 항목과 같은 단계인 다른 기수 항목 (최근 기수부터) */
+export const sameStepItems = (table, recordId, notice, event) => {
+  const key = stepKeyOf(stepNameOf(notice, event));
+  const row = key ? table.rows.find((item) => item.key === key) : null;
+  if (!row) return [];
+  return table.columns
+    .filter((column) => column.key !== String(recordId) && row.cells[column.key])
+    .map((column) => ({ column, item: row.cells[column.key][0] }));
+};
+
+/** 표에서: 이 기록엔 없고 다른 기수엔 있던 단계 (가장 최근 기수 것 하나씩) */
+export const missingSteps = (table, recordId) => {
+  const id = String(recordId);
+  if (!table.columns.some((column) => column.key === id)) return [];
+  return table.rows
+    .filter((row) => !row.cells[id])
+    .map((row) => {
+      const column = table.columns.find((item) => row.cells[item.key]);
+      return { row, column, item: row.cells[column.key][0] };
+    });
+};
+
+/**
+ * 한 기록의 흐름: 날짜순 항목 + 행사 기준 표시 (첫날이 없으면 날짜만).
+ * 날짜 없는 항목은 undated 로 따로.
+ */
+export const recordFlow = (event) => {
+  const start = startOfEvent(event);
+  const len = start ? lengthOf(event, start) : 0;
+  const items = [];
+  const undated = [];
+  (event?.notices ?? []).forEach((notice, index) => {
+    const day = noticeDay(notice);
+    if (!day) {
+      undated.push({ notice, index, day: "", offset: null, rel: "", phase: null });
+      return;
+    }
+    const offset = start ? daysBetween(start, day) : null;
+    items.push({ notice, index, day, offset, rel: relOf(offset, len), phase: offset == null ? null : phaseOf(offset, len).key });
+  });
+  items.sort((a, b) => a.day.localeCompare(b.day) || a.index - b.index);
+  return { start, end: start ? addDays(start, len) : "", len, items, undated };
 };
 
 /**

@@ -86,6 +86,7 @@ const normalizeNotice = (raw) => {
     out.endDate = isRealDate(e) && start && e > start ? e : "";
   }
   if (body.branch !== undefined) out.branch = String(body.branch ?? "").trim().replace(/\s+/g, " ").slice(0, 30);
+  if (body.step !== undefined) out.step = String(body.step ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
   if (body.kind !== undefined) {
     out.kind = body.kind === "공지" ? "공지" : "일정";
   }
@@ -168,7 +169,7 @@ router.get("/", async (req, res) => {
 router.get("/graph", async (req, res) => {
   try {
     const events = await ArchiveEvent.find({})
-      .select("title startDate endDate eventDate generation category eventGroup tags summary notices._id notices.title notices.date notices.endDate notices.kind notices.tags notices.branch notices.body")
+      .select("title startDate endDate eventDate generation category eventGroup tags summary notices._id notices.title notices.date notices.endDate notices.kind notices.tags notices.branch notices.step notices.body")
       .sort({ startDate: -1, eventDate: -1, createdAt: -1 })
       .limit(500)
       .lean();
@@ -191,6 +192,7 @@ router.get("/graph", async (req, res) => {
           kind: n.kind,
           tags: n.tags,
           branch: n.branch || "",
+          step: n.step || "",
           links: wikiLinksOf(`${n.title ?? ""}\n${n.body ?? ""}`),
         })),
       })),

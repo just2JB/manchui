@@ -1173,14 +1173,16 @@ const FormationEditor = () => {
    * 무대에서 사람을 고를 때. 멈춘 자리가 대형 사이(이동 중)면 고칠 수 없어 메뉴가 안 뜨므로
    * 도착 대형으로 옮겨 가서 바로 고칠 수 있게 한다.
    */
-  /** 3D 보기에서 누른 사람 고르기 (Shift · Ctrl 은 더하기/빼기) */
+  /** 3D 보기에서 누른 사람 고르기 */
   const pick3d = (id, additive) => {
+    // 여러 명 고르기를 켰거나 Shift · Ctrl 이면 더하기/빼기 (빈 곳을 눌러도 고른 건 그대로)
+    const multi = additive || multiSelectMode;
     if (!id) {
-      setSelectedIds(new Set());
+      if (!multi) setSelectedIds(new Set());
       return;
     }
     setSelectedIds((prev) => {
-      if (!additive) return new Set([id]);
+      if (!multi) return new Set([id]);
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);

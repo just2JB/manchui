@@ -98,7 +98,7 @@ function makeFigure(geo, dancer) {
   head.position.y = 0.8;
   torso.add(head);
   // 얼굴 쪽 표시 (보는 방향)
-  // 리허설처럼 머리 앞 · 뒤에 번호
+  // 리허설처럼 배 · 등에 번호
   const numMat = new THREE.MeshBasicMaterial({ transparent: true });
   const decal = (g, m, y, z, back) => {
     const o = mesh(g, m);
@@ -107,8 +107,8 @@ function makeFigure(geo, dancer) {
     if (back) o.rotation.y = Math.PI;
     torso.add(o);
   };
-  decal(geo.headNum, numMat, 0.8, 0.112, false);
-  decal(geo.headNum, numMat, 0.8, -0.112, true);
+  decal(geo.bodyNum, numMat, 0.34, 0.156, false);
+  decal(geo.bodyNum, numMat, 0.34, -0.156, true);
 
 
   const arms = [-1, 1].map((side) => {
@@ -487,7 +487,7 @@ const Formation3D = ({
     const geo = {
       torso: new THREE.CapsuleGeometry(0.15, 0.3, 4, 12),
       head: new THREE.SphereGeometry(0.11, 16, 12),
-      headNum: new THREE.PlaneGeometry(0.18, 0.18),
+      bodyNum: new THREE.PlaneGeometry(0.25, 0.25),
       // 발 밑 화살표: 선택 고리 바깥, 앞(+Z)을 가리킨다
       arrow: new THREE.ShapeGeometry(
         new THREE.Shape([new THREE.Vector2(0, -0.66), new THREE.Vector2(-0.14, -0.44), new THREE.Vector2(0.14, -0.44)]),

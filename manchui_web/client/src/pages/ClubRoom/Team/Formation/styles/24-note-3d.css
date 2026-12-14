@@ -318,6 +318,20 @@
 .fmFacingRing__hit:active {
   cursor: grabbing;
 }
-.fmDancer__facing {
+/* 평면 무대: 고른 사람의 보는 쪽 화살표 · 몸 높이 점 */
+.fmDancer__pose {
   pointer-events: none;
+}
+.fmDancer__arrow {
+  fill: #fff;
+}
+.fmDancer__lvl {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.02;
+  stroke-opacity: 0.7;
+}
+.fmDancer__lvl--on {
+  fill: #fff;
+  stroke-opacity: 1;
 }

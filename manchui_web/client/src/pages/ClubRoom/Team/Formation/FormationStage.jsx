@@ -1079,15 +1079,31 @@ const FormationStage = ({
               <text className="fmDancer__name" y={DANCER_RADIUS + 0.34}>
                 {dancer.name}
               </text>
-              {positions[dancer.id]?.facing ? (
-                // 3D 방향을 정했으면 보는 쪽에 작은 점
-                <circle
-                  className="fmDancer__facing"
-                  cx={viewDir(positions[dancer.id].facing).x * (DANCER_RADIUS + 0.07)}
-                  cy={viewDir(positions[dancer.id].facing).y * (DANCER_RADIUS + 0.07)}
-                  r={0.06}
-                  fill={dancer.color}
-                />
+              {selected ? (
+                // 고른 사람: 보는 쪽 화살표 + 몸 높이 점 4개 (서기 1 · 숙이기 2 · 앉기 3 · 눕기 4개 채움)
+                <g className="fmDancer__pose" aria-hidden="true">
+                  {(() => {
+                    const d = viewDir(positions[dancer.id]?.facing ?? 0);
+                    const n = { x: -d.y, y: d.x };
+                    const r0 = DANCER_RADIUS + 0.06;
+                    const r1 = DANCER_RADIUS + 0.22;
+                    return (
+                      <polygon
+                        className="fmDancer__arrow"
+                        points={`${d.x * r1},${d.y * r1} ${d.x * r0 + n.x * 0.1},${d.y * r0 + n.y * 0.1} ${d.x * r0 - n.x * 0.1},${d.y * r0 - n.y * 0.1}`}
+                      />
+                    );
+                  })()}
+                  {[0, 1, 2, 3].map((k) => (
+                    <circle
+                      key={k}
+                      className={`fmDancer__lvl${k <= Math.round(positions[dancer.id]?.level || 0) ? " fmDancer__lvl--on" : ""}`}
+                      cx={(k - 1.5) * 0.13}
+                      cy={DANCER_RADIUS + 0.76}
+                      r={0.045}
+                    />
+                  ))}
+                </g>
               ) : null}
             </g>
           );

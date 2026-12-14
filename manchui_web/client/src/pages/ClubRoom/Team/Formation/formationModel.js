@@ -1551,7 +1551,7 @@ function selectionRows(doc, index, ids) {
 }
 
 /** [{ id, p }] → 줄 목록 (selectionRows 참고) */
-function rowsOf(list) {
+function rowsOf(list, strict = false) {
   if (list.length < 2) return null;
   const items = [...list].sort((a, b) => a.p.y - b.p.y);
   let rows = [];
@@ -1560,6 +1560,8 @@ function rowsOf(list) {
     if (last && it.p.y - last[last.length - 1].p.y < ROW_TOLERANCE) last.push(it);
     else rows.push([it]);
   }
+  // strict: 모두가 두 명 이상인 가로줄에 서 있어야 (발옆발 같은 이름은 이때만 뜻이 있다)
+  if (strict && rows.some((r) => r.length < 2)) return null;
   rows = rows.filter((r) => r.length >= 2);
   if (rows.length === 0) rows = [items];
   return rows.map((r) => [...r].sort((a, b) => a.p.x - b.p.x));
@@ -1586,9 +1588,18 @@ export function selectionSpacing(doc, index, ids) {
 
 /** 간격이 고른지: 가로 간격들이 서로 1.25배 안쪽 (발옆발 같은 이름은 이때만 뜻이 있다) */
 export function selectionSpacingEven(doc, index, ids) {
-  const gaps = rowGaps(doc, index, ids);
-  if (!gaps) return false;
-  return Math.max(...gaps) <= Math.min(...gaps) * 1.25;
+  return selectionLineup(doc, index, ids) === "even";
+}
+
+/**
+ * 가로줄로 섰는지: "even" 모두 가로줄에 같은 간격 · "uneven" 가로줄인데 간격이 다름 · null 가로줄이 아님(사선 · 원 등)
+ */
+export function selectionLineup(doc, index, ids) {
+  const sel = selectionPoints(doc, index, ids);
+  if (!sel) return null;
+  const gaps = gapsOf(rowsOf(sel.points.map(([id, p]) => ({ id, p })), true));
+  if (!gaps) return null;
+  return Math.max(...gaps) <= Math.min(...gaps) * 1.25 ? "even" : "uneven";
 }
 
 /** 프리셋 자리(spots)의 가로 간격 평균 (m). 없으면 null */
@@ -1601,7 +1612,7 @@ export function spotsSpacing(spots) {
 
 /** 프리셋 자리의 가로 간격이 고른지 (1.25배 안쪽) */
 export function spotsSpacingEven(spots) {
-  const gaps = gapsOf(rowsOf(spots.map((p, i) => ({ id: i, p }))));
+  const gaps = gapsOf(rowsOf(spots.map((p, i) => ({ id: i, p })), true));
   return !!gaps && Math.max(...gaps) <= Math.min(...gaps) * 1.25;
 }
 

@@ -16,7 +16,7 @@ import {
   flipSelection,
   rotateSelection,
   selectionSpacing,
-  selectionSpacingEven,
+  selectionLineup,
   defaultSpacingAnchor,
   evenSpacing,
   setSpacing,
@@ -78,6 +78,8 @@ const SelectionBar = ({
     setTool(null);
   }
   const active = tool && tool.key === selectionKey && tool.last === doc && multi ? tool : null;
+  // 가로줄로 섰을 때만: 같은 간격이면 발안발 · 발발 등, 다르면 "간격 고르게"
+  const lineup = active?.kind === "spacing" ? selectionLineup(doc, index, ids) : null;
 
   const toggleTool = (kind) =>
     setTool(
@@ -246,11 +248,11 @@ const SelectionBar = ({
               </select>
             </label>
           ) : null}
-          {active.kind === "spacing" && !selectionSpacingEven(doc, index, ids) ? (
+          {active.kind === "spacing" && lineup === "uneven" ? (
             <button type="button" className="fmSelBar__alignBtn fmSelBar__even" onClick={evenOut} title="기준 사람은 제자리, 나머지를 같은 간격으로">
               간격 고르게
             </button>
-          ) : active.kind === "spacing" ? (
+          ) : active.kind === "spacing" && lineup === "even" ? (
             <div className="fmSelBar__presets" role="group" aria-label="간격 바로 정하기">
               {SPACING_PRESETS.map((p) => (
                 <button

@@ -1547,7 +1547,13 @@ const ROW_TOLERANCE = 0.3;
 function selectionRows(doc, index, ids) {
   const sel = selectionPoints(doc, index, ids);
   if (!sel || sel.points.length < 2) return null;
-  const items = sel.points.map(([id, p]) => ({ id, p })).sort((a, b) => a.p.y - b.p.y);
+  return rowsOf(sel.points.map(([id, p]) => ({ id, p })));
+}
+
+/** [{ id, p }] → 줄 목록 (selectionRows 참고) */
+function rowsOf(list) {
+  if (list.length < 2) return null;
+  const items = [...list].sort((a, b) => a.p.y - b.p.y);
   let rows = [];
   for (const it of items) {
     const last = rows[rows.length - 1];
@@ -1561,7 +1567,10 @@ function selectionRows(doc, index, ids) {
 
 /** 같은 줄 옆 사람끼리 가로 간격 목록 (m). 없으면 null */
 function rowGaps(doc, index, ids) {
-  const rows = selectionRows(doc, index, ids);
+  return gapsOf(selectionRows(doc, index, ids));
+}
+
+function gapsOf(rows) {
   if (!rows) return null;
   const gaps = rows.flatMap((r) => r.slice(1).map((it, i) => it.p.x - r[i].p.x));
   return gaps.length > 0 ? gaps : null;
@@ -1580,6 +1589,29 @@ export function selectionSpacingEven(doc, index, ids) {
   const gaps = rowGaps(doc, index, ids);
   if (!gaps) return false;
   return Math.max(...gaps) <= Math.min(...gaps) * 1.25;
+}
+
+/** 프리셋 자리(spots)의 가로 간격 평균 (m). 없으면 null */
+export function spotsSpacing(spots) {
+  const gaps = gapsOf(rowsOf(spots.map((p, i) => ({ id: i, p }))));
+  if (!gaps) return null;
+  const mean = gaps.reduce((a, d) => a + d, 0) / gaps.length;
+  return mean < 0.01 ? null : mean;
+}
+
+/** 프리셋 자리의 가로 간격이 고른지 (1.25배 안쪽) */
+export function spotsSpacingEven(spots) {
+  const gaps = gapsOf(rowsOf(spots.map((p, i) => ({ id: i, p }))));
+  return !!gaps && Math.max(...gaps) <= Math.min(...gaps) * 1.25;
+}
+
+/** 프리셋 자리의 가로 간격을 target(m)으로: 가운데 기준 좌우로만 */
+export function spaceSpots(spots, target, stage) {
+  const now = spotsSpacing(spots);
+  if (!now) return spots;
+  const f = target / now;
+  const cx = spots.reduce((s, p) => s + p.x, 0) / spots.length;
+  return spots.map((p) => clampToStage({ x: cx + (p.x - cx) * f, y: p.y }, stage));
 }
 
 /** 가로 간격을 target(m)으로: 좌우로만 늘이거나 줄인다 (앞뒤 위치 그대로). 기준 사람(없으면 가운데)은 제자리 */

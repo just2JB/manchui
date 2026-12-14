@@ -3,7 +3,16 @@ import { createPortal } from "react-dom";
 import { IoChevronBack, IoChevronForward, IoClose, IoCubeOutline } from "react-icons/io5";
 import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "./FormationStage";
-import { assignSpots, centerSpotsOn, presetCatalog, sidePositions, spreadSpots } from "./formationModel";
+import {
+  SPACING_PRESETS,
+  assignSpots,
+  centerSpotsOn,
+  presetCatalog,
+  sidePositions,
+  spaceSpots,
+  spotsSpacingEven,
+  spreadSpots,
+} from "./formationModel";
 
 const Formation3D = React.lazy(() => import("./Formation3D"));
 
@@ -73,6 +82,8 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
   const [show3d, setShow3d] = useState(view3d);
   // 간격 (%): 100 = 프리셋 그대로. 무대 왼쪽 아래 버튼으로 10%씩
   const [spacing, setSpacing] = useState(100);
+  // 발안발 · 발발 등으로 정한 가로 간격 (m). 정하면 % 대신 이것
+  const [gapTarget, setGapTarget] = useState(null);
   // 댄서 설정(참여 인원 · 센터)은 한 단계 안쪽 화면
   const [dancerView, setDancerView] = useState(false);
   const activeCenterId = centerId && joinedIds.has(centerId) ? centerId : null;
@@ -103,7 +114,9 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
 
   const positions = useMemo(() => {
     if (!item) return base.positions;
-    let spots = spreadSpots(item.spots, spacing / 100, doc.stage);
+    let spots = gapTarget
+      ? spaceSpots(item.spots, gapTarget, doc.stage)
+      : spreadSpots(item.spots, spacing / 100, doc.stage);
     if (onlyIds) {
       // 고른 사람들 지금 자리의 가운데로
       const pts = joined.map((d) => base.positions[d.id]).filter(Boolean);
@@ -117,8 +130,14 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
       ...(onlyIds ? {} : sidePositions(left, doc.stage, base.positions)),
       ...assignSpots(spots, joined, doc.stage, base.positions, activeCenterId),
     };
-  }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing, onlyIds]);
+  }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing, gapTarget, onlyIds]);
   const selected = useMemo(() => (activeCenterId ? new Set([activeCenterId]) : NO_SELECTION), [activeCenterId]);
+  const gapEven = !!item && spotsSpacingEven(item.spots);
+  const stepSpacing = (d) => {
+    const from = gapTarget ? 100 : spacing;
+    setGapTarget(null);
+    setSpacing(Math.min(SPACING_MAX, Math.max(SPACING_MIN, from + d)));
+  };
   const itemTitle = item ? [item.presetLabel, item.label].filter(Boolean).join(" · ") : "";
   const nameOf = (dancer) => dancer.name || `댄서 ${doc.dancers.indexOf(dancer) + 1}`;
 
@@ -188,8 +207,8 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                   <button
                     type="button"
                     className="fmPs__spreadBtn"
-                    onClick={() => setSpacing((v) => Math.max(SPACING_MIN, v - SPACING_STEP))}
-                    disabled={spacing <= SPACING_MIN}
+                    onClick={() => stepSpacing(-SPACING_STEP)}
+                    disabled={!gapTarget && spacing <= SPACING_MIN}
                     aria-label="간격 좁히기"
                     title="간격 좁히기"
                   >
@@ -198,18 +217,21 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                   <button
                     type="button"
                     className="fmPs__spreadValue"
-                    onClick={() => setSpacing(100)}
-                    disabled={spacing === 100}
+                    onClick={() => {
+                      setSpacing(100);
+                      setGapTarget(null);
+                    }}
+                    disabled={spacing === 100 && !gapTarget}
                     title="원래 간격으로"
-                    aria-label={`간격 ${spacing}%, 누르면 원래대로`}
+                    aria-label={`간격 ${gapTarget ? `${gapTarget}m` : `${spacing}%`}, 누르면 원래대로`}
                   >
-                    {spacing}%
+                    {gapTarget ? `${gapTarget}m` : `${spacing}%`}
                   </button>
                   <button
                     type="button"
                     className="fmPs__spreadBtn"
-                    onClick={() => setSpacing((v) => Math.min(SPACING_MAX, v + SPACING_STEP))}
-                    disabled={spacing >= SPACING_MAX}
+                    onClick={() => stepSpacing(SPACING_STEP)}
+                    disabled={!gapTarget && spacing >= SPACING_MAX}
                     aria-label="간격 넓히기"
                     title="간격 넓히기"
                   >
@@ -217,6 +239,22 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                   </button>
                 </div>
               </div>
+              {gapEven ? (
+                <div className="fmPs__gaps" role="group" aria-label="가로 간격">
+                  {SPACING_PRESETS.map((sp) => (
+                    <button
+                      key={sp.label}
+                      type="button"
+                      className={`fmPs__gap${gapTarget === sp.value ? " fmPs__gap--on" : ""}`}
+                      aria-pressed={gapTarget === sp.value}
+                      onClick={() => setGapTarget(gapTarget === sp.value ? null : sp.value)}
+                      title={`옆 사람과 ${sp.value}m`}
+                    >
+                      {sp.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <div className="fmPs__caption">
                 <span className="fmPs__captionText">
                   {compare ? <span className="fmPs__from">{baseLabel} →</span> : null}

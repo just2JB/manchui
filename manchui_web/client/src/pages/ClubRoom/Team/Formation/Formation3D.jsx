@@ -220,6 +220,8 @@ const Formation3D = ({
   facingPanel = null,
   // 사람 끌어 옮기기: { onStart(ids), onMove({ dx, dy }, grabbedId, ids), onEnd() } (2D 무대와 같은 약속). 없으면 못 옮김
   drag = null,
+  // Shift + 끌기로 고른 영역 안 사람들 (ids). 없으면 영역 고르기 없음
+  onSelectArea = null,
 }) => {
   const panelRef = useRef(null);
   const hostRef = useRef(null);
@@ -229,12 +231,14 @@ const Formation3D = ({
   const ringRef = useRef(facingRing);
   const dragRef = useRef(drag);
   const selectedRef = useRef(selectedIds);
+  const areaRef = useRef(onSelectArea);
   useEffect(() => {
+    areaRef.current = onSelectArea;
     onSelectRef.current = onSelect;
     ringRef.current = facingRing;
     dragRef.current = drag;
     selectedRef.current = selectedIds;
-  }, [onSelect, facingRing, drag, selectedIds]);
+  }, [onSelect, facingRing, drag, selectedIds, onSelectArea]);
 
   // 장면 · 카메라 · 조명은 한 번만
   useEffect(() => {
@@ -320,6 +324,15 @@ const Formation3D = ({
     let down = null;
     let turning = null; // 방향 원을 돌리는 중
     let moving = null; // 사람을 끄는 중 { id, pointerId, y, start, ids, started }
+    let area = null; // Shift + 끌기 영역 { pointerId, x0, y0, x1, y1, moved }
+    const box = document.createElement("div");
+    box.className = "fm3d__marquee";
+    box.hidden = true;
+    host.appendChild(box);
+    const local = (e) => {
+      const r = host.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
     const rayAt = (e) => {
       const rect = el.getBoundingClientRect();
       const ray = new THREE.Raycaster();
@@ -365,6 +378,14 @@ const Formation3D = ({
         turnTo(e, "move");
         return;
       }
+      // Shift + 끌기: 영역 고르기 (끌지 않고 누르면 아래 탭으로 더하기 · 빼기)
+      if (e.shiftKey && areaRef.current) {
+        const p = local(e);
+        area = { pointerId: e.pointerId, x0: p.x, y0: p.y, x1: p.x, y1: p.y, moved: false };
+        controls.enabled = false;
+        el.setPointerCapture?.(e.pointerId);
+        return;
+      }
       // 사람을 누르면 화면 돌리기 대신 끌어 옮기기 (고른 사람을 누르면 고른 사람 모두)
       if (!dragRef.current || e.shiftKey || e.metaKey || e.ctrlKey) return;
       const id = dancerAt(e);
@@ -378,6 +399,20 @@ const Formation3D = ({
     };
     const onMove = (e) => {
       if (turning === e.pointerId) turnTo(e, "move");
+      if (area?.pointerId === e.pointerId) {
+        const p = local(e);
+        area.x1 = p.x;
+        area.y1 = p.y;
+        if (!area.moved && Math.hypot(area.x1 - area.x0, area.y1 - area.y0) > 6) area.moved = true;
+        if (area.moved) {
+          box.hidden = false;
+          box.style.left = `${Math.min(area.x0, area.x1)}px`;
+          box.style.top = `${Math.min(area.y0, area.y1)}px`;
+          box.style.width = `${Math.abs(area.x1 - area.x0)}px`;
+          box.style.height = `${Math.abs(area.y1 - area.y0)}px`;
+        }
+        return;
+      }
       if (moving?.pointerId !== e.pointerId) return;
       if (!moving.started) {
         if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6) return;
@@ -389,6 +424,32 @@ const Formation3D = ({
       if (p) dragRef.current?.onMove({ dx: p.x - moving.start.x, dy: p.y - moving.start.y }, moving.id, moving.ids);
     };
     const onUp = (e) => {
+      if (area) {
+        const a = area;
+        area = null;
+        box.hidden = true;
+        controls.enabled = true;
+        if (a.moved) {
+          down = null;
+          // 사람 허리 높이를 화면에 비춰 영역 안이면 고른다
+          const x0 = Math.min(a.x0, a.x1);
+          const x1 = Math.max(a.x0, a.x1);
+          const y0 = Math.min(a.y0, a.y1);
+          const y1 = Math.max(a.y0, a.y1);
+          const w = host.clientWidth;
+          const h = host.clientHeight;
+          const ids = [];
+          for (const [id, f] of ctx.figures) {
+            if (!f.root.visible) continue;
+            const v = f.root.position.clone().add(new THREE.Vector3(0, 0.9, 0)).project(camera);
+            const sx = ((v.x + 1) / 2) * w;
+            const sy = ((1 - v.y) / 2) * h;
+            if (v.z < 1 && sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) ids.push(id);
+          }
+          areaRef.current?.(ids);
+          return;
+        }
+      }
       if (moving) {
         const m = moving;
         moving = null;
@@ -425,6 +486,7 @@ const Formation3D = ({
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
+      box.remove();
       clearExtras(ctx);
       clearRing(ctx);
       controls.dispose();

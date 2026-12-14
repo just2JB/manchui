@@ -2489,6 +2489,7 @@ const FormationEditor = () => {
                   facingRing={facingRing}
                   facingPanel={facingPanel}
                   drag={stageEditable ? dancerDrag3d : null}
+                  onSelectArea={(ids) => handleStageSelection(new Set([...visibleSelection, ...ids]))}
                 />
               </React.Suspense>
             ) : (

@@ -117,6 +117,16 @@
   min-height: 200px;
   touch-action: none;
 }
+/* 3D Shift + 끌기 영역 */
+.fm3d__marquee {
+  position: absolute;
+  border: 1px dashed var(--club-accent);
+  background: rgba(var(--club-accent-rgb), 0.12);
+  pointer-events: none;
+}
+.fm3d__marquee[hidden] {
+  display: none;
+}
 .fm3d canvas {
   display: block;
   width: 100%;

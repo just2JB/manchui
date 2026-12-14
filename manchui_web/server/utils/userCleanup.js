@@ -4,7 +4,7 @@ const Schedule = require("../models/Schedule");
 const Reservation = require("../models/Reservation");
 const SongRecommendation = require("../models/SongRecommendation");
 const { planTeamAfterRemoval, applyTeamPlan } = require("./teamHandover");
-const { deleteTeamCompletely, ghostMemberIds } = require("./teamCleanup");
+const { deleteTeamCompletely, ghostMemberIds, dropFromUpcomingPractices } = require("./teamCleanup");
 const { deleteUserChoreographies, deleteUserAssets } = require("./teamAssets");
 const { isPastReservationEnd } = require("./reservationRetention");
 
@@ -60,6 +60,7 @@ async function cleanupDeletedUser(user) {
       if (plan.handedTo) handed += 1;
       applyTeamPlan(team, plan);
       await team.save();
+      await dropFromUpcomingPractices(team._id, id);
     }
     return { teams: teams.length, handed, removed };
   });

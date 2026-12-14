@@ -7,7 +7,12 @@ const Practice = require("../models/Practice");
 const Setting = require("../models/Setting");
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
-const { deleteTeamCompletely, repairTeamMembers, ghostMemberIds } = require("../utils/teamCleanup");
+const {
+  deleteTeamCompletely,
+  repairTeamMembers,
+  ghostMemberIds,
+  dropFromUpcomingPractices,
+} = require("../utils/teamCleanup");
 const { planTeamAfterRemoval, applyTeamPlan } = require("../utils/teamHandover");
 const { avatarVersionOf } = require("../utils/avatarFiles");
 
@@ -426,6 +431,9 @@ router.post("/remove-member", requireAuth, async (req, res) => {
     );
     removeMemberFromCoLeaders(team, memberId);
     await team.save();
+    await dropFromUpcomingPractices(team._id, memberId).catch((err) =>
+      console.error("practice cleanup:", err?.name),
+    );
     return res.status(201).json({ message: "멤버를 보냈습니다." });
   } catch (error) {
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
@@ -451,6 +459,9 @@ router.post("/quit", requireAuth, async (req, res) => {
     }
     applyTeamPlan(team, plan);
     await team.save();
+    await dropFromUpcomingPractices(team._id, userId).catch((err) =>
+      console.error("practice cleanup:", err?.name),
+    );
     if (plan.handedTo) {
       const next = await User.findById(plan.handedTo).select("username").lean();
       return res.status(201).json({

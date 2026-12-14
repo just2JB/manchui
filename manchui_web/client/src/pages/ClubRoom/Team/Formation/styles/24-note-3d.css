@@ -335,3 +335,20 @@
   fill: #fff;
   stroke-opacity: 1;
 }
+
+/* 간격 슬라이더 옆: 발안발 · 발옆발 · 발옆옆발 */
+.fmSelBar__presets {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.fmSelBar__alignBtn--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmSelBar__presetsOff {
+  flex: none;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}

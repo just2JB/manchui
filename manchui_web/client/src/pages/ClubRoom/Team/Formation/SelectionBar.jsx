@@ -10,10 +10,20 @@ import {
   IoSwapHorizontalOutline,
   IoSwapVerticalOutline,
 } from "react-icons/io5";
-import { alignSelection, flipSelection, rotateSelection, scaleSelection, swapSelection } from "./formationModel";
+import {
+  SPACING_PRESETS,
+  alignSelection,
+  flipSelection,
+  rotateSelection,
+  selectionSpacing,
+  selectionSpacingEven,
+  setSpacing,
+  swapSelection,
+} from "./formationModel";
 
 const TOOLS = {
-  scale: { neutral: 100, min: 30, max: 250, step: 5 },
+  // 간격: 옆 사람과의 거리 (m). 열 때 지금 간격에서 시작
+  spacing: { min: 0.3, max: 3, step: 0.05 },
   // 회전은 '칸' 단위: 1칸 = 시계 방향 다음 댄서 자리. 끄는 중엔 사이 값, 놓으면 가까운 칸으로
   rotate: { neutral: 0, step: 0.05 },
   // 정렬은 슬라이더 대신 버튼 줄
@@ -30,7 +40,7 @@ const ALIGN_MODES = [
 /**
  * 사람을 고르면 무대 아래쪽에 떠 있는 메뉴.
  * - 늘 있는 것: 위치 복사 · 붙여넣기 · 댄서 설정
- * - 두 명 이상: 확장(슬라이더) · 회전(대형 자리를 따라 돌기: 슬라이더 + 한 칸씩) · 좌우 / 앞뒤 뒤집기
+ * - 두 명 이상: 간격(슬라이더 + 발안발 · 발옆발 · 발옆옆발) · 회전(대형 자리를 따라 돌기: 슬라이더 + 한 칸씩) · 좌우 / 앞뒤 뒤집기
  *
  * 슬라이더는 열었을 때의 대형을 기준으로 값을 바로 적용한다.
  * 한 번 끌기 = 되돌리기 한 칸. 다른 곳에서 문서가 바뀌면(되돌리기 등) 슬라이더는 닫힌다.
@@ -71,12 +81,22 @@ const SelectionBar = ({
     setTool(
       active?.kind === kind
         ? null
-        : { kind, value: TOOLS[kind].neutral, base: doc, last: doc, gestureStart: null, key: selectionKey },
+        : {
+            kind,
+            value:
+              kind === "spacing"
+                ? Math.round((selectionSpacing(doc, index, ids) ?? 1) * 20) / 20
+                : TOOLS[kind].neutral,
+            base: doc,
+            last: doc,
+            gestureStart: null,
+            key: selectionKey,
+          },
     );
 
   const count = ids.length;
   const apply = (base, kind, value) =>
-    kind === "scale" ? scaleSelection(base, index, ids, value / 100) : rotateSelection(base, index, ids, value);
+    kind === "spacing" ? setSpacing(base, index, ids, value) : rotateSelection(base, index, ids, value);
   // 회전 값은 -n ~ n 칸 안에서 돈다 (n칸 = 한 바퀴 = 제자리)
   const wrapSteps = (v) => {
     let w = v;
@@ -117,6 +137,15 @@ const SelectionBar = ({
     setTool({ ...active, value, last: next, gestureStart: null });
   };
 
+  /** 간격 바로 정하기 (발안발 · 발옆발 · 발옆옆발) */
+  const spacingTo = (value) => {
+    if (!active) return;
+    const next = setSpacing(active.base, index, ids, value);
+    onAnimate?.();
+    onCommit(next);
+    setTool({ ...active, value, last: next, gestureStart: null });
+  };
+
   const alignBy = (mode) => {
     if (!active) return;
     const next = alignSelection(doc, index, ids, mode);
@@ -127,14 +156,14 @@ const SelectionBar = ({
   };
 
   const spec = active && active.kind !== "align"
-    ? active.kind === "scale"
-      ? TOOLS.scale
+    ? active.kind === "spacing"
+      ? { ...TOOLS.spacing, max: Math.max(TOOLS.spacing.max, active.value) }
       : { ...TOOLS.rotate, min: -count, max: count }
     : null;
   const rounded = active ? Math.round(active.value) : 0;
   const label = active
-    ? active.kind === "scale"
-      ? `${active.value}%`
+    ? active.kind === "spacing"
+      ? `${Number(active.value).toFixed(2)}m`
       : rounded === 0
         ? "제자리"
         : `${rounded > 0 ? "시계" : "반시계"} ${Math.abs(rounded)}칸`
@@ -168,7 +197,7 @@ const SelectionBar = ({
               <IoRefreshOutline aria-hidden className="fmSelBar__ccw" />
             </button>
           ) : (
-            <span className="fmSelBar__sliderName">확장</span>
+            <span className="fmSelBar__sliderName">간격</span>
           )}
           <input
             type="range"
@@ -181,9 +210,26 @@ const SelectionBar = ({
             onPointerUp={finishSlide}
             onKeyUp={finishSlide}
             onBlur={finishSlide}
-            aria-label={active.kind === "scale" ? "확장 배율" : "회전 칸 수"}
+            aria-label={active.kind === "spacing" ? "옆 사람과의 간격" : "회전 칸 수"}
           />
           <span className="fmSelBar__value">{label}</span>
+          {active.kind === "spacing" && !selectionSpacingEven(doc, index, ids) ? (
+            <span className="fmSelBar__presetsOff">간격이 고르지 않아요</span>
+          ) : active.kind === "spacing" ? (
+            <div className="fmSelBar__presets" role="group" aria-label="간격 바로 정하기">
+              {SPACING_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className={`fmSelBar__alignBtn${Math.abs(active.value - p.value) < 0.01 ? " fmSelBar__alignBtn--on" : ""}`}
+                  onClick={() => spacingTo(p.value)}
+                  title={`옆 사람과 ${p.value}m`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {active.kind === "rotate" ? (
             <button
               type="button"
@@ -205,7 +251,7 @@ const SelectionBar = ({
             {/* 묶음: 떠 있는 막대에서는 그냥 한 줄, 폰 세로 아래 칸에서는 제목 붙은 묶음 */}
             <div className="fmSelBar__cat" role="group" aria-label="모양">
             <span className="fmSelBar__catName" aria-hidden>모양</span>
-            <BarButton icon={<IoExpandOutline />} label="확장" on={active?.kind === "scale"} onClick={() => toggleTool("scale")} />
+            <BarButton icon={<IoExpandOutline />} label="간격" on={active?.kind === "spacing"} onClick={() => toggleTool("spacing")} />
             {ids.length === 2 ? (
               // 두 명은 회전 = 자리 바꾸기
               <BarButton

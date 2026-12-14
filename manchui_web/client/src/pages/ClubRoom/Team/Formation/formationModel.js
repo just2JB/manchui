@@ -1527,6 +1527,42 @@ export function scaleSelection(doc, index, ids, factor) {
   return mapSelection(doc, index, ids, (p, c) => ({ x: c.x + (p.x - c.x) * f, y: c.y + (p.y - c.y) * f }));
 }
 
+/* 간격: 옆 사람과의 거리(가운데끼리, m). 발을 어깨 너비로 벌리고 선 사람 기준
+ *  발안발: 옆 사람 발 안쪽까지 · 발옆발: 발끼리 닿게 · 발옆옆발: 발 하나 들어갈 만큼 띄워서 */
+export const SPACING_PRESETS = [
+  { label: "발안발", value: 0.4 },
+  { label: "발옆발", value: 0.5 },
+  { label: "발옆옆발", value: 0.75 },
+];
+
+/** 각자 가장 가까운 사람까지 거리 목록 (m). 한 명 이하면 null */
+function nearestDistances(doc, index, ids) {
+  const sel = selectionPoints(doc, index, ids);
+  if (!sel || sel.points.length < 2) return null;
+  const pts = sel.points.map(([, p]) => p);
+  return pts.map((p, i) => Math.min(...pts.filter((_, j) => j !== i).map((q) => Math.hypot(q.x - p.x, q.y - p.y))));
+}
+
+/** 고른 사람들의 지금 간격: 각자 가장 가까운 사람까지 거리의 평균 (m). 한 명 이하면 null */
+export function selectionSpacing(doc, index, ids) {
+  const nearest = nearestDistances(doc, index, ids);
+  return nearest ? nearest.reduce((a, d) => a + d, 0) / nearest.length : null;
+}
+
+/** 간격이 고른지: 가장 가까운 사람까지 거리가 서로 1.25배 안쪽 (발옆발 같은 이름은 이때만 뜻이 있다) */
+export function selectionSpacingEven(doc, index, ids) {
+  const nearest = nearestDistances(doc, index, ids);
+  if (!nearest) return false;
+  return Math.max(...nearest) <= Math.min(...nearest) * 1.25;
+}
+
+/** 간격을 target(m)으로: 가운데 기준으로 모양은 그대로 두고 늘이거나 줄인다 */
+export function setSpacing(doc, index, ids, target) {
+  const now = selectionSpacing(doc, index, ids);
+  if (!now || now < 0.01) return doc;
+  return scaleSelection(doc, index, ids, target / now);
+}
+
 /**
  * 회전: 대형(자리)은 그대로 두고 댄서가 자리를 따라 돈다.
  * 자리는 가운데를 기준으로 시계 방향 순서. steps = 1 이면 모두 시계 방향 다음 사람 자리로,

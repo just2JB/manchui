@@ -44,6 +44,22 @@ function labelTexture(text) {
   return { texture, aspect: w / 64 };
 }
 
+/** 리허설 조끼 번호 (검은 굵은 숫자, 바탕 투명) */
+function numberTexture(n) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#111";
+  ctx.font = `800 ${n >= 10 ? 80 : 104}px Pretendard, 'Noto Sans KR', sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(n), 64, 70);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 /** 사람 모양: 머리 · 몸통 · 팔 · 다리 (관절마다 그룹이라 자세를 바꿀 수 있다) */
 function makeFigure(geo, dancer) {
   const mat = new THREE.MeshStandardMaterial({ color: dancer.color, roughness: 0.55 });
@@ -71,6 +87,19 @@ function makeFigure(geo, dancer) {
   const visor = mesh(geo.visor, dark);
   visor.position.set(0, 0.82, 0.095);
   torso.add(visor);
+  // 리허설 조끼: 몸통에 흰 조끼, 앞 · 뒤에 번호
+  const bibMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.85 });
+  const bib = mesh(geo.bib, bibMat);
+  bib.position.y = 0.33;
+  torso.add(bib);
+  const numMat = new THREE.MeshBasicMaterial({ transparent: true });
+  for (const side of [1, -1]) {
+    const num = mesh(geo.bibNum, numMat);
+    num.castShadow = false;
+    num.position.set(0, 0.34, side * 0.166);
+    if (side < 0) num.rotation.y = Math.PI;
+    torso.add(num);
+  }
 
   const arms = [-1, 1].map((side) => {
     const shoulder = new THREE.Group();
@@ -118,7 +147,7 @@ function makeFigure(geo, dancer) {
   label.renderOrder = 10;
   root.add(label);
 
-  const figure = { root, hips, torso, arms, legs, ring, label, mat, dark, name: null, level: null };
+  const figure = { root, hips, torso, arms, legs, ring, label, mat, dark, bibMat, numMat, name: null, level: null, num: null };
   setLabel(figure, dancer.name);
   return figure;
 }
@@ -131,6 +160,14 @@ function setLabel(figure, name) {
   figure.label.material.map = texture;
   figure.label.material.needsUpdate = true;
   figure.label.scale.set(0.26 * aspect, 0.26, 1);
+}
+
+function setNumber(figure, n) {
+  if (figure.num === n) return;
+  figure.num = n;
+  figure.numMat.map?.dispose();
+  figure.numMat.map = numberTexture(n);
+  figure.numMat.needsUpdate = true;
 }
 
 function setPose(figure, level) {
@@ -158,7 +195,7 @@ function setPose(figure, level) {
 /** 이전 · 다음 대형 자리에 세우는 흐린 사람 (고를 수 없고 이름 없음) */
 function makeGhost(geo, dancer, opacity) {
   const g = makeFigure(geo, dancer);
-  for (const m of [g.mat, g.dark]) {
+  for (const m of [g.mat, g.dark, g.bibMat, g.numMat]) {
     m.transparent = true;
     m.opacity = opacity;
     m.depthWrite = false;
@@ -191,6 +228,9 @@ const snapFacing = (vx, vy) => {
 function disposeFigure(figure) {
   figure.mat.dispose();
   figure.dark.dispose();
+  figure.bibMat.dispose();
+  figure.numMat.map?.dispose();
+  figure.numMat.dispose();
   figure.label.material.map?.dispose();
   figure.label.material.dispose();
 }
@@ -423,6 +463,8 @@ const Formation3D = ({
 
     const geo = {
       torso: new THREE.CapsuleGeometry(0.15, 0.3, 4, 12),
+      bib: new THREE.CylinderGeometry(0.158, 0.158, 0.34, 20, 1, true),
+      bibNum: new THREE.PlaneGeometry(0.25, 0.25),
       head: new THREE.SphereGeometry(0.11, 16, 12),
       visor: new THREE.BoxGeometry(0.12, 0.04, 0.04),
       upperArm: new THREE.CapsuleGeometry(0.05, 0.22, 3, 8),
@@ -573,6 +615,7 @@ const Formation3D = ({
     if (!ctx || !ctx.stage) return;
     const { cx, cz } = ctx.stage;
     const alive = new Set();
+    const numbers = new Map(dancers.map((d, i) => [d.id, i + 1]));
     for (const dancer of dancers) {
       const p = positions?.[dancer.id];
       if (!p) continue;
@@ -585,6 +628,7 @@ const Formation3D = ({
       }
       f.mat.color.set(dancer.color);
       setLabel(f, dancer.name);
+      setNumber(f, numbers.get(dancer.id));
       setPose(f, p.level || 0);
       // 단상 · 계단 · 큐브 위에 있으면 그 높이에 선다
       f.root.position.set(p.x - cx, ctx.stage.heightAt(p.x, p.y), p.y - cz);
@@ -611,6 +655,7 @@ const Formation3D = ({
     const extra = [];
     const add = (dancer, at, opacity) => {
       const g = makeGhost(ctx.geo, dancer, opacity);
+      setNumber(g, dancers.indexOf(dancer) + 1);
       setPose(g, at.level || 0);
       g.root.position.set(at.x - cx, ctx.stage.heightAt(at.x, at.y), at.y - cz);
       g.root.rotation.y = (at.facing || 0) * DEG;

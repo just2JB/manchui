@@ -204,108 +204,6 @@
   color: var(--text-primary);
 }
 
-.detailOverlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-  box-sizing: border-box;
-}
-.detailModal {
-  background: var(--box-1);
-  border: 1px solid var(--box-3);
-  border-radius: 16px;
-  max-width: 420px;
-  width: 100%;
-  max-height: 90vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.detailHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--box-3);
-}
-.detailHeader h3 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.detailClose {
-  background: none;
-  border: none;
-  color: var(--text-gray);
-  font-size: 1.2rem;
-  cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-}
-.detailClose:hover {
-  color: var(--text-primary);
-}
-.detailBody {
-  padding: 20px;
-  overflow-y: auto;
-}
-.detailRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.detailRow .detailLabel {
-  min-width: 90px;
-  font-size: 13px;
-  color: var(--text-gray);
-}
-.detailRow span:last-child,
-.detailRow select {
-  flex: 1;
-  font-size: 14px;
-}
-.detailRow select {
-  padding: 6px 10px;
-  background: var(--box-2);
-  border: 1px solid var(--box-3);
-  border-radius: 8px;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-.detailRowFull {
-  flex-direction: column;
-  align-items: flex-start;
-}
-.detailWish {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-gray);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.detailFooter {
-  padding: 12px 20px;
-  border-top: 1px solid var(--box-3);
-}
-.detailDelete {
-  padding: 8px 16px;
-  font-size: 13px;
-  color: var(--brand-red);
-  background: transparent;
-  border: 1px solid var(--brand-red);
-  border-radius: 8px;
-  cursor: pointer;
-}
-.detailDelete:hover {
-  background: var(--brand-red);
-  color: var(--text-primary);
-}
 .adminJoin .configSave {
   margin-left: 5px;
   padding: 6px 10px;
@@ -737,7 +635,7 @@ body[data-club-theme="light"] .joinList__status.status-톡방초대완료 {
   position: fixed;
   left: 50%;
   bottom: calc(28px + var(--admin-tabbar-h, 0px));
-  z-index: 1000;
+  z-index: 1300;
   max-width: calc(100vw - 32px);
   margin: 0;
   padding: 10px 16px;

@@ -233,6 +233,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.aList__row--selected {
+  background: var(--admin-hover, rgba(255, 255, 255, 0.06));
+}
 .aList__row--head {
   min-height: 36px;
   border-top: 0;

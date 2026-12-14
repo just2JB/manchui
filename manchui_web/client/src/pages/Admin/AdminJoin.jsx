@@ -5,6 +5,7 @@ import apiClient, { serverUrl } from "../../api/apiClient";
 import { useAuth } from "../../context/AuthContext";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { LOADING_TEXT } from "../../constants/loadingText";
+import AdminPanel, { PanelRows } from "./AdminPanel";
 
 const STATUS_OPTIONS = ["신청", "입금확인", "톡방초대완료"];
 const SORT_OPTIONS = [
@@ -275,12 +276,17 @@ const AdminJoin = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("이 신청을 삭제하시겠습니까?")) return;
+    const target = joinData.find((d) => d._id === id);
+    if (!(await manchuiModal(`${target?.name ?? "이"} 신청을 삭제할까요?`, "confirm"))) return;
     try {
       await apiClient.delete(`/api/join/${id}`);
-      manchuiModal("삭제되었습니다.");
-      setDetailData(null);
-      fetchJoin();
+      // 상세를 보던 중이면 다음 신청으로 (마지막이면 닫기)
+      if (detailData?._id === id) {
+        const index = sortedList.findIndex((d) => d._id === id);
+        setDetailData(sortedList[index + 1] ?? sortedList[index - 1] ?? null);
+      }
+      setJoinData((prev) => prev.filter((d) => d._id !== id));
+      notify("삭제했어요");
     } catch (err) {
       manchuiModal(err.response?.data?.message || "삭제에 실패했습니다.");
     }
@@ -423,12 +429,15 @@ const AdminJoin = () => {
   const [copyNotice, setCopyNotice] = useState("");
   const copyTimer = useRef(null);
   useEffect(() => () => clearTimeout(copyTimer.current), []);
+  const notify = (message) => {
+    clearTimeout(copyTimer.current);
+    setCopyNotice(message);
+    copyTimer.current = setTimeout(() => setCopyNotice(""), 1600);
+  };
   const copyText = async (text, notice) => {
     if (!text) return;
     const ok = await writeClipboard(text);
-    clearTimeout(copyTimer.current);
-    setCopyNotice(ok ? notice : "복사하지 못했어요");
-    copyTimer.current = setTimeout(() => setCopyNotice(""), 1600);
+    notify(ok ? notice : "복사하지 못했어요");
   };
   /** 칸 클릭 = 그 칸 텍스트 복사 (드래그로 고르는 중이면 건너뜀) */
   const copyCell = (text) => {
@@ -771,99 +780,63 @@ const AdminJoin = () => {
         {copyNotice}
       </p>
 
-      {detailData && (
-        <div
-          className="detailOverlay"
-          onClick={() => setDetailData(null)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === "Escape" && setDetailData(null)}
-          aria-label="닫기"
-        >
-          <div className="detailModal" onClick={(e) => e.stopPropagation()}>
-            <div className="detailHeader">
-              <h3>신청 상세</h3>
-              <button
-                type="button"
-                className="detailClose"
-                onClick={() => setDetailData(null)}
+      {detailData
+        ? (() => {
+            const index = sortedList.findIndex((d) => d._id === detailData._id);
+            const status = detailData.status || "신청";
+            const contact = detailData.phone || detailData.kakaoId || detailData.contact;
+            return (
+              <AdminPanel
+                title={detailData.name}
+                sub={`${detailData.generation ?? currentGeneration}기 신청 · ${formatDate(detailData.applyAt)}`}
+                onClose={() => setDetailData(null)}
+                onPrev={index > 0 ? () => setDetailData(sortedList[index - 1]) : null}
+                onNext={index >= 0 && index < sortedList.length - 1 ? () => setDetailData(sortedList[index + 1]) : null}
+                footer={
+                  <button type="button" className="aList__btn aList__btn--danger" onClick={() => void handleDelete(detailData._id)}>
+                    신청 삭제
+                  </button>
+                }
               >
-                ✕
-              </button>
-            </div>
-            <div className="detailBody">
-              <div className="detailRow">
-                <span className="detailLabel">이름</span>
-                <span>{detailData.name}</span>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">학번</span>
-                <span>{detailData.studentId}</span>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">학적상태</span>
-                <span>{detailData.academicState}</span>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">학년</span>
-                <span>{detailData.grade}</span>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">단과대학</span>
-                <span>{detailData.college}</span>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">전공</span>
-                <span>{detailData.major}</span>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">연락처</span>
-                <span>{detailData.contact}</span>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">상태</span>
-                <select
-                  value={detailData.status || "신청"}
-                  onChange={(e) =>
-                    handleStatusChange(detailData._id, e.target.value)
-                  }
-                  disabled={updatingId === detailData._id}
-                >
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="detailRow">
-                <span className="detailLabel">신청일</span>
-                <span>{formatDate(detailData.applyAt)}</span>
-              </div>
-              {detailData.wish && (
-                <div className="detailRow detailRowFull">
-                  <span className="detailLabel">하고 싶은 활동</span>
-                  <p className="detailWish">{detailData.wish}</p>
-                </div>
-              )}
-            </div>
-            <div className="detailFooter">
-              <button
-                type="button"
-                className="detailDelete"
-                onClick={() => {
-                  if (window.confirm("이 신청을 삭제하시겠습니까?")) {
-                    handleDelete(detailData._id);
-                    setDetailData(null);
-                  }
-                }}
-              >
-                삭제
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                <section className="aPanel__section">
+                  <h3>상태</h3>
+                  <div className="aPanel__choices" role="group" aria-label="상태">
+                    {STATUS_OPTIONS.map((option) => (
+                      <button
+                        type="button"
+                        key={option}
+                        aria-pressed={status === option}
+                        disabled={updatingId === detailData._id}
+                        onClick={() => status !== option && void handleStatusChange(detailData._id, option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+                <section className="aPanel__section">
+                  <h3>정보 · 누르면 복사</h3>
+                  <PanelRows
+                    onCopy={(text) => void copyText(text, `복사됨 · ${text}`)}
+                    rows={[
+                      ["학번", detailData.studentId],
+                      ["학적 · 학년", [detailData.academicState, detailData.grade ? `${detailData.grade}학년` : ""].filter(Boolean).join(" · ")],
+                      ["단과대학", detailData.college],
+                      ["전공", detailData.major],
+                      ["연락처", contact],
+                    ]}
+                  />
+                </section>
+                {detailData.wish ? (
+                  <section className="aPanel__section">
+                    <h3>하고 싶은 활동</h3>
+                    <p className="aPanel__text">{detailData.wish}</p>
+                  </section>
+                ) : null}
+              </AdminPanel>
+            );
+          })()
+        : null}
     </div>
   );
 };

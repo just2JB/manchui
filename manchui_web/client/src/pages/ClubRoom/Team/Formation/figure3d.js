@@ -229,11 +229,16 @@ export function makeGhost(geo, dancer, opacity) {
 }
 
 /** 팔: 보통은 아래로 늘어지게, 만취 포즈면 한 팔을 들어 손이 입 위로 (몸통 기준이라 모든 몸 높이에서) */
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const TWIST_LEFT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+
 function setArms(figure) {
   const { lean = 0, lie = 0, level = 0 } = figure.armPose ?? {};
-  // 마실 때는 몸을 왼쪽으로 완전히 돌려 오른쪽 옆구리가 보는 쪽으로, 윗몸은 뒤로 젖힌다
-  figure.hips.rotation.y = figure.cheers ? Math.PI / 2 : 0;
-  figure.torso.rotation.set(figure.cheers ? lean - 0.4 * (1 - lie) : lean, 0, 0);
+  // 마실 때는 다리는 그대로, 윗몸은 곧게 세워 왼쪽으로 완전히 돌려 오른쪽 옆구리가 보는 쪽으로 · 뒤로 젖힌다
+  figure.torso.rotation.set(figure.cheers ? 0 : lean, 0, 0);
+  if (figure.cheers) {
+    figure.torso.quaternion.multiply(TWIST_LEFT).multiply(new THREE.Quaternion().setFromAxisAngle(X_AXIS, -0.4 * (1 - lie)));
+  }
   figure.arms.forEach((arm, i) => {
     if (figure.cheers && i === 0) {
       // 오른팔을 앞 위로 들고 팔꿈치를 굽혀 손이 입 위로
@@ -242,7 +247,7 @@ function setArms(figure) {
       return;
     }
     // 숙여도 팔은 아래로 늘어지게
-    arm.shoulder.rotation.set(-lean * 0.85, 0, (i === 0 ? -1 : 1) * 0.12);
+    arm.shoulder.rotation.set(figure.cheers ? 0 : -lean * 0.85, 0, (i === 0 ? -1 : 1) * 0.12);
     arm.elbow.rotation.set((-0.15 - Math.min(level, 2) * 0.2) * (1 - lie) - 0.05 * lie, 0, 0);
   });
 }

@@ -1,4 +1,4 @@
-const { LOGO_CID, getClientUrl, getServerUrl } = require("../emailAssets");
+const { LOGO_CID, getClientUrl } = require("../emailAssets");
 
 function escapeHtml(value) {
   return String(value)
@@ -18,14 +18,13 @@ function buildSignupVerificationEmail({
   const safeMinutes = escapeHtml(expiresMinutes);
   const clientUrl = getClientUrl();
   const safeClientUrl = clientUrl ? escapeHtml(clientUrl) : "";
-  const copyUrl = escapeHtml(`${getServerUrl()}/api/auth/email/copy/${code}`);
 
   const logoBlock = hasLogo
-    ? `<img src="cid:${LOGO_CID}" alt="만취" width="120" style="display:block;border:0;outline:none;text-decoration:none;width:120px;max-width:120px;height:auto;" />`
-    : `<p style="margin:0;font-size:16px;font-weight:800;letter-spacing:0.12em;color:#ffffff;">MANCHUI</p>`;
+    ? `<img src="cid:${LOGO_CID}" alt="MANCHUI" width="104" style="display:block;border:0;outline:none;text-decoration:none;width:104px;max-width:104px;height:auto;" />`
+    : `<span style="font-size:15px;font-weight:800;letter-spacing:0.14em;color:#ffffff;">MANCHUI</span>`;
 
   const siteLink = clientUrl
-    ? `<a href="${safeClientUrl}" style="color:#666666;text-decoration:none;">${safeClientUrl.replace(/^https?:\/\//, "")}</a>`
+    ? `<a href="${safeClientUrl}" style="color:#5c5c5c;text-decoration:underline;">${safeClientUrl.replace(/^https?:\/\//, "")}</a>`
     : "만취 동아리방";
 
   const text = [
@@ -37,6 +36,7 @@ function buildSignupVerificationEmail({
     "본인이 요청하지 않았다면 이 메일을 무시해 주세요.",
   ].join("\n");
 
+  const mono = "'SF Mono',SFMono-Regular,Menlo,Consolas,'Roboto Mono',monospace";
   const html = `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -46,42 +46,32 @@ function buildSignupVerificationEmail({
   <meta name="supported-color-schemes" content="dark" />
   <title>만취 이메일 인증</title>
 </head>
-<body style="margin:0;padding:0;background-color:#000000;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;">
+<body style="margin:0;padding:0;background-color:#000000;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;-webkit-text-size-adjust:100%;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">인증번호 ${safeCode} · ${safeMinutes}분 동안 유효</div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;">
     <tr>
-      <td align="center" style="padding:40px 20px;">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:440px;">
+      <td align="center" style="padding:48px 24px 40px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:420px;">
           <tr>
-            <td style="padding:0 0 36px;">${logoBlock}</td>
+            <td style="padding:0 0 56px;">${logoBlock}</td>
           </tr>
           <tr>
-            <td style="padding:0 0 8px;font-size:22px;line-height:1.35;font-weight:700;color:#ffffff;letter-spacing:-0.02em;">이메일 인증번호</td>
-          </tr>
-          <tr>
-            <td style="padding:0 0 24px;font-size:14px;line-height:1.6;color:#8a8a8a;">동아리방 회원가입 화면에 입력해 주세요.</td>
-          </tr>
-          <tr>
-            <td align="center" style="padding:28px 16px;background-color:#111111;border-radius:12px;border-top:2px solid #b30000;">
-              <span style="font-size:40px;line-height:1;font-weight:700;letter-spacing:0.24em;padding-left:0.24em;color:#ffffff;font-variant-numeric:tabular-nums;-webkit-user-select:all;user-select:all;">${safeCode}</span>
+            <td style="padding:0 0 14px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="width:20px;height:2px;background-color:#e0102a;font-size:0;line-height:0;">&nbsp;</td></tr></table>
             </td>
           </tr>
           <tr>
-            <td style="padding:12px 0 0;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" style="background-color:#ffffff;border-radius:10px;">
-                    <a href="${copyUrl}" style="display:block;padding:15px 0;font-size:15px;font-weight:700;line-height:1;color:#000000;text-decoration:none;">인증번호 복사</a>
-                  </td>
-                </tr>
-              </table>
-            </td>
+            <td style="padding:0 0 10px;font-size:13px;line-height:1.4;font-weight:600;color:#8c8c8c;">회원가입 인증번호</td>
           </tr>
           <tr>
-            <td style="padding:16px 0 0;font-size:13px;line-height:1.6;color:#8a8a8a;text-align:center;">${safeMinutes}분 동안 유효합니다.</td>
+            <td style="padding:0 0 28px;font-family:${mono};font-size:48px;line-height:1;font-weight:700;letter-spacing:0.16em;color:#ffffff;-webkit-user-select:all;user-select:all;">${safeCode}</td>
           </tr>
           <tr>
-            <td style="padding:40px 0 0;font-size:12px;line-height:1.7;color:#555555;border-bottom:0;">
-              본인이 요청하지 않았다면 이 메일을 무시해 주세요.<br />
+            <td style="padding:0 0 32px;font-size:13px;line-height:1.4;color:#5c5c5c;">${safeMinutes}분 동안 유효</td>
+          </tr>
+          <tr>
+            <td style="padding:20px 0 0;border-top:1px solid #1f1f1f;font-size:12px;line-height:1.7;color:#5c5c5c;">
+              요청하지 않았다면 이 메일은 무시해 주세요.<br />
               ${siteLink}
             </td>
           </tr>

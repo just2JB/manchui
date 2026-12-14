@@ -810,380 +810,189 @@
   justify-content: center;
   align-items: center;
   min-height: 100dvh;
-  padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 40px 24px calc(32px + env(safe-area-inset-bottom, 0px));
   gap: 0;
 }
 
-.teamInvite {
+/* ---------- 팀 초대: 카드 없이 글자 위주. 팀 색은 점과 곡장 동그라미에만 ---------- */
+.invite {
+  --invite-muted: var(--club-text-muted);
+  --invite-line: rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
   width: min(100%, 420px);
   margin: 0 auto;
+  color: var(--club-text);
 }
 
-.teamInvite__frame {
-  position: relative;
-  overflow: hidden;
-  padding: 28px 22px 22px;
-  border: 1px solid color-mix(in srgb, var(--team-accent) 32%, rgba(var(--club-ink-rgb, 255, 255, 255), 0.12));
-  border-radius: 4px;
-  background:
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--team-accent) 8%, #1a1414) 0%,
-      #121212 42%,
-      #101010 100%
-    );
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.35) inset,
-    0 24px 48px rgba(0, 0, 0, 0.45),
-    0 0 80px color-mix(in srgb, var(--team-accent) 12%, transparent);
-}
-
-.teamInvite--empty .teamInvite__frame {
-  --team-accent: #888;
-}
-
-.teamInvite__corner {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-color: color-mix(in srgb, var(--team-accent) 55%, transparent);
-  border-style: solid;
-  pointer-events: none;
-}
-
-.teamInvite__corner--tl {
-  top: 10px;
-  left: 10px;
-  border-width: 1px 0 0 1px;
-}
-
-.teamInvite__corner--tr {
-  top: 10px;
-  right: 10px;
-  border-width: 1px 1px 0 0;
-}
-
-.teamInvite__corner--bl {
-  bottom: 10px;
-  left: 10px;
-  border-width: 0 0 1px 1px;
-}
-
-.teamInvite__corner--br {
-  bottom: 10px;
-  right: 10px;
-  border-width: 0 1px 1px 0;
-}
-
-.teamInvite__stamp {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  z-index: 1;
+.invite__eyebrow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 58px;
-  height: 58px;
-  border: 2px solid color-mix(in srgb, var(--team-accent) 50%, transparent);
-  border-radius: 50%;
-  color: color-mix(in srgb, var(--team-accent) 75%, #fff);
-  font-size: 0.58rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  transform: rotate(-12deg);
-  opacity: 0.88;
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--team-accent) 12%, transparent);
-}
-
-.teamInvite__header {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding-right: 52px;
-  text-align: center;
-}
-
-.teamInvite__icon {
-  font-size: 1.65rem;
-  color: color-mix(in srgb, var(--team-accent) 70%, #fff);
-}
-
-.teamInvite__label {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--text-primary);
-}
-
-.teamInvite__from {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-more);
-}
-
-.teamInvite__divider {
-  position: relative;
-  z-index: 1;
-  height: 1px;
-  margin: 18px 0 20px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--team-accent) 45%, rgba(var(--club-ink-rgb, 255, 255, 255), 0.2)),
-    transparent
-  );
-}
-
-.teamInvite__teamBlock {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.teamInvite__swatch {
-  flex-shrink: 0;
-  width: 12px;
-  height: 52px;
-  margin-top: 4px;
-  border-radius: 999px;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--team-accent) 40%, transparent);
-}
-
-.teamInvite__teamText {
-  min-width: 0;
-}
-
-.teamInvite__teamLead {
-  margin: 0 0 6px;
-  font-size: 0.78rem;
-  color: var(--text-more);
-}
-
-.teamInvite__teamName {
-  margin: 0;
-  font-size: clamp(1.5rem, 5vw, 1.85rem);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  color: color-mix(in srgb, #fff 88%, var(--team-accent));
-  word-break: break-word;
-}
-
-.teamInvite__metaList {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
+  gap: 8px;
+  margin: 0 0 12px;
   font-size: 0.8rem;
-  color: var(--text-more);
+  font-weight: 600;
+  color: var(--invite-muted);
 }
 
-.teamInvite__metaList li {
-  position: relative;
-  padding-left: 12px;
-}
-
-.teamInvite__metaList li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 5px;
-  height: 5px;
+.invite__dot {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--team-accent) 65%, #fff);
+  background: var(--team-accent);
 }
 
-.teamInvite__intro {
-  position: relative;
-  z-index: 1;
-  margin-bottom: 22px;
+.invite__name {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 2.6rem);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
 }
 
-.teamInvite__introLabel {
-  margin: 0 0 8px;
-  font-size: 0.72rem;
+.invite__name--empty {
+  font-size: clamp(1.5rem, 6vw, 1.8rem);
+}
+
+.invite__members {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.invite__avatars {
+  display: flex;
+}
+
+.invite__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: -8px;
+  border: 2px solid var(--club-bg);
+  border-radius: 50%;
+  background: var(--club-surface-hi, var(--club-surface));
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-more);
+  color: var(--club-text);
 }
 
-/* 초대장: 다가오는 연습 */
-.teamInvite__practices {
+.invite__avatar:first-child {
+  margin-left: 0;
+}
+
+.invite__avatar--leader {
+  background: var(--team-accent);
+  color: #fff;
+}
+
+.invite__meta {
+  font-size: 0.875rem;
+  color: var(--invite-muted);
+}
+
+.invite__comment {
+  margin: 24px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.invite__section {
+  margin-top: 36px;
+}
+
+.invite__label {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--invite-muted);
+}
+
+.invite__practices {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
 }
 
-.teamInvite__practice {
+.invite__practice {
   display: grid;
-  grid-template-columns: 72px 52px minmax(0, 1fr);
+  grid-template-columns: 5.6em 4.6em 1fr;
   align-items: baseline;
   gap: 8px;
-  padding: 9px 0;
-  border-bottom: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
-  font-size: 0.86rem;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--invite-line);
+  font-size: 0.92rem;
 }
 
-.teamInvite__practiceDate {
-  color: var(--text-more);
+.invite__practiceDate {
   font-weight: 600;
+}
+
+.invite__practiceTime {
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.teamInvite__practiceTime {
-  color: var(--text-primary);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.teamInvite__practicePlace {
+.invite__practicePlace {
   min-width: 0;
+  text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-more);
-  text-align: right;
+  color: var(--invite-muted);
 }
 
-.teamInvite__practiceEmpty,
-.teamInvite__practiceMore {
-  margin: 8px 0 0;
-  font-size: 0.8rem;
-  color: var(--text-more);
+.invite__practicePlace.is-unset {
+  opacity: 0.6;
 }
 
-.teamInvite__message {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  padding: 14px 16px;
-  border-left: 2px solid color-mix(in srgb, var(--team-accent) 45%, transparent);
-  border-radius: 0 10px 10px 0;
-  background: rgba(0, 0, 0, 0.22);
+.invite__empty {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  color: var(--invite-muted);
 }
 
-.teamInvite__message p {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.65;
-  color: var(--text-gray);
-  white-space: pre-wrap;
-  word-break: break-word;
+.invite__actions {
+  margin-top: 40px;
 }
 
-.teamInvite__footer {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.invite__note {
+  margin: 0 0 10px;
+  font-size: 0.875rem;
+  color: var(--invite-muted);
 }
 
-.teamInvite__status {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.6;
-  text-align: center;
-  color: var(--text-more);
-}
-
-.teamInvite__status--member {
-  color: color-mix(in srgb, #fff 75%, var(--team-accent));
-}
-
-.teamInvite__acceptBtn {
+.invite__btn {
+  display: block;
   width: 100%;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--team-accent) 42%, var(--club-accent));
-  border-radius: var(--club-radius-sm);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--team-accent) 22%, var(--club-accent)) 0%,
-    rgba(var(--club-accent-rgb, 255, 69, 58), 0.92) 100%
-  );
-  color: var(--club-on-accent, #fff);
+  padding: 15px 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--club-primary);
+  color: var(--club-on-primary);
   font: inherit;
-  font-size: 0.98rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow:
-    0 8px 24px rgba(var(--club-accent-rgb, 255, 69, 58), 0.28),
-    inset 0 1px 0 rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
-  transition:
-    filter 0.2s ease,
-    transform 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
-.teamInvite__acceptBtn:hover:not(:disabled) {
-  filter: brightness(1.06);
+.invite__btn:hover:not(:disabled) {
+  opacity: 0.88;
 }
 
-.teamInvite__acceptBtn:active:not(:disabled) {
-  transform: scale(0.99);
+.invite__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
-.teamInvite__acceptBtn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.teamInvite__acceptBtn--muted {
-  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.06);
-  border-color: rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
-  box-shadow: none;
-  color: var(--text-primary);
-}
-
-.teamInvite__plainBtn {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
-  border-radius: var(--club-radius-sm);
+.invite__btn--outline {
   background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.teamInvite__plainBtn:hover {
-  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.05);
-  border-color: rgba(var(--club-ink-rgb, 255, 255, 255), 0.22);
-}
-
-.teamInvite__sign {
-  position: relative;
-  z-index: 1;
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(var(--club-ink-rgb, 255, 255, 255), 0.28);
+  color: var(--club-text);
+  box-shadow: inset 0 0 0 1px var(--club-border);
 }
 
 .teamDetailHero {

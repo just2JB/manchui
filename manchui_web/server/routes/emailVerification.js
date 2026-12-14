@@ -4,7 +4,6 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const EmailVerification = require("../models/EmailVerification");
 const { sendSignupVerificationEmail, formatMailError } = require("../utils/mail");
-const { buildEmailCodeCopyPage } = require("../utils/emailTemplates/emailCodeCopyPage");
 
 const router = express.Router();
 
@@ -55,14 +54,6 @@ async function findRegisteredUserByEmail(email) {
     email: { $regex: new RegExp(`^${normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
   });
 }
-
-router.get("/email/copy/:code", (req, res) => {
-  const code = String(req.params.code || "").trim();
-  if (!/^\d{6}$/.test(code)) {
-    return res.status(400).send("올바르지 않은 인증번호입니다.");
-  }
-  res.type("html").send(buildEmailCodeCopyPage(code));
-});
 
 router.post("/email/send-code", async (req, res) => {
   try {

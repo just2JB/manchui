@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { IoMailOpenOutline } from "react-icons/io5";
 import apiClient from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
 import ClubPageSkeleton from "../ClubPageSkeleton";
@@ -19,6 +18,7 @@ import {
 import "./Team.css";
 
 const INVITE_PRACTICE_LIMIT = 5;
+const INVITE_AVATAR_LIMIT = 5;
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
 function formatInviteDate(dateKey) {
@@ -81,19 +81,14 @@ const TeamJoin = () => {
   if (notFound || !team) {
     return (
       <div className="teamPage teamPage--join">
-        <article className="teamInvite teamInvite--empty">
-          <div className="teamInvite__frame">
-            <span className="teamDetailHero__logoMark" aria-hidden />
-            <header className="teamInvite__header">
-              <IoMailOpenOutline className="teamInvite__icon" aria-hidden />
-              <p className="teamInvite__label">초대장을 찾을 수 없음</p>
-            </header>
-            <p className="teamInvite__status">
-              초대 링크가 만료되었거나 팀을 찾을 수 없습니다.
-            </p>
+        <article className="invite">
+          <p className="invite__eyebrow">팀 초대</p>
+          <h1 className="invite__name invite__name--empty">초대 링크를 찾을 수 없어요</h1>
+          <p className="invite__comment">링크가 만료됐거나 팀이 삭제됐어요.</p>
+          <div className="invite__actions">
             <button
               type="button"
-              className="teamInvite__plainBtn"
+              className="invite__btn invite__btn--outline"
               onClick={() => nav("/club/team")}
             >
               팀 목록으로
@@ -110,127 +105,111 @@ const TeamJoin = () => {
   const leaderName = getLeaderName(team);
   const upcoming = getUpcomingPractices(practices, { limit: 0 });
   const shownPractices = upcoming.slice(0, INVITE_PRACTICE_LIMIT);
-  const comment = isDefaultComment(team.comment)
-    ? "아직 팀 소개가 없습니다."
-    : team.comment;
+  const comment = isDefaultComment(team.comment) ? "" : team.comment;
+  // 곡장을 맨 앞에
+  const avatarMembers = [...members]
+    .sort(
+      (a, b) =>
+        Number(String(b?._id ?? b) === String(team.leaderId)) -
+        Number(String(a?._id ?? a) === String(team.leaderId)),
+    )
+    .slice(0, INVITE_AVATAR_LIMIT);
 
   return (
     <div className="teamPage teamPage--join">
       <article
-        className="teamInvite"
+        className="invite"
         style={{ "--team-accent": accent }}
         aria-labelledby="team-invite-title"
       >
-        <div className="teamInvite__frame">
-          <span className="teamDetailHero__logoMark" aria-hidden />
-          <span className="teamInvite__corner teamInvite__corner--tl" aria-hidden />
-          <span className="teamInvite__corner teamInvite__corner--tr" aria-hidden />
-          <span className="teamInvite__corner teamInvite__corner--bl" aria-hidden />
-          <span className="teamInvite__corner teamInvite__corner--br" aria-hidden />
+        <p className="invite__eyebrow">
+          <span className="invite__dot" aria-hidden />
+          팀 초대
+        </p>
+        <h1 id="team-invite-title" className="invite__name">
+          {team.name}
+        </h1>
 
-          <div className="teamInvite__stamp" aria-hidden>
-            <span>INVITE</span>
-          </div>
-
-          <header className="teamInvite__header">
-            <IoMailOpenOutline className="teamInvite__icon" aria-hidden />
-            <p className="teamInvite__label">팀 초대장</p>
-            <p className="teamInvite__from">MANCHUI · 동아리방</p>
-          </header>
-
-          <div className="teamInvite__divider" aria-hidden />
-
-          <div className="teamInvite__teamBlock">
-            <span
-              className="teamInvite__swatch"
-              style={{ background: accent }}
-              aria-hidden
-            />
-            <div className="teamInvite__teamText">
-              <p className="teamInvite__teamLead">아래 팀에 초대되었습니다</p>
-              <h1 id="team-invite-title" className="teamInvite__teamName">
-                {team.name}
-              </h1>
-            </div>
-          </div>
-
-          <ul className="teamInvite__metaList">
-            <li>현재 멤버 {members.length}명</li>
-            {leaderName ? <li>곡장 {leaderName}</li> : null}
-          </ul>
-
-          <div className="teamInvite__intro">
-            <p className="teamInvite__introLabel">팀 소개</p>
-            <blockquote className="teamInvite__message">
-              <p>{comment}</p>
-            </blockquote>
-          </div>
-
-          <div className="teamInvite__intro">
-            <p className="teamInvite__introLabel">다가오는 연습</p>
-            {shownPractices.length === 0 ? (
-              <p className="teamInvite__practiceEmpty">아직 잡힌 연습이 없어요.</p>
-            ) : (
-              <ul className="teamInvite__practices">
-                {shownPractices.map((practice) => {
-                  const place = String(practice.place ?? "").trim();
-                  return (
-                    <li key={practice._id} className="teamInvite__practice">
-                      <span className="teamInvite__practiceDate">
-                        {formatInviteDate(practice.dateKey)}
-                      </span>
-                      <span className="teamInvite__practiceTime">
-                        {formatPracticeTimeShort(practice.time)}
-                      </span>
-                      <span className="teamInvite__practicePlace">
-                        {place && place !== "미확정" ? place : "장소 미정"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {upcoming.length > shownPractices.length ? (
-              <p className="teamInvite__practiceMore">
-                외 {upcoming.length - shownPractices.length}개
-              </p>
-            ) : null}
-          </div>
-
-          <footer className="teamInvite__footer">
-            {alreadyMember ? (
-              <>
-                <p className="teamInvite__status teamInvite__status--member">
-                  이미 이 팀의 멤버입니다.
-                </p>
-                <button
-                  type="button"
-                  className="teamInvite__plainBtn"
-                  onClick={() => nav(`/club/team/${teamId}`, { replace: true })}
+        <div className="invite__members">
+          {avatarMembers.length > 0 ? (
+            <span className="invite__avatars" aria-hidden>
+              {avatarMembers.map((member, i) => (
+                <span
+                  key={String(member?._id ?? i)}
+                  className={`invite__avatar ${
+                    String(member?._id ?? member) === String(team.leaderId)
+                      ? "invite__avatar--leader"
+                      : ""
+                  }`.trim()}
                 >
-                  팀으로 이동
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="teamInvite__status">
-                  아래 버튼을 눌러 초대를 수락하고
-                  <br />
-                  팀에 합류할 수 있습니다.
-                </p>
-                <button
-                  type="button"
-                  className="teamInvite__acceptBtn"
-                  onClick={() => void handleJoin()}
-                  disabled={joining}
-                >
-                  {joining ? "가입 중…" : "초대 수락 · 팀 가입"}
-                </button>
-              </>
-            )}
-          </footer>
+                  {getMemberDisplayName(member).slice(0, 1)}
+                </span>
+              ))}
+            </span>
+          ) : null}
+          <span className="invite__meta">
+            멤버 {members.length}명{leaderName ? ` · 곡장 ${leaderName}` : ""}
+          </span>
+        </div>
 
-          <p className="teamInvite__sign">Manchui Band Club Room</p>
+        {comment ? <p className="invite__comment">{comment}</p> : null}
+
+        <section className="invite__section" aria-labelledby="team-invite-practices">
+          <h2 id="team-invite-practices" className="invite__label">
+            다가오는 연습
+          </h2>
+          {shownPractices.length === 0 ? (
+            <p className="invite__empty">아직 잡힌 연습이 없어요.</p>
+          ) : (
+            <ul className="invite__practices">
+              {shownPractices.map((practice) => {
+                const place = String(practice.place ?? "").trim();
+                const hasPlace = place && place !== "미확정";
+                return (
+                  <li key={practice._id} className="invite__practice">
+                    <span className="invite__practiceDate">
+                      {formatInviteDate(practice.dateKey)}
+                    </span>
+                    <span className="invite__practiceTime">
+                      {formatPracticeTimeShort(practice.time)}
+                    </span>
+                    <span
+                      className={`invite__practicePlace ${hasPlace ? "" : "is-unset"}`.trim()}
+                    >
+                      {hasPlace ? place : "장소 미정"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {upcoming.length > shownPractices.length ? (
+            <p className="invite__empty">외 {upcoming.length - shownPractices.length}개</p>
+          ) : null}
+        </section>
+
+        <div className="invite__actions">
+          {alreadyMember ? (
+            <>
+              <p className="invite__note">이미 이 팀 멤버예요.</p>
+              <button
+                type="button"
+                className="invite__btn invite__btn--outline"
+                onClick={() => nav(`/club/team/${teamId}`, { replace: true })}
+              >
+                팀으로 이동
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="invite__btn"
+              onClick={() => void handleJoin()}
+              disabled={joining}
+            >
+              {joining ? "가입 중…" : "팀 가입하기"}
+            </button>
+          )}
         </div>
       </article>
     </div>

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
@@ -16,6 +15,7 @@ import {
 } from "../ClubRoom/Team/teamCalendarUtils";
 import TeamListCard from "../ClubRoom/Team/TeamListCard";
 import AdminPracticePlace from "./AdminPracticePlace";
+import AdminPanel from "./AdminPanel";
 import "./adminList.css";
 import "./AdminTeam.css";
 
@@ -199,8 +199,10 @@ const AdminTeam = () => {
     }
   }, []);
 
+  const detailIndex = detailTeamId ? filteredTeams.findIndex((team) => String(team._id) === String(detailTeamId)) : -1;
   const openDetail = (teamId) => {
     setDetailTeamId(teamId);
+    setDeleteNameInput("");
     void loadDetail(teamId);
   };
 
@@ -211,15 +213,6 @@ const AdminTeam = () => {
     setDetailError("");
     setDeleteNameInput("");
   };
-
-  useEffect(() => {
-    if (!detailTeamId) return undefined;
-    const onKey = (event) => {
-      if (event.key === "Escape") closeDetail();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [detailTeamId]);
 
   const handleDeleteTeam = async () => {
     if (!detailTeam || deleting) return;
@@ -328,6 +321,7 @@ const AdminTeam = () => {
                   className="aList__tab"
                   onClick={() => setTab(value)}
                 >
+                  <span className="aDot" data-tone={value === "active" ? "progress" : undefined} aria-hidden />
                   {label}
                   <span>{count}</span>
                 </button>
@@ -422,20 +416,18 @@ const AdminTeam = () => {
             )}
           </div>
 
-          {detailTeamId
-            ? createPortal(
-                <div
-                  className="adminTeam__overlay"
-                  role="presentation"
-                  onClick={closeDetail}
-                >
-                  <div
-                    className="adminTeam__modal"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="admin-team-detail-title"
-                    onClick={(event) => event.stopPropagation()}
-                  >
+          {detailTeamId ? (
+            <AdminPanel
+              title={detailTeam?.name ?? "팀"}
+              sub={
+                detailTeam
+                  ? `곡장 ${detailTeam.leader?.username || detailTeam.leader?.Identification || "—"} · 멤버 ${detailTeam.members?.length ?? 0}명 · 생성 ${formatDateTimeKo(detailTeam.createdAt)}`
+                  : ""
+              }
+              onClose={closeDetail}
+              onPrev={detailIndex > 0 ? () => openDetail(filteredTeams[detailIndex - 1]._id) : null}
+              onNext={detailIndex >= 0 && detailIndex < filteredTeams.length - 1 ? () => openDetail(filteredTeams[detailIndex + 1]._id) : null}
+            >
                     {detailLoading ? (
                       <p className="adminTeam__status">
                         상세 정보 불러오는 중…
@@ -444,32 +436,6 @@ const AdminTeam = () => {
                       <p className="adminTeam__error">{detailError}</p>
                     ) : detailTeam ? (
                       <>
-                        <div className="adminTeam__modalHead">
-                          <div>
-                            <h2
-                              id="admin-team-detail-title"
-                              className="adminTeam__modalTitle"
-                            >
-                              {detailTeam.name}
-                            </h2>
-                            <p className="adminTeam__modalMeta">
-                              곡장{" "}
-                              {detailTeam.leader?.username ||
-                                detailTeam.leader?.Identification ||
-                                "—"}{" "}
-                              · 멤버 {detailTeam.members?.length ?? 0}명 · 생성{" "}
-                              {formatDateTimeKo(detailTeam.createdAt)}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            className="adminTeam__modalClose"
-                            onClick={closeDetail}
-                          >
-                            닫기
-                          </button>
-                        </div>
-
                         <section className="adminTeam__section">
                           <h3 className="adminTeam__sectionTitle">팀 정보</h3>
                           <dl className="adminTeam__infoList">
@@ -597,11 +563,8 @@ const AdminTeam = () => {
                         </section>
                       </>
                     ) : null}
-                  </div>
-                </div>,
-                document.body,
-              )
-            : null}
+            </AdminPanel>
+          ) : null}
         </>
       )}
     </div>

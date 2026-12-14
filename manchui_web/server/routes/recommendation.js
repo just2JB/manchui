@@ -144,6 +144,9 @@ function serializeRec(doc, userId, likedSet, scrapedSet, isExecutive = false) {
       authorIdStr = String(o.authorId);
     }
   }
+  if (!authorName && o.authorLabel) {
+    authorName = o.authorLabel;
+  }
   const plain = { ...o };
   delete plain.authorId;
   const tags = mergedTagsFromDoc(plain);

@@ -4,11 +4,13 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { tagsToTagLine } from "../ClubRoom/Recommend/hashtagUtils";
 import AdminRecommendRowSkeleton from "./AdminRecommendRowSkeleton";
+import AdminPanel from "./AdminPanel";
+import { useAdminToast } from "./useAdminToast";
+import "./adminList.css";
 import "./AdminRecommend.css";
 
 const PAGE_SIZE = 20;
@@ -25,6 +27,7 @@ const emptyForm = () => ({
 
 const AdminRecommend = () => {
   const modal = useManchuiModal();
+  const { toast, showToast } = useAdminToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -173,7 +176,7 @@ const AdminRecommend = () => {
         `/api/recommendations/${editingId}`,
         form,
       );
-      await modal("수정되었습니다.");
+      showToast("저장했어요");
       closeForm();
       reloadList();
     } catch (err) {
@@ -187,107 +190,89 @@ const AdminRecommend = () => {
     if (!(await modal("이 추천을 삭제할까요?", "confirm"))) return;
     try {
       await apiClient.delete(`/api/recommendations/${it._id}`);
-      await modal("삭제되었습니다.");
+      showToast("삭제했어요");
+      if (String(editingId) === String(it._id)) closeForm();
       setItems((prev) => prev.filter((row) => String(row._id) !== String(it._id)));
     } catch (err) {
       await modal(err?.response?.data?.message || "삭제에 실패했습니다.");
     }
   };
 
-  const formModal =
-    formOpen &&
-    createPortal(
-      <div
-        className="adminRecommend__overlay"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="admin-rec-modal-title"
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) closeForm();
-        }}
-      >
-        <div className="adminRecommend__modal">
-          <h2 id="admin-rec-modal-title" className="adminRecommend__modalTitle">
-            추천 수정 (관리)
-          </h2>
-          <form onSubmit={handleSubmit}>
-            <div className="adminRecommend__field">
-              <label htmlFor="rec-title">제목 *</label>
-              <input
-                id="rec-title"
-                value={form.title}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, title: e.target.value }))
-                }
-                required
-              />
-            </div>
-            <div className="adminRecommend__field">
-              <label htmlFor="rec-url">영상 링크 *</label>
-              <input
-                id="rec-url"
-                type="text"
-                value={form.videoUrl}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, videoUrl: e.target.value }))
-                }
-                placeholder="https://…"
-                required
-              />
-            </div>
-            <div className="adminRecommend__field">
-              <label htmlFor="rec-body">추천 설명</label>
-              <textarea
-                id="rec-body"
-                value={form.body}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, body: e.target.value }))
-                }
-              />
-            </div>
-            <div className="adminRecommend__field">
-              <label htmlFor="rec-tags">태그</label>
-              <input
-                id="rec-tags"
-                type="text"
-                value={form.tagLine}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, tagLine: e.target.value }))
-                }
-                placeholder="#공연 #락킹 #힙합"
-              />
-            </div>
-            <div className="adminRecommend__modalActions">
-              <button
-                type="button"
-                className="adminRecommend__btn adminRecommend__btn--ghost"
-                onClick={closeForm}
-              >
-                취소
-              </button>
-              <button
-                type="submit"
-                className="adminRecommend__btn"
-                disabled={saving}
-              >
-                {saving ? "저장 중…" : "저장"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>,
-      document.body,
-    );
+  const editing = formOpen ? items.find((it) => String(it._id) === String(editingId)) : null;
+  const formPanel = formOpen ? (
+    <AdminPanel
+      title="추천 수정"
+      sub={editing ? `${editing.authorName || "작성자 없음"} · 좋아요 ${editing.likeCount ?? 0}` : ""}
+      onClose={closeForm}
+      footer={
+        <>
+          {editing ? (
+            <button type="button" className="aList__btn aList__btn--danger adminRecommend__panelDelete" onClick={() => void handleDelete(editing)}>
+              삭제
+            </button>
+          ) : null}
+          <button type="submit" form="adminRecEditForm" className="aList__btn aList__btn--primary" disabled={saving}>
+            {saving ? "저장 중…" : "저장"}
+          </button>
+        </>
+      }
+    >
+      <form id="adminRecEditForm" className="adminRecommend__form" onSubmit={handleSubmit}>
+      <div className="adminRecommend__field">
+        <label htmlFor="rec-title">제목 *</label>
+        <input
+          id="rec-title"
+          value={form.title}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, title: e.target.value }))
+          }
+          required
+        />
+      </div>
+      <div className="adminRecommend__field">
+        <label htmlFor="rec-url">영상 링크 *</label>
+        <input
+          id="rec-url"
+          type="text"
+          value={form.videoUrl}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, videoUrl: e.target.value }))
+          }
+          placeholder="https://…"
+          required
+        />
+      </div>
+      <div className="adminRecommend__field">
+        <label htmlFor="rec-body">추천 설명</label>
+        <textarea
+          id="rec-body"
+          value={form.body}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, body: e.target.value }))
+          }
+        />
+      </div>
+      <div className="adminRecommend__field">
+        <label htmlFor="rec-tags">태그</label>
+        <input
+          id="rec-tags"
+          type="text"
+          value={form.tagLine}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, tagLine: e.target.value }))
+          }
+          placeholder="#공연 #락킹 #힙합"
+        />
+      </div>
+      </form>
+    </AdminPanel>
+  ) : null;
 
   const showTable = loading || items.length > 0;
 
   return (
     <div className="adminRecommend">
-      <h1 className="adminRecommend__pageTitle">곡 추천 관리</h1>
-      <p className="adminRecommend__lead">
-        부원이 클럽룸에서 등록한 추천을 검색·수정·삭제합니다. 새 글은 동아리방
-        &gt; 추천에서 누구나 등록할 수 있습니다.
-      </p>
+      <h1 className="admin-page-heading">곡 추천</h1>
 
       <div className="adminRecommend__toolbar">
         <input
@@ -320,7 +305,7 @@ const AdminRecommend = () => {
                     <AdminRecommendRowSkeleton key={`sk-init-${i}`} />
                   ))
                 : items.map((it) => (
-                    <tr key={it._id}>
+                    <tr key={it._id} className={String(editingId) === String(it._id) ? "adminRecommend__row--selected" : undefined}>
                       <td>{it.title}</td>
                       <td>{it.authorName || "—"}</td>
                       <td>
@@ -378,7 +363,8 @@ const AdminRecommend = () => {
         </div>
       )}
 
-      {formModal}
+      {formPanel}
+      {toast}
     </div>
   );
 };

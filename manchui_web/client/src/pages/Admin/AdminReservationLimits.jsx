@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { useAdminToast } from "./useAdminToast";
 import "./adminList.css";
 import "./AdminReservationLimits.css";
 import { LOADING_TEXT } from "../../constants/loadingText";
@@ -18,6 +19,7 @@ const memberMatchesQuery = (u, rawQ) => {
 
 const AdminReservationLimits = () => {
   const modal = useManchuiModal();
+  const { toast, showToast } = useAdminToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [defaultLimit, setDefaultLimit] = useState("3");
@@ -85,7 +87,7 @@ const AdminReservationLimits = () => {
         "/api/reservation/admin/limits/default",
         { limit: n },
       );
-      await modal("기본 예약 제한이 저장되었습니다.", "alert");
+      showToast("기본 제한을 저장했어요");
       await loadLimits();
     } catch (e) {
       await modal(
@@ -112,6 +114,7 @@ const AdminReservationLimits = () => {
         `/api/reservation/admin/limits/users/${userId}`,
         body,
       );
+      showToast(trimmed === "" ? "기본 제한으로 돌렸어요" : "저장했어요");
       await loadLimits();
     } catch (e) {
       await modal(
@@ -341,6 +344,7 @@ const AdminReservationLimits = () => {
           </div>
         </>
       )}
+      {toast}
     </section>
   );
 };

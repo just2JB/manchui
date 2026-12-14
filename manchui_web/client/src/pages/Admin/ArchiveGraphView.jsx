@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { IoArrowBackOutline, IoChevronForward, IoCloseOutline, IoOptionsOutline, IoRefreshOutline } from "react-icons/io5";
 import ArchiveGraph from "./ArchiveGraph.jsx";
-import { DEFAULT_GRAPH_SETTINGS, GRAPH_COLORS, buildArchiveGraph, localGraph } from "./archiveGraphData.js";
+import { DEFAULT_GRAPH_SETTINGS, GRAPH_COLORS, buildArchiveGraph } from "./archiveGraphData.js";
 
 /** 설정을 브라우저에 기억 */
 const useGraphSettings = (storageKey, overrides = {}) => {
@@ -137,37 +137,6 @@ export const ArchiveGraphView = ({ events, loading, error, onOpen, onExit }) => 
         </button>
       )}
       <p className="archiveGraphView__hint">드래그로 이동 · 휠/두 손가락으로 확대 · 노드를 누르면 열려요 · 본문에 [[기록 이름]]을 쓰면 연결돼요</p>
-    </section>
-  );
-};
-
-/** 기록 상세의 로컬 그래프 */
-export const ArchiveLocalGraph = ({ events, recordId, activeNoticeId, onOpen }) => {
-  const [settings, setSettings, reset] = useGraphSettings("manchui.archiveGraph.local", { depth: 2, linkDistance: 50, repelForce: 120 });
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [open, setOpen] = useState(() => localStorage.getItem("manchui.archiveGraph.localOpen") !== "0");
-  useEffect(() => { try { localStorage.setItem("manchui.archiveGraph.localOpen", open ? "1" : "0"); } catch { /* 무시 */ } }, [open]);
-  const { showNotices, showBranches, chainBranches, showTags, showGroups, showGhosts } = settings;
-  const full = useMemo(() => buildArchiveGraph(events, { showNotices, showBranches, chainBranches, showTags, showGroups, showGhosts, query: "", showOrphans: true }),
-    [events, showNotices, showBranches, chainBranches, showTags, showGroups, showGhosts]);
-  const graph = useMemo(() => localGraph(full, `r:${recordId}`, settings.depth), [full, recordId, settings.depth]);
-  const focusId = activeNoticeId && showNotices ? `n:${activeNoticeId}` : `r:${recordId}`;
-  return (
-    <section className="archiveLocalGraph" aria-label="연관 그래프">
-      <div className="archiveLocalGraph__head">
-        <button type="button" className="archiveLocalGraph__title" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <IoChevronForward aria-hidden />연관 그래프
-          <span>{graph.nodes.length ? `${graph.nodes.length - 1}개 연결` : ""}</span>
-        </button>
-        {open ? <button type="button" className="graphPanel__icon" aria-label="로컬 그래프 설정" aria-pressed={panelOpen}
-          onClick={() => setPanelOpen((v) => !v)}><IoOptionsOutline aria-hidden /></button> : null}
-      </div>
-      {open ? <div className="archiveLocalGraph__body">
-        <ArchiveGraph graph={graph} settings={settings} onOpen={onOpen} focusId={focusId}
-          layoutKey={`local:${recordId}`} label="연관 그래프" key={recordId} />
-        {panelOpen ? <GraphSettingsPanel local settings={settings} onChange={setSettings} onReset={reset}
-          onClose={() => setPanelOpen(false)} /> : null}
-      </div> : null}
     </section>
   );
 };

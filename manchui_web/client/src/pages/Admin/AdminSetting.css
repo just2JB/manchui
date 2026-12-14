@@ -22,6 +22,10 @@
     grid-template-columns: 260px minmax(0, 1fr);
     gap: 40px;
   }
+  .aSet__section--wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
 }
 
 .aSet__about {
@@ -252,40 +256,135 @@
   cursor: default;
 }
 
-/* 주요 행적: 연도 칸 하나 = 연도 + 항목(한 줄에 하나) */
-.aSet__history {
+/* ---------- 주요 행적: 한 칸에 쓰기 + 메인 미리보기 + 아래 저장 막대 ---------- */
+.aHist {
+  display: grid;
   gap: 14px;
 }
-.aSet__historyYear {
+.aHist__grid {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 860px) {
+  .aHist__grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.aHist__write {
   display: grid;
   gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--set-line);
-  border-radius: 12px;
+  min-width: 0;
 }
-.aSet__historyHead {
+.aHist__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.aHist__area {
+  width: 100%;
+  height: auto;
+  min-height: 280px;
+  padding: 10px 12px;
+  resize: vertical;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  tab-size: 2;
+}
+.aHist__area[aria-invalid="true"] {
+  border-color: var(--brand-red, #ff4545);
+}
+.aHist__help {
+  margin: 0;
+  color: var(--text-more);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+.aHist__errors {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--brand-red, #ff4545);
+  font-size: 0.8rem;
+}
+.aHist__preview {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--box-1);
+}
+@media (min-width: 860px) {
+  .aHist__preview {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+}
+.aHist__previewHead {
+  margin: 0;
+  color: var(--text-more);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.aHist__hidden,
+.aHist__empty {
+  margin: 0;
+  color: var(--text-more);
+  font-size: 0.78rem;
+}
+.aHist__years {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aHist__years h4 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.aHist__years ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.aHist__years strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.aHist__foot {
+  display: flex;
+  justify-content: flex-start;
+}
+.aHist__bar {
+  position: sticky;
+  bottom: calc(12px + var(--admin-tabbar-h, 0px));
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--box-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
-.aSet__historyYearInput {
-  flex: 0 1 180px;
+.aHist__bar > span {
+  flex: 1;
   min-width: 0;
-  font-weight: 700;
-}
-.aSet__historyCount {
-  margin-left: auto;
-  font-size: 0.78rem;
-  color: var(--text-more, #9a9a9a);
-  font-variant-numeric: tabular-nums;
-}
-.aSet__historyCount[data-over] {
-  color: #ff6b6b;
-}
-.aSet__historyHead .aSet__ruleTools {
-  padding-top: 0;
-}
-.aSet__warn {
-  color: #ff6b6b;
-  text-align: right;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
 }

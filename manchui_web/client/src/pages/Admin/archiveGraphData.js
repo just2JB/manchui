@@ -191,44 +191,6 @@ export const buildArchiveGraph = (events, settings = DEFAULT_GRAPH_SETTINGS) => 
   };
 };
 
-/** 로컬 그래프: center 에서 depth 단계 안에 이어진 노드만. */
-export const localGraph = (graph, centerId, depth = 1) => {
-  if (!graph.nodes.some((n) => n.id === centerId)) return { nodes: [], links: [] };
-  const adj = new Map();
-  for (const l of graph.links) {
-    if (!adj.has(l.source)) adj.set(l.source, []);
-    if (!adj.has(l.target)) adj.set(l.target, []);
-    adj.get(l.source).push(l.target);
-    adj.get(l.target).push(l.source);
-  }
-  const flow = new Map();
-  for (const l of graph.links) {
-    if (l.kind !== "flow") continue;
-    if (!flow.has(l.source)) flow.set(l.source, []);
-    flow.get(l.source).push(l.target);
-  }
-  const seen = new Set([centerId]);
-  // 갈래 줄기(날짜순 항목)는 깊이를 쓰지 않고 끝까지 따라간다
-  const followFlow = (ids) => {
-    const out = [...ids];
-    for (let k = 0; k < out.length; k += 1) for (const to of flow.get(out[k]) ?? []) if (!seen.has(to)) { seen.add(to); out.push(to); }
-    return out;
-  };
-  let frontier = followFlow([centerId]);
-  for (let d = 0; d < depth && frontier.length; d += 1) {
-    const next = [];
-    for (const id of frontier) for (const to of adj.get(id) ?? []) if (!seen.has(to)) { seen.add(to); next.push(to); }
-    frontier = followFlow(next);
-  }
-  const links = graph.links.filter((l) => seen.has(l.source) && seen.has(l.target));
-  const degree = new Map();
-  for (const l of links) {
-    degree.set(l.source, (degree.get(l.source) ?? 0) + 1);
-    degree.set(l.target, (degree.get(l.target) ?? 0) + 1);
-  }
-  return { nodes: graph.nodes.filter((n) => seen.has(n.id)).map((n) => ({ ...n, degree: degree.get(n.id) ?? 0 })), links };
-};
-
 /** 본문 글을 일반 글과 [[위키링크]] 조각으로 나눈다. */
 export const splitWikiLinks = (text) => {
   const parts = [];

@@ -5,7 +5,7 @@ import { motion, AnimatePresence, MotionConfig, useReducedMotion, useScroll, use
 import "./MainPage.css";
 // WebGL 배경(ogl 포함)은 장식이라 본문이 뜬 뒤에 따로 받는다
 const DarkVeil = lazy(() => import("../../components/DarkVeil/DarkVeil"));
-import { useClubHistory } from "./historyContent";
+import { HISTORY_VISIBLE_YEARS, splitAwardHighlights, useClubHistory } from "./historyContent";
 import { Reveal, RevealGroup, RevealItem, HudLabel } from "./Reveal";
 import KeywordMarquee from "./KeywordMarquee";
 import HistoryTimeline from "./HistoryTimeline";
@@ -45,7 +45,6 @@ const HERO_LOGO_HANDOFF = {
 };
 
 /** 주요 행적이 이보다 많으면 최근 것만 펼쳐 두고 나머지는 접어 둔다 */
-const HISTORY_VISIBLE_YEARS = 5;
 
 const SESSION_ITEMS = [
   {
@@ -99,29 +98,14 @@ const QNA_ITEMS = [
   },
 ];
 
-const AWARDS_HIGHLIGHT_REGEX =
-  /(에리카 댄스 대표|1위 대상|ON:BOARD|장려상|우수상|대상|대표|1등)/g;
-const AWARDS_HIGHLIGHT_WORDS = new Set([
-  "에리카 댄스 대표",
-  "1위 대상",
-  "ON:BOARD",
-  "장려상",
-  "우수상",
-  "대상",
-  "대표",
-  "1등",
-]);
-
 const renderAwardsTextWithHighlight = (text) =>
-  text
-    .split(AWARDS_HIGHLIGHT_REGEX)
-    .map((part, idx) =>
-      AWARDS_HIGHLIGHT_WORDS.has(part) ? (
-        <strong key={`${part}-${idx}`}>{part}</strong>
-      ) : (
-        <React.Fragment key={`${part}-${idx}`}>{part}</React.Fragment>
-      ),
-    );
+  splitAwardHighlights(text).map((part, idx) =>
+    part.strong ? (
+      <strong key={`${part.text}-${idx}`}>{part.text}</strong>
+    ) : (
+      <React.Fragment key={`${part.text}-${idx}`}>{part.text}</React.Fragment>
+    ),
+  );
 
 /** 첫 화면 로고 글리치 때 번쩍이는 얇은 빨간 줄: [위 %, 왼쪽 %, 폭 %, 두께 px, 튀는 거리 px, 늦게 시작 s] */
 const LOGO_GLITCH_LINES = [

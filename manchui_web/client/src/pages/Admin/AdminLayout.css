@@ -1,4 +1,6 @@
+/* 폰: 위 막대 + 내용 + 아래 탭(--admin-tabbar-h) / PC(900px~): 왼쪽 막대 + 내용 */
 .admin-layout {
+  --admin-tabbar-h: calc(58px + env(safe-area-inset-bottom, 0px));
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -13,8 +15,29 @@
   max-width: 1200px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: clamp(1rem, 3vw, 1.5rem) clamp(0.85rem, 3vw, 1.5rem)
-    max(1.25rem, env(safe-area-inset-bottom));
+  padding: clamp(1rem, 3vw, 1.5rem) clamp(0.85rem, 3vw, 1.5rem) calc(var(--admin-tabbar-h) + 1.25rem);
+}
+
+/* PC: 왼쪽 막대는 화면에 고정(fixed), 내용은 그 폭만큼 비켜서 */
+@media (min-width: 900px) {
+  .admin-layout {
+    --admin-tabbar-h: 0px;
+    --admin-side-w: 232px;
+    padding-left: var(--admin-side-w);
+  }
+  .admin-layout[data-side="collapsed"] {
+    --admin-side-w: 64px;
+  }
+  .admin-layout__main {
+    padding: 28px clamp(1.25rem, 3vw, 2.25rem) max(2rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* index.css 의 html · body · #root { overflow-x: hidden } 은 스크롤 상자를 만들어 안쪽 sticky(예약 오른쪽 칸,
+   아카이브 왼쪽 목록 …)를 막는다. 관리자 화면에서만 clip(잘라내기만)으로. clip 을 모르는 브라우저는 hidden 그대로 */
+body[data-admin-shell],
+body[data-admin-shell] #root {
+  overflow-x: clip;
 }
 
 .admin-page-heading {

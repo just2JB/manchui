@@ -22,6 +22,15 @@ body[data-club-theme] .admin-layout,
   --admin-on-primary: #000000;
   --admin-line: rgba(255, 255, 255, 0.07);
   --admin-hover: rgba(255, 255, 255, 0.06);
+  /* 상태 색: 기다림(노랑) → 진행(파랑) → 끝(초록), 위험(빨강), 그 밖(회색) */
+  --tone-wait: #f2b54a;
+  --tone-wait-bg: rgba(242, 181, 74, 0.14);
+  --tone-progress: #6ea8ff;
+  --tone-progress-bg: rgba(110, 168, 255, 0.15);
+  --tone-done: #45c48b;
+  --tone-done-bg: rgba(69, 196, 139, 0.15);
+  --tone-danger: #ff6b6b;
+  --tone-danger-bg: rgba(255, 107, 107, 0.14);
   color-scheme: dark;
   background: var(--background-dark);
   color: var(--text-primary);
@@ -45,77 +54,78 @@ body[data-club-theme="light"] .admin-layout {
   --admin-on-primary: #ffffff;
   --admin-line: rgba(20, 20, 20, 0.12);
   --admin-hover: rgba(20, 20, 20, 0.06);
+  --tone-wait: #8a5200;
+  --tone-wait-bg: rgba(214, 140, 20, 0.18);
+  --tone-progress: #1a56c4;
+  --tone-progress-bg: rgba(40, 100, 220, 0.13);
+  --tone-done: #12703f;
+  --tone-done-bg: rgba(30, 150, 90, 0.15);
+  --tone-danger: #b30000;
+  --tone-danger-bg: rgba(200, 30, 30, 0.12);
   color-scheme: light;
 }
 
-/* ---------- 상단 바: 그라데이션 없이 바탕과 같은 층 + 옅은 선 ---------- */
-.admin-layout .admin-nav {
-  background: var(--background-dark);
-  border-bottom-color: var(--admin-line);
-  box-shadow: none;
-  backdrop-filter: none;
-}
-.admin-layout .admin-nav__link {
+/* ---------- 상태 표시: <span class="aTag" data-tone="done">끝</span> (점 + 글자색 + 옅은 바탕) ---------- */
+.aTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
   border-radius: 999px;
-}
-.admin-layout .admin-nav__link:hover {
-  background: var(--admin-hover);
-}
-/* 선택된 메뉴: 빨간 틴트 대신 반전 알약 */
-.admin-layout .admin-nav__link--active,
-.admin-layout .admin-nav__link--active:hover {
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
-  box-shadow: none;
-}
-/* 로그인한 임원 이름: 빨간 틴트 대신 무채색 */
-.admin-layout .admin-nav__user {
-  border-color: var(--admin-line);
   background: var(--box-2);
-  color: var(--text-primary);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
-.admin-layout .admin-nav__link--active .admin-nav__linkIcon {
-  color: var(--admin-on-primary);
-}
-.admin-layout :is(.admin-nav__club, .admin-nav__logout) {
-  border-color: var(--admin-line);
-  background: transparent;
-}
-.admin-layout :is(.admin-nav__club, .admin-nav__logout):hover {
-  border-color: var(--admin-line);
-  background: var(--admin-hover);
-  color: var(--text-primary);
-}
-
-/* 다크·라이트 전환 (상단 바) */
-.admin-layout .admin-nav__theme {
-  display: inline-grid;
-  place-items: center;
+.aTag::before {
+  content: "";
   flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--admin-line);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 1rem;
-  cursor: pointer;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
-.admin-layout .admin-nav__theme:hover {
-  background: var(--admin-hover);
+.aTag--plain::before {
+  content: none;
 }
-.admin-layout .admin-nav__theme:focus-visible {
-  outline: 2px solid var(--admin-primary);
-  outline-offset: 2px;
+:is(.aTag, .aToned)[data-tone="wait"] {
+  background: var(--tone-wait-bg);
+  color: var(--tone-wait);
 }
+:is(.aTag, .aToned)[data-tone="progress"] {
+  background: var(--tone-progress-bg);
+  color: var(--tone-progress);
+}
+:is(.aTag, .aToned)[data-tone="done"] {
+  background: var(--tone-done-bg);
+  color: var(--tone-done);
+}
+:is(.aTag, .aToned)[data-tone="danger"] {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger);
+}
+/* 점만: <i class="aDot" data-tone="wait" /> */
+.aDot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-more);
+}
+.aDot[data-tone="wait"] { background: var(--tone-wait); }
+.aDot[data-tone="progress"] { background: var(--tone-progress); }
+.aDot[data-tone="done"] { background: var(--tone-done); }
+.aDot[data-tone="danger"] { background: var(--tone-danger); }
 
 /* ---------- 주 버튼·선택 상태: 반전 ---------- */
 .admin-layout :is(
     .adminJoinConfig .configSave,
     .adminJoin .configSave,
-    .joinSetting .configSave,
-    .adminRecommend__btn
+    .joinSetting .configSave
   ) {
   border: 0;
   background: var(--admin-primary);
@@ -124,8 +134,7 @@ body[data-club-theme="light"] .admin-layout {
 .admin-layout :is(
     .adminJoinConfig .configSave,
     .adminJoin .configSave,
-    .joinSetting .configSave,
-    .adminRecommend__btn
+    .joinSetting .configSave
   ):hover:not(:disabled) {
   filter: none;
   opacity: 0.88;
@@ -234,14 +243,23 @@ body[data-club-theme="light"] .admin-layout {
   color: var(--club-on-accent);
 }
 
-/* 메뉴가 늘어나 PC에서는 아이콘 없이 글자만 → 한 줄 */
-@media (min-width: 900px) {
-  .admin-layout .admin-nav__links {
-    flex-wrap: nowrap;
-  }
-  .admin-layout .admin-nav__linkIcon {
-    display: none;
-  }
+/* 잠깐 뜨는 알림 (useAdminToast): 아래 탭 · 왼쪽 막대를 비켜 가운데 */
+.adminToast {
+  position: fixed;
+  left: calc(50% + var(--admin-side-w, 0px) / 2);
+  bottom: calc(24px + var(--admin-tabbar-h, 0px));
+  z-index: 1300;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--admin-primary);
+  color: var(--admin-on-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 /* 라이트 모드 바탕의 옅은 콘크리트 결 (clubPalette.css 와 같은 결). 이 파일의 background 단축 속성보다 뒤에 둔다. */

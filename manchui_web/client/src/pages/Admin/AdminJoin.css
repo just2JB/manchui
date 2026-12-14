@@ -150,34 +150,6 @@
   flex: 1;
   min-width: 120px;
 }
-.dataStatus {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  white-space: nowrap;
-}
-.dataStatus.status-신청 {
-  background: var(--box-3);
-  color: var(--text-gray);
-}
-.dataStatus.status-입금확인 {
-  background: rgba(179, 0, 0, 0.25);
-  color: #ff8888;
-}
-.dataStatus.status-톡방초대완료 {
-  background: rgba(0, 120, 0, 0.25);
-  color: #88dd88;
-}
-.dataStatusSelect {
-  padding: 4px 8px;
-  font-size: 12px;
-  background: var(--box-2);
-  border: 1px solid var(--box-3);
-  border-radius: 6px;
-  color: var(--text-primary);
-  cursor: pointer;
-  min-width: 100px;
-}
 .adminJoin .joinDatas .dataDetail {
   padding: 4px 10px;
   font-size: 12px;
@@ -204,108 +176,6 @@
   color: var(--text-primary);
 }
 
-.detailOverlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-  box-sizing: border-box;
-}
-.detailModal {
-  background: var(--box-1);
-  border: 1px solid var(--box-3);
-  border-radius: 16px;
-  max-width: 420px;
-  width: 100%;
-  max-height: 90vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.detailHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--box-3);
-}
-.detailHeader h3 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.detailClose {
-  background: none;
-  border: none;
-  color: var(--text-gray);
-  font-size: 1.2rem;
-  cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-}
-.detailClose:hover {
-  color: var(--text-primary);
-}
-.detailBody {
-  padding: 20px;
-  overflow-y: auto;
-}
-.detailRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.detailRow .detailLabel {
-  min-width: 90px;
-  font-size: 13px;
-  color: var(--text-gray);
-}
-.detailRow span:last-child,
-.detailRow select {
-  flex: 1;
-  font-size: 14px;
-}
-.detailRow select {
-  padding: 6px 10px;
-  background: var(--box-2);
-  border: 1px solid var(--box-3);
-  border-radius: 8px;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-.detailRowFull {
-  flex-direction: column;
-  align-items: flex-start;
-}
-.detailWish {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-gray);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.detailFooter {
-  padding: 12px 20px;
-  border-top: 1px solid var(--box-3);
-}
-.detailDelete {
-  padding: 8px 16px;
-  font-size: 13px;
-  color: var(--brand-red);
-  background: transparent;
-  border: 1px solid var(--brand-red);
-  border-radius: 8px;
-  cursor: pointer;
-}
-.detailDelete:hover {
-  background: var(--brand-red);
-  color: var(--text-primary);
-}
 .adminJoin .configSave {
   margin-left: 5px;
   padding: 6px 10px;
@@ -337,27 +207,6 @@
 .joinConfigBar__title {
   font-size: 0.9375rem;
   font-weight: 600;
-}
-.joinConfigBar__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--box-2, #1c1c1c);
-  color: var(--text-more, #9a9a9a);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.joinConfigBar__status i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.joinConfigBar__status--on {
-  background: color-mix(in srgb, #3fc07a 16%, transparent);
-  color: #3fc07a;
 }
 .joinConfigBar__controls {
   display: flex;
@@ -679,19 +528,20 @@
   background-position: right 10px center;
   border: 1px solid transparent;
 }
-.joinList__status.status-신청 {
-  background-color: var(--box-2, #1c1c1c);
-  color: var(--text-primary, #fff);
+.joinList__status[data-tone] {
+  --tone: var(--text-primary, #fff);
+  background-color: color-mix(in srgb, var(--tone) 15%, var(--box-1, #121212));
+  border-color: color-mix(in srgb, var(--tone) 30%, transparent);
+  color: var(--tone);
 }
-.joinList__status.status-입금확인 {
-  background-color: color-mix(in srgb, #f2c578 16%, var(--box-1, #121212));
-  border-color: color-mix(in srgb, #f2c578 30%, transparent);
-  color: #f2c578;
+.joinList__status[data-tone="wait"] {
+  --tone: var(--tone-wait);
 }
-.joinList__status.status-톡방초대완료 {
-  background-color: color-mix(in srgb, #3fc07a 14%, var(--box-1, #121212));
-  border-color: color-mix(in srgb, #3fc07a 28%, transparent);
-  color: #3fc07a;
+.joinList__status[data-tone="progress"] {
+  --tone: var(--tone-progress);
+}
+.joinList__status[data-tone="done"] {
+  --tone: var(--tone-done);
 }
 .joinList__status:disabled {
   opacity: 0.5;
@@ -699,12 +549,6 @@
 .joinList__status option {
   background-color: var(--box-1, #121212);
   color: var(--text-primary, #fff);
-}
-body[data-club-theme="light"] .joinList__status.status-입금확인 {
-  color: #9a6a12;
-}
-body[data-club-theme="light"] .joinList__status.status-톡방초대완료 {
-  color: #1f8a50;
 }
 
 /* ---------- 복사 ---------- */
@@ -736,8 +580,8 @@ body[data-club-theme="light"] .joinList__status.status-톡방초대완료 {
 .joinList__toast {
   position: fixed;
   left: 50%;
-  bottom: 28px;
-  z-index: 1000;
+  bottom: calc(28px + var(--admin-tabbar-h, 0px));
+  z-index: 1300;
   max-width: calc(100vw - 32px);
   margin: 0;
   padding: 10px 16px;
@@ -762,4 +606,67 @@ body[data-club-theme="light"] .joinList__status.status-톡방초대완료 {
   .joinList__toast {
     transition: none;
   }
+}
+
+/* ---------- 고르기 · 고른 신청 막대 ---------- */
+.joinList__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.joinList__pick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--admin-primary, #fff);
+  cursor: pointer;
+}
+.joinBulk {
+  position: sticky;
+  bottom: calc(12px + var(--admin-tabbar-h, 0px));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 12px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--box-2, #1c1c1c);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 0.85rem;
+}
+.joinBulk__label {
+  margin-right: 4px;
+  color: var(--text-more, #9a9a9a);
+}
+.joinBulk__btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.joinBulk__btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.joinBulk__clear {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary, #b4b4b4);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.joinBulk button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

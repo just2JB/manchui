@@ -257,15 +257,21 @@ const TeamSettings = () => {
   };
 
   const handleQuit = async () => {
-    if (!(await modal("팀에서 탈퇴하시겠습니까?", "confirm"))) return;
+    const quitText =
+      members.length <= 1
+        ? "팀에서 나갈까요?\n마지막 팀원이라 팀도 지워져요."
+        : mainLeader
+          ? "팀에서 나갈까요?\n곡장은 부곡장(없으면 먼저 들어온 팀원)에게 넘어가요."
+          : "팀에서 나갈까요?";
+    if (!(await modal(quitText, "confirm"))) return;
     setQuitting(true);
     try {
-      await apiClient.post(
+      const res = await apiClient.post(
         "/api/team/quit",
         { teamId, userId: user._id },
         { withCredentials: true },
       );
-      await modal("탈퇴되었습니다.");
+      await modal(res.data?.message ?? "팀에서 나왔어요.");
       invalidateTeams();
       nav("/club/team", { replace: true });
     } catch (error) {

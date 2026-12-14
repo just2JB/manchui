@@ -20,6 +20,8 @@ const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
 const { isTeamLeader } = require("../utils/teamRoles");
 const { avatarVersionOf } = require("../utils/avatarFiles");
+const { removeChoreography, deleteChoreographyAudio } = require("../utils/teamAssets");
+const { LEFT_MEMBER } = require("../utils/userCleanup");
 const {
   EDIT_POLICIES,
   editPolicyOf,
@@ -207,20 +209,6 @@ async function copyAudioFor(sourceAssetId, sourceChoreo, target, userId) {
   return copy._id;
 }
 
-/** 대형을 지울 때 그 대형에만 붙은 음원도 정리 */
-async function deleteChoreographyAudio(choreoId) {
-  const assets = await Asset.find({ choreographyId: choreoId, status: { $ne: "deleted" } });
-  for (const asset of assets) {
-    asset.status = "deleted";
-    asset.deletedAt = new Date();
-    await asset.save();
-    if (storage.isStorageConfigured()) {
-      await storage.deleteObject(asset.objectKey).catch((err) => {
-        console.error("Storage delete failed:", asset.objectKey, err?.name);
-      });
-    }
-  }
-}
 
 async function userNameMap(ids) {
   const unique = [...new Set(ids.filter(Boolean).map(String))];
@@ -446,13 +434,6 @@ router.delete("/admin/:id", requireExecutive, async (req, res) => {
   }
 });
 
-/** 대형과 딸린 것(백업 · 메모 · 음원) 모두 지우기 */
-async function removeChoreography(id) {
-  await Choreography.deleteOne({ _id: id });
-  await ChoreographyBackup.deleteMany({ choreographyId: id });
-  await FormationComment.deleteMany({ choreographyId: id });
-  await deleteChoreographyAudio(id);
-}
 
 /** 대형 서비스 홈: 내가 속한 모든 팀의 대형을 한 번에 (팀 이름 · 색 · 편집 권한 함께) */
 router.get("/my-teams", requireAuth, async (req, res) => {
@@ -838,7 +819,7 @@ function serializeComment(c, authors, userId, canEdit) {
     text: c.text,
     createdAt: c.createdAt,
     authorId: String(c.createdBy),
-    authorName: author?.name || "",
+    authorName: author ? author.name : LEFT_MEMBER,
     authorAvatarVersion: author?.avatarVersion ?? null,
     mine,
     canDelete: mine || canEdit,

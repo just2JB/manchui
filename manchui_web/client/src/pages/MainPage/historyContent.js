@@ -46,6 +46,11 @@ export const DEFAULT_HISTORY = [
   },
 ];
 
+/** 메인에서 펼쳐 두는 최근 연도 수 (나머지는 '더 보기') */
+export const HISTORY_VISIBLE_YEARS = 5;
+
+export { splitAwardHighlights } from "./historyHighlight.js";
+
 /** 관리자 웹페이지 설정에 저장된 주요 행적 (없으면 기본 문구) */
 export function useClubHistory() {
   const { joinConfig, ensureJoinConfigLoaded } = useAppSettings();

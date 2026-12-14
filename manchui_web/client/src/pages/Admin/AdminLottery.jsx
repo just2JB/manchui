@@ -1,556 +1,600 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { IoAddOutline, IoClose, IoCopyOutline, IoExpandOutline, IoSearchOutline } from "react-icons/io5";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { useAdminToast } from "./useAdminToast";
+import {
+  drawProblem,
+  mergeParticipants,
+  parseParticipantText,
+  resultsByPrize,
+  resultsText,
+  weightOf,
+  winnerTotal,
+} from "./lotteryModel";
+import "./adminList.css";
 import "./AdminLottery.css";
 
-const newPrizeRow = () => ({
-  _id: `tmp-p-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  label: "",
-  winnerCount: 1,
+const md = (key) => (key ? `${Number(key.slice(5, 7))}. ${Number(key.slice(8, 10))}.` : "날짜 없음");
+const drawnLabel = (iso) => new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
+const SAVE_LABEL = { saved: "저장됨", saving: "저장 중…", dirty: "저장 대기", error: "저장 실패 · 다시 시도" };
+
+const summaryOf = (round) => ({
+  _id: round._id,
+  title: round.title,
+  date: round.date,
+  participantCount: round.participants.filter((p) => p.name.trim()).length,
+  winnerTotal: winnerTotal(round.prizes),
+  drawnAt: round.draw?.drawnAt ?? null,
 });
 
-const newParticipantRow = () => ({
-  _id: `tmp-u-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  name: "",
-  entries: 1,
-});
-
-const sortResultsByNameKo = (results) =>
-  [...results].sort((a, b) =>
-    String(a.name || "").localeCompare(String(b.name || ""), "ko"),
-  );
-
-const formatDrawnAt = (iso) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return d.toLocaleString("ko-KR", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-};
-
-/** 상단 실시간 시계: 1초마다 갱신 (현장 추첨 진행용) */
+/** 현장에서 띄우는 시계 */
 const LiveClock = () => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  const date = now.toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
-  const time = now.toLocaleTimeString("ko-KR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
   return (
-    <div className="adminLottery__clock" role="timer" aria-live="off" aria-label={`현재 시각 ${time}`}>
-      <span className="adminLottery__clockDate">{date}</span>
-      <time className="adminLottery__clockTime" dateTime={now.toISOString()}>
-        {time}
-      </time>
-    </div>
+    <time className="lotStage__clock" dateTime={now.toISOString()}>
+      {now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
+    </time>
   );
 };
 
-const AdminLottery = () => {
-  const manchuiModal = useManchuiModal();
-  const [prizes, setPrizes] = useState([]);
-  const [participants, setParticipants] = useState([]);
-  const [lastDraw, setLastDraw] = useState(null);
-  const [showResults, setShowResults] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [drawing, setDrawing] = useState(false);
-  const [deletingDraw, setDeletingDraw] = useState(false);
-  const [error, setError] = useState("");
+/** 결과 크게 보기 (현장 화면용, Esc 로 닫기) */
+function DrawStage({ round, groups, onClose }) {
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="lotStage" role="dialog" aria-modal="true" aria-label="추첨 결과 크게 보기">
+      <div className="lotStage__head">
+        <div>
+          <p>{md(round.date)}</p>
+          <h2>{round.title}</h2>
+        </div>
+        <LiveClock />
+        <button type="button" className="lotIcon" onClick={onClose} aria-label="닫기">
+          <IoClose aria-hidden />
+        </button>
+      </div>
+      {round.note ? <p className="lotStage__note">{round.note}</p> : null}
+      <div className="lotStage__groups">
+        {groups.map((group) => (
+          <section key={group.prize}>
+            <h3>
+              {group.prize}
+              <span>{group.winners.length}명</span>
+            </h3>
+            <p>{group.winners.map((w) => w.name).join("  ·  ")}</p>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-  const totalWinners = useMemo(
-    () =>
-      prizes.reduce(
-        (sum, p) => sum + Math.max(0, Number(p.winnerCount) || 0),
-        0,
-      ),
-    [prizes],
+/**
+ * 상품 추첨: 회차마다 상품 · 참여자 · 결과를 따로 보관.
+ * 고친 내용은 잠깐 뒤 자동 저장, 참여자는 이름 목록을 붙여 넣어 한 번에 (같은 이름은 횟수로 합침).
+ */
+const AdminLottery = () => {
+  const modal = useManchuiModal();
+  const { toast, showToast } = useAdminToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = searchParams.get("round");
+  const [rounds, setRounds] = useState(null);
+  const [round, setRound] = useState(null);
+  const [error, setError] = useState("");
+  const [saveState, setSaveState] = useState("saved");
+  const [drawing, setDrawing] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [quickName, setQuickName] = useState("");
+  const [query, setQuery] = useState("");
+  const [stageOpen, setStageOpen] = useState(false);
+
+  const roundRef = useRef(null);
+  roundRef.current = round;
+  const dirtyRef = useRef(false);
+  const saveTimer = useRef(null);
+
+  const select = useCallback(
+    (id, replace = false) =>
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        if (id) next.set("round", id);
+        else next.delete("round");
+        return next;
+      }, { replace }),
+    [setSearchParams],
   );
 
-  const sortedDrawResults = useMemo(() => {
-    if (!lastDraw?.results?.length) return [];
-    return sortResultsByNameKo(lastDraw.results);
-  }, [lastDraw]);
-
-  const fetchConfig = useCallback(async () => {
-    if (!serverUrl) {
-      setLoading(false);
-      setError("서버 URL이 설정되지 않았습니다.");
-      return;
-    }
-    setLoading(true);
-    setError("");
+  /** 기다리는 저장을 바로 보낸다 (회차를 바꾸거나 추첨하기 전) */
+  const persist = useCallback(async () => {
+    clearTimeout(saveTimer.current);
+    const current = roundRef.current;
+    if (!current || !dirtyRef.current) return true;
+    dirtyRef.current = false;
+    setSaveState("saving");
     try {
-      const res = await apiClient.get("/api/lottery/config");
-      setPrizes(res.data.prizes?.length ? res.data.prizes : [newPrizeRow()]);
-      setParticipants(
-        res.data.participants?.length
-          ? res.data.participants
-          : [newParticipantRow()],
-      );
-      const draw = res.data.lastDraw ?? null;
-      setLastDraw(draw);
-      setShowResults(Boolean(draw?.results?.length));
-    } catch (err) {
-      setError(err.response?.data?.message || "설정을 불러오지 못했습니다.");
-    } finally {
-      setLoading(false);
+      const { _id, title, date, note, maxEntries, prizes, participants } = current;
+      await apiClient.put(`/api/lottery/rounds/${_id}`, { title, date, note, maxEntries, prizes, participants });
+      setRounds((list) => list?.map((item) => (item._id === _id ? { ...item, ...summaryOf(current) } : item)) ?? list);
+      setSaveState(dirtyRef.current ? "dirty" : "saved");
+      return true;
+    } catch {
+      dirtyRef.current = true;
+      setSaveState("error");
+      return false;
     }
   }, []);
 
+  const edit = (patch) => {
+    setRound((prev) => ({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) }));
+    dirtyRef.current = true;
+    setSaveState("dirty");
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => void persist(), 700);
+  };
+
+  useEffect(() => () => void persist(), [persist]);
+
+  // 회차 목록
   useEffect(() => {
-    void fetchConfig();
-  }, [fetchConfig]);
-
-  const buildPayload = () => {
-    const cleanPrizes = prizes
-      .map((p) => ({
-        label: String(p.label || "").trim(),
-        winnerCount: Math.max(0, Number(p.winnerCount) || 0),
-      }))
-      .filter((p) => p.label);
-    const cleanParticipants = participants
-      .map((p) => ({
-        name: String(p.name || "").trim(),
-        entries: Math.max(1, Number(p.entries) || 1),
-      }))
-      .filter((p) => p.name);
-    return { cleanPrizes, cleanParticipants };
-  };
-
-  const handleSave = async () => {
-    const { cleanPrizes, cleanParticipants } = buildPayload();
-    const winnerTotal = cleanPrizes.reduce(
-      (sum, p) => sum + p.winnerCount,
-      0,
-    );
-
-    if (!cleanPrizes.length) {
-      await manchuiModal("상품 이름을 입력해 주세요.");
+    if (!serverUrl) {
+      setError("서버 URL이 설정되지 않았습니다.");
       return;
     }
-    if (!cleanParticipants.length) {
-      await manchuiModal("참여자 이름을 입력해 주세요.");
-      return;
-    }
-    if (cleanParticipants.length < winnerTotal) {
-      await manchuiModal(
-        `참여자(${cleanParticipants.length}명)가 당첨 인원(${winnerTotal}명)보다 적습니다.`,
-      );
-      return;
-    }
-
-    setSaving(true);
-    setError("");
-    try {
-      const res = await apiClient.put("/api/lottery/config", {
-        prizes: cleanPrizes,
-        participants: cleanParticipants,
+    apiClient
+      .get("/api/lottery/rounds")
+      .then((res) => setRounds(res.data.rounds ?? []))
+      .catch((err) => {
+        setRounds([]);
+        setError(err.response?.data?.message || "회차 목록을 불러오지 못했어요.");
       });
-      setPrizes(res.data.prizes);
-      setParticipants(res.data.participants);
-      setLastDraw(res.data.lastDraw ?? null);
-      await manchuiModal("저장되었습니다.");
+  }, []);
+
+  // 고른 회차 (없으면 가장 최근 회차)
+  useEffect(() => {
+    if (!rounds) return;
+    if (!selectedId) {
+      if (rounds[0]) select(rounds[0]._id, true);
+      else setRound(null);
+      return;
+    }
+    if (roundRef.current?._id === selectedId) return;
+    let alive = true;
+    setRound(null);
+    apiClient
+      .get(`/api/lottery/rounds/${selectedId}`)
+      .then((res) => {
+        if (!alive) return;
+        dirtyRef.current = false;
+        setSaveState("saved");
+        setRound(res.data);
+        setQuery("");
+        setPasteOpen(false);
+      })
+      .catch(() => alive && select(null, true));
+    return () => {
+      alive = false;
+    };
+  }, [rounds, selectedId, select]);
+
+  const openRound = async (id) => {
+    if (id === selectedId) return;
+    if (!(await persist()) && !(await modal("저장하지 못한 변경이 있어요. 그래도 다른 회차로 갈까요?", "confirm"))) return;
+    select(id);
+  };
+
+  const createRound = async () => {
+    await persist();
+    try {
+      const res = await apiClient.post("/api/lottery/rounds", { copyFrom: round?._id });
+      roundRef.current = res.data;
+      dirtyRef.current = false;
+      setSaveState("saved");
+      setRound(res.data);
+      setRounds((list) => [summaryOf(res.data), ...(list ?? [])]);
+      select(res.data._id);
     } catch (err) {
-      const msg = err.response?.data?.message || "저장에 실패했습니다.";
-      setError(msg);
-      await manchuiModal(msg);
-    } finally {
-      setSaving(false);
+      await modal(err.response?.data?.message || "회차를 만들지 못했어요.");
     }
   };
 
-  const handleDraw = async () => {
-    const { cleanPrizes, cleanParticipants } = buildPayload();
-    const winnerTotal = cleanPrizes.reduce(
-      (sum, p) => sum + p.winnerCount,
-      0,
-    );
-    if (!cleanPrizes.length || !cleanParticipants.length) {
-      await manchuiModal("상품·참여자를 입력한 뒤 추첨해 주세요.");
-      return;
+  const deleteRound = async () => {
+    if (!round || !(await modal(`'${round.title}' 회차를 지울까요?\n상품 · 참여자 · 결과가 모두 지워져요.`, "confirm"))) return;
+    clearTimeout(saveTimer.current);
+    dirtyRef.current = false;
+    try {
+      await apiClient.delete(`/api/lottery/rounds/${round._id}`);
+      const rest = (rounds ?? []).filter((item) => item._id !== round._id);
+      roundRef.current = null;
+      setRound(null);
+      setRounds(rest);
+      select(rest[0]?._id ?? null, true);
+    } catch (err) {
+      await modal(err.response?.data?.message || "회차를 지우지 못했어요.");
     }
-    if (cleanParticipants.length < winnerTotal) {
-      await manchuiModal(
-        `참여자(${cleanParticipants.length}명)가 당첨 인원(${winnerTotal}명)보다 적습니다.`,
-      );
-      return;
-    }
-    if (
-      !(await manchuiModal(
-        `가중치 추첨을 진행합니다.\n당첨 ${winnerTotal}명 · 1인 1상품\n\n진행할까요?`,
-        "confirm",
-      ))
-    ) {
-      return;
-    }
+  };
 
+  const problem = round ? drawProblem(round.prizes, round.participants) : "";
+  const groups = useMemo(() => (round?.draw ? resultsByPrize(round.draw.results, round.prizes) : []), [round]);
+
+  const draw = async () => {
+    if (!round || problem || drawing) return;
+    if (round.draw && !(await modal("다시 뽑으면 지금 결과가 바뀌어요. 다시 뽑을까요?", "confirm"))) return;
+    if (!(await persist())) {
+      await modal("저장하지 못해서 추첨할 수 없어요. 잠시 뒤 다시 눌러 주세요.");
+      return;
+    }
     setDrawing(true);
-    setError("");
     try {
-      const res = await apiClient.post("/api/lottery/draw", {
-        prizes: cleanPrizes,
-        participants: cleanParticipants,
-      });
-      setLastDraw({
-        drawnAt: res.data.drawnAt,
-        results: res.data.results,
-      });
-      setShowResults(true);
+      const res = await apiClient.post(`/api/lottery/rounds/${round._id}/draw`);
+      setRound((prev) => ({ ...prev, draw: res.data.draw }));
+      setRounds((list) => list?.map((item) => (item._id === round._id ? { ...item, drawnAt: res.data.draw?.drawnAt } : item)) ?? list);
     } catch (err) {
-      const msg = err.response?.data?.message || "추첨에 실패했습니다.";
-      setError(msg);
-      await manchuiModal(msg);
+      await modal(err.response?.data?.message || "추첨하지 못했어요.");
     } finally {
       setDrawing(false);
     }
   };
 
-  const handleDeleteDraw = async () => {
-    if (!(await manchuiModal("추첨 결과를 삭제할까요?\n상품·참여자 목록은 그대로 남습니다.", "confirm"))) {
-      return;
-    }
-    setDeletingDraw(true);
-    setError("");
+  const clearDraw = async () => {
+    if (!round?.draw || !(await modal("추첨 결과만 지울까요? 상품 · 참여자는 그대로 있어요.", "confirm"))) return;
     try {
-      await apiClient.delete("/api/lottery/draw");
-      setLastDraw(null);
-      setShowResults(false);
+      await apiClient.delete(`/api/lottery/rounds/${round._id}/draw`);
+      setRound((prev) => ({ ...prev, draw: null }));
+      setRounds((list) => list?.map((item) => (item._id === round._id ? { ...item, drawnAt: null } : item)) ?? list);
     } catch (err) {
-      const msg = err.response?.data?.message || "추첨 결과를 삭제하지 못했습니다.";
-      setError(msg);
-      await manchuiModal(msg);
-    } finally {
-      setDeletingDraw(false);
+      await modal(err.response?.data?.message || "결과를 지우지 못했어요.");
     }
   };
 
-  const updatePrize = (id, field, value) => {
-    setPrizes((prev) =>
-      prev.map((p) => (p._id === id ? { ...p, [field]: value } : p)),
-    );
+  const copyResults = async () => {
+    try {
+      await navigator.clipboard.writeText(resultsText(round.title, groups));
+      showToast("결과를 복사했어요");
+    } catch {
+      await modal("복사하지 못했어요. 결과를 직접 선택해 복사해 주세요.");
+    }
   };
 
-  const updateParticipant = (id, field, value) => {
-    setParticipants((prev) =>
-      prev.map((p) => (p._id === id ? { ...p, [field]: value } : p)),
-    );
+  const pasted = useMemo(() => parseParticipantText(pasteText), [pasteText]);
+  const addPasted = (replace) => {
+    if (!pasted.length) return;
+    edit((prev) => ({ participants: replace ? pasted : mergeParticipants(prev.participants, pasted) }));
+    setPasteText("");
+    setPasteOpen(false);
+    showToast(`${pasted.length}명을 ${replace ? "새 목록으로 넣었어요" : "더했어요"}`);
+  };
+  const addQuick = (event) => {
+    event.preventDefault();
+    const people = parseParticipantText(quickName);
+    if (!people.length) return;
+    edit((prev) => ({ participants: mergeParticipants(prev.participants, people) }));
+    setQuickName("");
   };
 
-  if (loading) {
-    return (
-      <div className="adminLottery">
-        <h1 className="admin-page-heading">상품 추첨</h1>
-        <p className="adminLottery__loading">불러오는 중…</p>
-      </div>
-    );
-  }
+  const setPrize = (index, patch) => edit((prev) => ({ prizes: prev.prizes.map((p, i) => (i === index ? { ...p, ...patch } : p)) }));
+  const setPerson = (name, patch) =>
+    edit((prev) => ({ participants: prev.participants.map((p) => (p.name === name ? { ...p, ...patch } : p)) }));
+
+  const people = round?.participants ?? [];
+  const totalEntries = people.reduce((sum, p) => sum + (Number(p.entries) || 0), 0);
+  const q = query.trim();
+  const shownPeople = q ? people.filter((p) => p.name.includes(q)) : people;
 
   return (
-    <div className="adminLottery">
-      <div className="adminLottery__head">
+    <div className="lot">
+      <div className="lot__head">
         <h1 className="admin-page-heading">상품 추첨</h1>
-        <LiveClock />
-      </div>
-
-      {error ? <p className="adminLottery__error">{error}</p> : null}
-
-      {/* 왼쪽 안내 사항 · 오른쪽 조작 */}
-      <div className="adminLottery__top">
-        <div className="adminLottery__topInfo">
-          <div className="adminLottery__rules" role="note" aria-label="추첨 규칙 안내">
-            <section className="adminLottery__ruleBlock">
-              <h2 className="adminLottery__ruleTitle">
-                <span className="adminLottery__ruleMark" aria-hidden>
-                  ❗
-                </span>
-                중복 참여 가능!
-              </h2>
-              <ul className="adminLottery__ruleList">
-                <li>참여 횟수만큼 상품 당첨 확률이 올라갑니다.</li>
-                <li>
-                  <em>최대 &lsquo;3번&rsquo;까지만 인정 가능합니다!</em>
-                </li>
-                <li>
-                  <em>같은 멤버로는 1곡만 가능합니다!</em>
-                </li>
-              </ul>
-            </section>
-            <section className="adminLottery__ruleBlock">
-              <h2 className="adminLottery__ruleTitle">
-                <span className="adminLottery__ruleMark" aria-hidden>
-                  ❗
-                </span>
-                당첨 상품은 1인 1개!
-              </h2>
-              <p className="adminLottery__ruleText">
-                당첨 확률만 올라갈 뿐, 상품은 1인 1개입니다.
-              </p>
-            </section>
-          </div>
-          <p className="adminLottery__lead">
-            가중치: 1회→1 · 2회→2 · 3회 이상→3. 당첨자 선정 후 상품은 무작위로
-            1인 1개씩 배정합니다. 상품·참여자 목록은 &lsquo;목록 저장&rsquo;으로
-            보관할 수 있습니다.
-          </p>
-        </div>
-        <div className="adminLottery__controls">
-          <div className="adminLottery__stats">
-            <span>
-              당첨 인원: <strong>{totalWinners}명</strong>
-            </span>
-            <span>
-              참여자: <strong>{participants.filter((p) => p.name?.trim()).length}명</strong>
-            </span>
-            <span>
-              가중치: <strong>1회=1 · 2회=2 · 3회+=3</strong>
-            </span>
-          </div>
-
-          <div className="adminLottery__toolbar">
-            <button
-              type="button"
-              className="adminLottery__btn adminLottery__btn--primary"
-              onClick={handleSave}
-              disabled={saving || drawing}
-            >
-              {saving ? "저장 중…" : "목록 저장"}
-            </button>
-            <button
-              type="button"
-              className="adminLottery__btn adminLottery__btn--draw"
-              onClick={handleDraw}
-              disabled={saving || drawing || totalWinners < 1}
-            >
-              {drawing ? "추첨 중…" : "랜덤 추첨 실행"}
-            </button>
-            <button
-              type="button"
-              className="adminLottery__btn"
-              onClick={() => void fetchConfig()}
-              disabled={saving || drawing}
-            >
-              새로고침
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="adminLottery__grid">
-        <section className="adminLottery__panel">
-          <h2 className="adminLottery__panelTitle">상품</h2>
-          <p className="adminLottery__hint">상품명 · 당첨 인원(명)</p>
-          <div className="adminLottery__tableWrap">
-            <table className="adminLottery__table">
-              <thead>
-                <tr>
-                  <th>상품</th>
-                  <th>인원</th>
-                  <th aria-label="삭제" />
-                </tr>
-              </thead>
-              <tbody>
-                {prizes.map((p) => (
-                  <tr key={p._id}>
-                    <td>
-                      <input
-                        className="adminLottery__input"
-                        value={p.label}
-                        onChange={(e) =>
-                          updatePrize(p._id, "label", e.target.value)
-                        }
-                        placeholder="상품명"
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        min={0}
-                        className="adminLottery__input adminLottery__input--num"
-                        value={p.winnerCount}
-                        onChange={(e) =>
-                          updatePrize(
-                            p._id,
-                            "winnerCount",
-                            e.target.value,
-                          )
-                        }
-                      />
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="adminLottery__rowDel"
-                        onClick={() =>
-                          setPrizes((prev) =>
-                            prev.length > 1
-                              ? prev.filter((x) => x._id !== p._id)
-                              : prev,
-                          )
-                        }
-                      >
-                        삭제
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <button
-            type="button"
-            className="adminLottery__addRow"
-            onClick={() => setPrizes((prev) => [...prev, newPrizeRow()])}
-          >
-            + 상품 추가
-          </button>
-        </section>
-
-        <section className="adminLottery__panel adminLottery__panel--participants">
-          <h2 className="adminLottery__panelTitle">참여자</h2>
-          <p className="adminLottery__hint">이름 · 참여 횟수</p>
-          <div className="adminLottery__tableWrap adminLottery__tableWrap--scroll">
-            <table className="adminLottery__table">
-              <thead>
-                <tr>
-                  <th>이름</th>
-                  <th>참여</th>
-                  <th aria-label="삭제" />
-                </tr>
-              </thead>
-              <tbody>
-                {participants.map((p) => (
-                  <tr key={p._id}>
-                    <td>
-                      <input
-                        className="adminLottery__input"
-                        value={p.name}
-                        onChange={(e) =>
-                          updateParticipant(p._id, "name", e.target.value)
-                        }
-                        placeholder="이름"
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        min={1}
-                        className="adminLottery__input adminLottery__input--num"
-                        value={p.entries}
-                        onChange={(e) =>
-                          updateParticipant(
-                            p._id,
-                            "entries",
-                            e.target.value,
-                          )
-                        }
-                      />
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="adminLottery__rowDel"
-                        onClick={() =>
-                          setParticipants((prev) =>
-                            prev.length > 1
-                              ? prev.filter((x) => x._id !== p._id)
-                              : prev,
-                          )
-                        }
-                      >
-                        삭제
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <button
-            type="button"
-            className="adminLottery__addRow"
-            onClick={() =>
-              setParticipants((prev) => [...prev, newParticipantRow()])
-            }
-          >
-            + 참여자 추가
-          </button>
-        </section>
-      </div>
-
-      {sortedDrawResults.length && showResults ? (
-        <section className="adminLottery__results">
-          <div className="adminLottery__resultsHead">
-            <div>
-              <h2 className="adminLottery__resultsTitle">추첨 결과</h2>
-              <p className="adminLottery__resultsMeta">
-                {formatDrawnAt(lastDraw.drawnAt)} · 총{" "}
-                {sortedDrawResults.length}명
-              </p>
-            </div>
-            <div className="adminLottery__resultsActions">
-              <button
-                type="button"
-                className="adminLottery__resultsDelete"
-                onClick={() => void handleDeleteDraw()}
-                disabled={deletingDraw || drawing}
-              >
-                {deletingDraw ? "삭제 중…" : "결과 삭제"}
-              </button>
-              <button
-                type="button"
-                className="adminLottery__resultsClose"
-                onClick={() => setShowResults(false)}
-                aria-label="추첨 결과 닫기"
-              >
-                닫기
-              </button>
-            </div>
-          </div>
-          <div className="adminLottery__tableWrap adminLottery__resultsTable">
-            <table className="adminLottery__table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>이름</th>
-                  <th>상품</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedDrawResults.map((r, i) => (
-                  <tr key={`${r.name}-${r.prize}-${i}`}>
-                    <td>{i + 1}</td>
-                    <td>{r.name}</td>
-                    <td>{r.prize}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
-
-      {sortedDrawResults.length && !showResults ? (
-        <button
-          type="button"
-          className="adminLottery__resultsReopen"
-          onClick={() => setShowResults(true)}
-        >
-          추첨 결과 보기 ({sortedDrawResults.length}명)
+        <button type="button" className="aBar__save" onClick={() => void createRound()}>
+          <IoAddOutline aria-hidden /> 새 회차
         </button>
-      ) : null}
+      </div>
+      {error ? <p className="aList__error">{error}</p> : null}
+
+      <div className="lot__layout">
+        {/* 회차 목록 */}
+        <nav className="lot__rounds" aria-label="추첨 회차">
+          {rounds === null ? <p className="lot__muted">불러오는 중…</p> : null}
+          {rounds?.length === 0 ? <p className="lot__muted">아직 회차가 없어요. ‘새 회차’로 시작하세요.</p> : null}
+          {rounds?.map((item) => (
+            <button
+              type="button"
+              key={item._id}
+              className="lot__round"
+              aria-current={item._id === selectedId ? "true" : undefined}
+              onClick={() => void openRound(item._id)}
+            >
+              <strong>{item.title || "이름 없는 회차"}</strong>
+              <span className="lot__roundMeta">
+                <span className="aDot" data-tone={item.drawnAt ? "done" : "wait"} aria-hidden />
+                {md(item.date)} · {item.drawnAt ? "추첨 끝" : `추첨 전 · 참여 ${item.participantCount}명`}
+              </span>
+            </button>
+          ))}
+        </nav>
+
+        {/* 고른 회차 */}
+        {round ? (
+          <section className="lot__main" aria-label={round.title}>
+            <div className="lot__top">
+              <input
+                className="lot__title"
+                value={round.title}
+                maxLength={60}
+                onChange={(event) => edit({ title: event.target.value })}
+                aria-label="회차 이름"
+              />
+              <span className="lot__save" data-state={saveState} role="status">
+                {saveState === "error" ? (
+                  <button type="button" onClick={() => void persist()}>
+                    {SAVE_LABEL.error}
+                  </button>
+                ) : (
+                  SAVE_LABEL[saveState]
+                )}
+              </span>
+            </div>
+            <div className="lot__meta">
+              <label className="lot__field">
+                <span>날짜</span>
+                <input
+                  type="date"
+                  className="aList__search lot__date"
+                  value={round.date || ""}
+                  onChange={(event) => edit({ date: event.target.value })}
+                />
+              </label>
+              <div className="lot__field">
+                <span>참여 인정</span>
+                <div className="aStepper">
+                  <button type="button" onClick={() => edit((prev) => ({ maxEntries: Math.max(1, prev.maxEntries - 1) }))} disabled={round.maxEntries <= 1} aria-label="인정 횟수 줄이기">
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={round.maxEntries}
+                    onChange={(event) => edit({ maxEntries: Math.min(99, Math.max(1, Number(event.target.value) || 1)) })}
+                    aria-label="참여 인정 최대 횟수"
+                  />
+                  <button type="button" onClick={() => edit((prev) => ({ maxEntries: Math.min(99, prev.maxEntries + 1) }))} aria-label="인정 횟수 늘리기">
+                    +
+                  </button>
+                  <span className="aStepper__unit">번까지</span>
+                </div>
+              </div>
+              <label className="lot__field lot__field--grow">
+                <span>안내 문구</span>
+                <input
+                  className="aList__search"
+                  value={round.note}
+                  maxLength={500}
+                  onChange={(event) => edit({ note: event.target.value })}
+                  placeholder="크게 보기에 보여요 (예: 당첨 상품은 1인 1개)"
+                />
+              </label>
+            </div>
+
+            <div className="lot__grid">
+              {/* 상품 */}
+              <div className="lot__panel">
+                <div className="lot__panelHead">
+                  <h2>상품</h2>
+                  <span>당첨 {winnerTotal(round.prizes)}명</span>
+                </div>
+                <ul className="lot__rows">
+                  {round.prizes.map((prize, index) => (
+                    <li key={index} className="lot__row">
+                      <input
+                        className="lot__input"
+                        value={prize.label}
+                        maxLength={60}
+                        onChange={(event) => setPrize(index, { label: event.target.value })}
+                        placeholder="상품 이름"
+                        aria-label={`${index + 1}번째 상품`}
+                      />
+                      <div className="aStepper">
+                        <button type="button" onClick={() => setPrize(index, { winnerCount: Math.max(0, prize.winnerCount - 1) })} disabled={prize.winnerCount <= 0} aria-label="당첨 인원 줄이기">
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          value={prize.winnerCount}
+                          onChange={(event) => setPrize(index, { winnerCount: Math.max(0, Number(event.target.value) || 0) })}
+                          aria-label="당첨 인원"
+                        />
+                        <button type="button" onClick={() => setPrize(index, { winnerCount: prize.winnerCount + 1 })} aria-label="당첨 인원 늘리기">
+                          +
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="lotIcon"
+                        onClick={() => edit((prev) => ({ prizes: prev.prizes.filter((_, i) => i !== index) }))}
+                        aria-label={`${prize.label || "상품"} 지우기`}
+                      >
+                        <IoClose aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="aList__ghost lot__add" onClick={() => edit((prev) => ({ prizes: [...prev.prizes, { label: "", winnerCount: 1 }] }))}>
+                  + 상품
+                </button>
+              </div>
+
+              {/* 참여자 */}
+              <div className="lot__panel">
+                <div className="lot__panelHead">
+                  <h2>참여자</h2>
+                  <span>
+                    {people.length}명 · 응모 {totalEntries}회
+                  </span>
+                  <button type="button" className="aList__ghost" aria-expanded={pasteOpen} onClick={() => setPasteOpen((open) => !open)}>
+                    붙여넣기
+                  </button>
+                </div>
+                {pasteOpen ? (
+                  <div className="lot__paste">
+                    <textarea
+                      className="lot__input"
+                      rows={6}
+                      value={pasteText}
+                      onChange={(event) => setPasteText(event.target.value)}
+                      placeholder={"한 줄에 한 명 (같은 이름이 여러 번이면 횟수로 합쳐요)\n김민서 3\n공지민, 유하정"}
+                      aria-label="참여자 붙여넣기"
+                      autoFocus
+                    />
+                    <div className="lot__pasteFoot">
+                      <span>
+                        {pasted.length ? `${pasted.length}명 · 응모 ${pasted.reduce((s, p) => s + p.entries, 0)}회` : "이름을 붙여 넣으세요"}
+                      </span>
+                      <button type="button" className="aList__ghost" onClick={() => addPasted(true)} disabled={!pasted.length}>
+                        이걸로 바꾸기
+                      </button>
+                      <button type="button" className="aList__btn aList__btn--primary" onClick={() => addPasted(false)} disabled={!pasted.length}>
+                        더하기
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+                <div className="lot__tools">
+                  <form className="lot__quick" onSubmit={addQuick}>
+                    <input
+                      className="aList__search"
+                      value={quickName}
+                      onChange={(event) => setQuickName(event.target.value)}
+                      placeholder="이름 입력 후 Enter (이미 있으면 +1회)"
+                      aria-label="참여자 한 명 추가"
+                    />
+                  </form>
+                  {people.length > 8 ? (
+                    <label className="lot__search">
+                      <IoSearchOutline aria-hidden />
+                      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="찾기" aria-label="참여자 찾기" />
+                    </label>
+                  ) : null}
+                </div>
+                <ul className="lot__rows lot__rows--people">
+                  {shownPeople.map((person) => {
+                    const weight = weightOf(person.entries, round.maxEntries);
+                    return (
+                      <li key={person.name} className="lot__row">
+                        <span className="lot__name">{person.name}</span>
+                        <div className="aStepper">
+                          <button type="button" onClick={() => setPerson(person.name, { entries: Math.max(1, person.entries - 1) })} disabled={person.entries <= 1} aria-label={`${person.name} 횟수 줄이기`}>
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={1}
+                            value={person.entries}
+                            onChange={(event) => setPerson(person.name, { entries: Math.max(1, Number(event.target.value) || 1) })}
+                            aria-label={`${person.name} 참여 횟수`}
+                          />
+                          <button type="button" onClick={() => setPerson(person.name, { entries: person.entries + 1 })} aria-label={`${person.name} 횟수 늘리기`}>
+                            +
+                          </button>
+                        </div>
+                        <span className="lot__weight" title="추첨 가중치" data-capped={person.entries > round.maxEntries || undefined}>
+                          ×{weight}
+                        </span>
+                        <button
+                          type="button"
+                          className="lotIcon"
+                          onClick={() => edit((prev) => ({ participants: prev.participants.filter((p) => p.name !== person.name) }))}
+                          aria-label={`${person.name} 빼기`}
+                        >
+                          <IoClose aria-hidden />
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {q && !shownPeople.length ? <li className="lot__muted">‘{q}’ 참여자가 없어요.</li> : null}
+                </ul>
+              </div>
+            </div>
+
+            {/* 추첨 · 결과 */}
+            <div className="lot__result">
+              <div className="lot__resultHead">
+                <div>
+                  <h2>{round.draw ? "추첨 결과" : "추첨"}</h2>
+                  <span>
+                    {round.draw
+                      ? `${drawnLabel(round.draw.drawnAt)} · ${round.draw.results.length}명`
+                      : problem || `참여 ${round.maxEntries}번까지 인정 · 1인 1상품`}
+                  </span>
+                </div>
+                <div className="lot__resultActions">
+                  {round.draw ? (
+                    <>
+                      <button type="button" className="aList__ghost" onClick={() => void copyResults()}>
+                        <IoCopyOutline aria-hidden /> 복사
+                      </button>
+                      <button type="button" className="aList__ghost" onClick={() => setStageOpen(true)}>
+                        <IoExpandOutline aria-hidden /> 크게 보기
+                      </button>
+                    </>
+                  ) : null}
+                  <button type="button" className="aBar__save" onClick={() => void draw()} disabled={Boolean(problem) || drawing}>
+                    {drawing ? "뽑는 중…" : round.draw ? "다시 뽑기" : "추첨하기"}
+                  </button>
+                </div>
+              </div>
+              {groups.length ? (
+                <div className="lot__groups">
+                  {groups.map((group) => (
+                    <section key={group.prize} className="lot__group">
+                      <h3>
+                        {group.prize}
+                        <span>{group.winners.length}명</span>
+                      </h3>
+                      <ul>
+                        {group.winners.map((winner) => (
+                          <li key={winner.name}>
+                            {winner.name}
+                            <small>{winner.entries}회</small>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="lot__danger">
+              {round.draw ? (
+                <button type="button" className="aList__btn aList__btn--danger" onClick={() => void clearDraw()}>
+                  결과만 지우기
+                </button>
+              ) : null}
+              <button type="button" className="aList__btn aList__btn--danger" onClick={() => void deleteRound()}>
+                회차 지우기
+              </button>
+            </div>
+          </section>
+        ) : rounds?.length ? (
+          <p className="lot__muted">불러오는 중…</p>
+        ) : null}
+      </div>
+
+      {stageOpen && round?.draw ? <DrawStage round={round} groups={groups} onClose={() => setStageOpen(false)} /> : null}
+      {toast}
     </div>
   );
 };

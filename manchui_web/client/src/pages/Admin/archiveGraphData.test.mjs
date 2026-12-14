@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildArchiveGraph, buildWikiIndex, localGraph, splitWikiLinks } from "./archiveGraphData.js";
+import { buildArchiveGraph, buildWikiIndex, splitWikiLinks } from "./archiveGraphData.js";
 
 const events = [
   { _id: "a", title: "14기 MT", category: "활동", eventGroup: "MT", generation: 14, startDate: "2026-03-20", tags: ["숙박"],
@@ -37,12 +37,6 @@ test("고아 노드 숨기기와 검색", () => {
   assert.deepEqual(ids(all), ["g:MT", "n:a1", "r:a", "r:b"]);
 });
 
-test("로컬 그래프는 깊이만큼만 퍼진다", () => {
-  const g = buildArchiveGraph(events);
-  assert.deepEqual(ids(localGraph(g, "n:a1", 1)), ["n:a1", "r:a", "r:b", "x:회비 정산"]);
-  assert.ok(ids(localGraph(g, "n:a1", 2)).includes("t:숙박"));
-});
-
 test("항목은 갈래로 갈라지고 갈래 안에서 날짜순으로 이어진다", () => {
   const kkumteo = [{ _id: "k", title: "14기 꿈터", category: "공연", eventGroup: "꿈꾸는배움터", generation: 14, startDate: "2026-02-20",
     tags: [], links: [], notices: [
@@ -61,8 +55,6 @@ test("항목은 갈래로 갈라지고 갈래 안에서 날짜순으로 이어�
   // 별 모양으로 바꾸면 갈래에 모두 바로 붙는다
   const star = buildArchiveGraph(kkumteo, { chainBranches: false });
   assert.ok(has(star, "b:k:공연진", "n:k3"));
-  // 로컬 그래프는 갈래 줄기를 끝까지 보여 준다
-  assert.ok(localGraph(g, "r:k", 1).nodes.some((n) => n.id === "n:k3"));
 });
 
 test("위키링크 해석과 본문 나누기", () => {

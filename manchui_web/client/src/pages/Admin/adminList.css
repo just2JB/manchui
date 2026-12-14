@@ -233,6 +233,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.aList__row--selected {
+  background: var(--admin-hover, rgba(255, 255, 255, 0.06));
+}
 .aList__row--head {
   min-height: 36px;
   border-top: 0;
@@ -326,4 +329,10 @@
 .aSegment button:disabled:not([aria-checked="true"]) {
   opacity: 0.35;
   cursor: default;
+}
+
+/* 탭 앞 상태 점 */
+.aList__tab .aDot,
+.joinList__tab .aDot {
+  margin-right: 2px;
 }

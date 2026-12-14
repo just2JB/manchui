@@ -13,6 +13,7 @@ import {
 } from "react-icons/io5";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { useAdminToast } from "./useAdminToast";
 import {
   formatDateKey,
   formatPracticeTimeShort,
@@ -146,6 +147,7 @@ function PlacePicker({
 /** embedded: 팀 관리 안에 들어갈 때 (큰 제목 없이) */
 const AdminPracticePlace = ({ embedded = false }) => {
   const modal = useManchuiModal();
+  const { toast, showToast } = useAdminToast();
   const [practices, setPractices] = useState([]);
   const [places, setPlaces] = useState([]);
   /** 장소별 시간당 요금 [{ place, hourlyRate }] */
@@ -453,12 +455,12 @@ const AdminPracticePlace = ({ embedded = false }) => {
     }
     const text = lines.join("\n").trim();
     if (!text) {
-      await modal("복사할 연습이 없습니다.");
+      showToast("복사할 연습이 없어요");
       return;
     }
     try {
       await navigator.clipboard.writeText(text);
-      await modal("연습실 예약 공지를 복사했어요.");
+      showToast("연습실 예약 공지를 복사했어요");
     } catch {
       await modal(text);
     }
@@ -793,6 +795,7 @@ const AdminPracticePlace = ({ embedded = false }) => {
           />
         </div>
       ) : null}
+      {toast}
     </div>
   );
 };

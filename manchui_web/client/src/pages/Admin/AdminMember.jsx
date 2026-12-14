@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useAuth } from "../../context/AuthContext";
 import "./adminList.css";
 import "./AdminMember.css";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import AdminPanel, { PanelRows } from "./AdminPanel";
+import { useAdminToast } from "./useAdminToast";
 
 
 
@@ -96,14 +97,7 @@ const AdminMember = () => {
     fetchMembers();
   }, [fetchMembers]);
 
-  useEffect(() => {
-    if (!detailMember) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") setDetailMember(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [detailMember]);
+  const { toast, showToast } = useAdminToast();
 
   const setPosition = async (memberId, position) => {
     const label = position === "임원진" ? "임원진" : "일반 멤버(댄서)";
@@ -118,8 +112,9 @@ const AdminMember = () => {
         `/api/auth/admin/members/${memberId}/position`,
         { position },
       );
-      await manchuiModal("직책이 변경되었습니다.");
-      await fetchMembers();
+      showToast(`${label}(으)로 바꿨어요`);
+      setMembers((prev) => prev.map((item) => (item._id === memberId ? { ...item, position } : item)));
+      setDetailMember((prev) => (prev?._id === memberId ? { ...prev, position } : prev));
     } catch (err) {
       await manchuiModal(
         err.response?.data?.message || "직책 변경에 실패했습니다.",
@@ -145,7 +140,7 @@ const AdminMember = () => {
   const removeMember = async (memberId, memberName) => {
     if (
       !(await manchuiModal(
-        `「${memberName}」회원을 탈퇴(삭제) 처리할까요? 이 작업은 되돌릴 수 없습니다.`,
+        `「${memberName}」회원을 탈퇴(삭제) 처리할까요? 되돌릴 수 없어요.\n· 곡장인 팀은 부곡장(없으면 먼저 들어온 팀원)에게 넘어가요.\n· 앞으로의 동방 예약은 취소돼요.\n· 곡 추천 글은 '탈퇴한 부원' 이름으로 남아요.`,
         "confirm",
       ))
     ) {
@@ -156,8 +151,9 @@ const AdminMember = () => {
       await apiClient.delete(
         `/api/auth/admin/members/${memberId}`,
       );
-      await manchuiModal("회원이 삭제되었습니다.");
-      await fetchMembers();
+      showToast("탈퇴 처리했어요");
+      setDetailMember((prev) => (prev?._id === memberId ? null : prev));
+      setMembers((prev) => prev.filter((item) => item._id !== memberId));
     } catch (err) {
       await manchuiModal(
         err.response?.data?.message || "삭제에 실패했습니다.",
@@ -258,7 +254,7 @@ const AdminMember = () => {
               const isExec = m.position === "임원진";
               const disabled = busyId === m._id;
               return (
-                <div key={m._id} role="row" className="aList__row">
+                <div key={m._id} role="row" className={`aList__row${detailMember?._id === m._id ? " aList__row--selected" : ""}`}>
                   <span role="cell" className="aList__ellipsis aList__strong">
                     {m.username ?? "—"}
                     {isSelf ? <span className="aList__tag">나</span> : null}
@@ -314,71 +310,62 @@ const AdminMember = () => {
       </div>
 
       {detailMember
-        ? createPortal(
-            <div
-              className="adminMember__detailBackdrop"
-              role="presentation"
-              onClick={() => setDetailMember(null)}
-            >
-              <div
-                className="adminMember__detailPanel"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="admin-member-detail-title"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="adminMember__detailHead">
-                  <h2
-                    id="admin-member-detail-title"
-                    className="adminMember__detailTitle"
-                  >
-                    회원 상세
-                  </h2>
+        ? (() => {
+            const index = shownMembers.findIndex((item) => item._id === detailMember._id);
+            const isSelf = adminUser?._id && String(detailMember._id) === String(adminUser._id);
+            const isExec = detailMember.position === "임원진";
+            const busy = busyId === detailMember._id;
+            return (
+              <AdminPanel
+                title={detailMember.username ?? "이름 없음"}
+                sub={`${positionLabel(detailMember.position)} · 가입 ${formatDateTimeKo(memberJoinedDate(detailMember))}`}
+                onClose={() => setDetailMember(null)}
+                onPrev={index > 0 ? () => setDetailMember(shownMembers[index - 1]) : null}
+                onNext={index >= 0 && index < shownMembers.length - 1 ? () => setDetailMember(shownMembers[index + 1]) : null}
+                footer={
                   <button
                     type="button"
-                    className="adminMember__detailClose"
-                    onClick={() => setDetailMember(null)}
-                    aria-label="닫기"
+                    className="aList__btn aList__btn--danger"
+                    disabled={busy || Boolean(isSelf)}
+                    title={isSelf ? "본인 계정은 삭제할 수 없어요" : undefined}
+                    onClick={() => void removeMember(detailMember._id, detailMember.username || detailMember.email || "해당")}
                   >
-                    ×
+                    탈퇴 처리
                   </button>
-                </div>
-                <dl className="adminMember__detailDl">
-                  <div className="adminMember__detailRow">
-                    <dt>이름</dt>
-                    <dd>{detailMember.username ?? "—"}</dd>
+                }
+              >
+                <section className="aPanel__section">
+                  <h3>직책</h3>
+                  <div className="aPanel__choices" role="group" aria-label="직책">
+                    <button
+                      type="button"
+                      aria-pressed={!isExec}
+                      disabled={busy || Boolean(isSelf && isExec)}
+                      title={isSelf && isExec ? "본인을 일반으로 바꿀 수 없어요" : undefined}
+                      onClick={() => handleRoleSelectChange(detailMember, "댄서")}
+                    >
+                      일반
+                    </button>
+                    <button type="button" aria-pressed={isExec} disabled={busy} onClick={() => handleRoleSelectChange(detailMember, "임원진")}>
+                      임원진
+                    </button>
                   </div>
-                  <div className="adminMember__detailRow">
-                    <dt>아이디</dt>
-                    <dd>{detailMember.Identification ?? "—"}</dd>
-                  </div>
-                  <div className="adminMember__detailRow">
-                    <dt>이메일</dt>
-                    <dd>{detailMember.email ?? "—"}</dd>
-                  </div>
-                  <div className="adminMember__detailRow">
-                    <dt>직책</dt>
-                    <dd>{positionLabel(detailMember.position)}</dd>
-                  </div>
-                  <div className="adminMember__detailRow">
-                    <dt>가입 일시</dt>
-                    <dd>
-                      {formatDateTimeKo(memberJoinedDate(detailMember))}
-                    </dd>
-                  </div>
-                </dl>
-                <button
-                  type="button"
-                  className="adminMember__btn adminMember__detailOk"
-                  onClick={() => setDetailMember(null)}
-                >
-                  확인
-                </button>
-              </div>
-            </div>,
-            document.body,
-          )
+                </section>
+                <section className="aPanel__section">
+                  <h3>계정</h3>
+                  <PanelRows
+                    rows={[
+                      ["아이디", detailMember.Identification ?? "—"],
+                      ["이메일", detailMember.email ?? "—"],
+                      ["가입 일시", formatDateTimeKo(memberJoinedDate(detailMember))],
+                    ]}
+                  />
+                </section>
+              </AdminPanel>
+            );
+          })()
         : null}
+      {toast}
     </div>
   );
 };

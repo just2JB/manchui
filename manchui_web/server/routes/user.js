@@ -17,6 +17,7 @@ const {
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
 const { deleteUserAvatars } = require("../utils/avatarFiles");
+const { cleanupDeletedUser } = require("../utils/userCleanup");
 
 /** 본인이 마이페이지에서 고칠 수 있는 항목만 */
 const SELF_EDITABLE_FIELDS = new Set(["username", "Identification", "password"]);
@@ -209,10 +210,24 @@ router.post("/logout", async (req, res) => {
   }
 });
 
-router.delete("/delete/:userId", requireAuth, async (req, res) => {
+/**
+ * 본인 탈퇴. 마지막 임원진은 막는다.
+ * 팀 · 예약 · 곡 추천 등 남은 것은 cleanupDeletedUser 가 정리한다.
+ */
+async function deleteOwnAccount(req, res) {
   try {
-    if (String(req.params.userId) !== String(req.userId)) {
+    const paramId = req.params.userId ?? req.params.id;
+    if (String(paramId) !== String(req.userId)) {
       return res.status(403).json({ message: "본인 계정만 삭제할 수 있습니다." });
+    }
+    const target = await User.findById(req.userId).select("position").lean();
+    if (!target) {
+      return res.status(404).json({ message: "계정을 찾을 수 없습니다." });
+    }
+    if (await isLastExecutive(target)) {
+      return res.status(400).json({
+        message: "마지막 임원진은 탈퇴할 수 없어요. 다른 부원을 임원진으로 바꾼 뒤 탈퇴해 주세요.",
+      });
     }
     const user = await User.findByIdAndDelete(req.userId);
     if (!user) {
@@ -220,11 +235,15 @@ router.delete("/delete/:userId", requireAuth, async (req, res) => {
     }
     await revokeAllRefreshTokens(req.userId);
     await deleteUserAvatars(req.userId).catch((err) => console.error("avatar cleanup:", err?.name));
-    res.json({ message: "계정을 성공적으로 삭제되었습니다." });
+    await cleanupDeletedUser(user);
+    clearAuthCookies(res);
+    res.json({ message: "계정이 삭제되었습니다." });
   } catch (error) {
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
-});
+}
+
+router.delete("/delete/:userId", requireAuth, deleteOwnAccount);
 
 router.post("/verify-token", async (req, res) => {
   const token = getAccessToken(req);
@@ -312,27 +331,16 @@ router.post("/edit/:data", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/delete/:id", requireAuth, async (req, res) => {
-  try {
-    if (String(req.params.id) !== String(req.userId)) {
-      return res.status(403).json({ message: "본인 계정만 삭제할 수 있습니다." });
-    }
-    const userId = req.userId;
-    const user = await User.findByIdAndDelete(userId);
-    if (!user) {
-      return res.status(404).json({ message: "계정을 찾을 수 없습니다." });
-    }
-    await revokeAllRefreshTokens(userId);
-    await deleteUserAvatars(userId).catch((err) => console.error("avatar cleanup:", err?.name));
-    clearAuthCookies(res);
-    res.json({ message: "계정이 삭제되었습니다." });
-  } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
-  }
-});
+router.post("/delete/:id", requireAuth, deleteOwnAccount);
 
 /** --- 임원진 전용: 부원 목록·직책 변경·강제 탈퇴 --- */
 const EXECUTIVE_POSITION = "임원진";
+
+/** 임원진이 이 사람 한 명뿐인지 (그러면 지우거나 탈퇴할 수 없음) */
+async function isLastExecutive(user) {
+  if (user?.position !== EXECUTIVE_POSITION) return false;
+  return (await User.countDocuments({ position: EXECUTIVE_POSITION })) <= 1;
+}
 const MEMBER_POSITION_DEFAULT = "댄서";
 
 router.get("/admin/members", requireExecutive, async (req, res) => {
@@ -414,20 +422,16 @@ router.delete("/admin/members/:id", requireExecutive, async (req, res) => {
       return res.status(404).json({ message: "사용자를 찾을 수 없습니다." });
     }
 
-    if (targetUser.position === EXECUTIVE_POSITION) {
-      const executiveCount = await User.countDocuments({
-        position: EXECUTIVE_POSITION,
+    if (await isLastExecutive(targetUser)) {
+      return res.status(400).json({
+        message: "마지막 임원진 계정은 삭제할 수 없습니다.",
       });
-      if (executiveCount <= 1) {
-        return res.status(400).json({
-          message: "마지막 임원진 계정은 삭제할 수 없습니다.",
-        });
-      }
     }
 
-    await User.findByIdAndDelete(targetId);
+    const deleted = await User.findByIdAndDelete(targetId);
     await revokeAllRefreshTokens(targetId);
     await deleteUserAvatars(targetId).catch((err) => console.error("avatar cleanup:", err?.name));
+    await cleanupDeletedUser(deleted ?? targetUser);
     res.json({ message: "회원이 삭제되었습니다." });
   } catch (error) {
     res.status(500).json({ message: "삭제에 실패했습니다." });

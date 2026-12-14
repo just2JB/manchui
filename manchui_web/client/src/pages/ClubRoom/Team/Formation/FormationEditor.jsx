@@ -1241,7 +1241,7 @@ const FormationEditor = () => {
     }
     history.preview(setPose(drag.before, currentIndex, poseIds, { facing: deg }));
   };
-  // 몸 높이 창: 고른 사람들 둘레 원 바로 아래에 뜬다 (무대 컴포넌트가 자리 잡음)
+  // 몸 높이 창: 고른 사람들 둘레 원 바로 아래에 뜬다 (무대 컴포넌트가 자리 잡음). 폰은 아래 메뉴에
   const facingPanel = poseActive ? (
     <div className="fm3dPose" role="dialog" aria-label="3D 설정">
       <div className="fm3dPose__head">
@@ -2105,7 +2105,7 @@ const FormationEditor = () => {
                   nextFrom={nextPath.from}
                   nextCurves={nextPath.curves}
                   facingRing={facingRing}
-                  facingPanel={facingPanel}
+                  facingPanel={selDocked ? null : facingPanel}
                 />
               </React.Suspense>
             ) : (
@@ -2487,7 +2487,7 @@ const FormationEditor = () => {
                   nextFrom={nextPath.from}
                   nextCurves={nextPath.curves}
                   facingRing={facingRing}
-                  facingPanel={facingPanel}
+                  facingPanel={selDocked ? null : facingPanel}
                   drag={stageEditable ? dancerDrag3d : null}
                   onSelectArea={(ids) => handleStageSelection(new Set([...visibleSelection, ...ids]))}
                 />
@@ -2532,7 +2532,7 @@ const FormationEditor = () => {
                 onMarkSelect={setSelectedMarkId}
                 onMarkMove={handleMarkMove}
                 facingRing={facingRing}
-                facingPanel={facingPanel}
+                facingPanel={selDocked ? null : facingPanel}
               />
             )}
             {/* 지금 대형 이름: 재생 모드처럼 무대 왼쪽 아래에 겹쳐서 (도구 줄 버튼이 밀리지 않게) */}
@@ -2647,6 +2647,8 @@ const FormationEditor = () => {
       </div>
       <div className="fmAudioDock" ref={setAudioSlot} />
       <SelDock open={selDocked && editSelShown} strip={landscape}>
+        {/* 폰: 3D 설정(몸 높이)은 무대를 가리지 않게 아래 메뉴 위에 */}
+        {facingPanel ? <div className="fmSelDock__pose">{facingPanel}</div> : null}
         {selectionBar}
       </SelDock>
 

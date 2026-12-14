@@ -304,6 +304,23 @@
 .fm3dPose .fmPose__levels {
   width: 216px;
 }
+/* 폰: 아래 메뉴 위에 납작하게 */
+.fmSelDock__pose {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(var(--club-ink-rgb), 0.08);
+}
+.fmSelDock__pose .fm3dPose {
+  padding: 0;
+  gap: 6px;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.fmSelDock__pose .fmPose__levels {
+  width: 100%;
+}
 .fm3dPose__hint {
   margin: 0;
   color: var(--club-text-muted);

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { placePanel } from "./placePanel";
 import { DEG, disposeFigure, labelTexture, makeFigure, makeGeometry, makeGhost, setCheers, setLabel, setNumber, setPose } from "./figure3d";
-import { curvePointAt, distanceMarks, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "./formationModel";
+import { curveAnchors, curvePointAt, distanceMarks, isTwoPointCurve, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "./formationModel";
 
 /**
  * 3D 보기: 무대 위 인원을 사람 모양으로 세워 본다 (드래그로 돌려 보기, 휠 · 두 손가락으로 확대).
@@ -203,11 +203,43 @@ function buildStage(stage) {
   return { group, cx, cz, heightAt, size: Math.max(b.x1 - b.x0, b.y1 - b.y0), dispose: () => disposables.forEach((d) => d.dispose()) };
 }
 
+/** 동선 점 개수 (pathPoints 가 늘 이만큼 낸다) */
+const PATH_POINTS = 25;
+/** 이보다 짧은 동선에는 휘기 손잡이를 달지 않는다 (m) */
+const MIN_BEND_PATH = 0.75;
+const LONG_PRESS_MS = 500;
+
+/**
+ * 이전 · 다음 대형 흐린 사람, 동선, 휘기 손잡이. 이동 중엔 매 프레임 바뀌므로
+ * 새로 만들지 않고 key 마다 하나씩 두고 자리만 고친다 (만들면 글자 캔버스 · 재질을 매번 새로 만들어 렉)
+ */
+function makeExtras() {
+  return {
+    group: new THREE.Group(),
+    ghosts: new Map(),
+    lines: new Map(),
+    handles: new Map(),
+    dotGeo: new THREE.CircleGeometry(0.09, 20),
+    edgeGeo: new THREE.RingGeometry(0.09, 0.125, 24),
+    hitGeo: new THREE.CircleGeometry(0.26, 12),
+    edgeMat: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false }),
+    hitMat: new THREE.MeshBasicMaterial({ visible: false }),
+  };
+}
+
+function disposeLine(l) {
+  l.geometry.dispose();
+  l.material.dispose();
+}
+
 function clearExtras(ctx) {
-  if (!ctx.extras) return;
-  ctx.scene.remove(ctx.extras.group);
-  for (const g of ctx.extras.ghosts) disposeFigure(g);
-  for (const d of ctx.extras.extra) d.dispose();
+  const ex = ctx.extras;
+  if (!ex) return;
+  ctx.scene.remove(ex.group);
+  for (const g of ex.ghosts.values()) disposeFigure(g);
+  for (const l of ex.lines.values()) disposeLine(l);
+  for (const h of ex.handles.values()) h.dotMat.dispose();
+  for (const d of [ex.dotGeo, ex.edgeGeo, ex.hitGeo, ex.edgeMat, ex.hitMat]) d.dispose();
   ctx.extras = null;
   ctx.dirty = true;
 }
@@ -239,6 +271,9 @@ const Formation3D = ({
   drag = null,
   // Shift + 끌기로 고른 영역 안 사람들 (ids). 없으면 영역 고르기 없음
   onSelectArea = null,
+  // 동선 휘기: { onStart(), onMove(which, dancerId, bend), onEnd(), onReset(which, dancerId), onSplit(which, dancerId) }
+  // (2D 무대와 같은 약속, which "prev" = 앞 대형 → 지금 · "next" = 지금 → 다음). 없으면 손잡이 없음
+  curve = null,
 }) => {
   const panelRef = useRef(null);
   const hostRef = useRef(null);
@@ -249,13 +284,15 @@ const Formation3D = ({
   const dragRef = useRef(drag);
   const selectedRef = useRef(selectedIds);
   const areaRef = useRef(onSelectArea);
+  const curveRef = useRef(curve);
   useEffect(() => {
+    curveRef.current = curve;
     areaRef.current = onSelectArea;
     onSelectRef.current = onSelect;
     ringRef.current = facingRing;
     dragRef.current = drag;
     selectedRef.current = selectedIds;
-  }, [onSelect, facingRing, drag, selectedIds, onSelectArea]);
+  }, [onSelect, facingRing, drag, selectedIds, onSelectArea, curve]);
 
   // 장면 · 카메라 · 조명은 한 번만
   useEffect(() => {
@@ -294,7 +331,8 @@ const Formation3D = ({
 
     const geo = makeGeometry();
 
-    const ctx = { renderer, scene, camera, controls, geo, figures: new Map(), stage: null, dirty: true, camKey: null };
+    const ctx = { renderer, scene, camera, controls, geo, figures: new Map(), stage: null, dirty: true, camKey: null, extras: makeExtras() };
+    scene.add(ctx.extras.group);
     ctxRef.current = ctx;
 
     const resize = () => {
@@ -349,6 +387,7 @@ const Formation3D = ({
     let down = null;
     let turning = null; // 방향 원을 돌리는 중
     let moving = null; // 사람을 끄는 중 { id, pointerId, y, start, ids, started }
+    let bending = null; // 동선 손잡이를 끄는 중 { pointerId, handle, mid, moved, longPressed, timer }
     let area = null; // Shift + 끌기 · 터치 꾹 누른 다음 끌기 영역 { pointerId, x0, y0, x1, y1, moved, touch }
     let pressTimer = null; // 터치 꾹 누르기
     let taps = null; // 같은 사람 빠르게 누른 횟수 { id, n, at }
@@ -416,6 +455,12 @@ const Formation3D = ({
       if (!rayAt(e).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hit)) return null;
       return { x: hit.x + ctx.stage.cx, y: hit.z + ctx.stage.cz };
     };
+    const handleAt = (e) => {
+      const ex = ctx.extras;
+      if (!ex || ex.handles.size === 0) return null;
+      const roots = [...ex.handles.values()].map((h) => h.root);
+      return rayAt(e).intersectObjects(roots, true).find((h) => h.object.userData.curveHandle)?.object.userData.curveHandle ?? null;
+    };
     const dancerAt = (e) => {
       const roots = [...ctx.figures.values()].map((f) => f.root);
       return rayAt(e).intersectObjects(roots, true).find((h) => h.object.userData.dancerId)?.object.userData.dancerId ?? null;
@@ -471,6 +516,24 @@ const Formation3D = ({
         turnTo(e, "move");
         return;
       }
+      // 동선 가운데 점: 끌어서 휘기 · 꾹 누르면 점 1개 → 2개, 2개 → 곧게 (2D 와 같게)
+      const handle = curveRef.current && (e.pointerType !== "touch" || touches === 1) ? handleAt(e) : null;
+      if (handle) {
+        const { a, b, bend } = handle;
+        const t = !isTwoPointCurve(bend) ? 0.5 : handle.slot === 0 ? 1 / 3 : 2 / 3;
+        const g = { pointerId: e.pointerId, handle, mid: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, moved: false, longPressed: false, timer: null };
+        g.timer = window.setTimeout(() => {
+          if (bending !== g || g.moved) return;
+          g.longPressed = true;
+          navigator.vibrate?.(12);
+          if (isTwoPointCurve(bend)) curveRef.current?.onReset(handle.which, handle.id);
+          else curveRef.current?.onSplit(handle.which, handle.id);
+        }, LONG_PRESS_MS);
+        bending = g;
+        controls.enabled = false;
+        el.setPointerCapture?.(e.pointerId);
+        return;
+      }
       // Shift + 끌기: 영역 고르기 (끌지 않고 누르면 아래 탭으로 더하기 · 빼기)
       if (e.shiftKey && areaRef.current) {
         const p = local(e);
@@ -495,6 +558,24 @@ const Formation3D = ({
     const onMove = (e) => {
       if (pressTimer && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) stopPress();
       if (turning === e.pointerId) turnTo(e, "move");
+      if (bending?.pointerId === e.pointerId) {
+        const g = bending;
+        if (g.longPressed) return;
+        if (!g.moved) {
+          if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6) return;
+          g.moved = true;
+          window.clearTimeout(g.timer);
+          curveRef.current?.onStart();
+        }
+        const p = planePoint(e, 0.03);
+        if (!p) return;
+        const dx = p.x - g.mid.x;
+        const dy = p.y - g.mid.y;
+        const { bend, slot, which, id } = g.handle;
+        const next = isTwoPointCurve(bend) ? (slot === 0 ? { ...bend, dx, dy } : { ...bend, dx2: dx, dy2: dy }) : { dx, dy };
+        curveRef.current?.onMove(which, id, next);
+        return;
+      }
       if (area?.pointerId === e.pointerId) {
         const p = local(e);
         area.x1 = p.x;
@@ -523,6 +604,16 @@ const Formation3D = ({
     const onUp = (e) => {
       if (e.pointerType === "touch") touches = Math.max(0, touches - 1);
       stopPress();
+      if (bending) {
+        if (bending.pointerId !== e.pointerId) return;
+        const g = bending;
+        bending = null;
+        window.clearTimeout(g.timer);
+        controls.enabled = true;
+        down = null;
+        if (g.moved) curveRef.current?.onEnd();
+        return;
+      }
       if (area) {
         const a = area;
         area = null;
@@ -610,6 +701,7 @@ const Formation3D = ({
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       stopPress();
+      if (bending) window.clearTimeout(bending.timer);
       cheersTimers.forEach((t) => window.clearTimeout(t));
       hidePull();
       box.remove();
@@ -686,52 +778,118 @@ const Formation3D = ({
   }, [dancers, positions, selectedIds, stageKey]);
 
   // 이전 대형(흐린 사람 + 실선) · 다음 대형(더 흐린 사람 + 점선)
+  const curveOn = Boolean(curve);
   useEffect(() => {
     const ctx = ctxRef.current;
-    if (!ctx || !ctx.stage) return;
-    clearExtras(ctx);
+    const ex = ctx?.extras;
+    if (!ex || !ctx.stage) return;
     const { cx, cz } = ctx.stage;
-    const group = new THREE.Group();
-    const ghosts = [];
-    const extra = [];
-    const add = (dancer, at, opacity) => {
-      const g = makeGhost(ctx.geo, dancer, opacity);
-      setNumber(g, dancers.indexOf(dancer) + 1, dancer.color);
+    const used = new Set();
+    const ghost = (kind, dancer, at, opacity, n) => {
+      const key = `${kind}:${dancer.id}`;
+      used.add(key);
+      let g = ex.ghosts.get(key);
+      if (!g) {
+        g = makeGhost(ctx.geo, dancer, opacity);
+        ex.ghosts.set(key, g);
+        ex.group.add(g.root);
+      }
+      g.mat.color.set(dancer.color);
+      setNumber(g, n, dancer.color);
       setPose(g, at.level || 0);
       g.root.position.set(at.x - cx, ctx.stage.heightAt(at.x, at.y), at.y - cz);
       g.root.rotation.y = (at.facing || 0) * DEG;
-      group.add(g.root);
-      ghosts.push(g);
     };
-    const line = (pts, color, dashed) => {
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const mat = dashed
-        ? new THREE.LineDashedMaterial({ color, dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.8 })
-        : new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.7 });
-      const l = new THREE.Line(geo, mat);
+    const line = (key, pts, color, dashed) => {
+      used.add(key);
+      let l = ex.lines.get(key);
+      if (!l) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(PATH_POINTS * 3), 3));
+        const mat = dashed
+          ? new THREE.LineDashedMaterial({ dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.8 })
+          : new THREE.LineBasicMaterial({ transparent: true, opacity: 0.7 });
+        l = new THREE.Line(geo, mat);
+        ex.lines.set(key, l);
+        ex.group.add(l);
+      }
+      const attr = l.geometry.attributes.position;
+      pts.forEach((p, i) => attr.setXYZ(i, p.x, p.y, p.z));
+      attr.needsUpdate = true;
+      l.geometry.computeBoundingSphere();
       if (dashed) l.computeLineDistances();
-      extra.push(geo, mat);
-      group.add(l);
+      l.material.color.set(color);
     };
-    for (const dancer of dancers) {
+    // 휘기 손잡이: 동선 가운데(점 2개면 1/3 · 2/3) 바닥 위 둥근 점. 휜 동선은 사람 색으로 채운다
+    const handles = (which, dancer, from, to, bend) => {
+      if (!curveOn || Math.hypot(to.x - from.x, to.y - from.y) <= MIN_BEND_PATH) return;
+      curveAnchors(from, to, bend).forEach((pt, slot) => {
+        const key = `${which}:${dancer.id}:${slot}`;
+        used.add(key);
+        let h = ex.handles.get(key);
+        if (!h) {
+          const root = new THREE.Group();
+          const dotMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthTest: false });
+          const dot = new THREE.Mesh(ex.dotGeo, dotMat);
+          const edge = new THREE.Mesh(ex.edgeGeo, ex.edgeMat);
+          const hit = new THREE.Mesh(ex.hitGeo, ex.hitMat);
+          for (const m of [dot, edge, hit]) {
+            m.rotation.x = -Math.PI / 2;
+            m.renderOrder = 15;
+            root.add(m);
+          }
+          h = { root, dot, edge, hit, dotMat };
+          ex.handles.set(key, h);
+          ex.group.add(root);
+        }
+        const info = { which, id: dancer.id, slot, bend: bend ?? null, a: from, b: to };
+        h.dot.userData.curveHandle = info;
+        h.edge.userData.curveHandle = info;
+        h.hit.userData.curveHandle = info;
+        h.dotMat.color.set(bend ? dancer.color : 0x27272a);
+        h.root.position.set(pt.x - cx, 0.035, pt.y - cz);
+      });
+    };
+    dancers.forEach((dancer, i) => {
       const now = positions?.[dancer.id];
-      if (!now) continue;
+      if (!now) return;
       const prev = previousPositions?.[dancer.id];
       if (prev) {
-        add(dancer, prev, 0.22);
-        line(pathPoints(prev, now, prevCurves?.[dancer.id], cx, cz, 0.02), dancer.color, false);
+        const bend = prevCurves?.[dancer.id];
+        ghost("prev", dancer, prev, 0.22, i + 1);
+        line(`prev:${dancer.id}`, pathPoints(prev, now, bend, cx, cz, 0.02), dancer.color, false);
+        if (prevCurves !== null) handles("prev", dancer, prev, now, bend);
       }
       const next = nextPositions?.[dancer.id];
       if (next) {
         const from = nextFrom?.[dancer.id] ?? now;
-        add(dancer, next, 0.14);
-        line(pathPoints(from, next, nextCurves?.[dancer.id], cx, cz, 0.025), dancer.color, true);
+        const bend = nextCurves?.[dancer.id];
+        ghost("next", dancer, next, 0.14, i + 1);
+        line(`next:${dancer.id}`, pathPoints(from, next, bend, cx, cz, 0.025), dancer.color, true);
+        handles("next", dancer, from, next, bend);
       }
+    });
+    // 이번에 안 쓴 것은 치운다
+    for (const [key, g] of ex.ghosts) {
+      if (used.has(key)) continue;
+      ex.group.remove(g.root);
+      disposeFigure(g);
+      ex.ghosts.delete(key);
     }
-    ctx.scene.add(group);
-    ctx.extras = { group, ghosts, extra };
+    for (const [key, l] of ex.lines) {
+      if (used.has(key)) continue;
+      ex.group.remove(l);
+      disposeLine(l);
+      ex.lines.delete(key);
+    }
+    for (const [key, h] of ex.handles) {
+      if (used.has(key)) continue;
+      ex.group.remove(h.root);
+      h.dotMat.dispose();
+      ex.handles.delete(key);
+    }
     ctx.dirty = true;
-  }, [dancers, positions, previousPositions, prevCurves, nextPositions, nextFrom, nextCurves, stageKey]);
+  }, [dancers, positions, previousPositions, prevCurves, nextPositions, nextFrom, nextCurves, stageKey, curveOn]);
 
   // 방향 정하는 원: 고른 사람들 가운데에, 손잡이를 돌려 8방향
   const ringIds = facingRing?.ids?.join(",") ?? "";

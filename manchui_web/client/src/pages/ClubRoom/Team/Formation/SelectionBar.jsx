@@ -201,36 +201,27 @@ const SelectionBar = ({
             </button>
           ))}
         </div>
-      ) : active ? (
-        <div className="fmSelBar__slider">
-          {active.kind === "rotate" ? (
-            <button
-              type="button"
-              className="fmSelBar__step"
-              onClick={() => rotateStep(-1)}
-              aria-label="반시계 방향으로 한 칸"
-              title="반시계 한 칸: 모두 앞 사람 자리로"
-            >
-              <IoRefreshOutline aria-hidden className="fmSelBar__ccw" />
-            </button>
-          ) : (
+      ) : active?.kind === "spacing" ? (
+        // 간격: 위 줄 슬라이더, 아래 줄 기준 사람 · 바로 정하기 (한 줄에 다 넣으면 슬라이더가 찌그러진다)
+        <div className="fmSelBar__slider fmSelBar__spacing">
+          <div className="fmSelBar__line">
             <span className="fmSelBar__sliderName">간격</span>
-          )}
-          <input
-            type="range"
-            className="fmSelBar__range"
-            min={spec.min}
-            max={spec.max}
-            step={spec.step}
-            value={active.value}
-            onChange={(e) => handleSlide(e.target.value)}
-            onPointerUp={finishSlide}
-            onKeyUp={finishSlide}
-            onBlur={finishSlide}
-            aria-label={active.kind === "spacing" ? "옆 사람과의 간격" : "회전 칸 수"}
-          />
-          <span className="fmSelBar__value">{label}</span>
-          {active.kind === "spacing" ? (
+            <input
+              type="range"
+              className="fmSelBar__range"
+              min={spec.min}
+              max={spec.max}
+              step={spec.step}
+              value={active.value}
+              onChange={(e) => handleSlide(e.target.value)}
+              onPointerUp={finishSlide}
+              onKeyUp={finishSlide}
+              onBlur={finishSlide}
+              aria-label="옆 사람과의 간격"
+            />
+            <span className="fmSelBar__value">{label}</span>
+          </div>
+          <div className="fmSelBar__line fmSelBar__line--opts">
             <label className="fmSelBar__anchor" title="기준 사람은 제자리에 두고 나머지를 움직여요">
               <span>기준</span>
               <select
@@ -247,37 +238,61 @@ const SelectionBar = ({
                   ))}
               </select>
             </label>
-          ) : null}
-          {active.kind === "spacing" && lineup === "uneven" ? (
-            <button type="button" className="fmSelBar__alignBtn fmSelBar__even" onClick={evenOut} title="기준 사람은 제자리, 나머지를 같은 간격으로">
-              간격 고르게
-            </button>
-          ) : active.kind === "spacing" && lineup === "even" ? (
-            <div className="fmSelBar__presets" role="group" aria-label="간격 바로 정하기">
-              {SPACING_PRESETS.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  className={`fmSelBar__alignBtn${Math.abs(active.value - p.value) < 0.01 ? " fmSelBar__alignBtn--on" : ""}`}
-                  onClick={() => spacingTo(p.value)}
-                  title={`옆 사람과 ${p.value}m`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {active.kind === "rotate" ? (
-            <button
-              type="button"
-              className="fmSelBar__step"
-              onClick={() => rotateStep(1)}
-              aria-label="시계 방향으로 한 칸"
-              title="시계 한 칸: 모두 다음 사람 자리로"
-            >
-              <IoRefreshOutline aria-hidden />
-            </button>
-          ) : null}
+            {lineup === "uneven" ? (
+              <button type="button" className="fmSelBar__alignBtn fmSelBar__even" onClick={evenOut} title="기준 사람은 제자리, 나머지를 같은 간격으로">
+                간격 고르게
+              </button>
+            ) : lineup === "even" ? (
+              <div className="fmSelBar__presets" role="group" aria-label="간격 바로 정하기">
+                {SPACING_PRESETS.map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    className={`fmSelBar__alignBtn${Math.abs(active.value - p.value) < 0.01 ? " fmSelBar__alignBtn--on" : ""}`}
+                    onClick={() => spacingTo(p.value)}
+                    title={`옆 사람과 ${p.value}m`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : active ? (
+        <div className="fmSelBar__slider">
+          <button
+            type="button"
+            className="fmSelBar__step"
+            onClick={() => rotateStep(-1)}
+            aria-label="반시계 방향으로 한 칸"
+            title="반시계 한 칸: 모두 앞 사람 자리로"
+          >
+            <IoRefreshOutline aria-hidden className="fmSelBar__ccw" />
+          </button>
+          <input
+            type="range"
+            className="fmSelBar__range"
+            min={spec.min}
+            max={spec.max}
+            step={spec.step}
+            value={active.value}
+            onChange={(e) => handleSlide(e.target.value)}
+            onPointerUp={finishSlide}
+            onKeyUp={finishSlide}
+            onBlur={finishSlide}
+            aria-label="회전 칸 수"
+          />
+          <span className="fmSelBar__value">{label}</span>
+          <button
+            type="button"
+            className="fmSelBar__step"
+            onClick={() => rotateStep(1)}
+            aria-label="시계 방향으로 한 칸"
+            title="시계 한 칸: 모두 다음 사람 자리로"
+          >
+            <IoRefreshOutline aria-hidden />
+          </button>
         </div>
       ) : null}
 

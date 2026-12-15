@@ -71,6 +71,9 @@
 .fmSelBar__notice {
   border-radius: 999px;
 }
+.fmSelBar__slider.fmSelBar__spacing {
+  border-radius: 18px;
+}
 .fmSelBar__btn.fmSelBar__btn--on,
 .fmSelBar__btn.fmSelBar__btn--on:hover:not(:disabled) {
   background: var(--team-accent, var(--club-text));

@@ -142,8 +142,36 @@
 }
 .fmSelBar__range {
   flex: 1;
-  min-width: 0;
+  min-width: 120px;
+  height: 28px;
   accent-color: var(--team-accent, var(--club-text));
+  cursor: pointer;
+}
+/* 간격: 위 줄 슬라이더, 아래 줄 기준 · 바로 정하기 */
+.fmSelBar__slider.fmSelBar__spacing {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: min(420px, 100%);
+  padding: 6px 12px 8px;
+  border-radius: 18px;
+}
+.fmSelBar__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fmSelBar__line--opts {
+  justify-content: space-between;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fmSelBar__line--opts::-webkit-scrollbar {
+  display: none;
+}
+.fmSelBar__spacing .fmSelBar__value {
+  min-width: 52px;
 }
 .fmSelBar__value {
   flex: none;

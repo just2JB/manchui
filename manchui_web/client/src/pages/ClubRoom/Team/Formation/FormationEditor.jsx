@@ -1630,6 +1630,10 @@ const FormationEditor = () => {
     (which, dancerId) => commit(splitCurve(doc, curveIndexOf(which), dancerId)),
     [commit, doc, curveIndexOf],
   );
+  const curve3d = useMemo(
+    () => ({ onStart: handleCurveStart, onMove: handleCurve, onEnd: handleCurveEnd, onReset: handleCurveReset, onSplit: handleCurveSplit }),
+    [handleCurveStart, handleCurve, handleCurveEnd, handleCurveReset, handleCurveSplit],
+  );
 
   /** 고른 사람들 간격 좁히기·넓히기 */
   const changeSpacing = useCallback(
@@ -2488,6 +2492,7 @@ const FormationEditor = () => {
                   facingRing={facingRing}
                   facingPanel={selDocked ? null : facingPanel}
                   drag={stageEditable ? dancerDrag3d : null}
+                  curve={stageEditable && !markMode ? curve3d : null}
                   onSelectArea={(ids) => handleStageSelection(new Set([...visibleSelection, ...ids]))}
                 />
               </React.Suspense>

@@ -20,7 +20,7 @@
   min-height: 100dvh;
   display: flex;
   align-items: center;
-  background-color: var(--background-dark);
+  background-color: #000;
 }
 
 .join-route-loading > .manchuiLoading {

@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import "./JoinForm.css";
 import { Link, useNavigate } from "react-router-dom";
 import { MdKeyboardArrowDown, MdLanguage, MdSearch } from "react-icons/md";
 import Cup, { CUP_TYPES } from "../../components/Cup/Cup";
+import { HudLabel } from "../../components/Reveal/Reveal";
 import apiClient from "../../api/apiClient";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { LOADING_TEXT } from "../../constants/loadingText";
+import "../../components/PublicPage/publicButton.css";
+import "./JoinForm.css";
 
 // 단과대·학과 계층 데이터 (한국어)
 const COLLEGES_KO = [
@@ -540,7 +542,11 @@ const JoinForm = () => {
       const target =
         root.querySelector(`[data-column="${column}"] [aria-pressed="true"]`) ??
         root.querySelector(`[data-column="${column}"] .pickerOption`);
-      target?.focus();
+      if (!target) return;
+      // 화면은 그대로 두고 목록 안에서만 그 항목으로 간다 (화면까지 스크롤되면 칸 이름이 머리말에 가려진다)
+      target.focus({ preventScroll: true });
+      const list = target.closest(".pickerList");
+      list.scrollTop = target.offsetTop - list.offsetTop - (list.clientHeight - target.offsetHeight) / 2;
     });
   };
 
@@ -790,19 +796,19 @@ const JoinForm = () => {
   const inlineNext = (key) =>
     step === key ? (
       <div className="joinInlineNext">
-        <button type="button" className="joinInlineNextButton" onClick={handleNext} disabled={isSubmitting}>
-          {t.next} <span aria-hidden="true">→</span>
+        <button type="button" className="pubBtn" onClick={handleNext} disabled={isSubmitting}>
+          {t.next} <span className="pubBtn__arrow" aria-hidden="true">→</span>
         </button>
       </div>
     ) : null;
 
   return (
-    <div className="joinForm joinForm--branded" style={{ "--join-keyboard": `${keyboardInset}px` }}>
+    <div className="joinForm" style={{ "--join-keyboard": `${keyboardInset}px` }}>
       <aside className="joinFormIntro">
         <Link to="/" className="joinFormBrand" aria-label={lang === "ko" ? "만취 홈으로" : "MANCHUI home"}>
-          <img src="/logos/longLogo_white.png" alt="MANCHUI" />
+          <img src="/logos/longLogo.svg" alt="MANCHUI" width="1749" height="634" />
         </Link>
-        <p className="joinFormEyebrow">JOIN THE CREW</p>
+        <HudLabel>JOIN THE CREW</HudLabel>
         <ol className="joinFormSteps" aria-label={lang === "ko" ? "가입 정보 입력 순서" : "Application steps"}>
           {stepLabels.map((label, index) => (
             <li key={label} className={progress === index + 1 ? "is-current" : progress > index + 1 ? "is-past" : ""}
@@ -987,7 +993,7 @@ const JoinForm = () => {
                     />
                   </label>
                   {majorQuery.trim() ? (
-                    <div className="pickerList pickerResults" role="group" aria-label={t.searchMajor}>
+                    <div className="pickerList" role="group" aria-label={t.searchMajor}>
                       {majorResults.map((item) => (
                           <button
                             type="button"
@@ -1079,7 +1085,7 @@ const JoinForm = () => {
 
       {/* 다음 버튼: 언제나 화면 아래에 고정 (모바일 키보드가 올라오면 그 위로) */}
       <div className="joinNextBar" inert={step === "confirm"}>
-        <button type="button" className="nextButton" onClick={handleNext} disabled={isSubmitting}>
+        <button type="button" className="pubBtn" onClick={handleNext} disabled={isSubmitting}>
           {t.next}
         </button>
       </div>
@@ -1111,7 +1117,7 @@ const JoinForm = () => {
             <div className="wishPopupButtons">
               <button
                 type="button"
-                className="wishPopupCancel"
+                className="pubBtn pubBtn--line"
                 onClick={() => setStep("contact")}
                 disabled={isSubmitting}
               >
@@ -1119,7 +1125,7 @@ const JoinForm = () => {
               </button>
               <button
                 type="button"
-                className="wishPopupConfirm"
+                className="pubBtn"
                 onClick={handleSubmit}
                 disabled={isSubmitting}
               >

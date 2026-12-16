@@ -1,96 +1,97 @@
-/* 가입·문의·굿즈: 장식 없이 글자와 선만. 바탕은 홈과 같은 생 블랙 */
+/* 가입 · 굿즈 · 문의: 왼쪽은 글, 오른쪽은 한글 로고 창 (홈 ABOUT 과 같은 크기 · 자리: index.css 의 --tag-*) */
 .public-page {
-  --public-border: rgba(255, 255, 255, .12);
-  /* 한 화면을 꽉 채워 첫 화면에 푸터가 보이지 않게 */
-  min-height: 100vh;
-  min-height: 100svh;
-  box-sizing: border-box;
-  display: grid;
-  align-content: center;
-  padding: 120px 24px 80px;
-  color: var(--text-primary);
-  background: #000;
   position: relative;
   isolation: isolate;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(120px, 20vh, 190px) var(--page-gutter) 96px;
+  background: #000;
+  color: var(--text-primary);
 }
-/* 마우스 근처만 붉은 배경이 동그랗게 비친다 (PublicPage.jsx, PC 마우스에서만) */
-.public-page__spot {
+body:has(.public-page) { --background-dark: #000; background: #000; }
+body:has(.public-page) .footer { background: #000; }
+
+/* ---------- 로고 창: 화면에 고정된 붉은 배경을 로고 모양만 남기고 가린다 ---------- */
+.public-page__window {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.5s ease;
-  -webkit-mask: radial-gradient(circle 300px at var(--mx, 50%) var(--my, 50%), #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
-  mask: radial-gradient(circle 300px at var(--mx, 50%) var(--my, 50%), #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
+  background:
+    linear-gradient(rgba(230, 25, 25, 0.13) 0 0),
+    radial-gradient(ellipse at 50% 30%, #410d15, transparent 65%);
+  -webkit-mask: url("/logos/shortLogo.svg") var(--tag-x) var(--tag-y) / var(--tag-w) var(--tag-h) no-repeat;
+  mask: url("/logos/shortLogo.svg") var(--tag-x) var(--tag-y) / var(--tag-w) var(--tag-h) no-repeat;
+  /* 들어올 때 홈 ABOUT 처럼 불이 켜지듯 밝아진다 */
+  transform-origin: calc(var(--tag-x) + var(--tag-w) / 2) calc(var(--tag-y) + var(--tag-h) / 2);
+  animation: publicWindow 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.public-page__spot.is-lit { opacity: 1; }
-/* 위 메뉴 막 · 바닥글 · 넘쳐 당길 때 보이는 바탕도 같은 검정 */
-body:has(.public-page) { --background-dark: #000; background: #000; }
-body:has(.public-page) .footer { background: #000; }
-.public-page__inner { width: min(100%, 520px); margin: 0 auto; justify-self: center; display: grid; gap: 36px; }
-.public-page__heading { min-width: 0; }
-.public-page__label { font-family: "Moderniz", sans-serif; color: var(--brand-red); font-size: 11px; letter-spacing: .2em; margin: 0 0 14px; }
-.public-page h1 { font-size: clamp(30px, 4vw, 40px); letter-spacing: -.03em; line-height: 1.2; margin: 0; word-break: keep-all; }
-.public-page__description { color: #aaa; font-size: 15px; line-height: 1.7; margin: 12px 0 0; word-break: keep-all; }
-.public-page__content { min-width: 0; padding-top: 28px; border-top: 1px solid var(--public-border); }
-.public-page__content h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 6px; }
-.public-page__content > p { color: #aaa; line-height: 1.7; font-size: 14px; margin: 0 0 20px; }
-.public-page__action {
-  width: 100%; min-height: 50px; padding: 12px 18px; box-sizing: border-box;
-  display: flex; gap: 10px; align-items: center; justify-content: center;
-  border: 1px solid #fff; border-radius: 4px; background: #fff; color: #111;
-  text-decoration: none; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
-  transition: background-color .2s, border-color .2s, color .2s;
+@keyframes publicWindow {
+  from { opacity: 0; transform: scale(1.05); }
 }
-.public-page__action:hover { background: rgba(255, 255, 255, .86); border-color: rgba(255, 255, 255, .86); }
-.public-page__action--secondary { margin-top: 10px; background: transparent; color: #fff; border-color: rgba(255, 255, 255, .35); }
-.public-page__action--secondary:hover { background: rgba(255, 255, 255, .06); border-color: #fff; }
-.public-page__action-arrow { margin-left: auto; }
-.public-page__hint { display: block; margin-top: 10px; color: #888; font-size: 12px; line-height: 1.6; }
-.public-page :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-@media (max-width: 767px) {
-  .public-page { padding: 104px 20px 56px; }
-  .public-page__inner { gap: 28px; }
-}
-
-/* ---------- 들어올 때: 왼쪽에서 하나씩 슥슥 ---------- */
-.public-page__content { position: relative; border-top: 0; }
-/* 위 선은 왼쪽에서 그어진다 */
-.public-page__content::before {
-  content: "";
+.public-page__veil {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--public-border);
-  transform-origin: left center;
-  animation: publicLine 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  inset: 0;
+  transform: rotate(180deg);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.9s ease;
 }
-.public-page__heading > *,
-.public-page__content > * {
-  animation: publicIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+.public-page__veil.is-lit { opacity: 1; }
+
+/* ---------- 글 ---------- */
+.public-page__inner {
+  width: calc(var(--tag-x) - var(--page-gutter) - 40px); /* 로고 창 왼쪽까지 */
+  min-width: 300px;
+  max-width: 480px;
 }
-.public-page__heading > :nth-child(1) { animation-delay: 0s; }
-.public-page__heading > :nth-child(2) { animation-delay: 0.07s; }
-.public-page__heading > :nth-child(3) { animation-delay: 0.14s; }
-.public-page__content > :nth-child(1) { animation-delay: 0.22s; }
-.public-page__content > :nth-child(2) { animation-delay: 0.29s; }
-.public-page__content > :nth-child(3) { animation-delay: 0.36s; }
-.public-page__content > :nth-child(4) { animation-delay: 0.43s; }
-.public-page__content > :nth-child(5) { animation-delay: 0.5s; }
-.public-page__content > :nth-child(n + 6) { animation-delay: 0.57s; }
+.public-page__title {
+  margin: 0;
+  font-size: clamp(44px, 5.6vw, 84px);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.public-page__content { margin-top: clamp(20px, 3.4vh, 32px); }
+/* 내용은 홈의 주요 활동 줄처럼 하나씩 아래에서 올라온다 */
+.public-page__content > * { animation: publicIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }
+.public-page__content > :nth-child(1) { animation-delay: 0.15s; }
+.public-page__content > :nth-child(2) { animation-delay: 0.22s; }
+.public-page__content > :nth-child(3) { animation-delay: 0.29s; }
+.public-page__content > :nth-child(4) { animation-delay: 0.36s; }
+.public-page__content > :nth-child(5) { animation-delay: 0.43s; }
 @keyframes publicIn {
-  from { opacity: 0; transform: translateX(-36px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(28px); }
 }
-@keyframes publicLine {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+.public-page__lead {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(18px, 1.45vw, 21px);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.public-page__text {
+  margin: 8px 0 0;
+  color: #b4b4b4;
+  font-size: 16px;
+  line-height: 1.7;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+.public-page__content > .pubBtn { margin-top: 32px; }
+.public-page__content > .pubBtn + .pubBtn { margin-top: 12px; }
+
+/* 태블릿 · 폰: 로고 창은 위, 글은 그 아래 */
+@media (max-width: 900px) and (orientation: portrait) {
+  .public-page { padding: calc(var(--tag-y) + var(--tag-h) + 32px) var(--page-gutter) 64px; }
+  .public-page__window { position: absolute; bottom: auto; height: 100svh; }
+  .public-page__inner { width: 100%; min-width: 0; max-width: 560px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .public-page__heading > *,
-  .public-page__content > *,
-  .public-page__content::before { animation: none; }
+  .public-page__window,
+  .public-page__content > * { animation: none; }
 }

@@ -1,12 +1,22 @@
-/* 가입 확인: PublicPage 틀 안에서 학번 입력 + 단계 표시 */
-.joinCheckForm {
-  display: grid;
-  gap: 8px;
+/* 가입 확인: 공용 틀(PublicPage) 안에서 학번 입력 + 단계 표시 */
+/* 이 화면에는 위쪽 메뉴가 없어서, 돌아가기를 신청서와 같은 자리(왼쪽 위)에 둔다 */
+.joinCheckBack {
+  position: absolute;
+  top: 24px;
+  left: var(--page-gutter);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #bbb;
+  font-size: 15px;
+  text-decoration: none;
+  transition: color 0.2s;
 }
 .joinCheckLabel {
-  font-size: 13px;
-  font-weight: 600;
-  color: #bbb;
+  display: block;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 500;
 }
 .joinCheckField {
   display: grid;
@@ -15,181 +25,128 @@
 }
 .joinCheckInput {
   min-width: 0;
-  height: 50px;
-  padding: 0 14px;
-  box-sizing: border-box;
-  border: 1px solid #333;
+  height: 60px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 4px;
-  background: #151515;
+  background: #0d0d0d;
   color: #fff;
   font: inherit;
-  font-size: 16px;
-  letter-spacing: 0.06em;
+  font-size: 18px;
+  letter-spacing: 0.04em;
   transition: border-color 0.2s;
 }
-.joinCheckInput::placeholder {
-  color: #5f5f5f;
-  letter-spacing: 0;
-}
-.joinCheckInput:focus {
-  outline: none;
-  border-color: #fff;
-}
-.joinCheckInput[aria-invalid="true"] {
-  border-color: var(--brand-red);
-}
-.joinCheckSubmit {
-  min-width: 88px;
-  height: 50px;
-  padding: 0 18px;
-  border: 1px solid #fff;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s;
-}
-.joinCheckSubmit:hover:not(:disabled) {
-  background: #e9e9e9;
-}
-.joinCheckSubmit:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
+.joinCheckInput::placeholder { color: #666; letter-spacing: 0; }
+.joinCheckInput[aria-invalid="true"] { border-color: var(--brand-red-text); }
+.joinCheckInput:focus { border-color: #fff; }
+.joinCheckField > .pubBtn { min-width: 100px; }
+.joinCheckField > .pubBtn:disabled { opacity: 0.6; cursor: wait; }
 .joinCheckError {
-  margin: 2px 0 0;
-  color: #ff8888;
-  font-size: 13px;
+  margin-top: 10px;
+  color: #ff8080;
+  font-size: 15px;
 }
 .joinCheckNoResult {
-  margin: 24px 0 0;
-  color: #999;
-  font-size: 14px;
+  margin-top: 24px;
+  color: #b4b4b4;
+  font-size: 16px;
 }
 
-/* 신청 내역 */
+/* ---------- 신청 내역 ---------- */
 .joinCheckList {
   display: grid;
   gap: 10px;
-  margin: 24px 0 0;
-  padding: 0;
+  margin-top: 24px;
   list-style: none;
 }
 .joinCheckCard {
-  padding: 18px;
-  border: 1px solid #2a2a2a;
-  border-radius: 6px;
-  background: #141414;
-  animation: joinCheckIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: #0d0d0d;
+  animation: publicIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.joinCheckCard:nth-child(2) { animation-delay: 0.06s; }
-.joinCheckCard:nth-child(3) { animation-delay: 0.12s; }
+.joinCheckCard:nth-child(2) { animation-delay: 0.07s; }
+.joinCheckCard:nth-child(3) { animation-delay: 0.14s; }
 .joinCheckCardHead {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
-  font-size: 15px;
+  gap: 4px 12px;
+  font-size: 17px;
+  font-weight: 600;
 }
 .joinCheckCardHead strong {
-  color: var(--brand-red);
-  font-family: "Moderniz", sans-serif;
-  font-size: 13px;
+  color: var(--brand-red-text);
+  font: 14px "Moderniz", sans-serif;
   letter-spacing: 0.08em;
 }
 .joinCheckCardMajor {
-  color: #888;
-  font-size: 13px;
+  color: #999;
+  font-size: 15px;
+  font-weight: 400;
 }
 
 /* 진행 단계: 점과 선 */
 .joinCheckSteps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 18px 0 0;
-  padding: 0;
+  margin-top: 22px;
   list-style: none;
 }
 .joinCheckSteps li {
   position: relative;
   display: grid;
   justify-items: start;
-  gap: 10px;
-  color: #666;
-  font-size: 12px;
+  gap: 12px;
+  color: #777;
+  font-size: 15px;
   white-space: nowrap;
 }
 /* 점 사이를 잇는 선 */
 .joinCheckSteps li:not(:last-child)::after {
   content: "";
   position: absolute;
-  top: 4px;
-  left: 14px;
+  top: 5px;
+  left: 17px;
   right: 6px;
   height: 1px;
   background: #333;
 }
-.joinCheckSteps li.is-done::after {
-  background: #fff;
-}
+.joinCheckSteps li.is-done::after { background: #fff; }
 .joinCheckStepDot {
-  width: 9px;
-  height: 9px;
-  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
   border: 1px solid #555;
   border-radius: 50%;
 }
-.joinCheckSteps li.is-done {
-  color: #bbb;
-}
-.joinCheckSteps li.is-done .joinCheckStepDot {
-  border-color: #fff;
-  background: #fff;
-}
-.joinCheckSteps li.is-current {
-  color: #fff;
-  font-weight: 600;
-}
-.joinCheckSteps li.is-current .joinCheckStepDot {
-  border-color: var(--brand-red);
-  background: var(--brand-red);
-  box-shadow: 0 0 0 4px rgba(179, 0, 0, 0.25);
+.joinCheckSteps .is-done { color: #bbb; }
+.joinCheckSteps .is-done > .joinCheckStepDot { border-color: #fff; background: #fff; }
+.joinCheckSteps .is-current { color: #fff; font-weight: 600; }
+.joinCheckSteps .is-current > .joinCheckStepDot {
+  border-color: var(--brand-red-text);
+  background: var(--brand-red-text);
 }
 .joinCheckCardDate {
-  margin: 16px 0 0;
-  color: #777;
-  font-size: 12px;
+  margin-top: 18px;
+  color: #888;
+  font-size: 14px;
 }
 
-.joinCheckFooter {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 28px;
-}
-.joinCheckBack,
 .joinCheckAdminLink {
-  color: #888;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 20px;
+  color: #6e6e6e;
   font-size: 13px;
   text-decoration: none;
   transition: color 0.2s;
 }
-.joinCheckAdminLink {
-  font-size: 11px;
-  opacity: 0.5;
-}
-.joinCheckBack:hover,
-.joinCheckAdminLink:hover {
-  color: #fff;
-  opacity: 1;
-}
-
-@keyframes joinCheckIn {
-  from { opacity: 0; transform: translateX(-16px); }
-  to { opacity: 1; transform: none; }
+:is(.joinCheckBack, .joinCheckAdminLink):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (hover: hover) {
+  .joinCheckBack:hover,
+  .joinCheckAdminLink:hover { color: #fff; }
 }
 @media (prefers-reduced-motion: reduce) {
   .joinCheckCard { animation: none; }

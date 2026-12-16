@@ -154,7 +154,14 @@ export default function DarkVeil({
 
   useEffect(() => {
     const parent = hostRef.current;
-    const veil = getVeil();
+    let veil;
+    try {
+      veil = getVeil();
+    } catch {
+      // 그래픽 기능(WebGL)을 못 쓰는 기기: 배경은 장식이라 없이 연다
+      onReadyRef.current?.();
+      return undefined;
+    }
     const { canvas, renderer, program, mesh } = veil;
     parent.appendChild(canvas);
 
@@ -172,6 +179,13 @@ export default function DarkVeil({
     };
     window.addEventListener("resize", resize);
     resize();
+
+    // 화면 밖으로 밀려나면 (폰의 가입 · 굿즈 · 문의에서 내려갔을 때) 그리기를 쉰다
+    let inView = true;
+    const watcher = new IntersectionObserver((entries) => {
+      inView = entries.at(-1).isIntersecting;
+    });
+    watcher.observe(parent);
 
     let frame = 0;
     let drawn = 0;
@@ -217,7 +231,7 @@ export default function DarkVeil({
       const o = optsRef.current;
       // 가려져 있으면 쉬고, 첫 두 장면 뒤로는 fps 만큼만 그린다 (화면 주사율이 높아도)
       const rate = now - scrolledAt < SCROLL_REST_MS ? Math.min(o.fps, o.scrollFps) : o.fps;
-      if (drawn >= 2 && (o.paused || now - last < 1000 / rate - 4)) return;
+      if (drawn >= 2 && (!inView || o.paused || now - last < 1000 / rate - 4)) return;
       last = now;
       const u = program.uniforms;
       u.uTime.value = ((performance.now() - veil.start) / 1000) * o.speed;
@@ -246,6 +260,7 @@ export default function DarkVeil({
 
     return () => {
       cancelAnimationFrame(frame);
+      watcher.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);

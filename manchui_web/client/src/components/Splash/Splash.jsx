@@ -15,7 +15,7 @@ const STRIP_S = 0.18;
 const SLICES = 14;
 const GLITCH_S = (STRIPS - 1) * STRIP_GAP_S + STRIP_S;
 const RED = "#5a0006";
-const INK = "#0b0b0b";
+const INK = "#000";
 
 /** 줄이 사라지는 순서: 위에서 아래로 가되 조금씩 섞는다 */
 const makeOrder = () =>
@@ -174,7 +174,7 @@ const Splash = ({ ready, targetSelector, onLeave, onDone }) => {
             if (phase === "fly") setPhase("glitch");
           }}
         >
-          <img className="splash-logo" src="/logos/longLogo_white.png" alt="" />
+          <img className="splash-logo" src="/logos/longLogo.svg" alt="" />
           {/* 빨간 잔상: 붙는 순간 좌우로 어긋났다 돌아온다 */}
           <motion.span
             className="splash-logoGhost"

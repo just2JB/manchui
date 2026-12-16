@@ -1,0 +1,71 @@
+/* 유튜브 영상 한 칸 (VideoPlayer.jsx): 그림 + 재생 단추, 누르면 유튜브 화면 */
+.videoPlayer {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-width: calc((100svh - 130px) * 16 / 9); /* 낮은 화면(가로로 눕힌 폰)에서도 한눈에 들어오게 */
+  background: #0d0d0d;
+  overflow: hidden;
+}
+.videoPlayer > *,
+.videoPlayer > button > span:not(.videoPlayer__play),
+.videoPlayer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+}
+/* 크롬 개발자 도구의 휴대폰 보기에서만 붙는다 (PreviewRuler.jsx): 잰 만큼(--grow) 키운다.
+   크롬이 화면 크기의 1.3배까지만 그려 주므로 거기까지만 키우고 가운데에 둔다 */
+.videoPlayer > .is-grown {
+  inset: 50% auto auto 50%;
+  width: min(var(--grow) * 100%, 130vw, 130vh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  translate: calc(-50% / var(--grow)) calc(-50% / var(--grow));
+}
+.videoPlayer > .videoPlayer__ruler { height: 1px; opacity: 0; pointer-events: none; }
+.videoPlayer > button { background: none; cursor: pointer; }
+/* 키보드 테두리는 칸 밖에 그린다 (단추에 그리면 칸이 잘라 낸다) */
+.videoPlayer:has(> button:focus-visible) { outline: 2px solid #fff; outline-offset: 4px; }
+.videoPlayer img { object-fit: cover; }
+/* 새 그림은 다 받은 뒤 왼쪽부터 드러난다: 빨간 선이 달린 칸이 밀려 들어오고,
+   안의 그림은 반대로 같은 만큼 밀어서 제자리에 멈춰 보인다 */
+.videoPlayer .is-next { overflow: hidden; transform: translateX(-100%); }
+.videoPlayer .is-next > img { transform: translateX(100%); }
+.videoPlayer .is-next::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2px;
+  background: var(--brand-red-text);
+}
+.videoPlayer .is-ready,
+.videoPlayer .is-ready > img { animation: videoWipe 0.55s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes videoWipe {
+  to { transform: none; }
+}
+/* 재생 단추: 흰 네모에 검은 세모 */
+.videoPlayer__play {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 56px;
+  background: #fff;
+  color: #0b0b0b;
+  transition: background 0.2s, color 0.2s;
+}
+.videoPlayer__play::before {
+  content: "";
+  width: 15px;
+  height: 18px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+@media (hover: hover) {
+  .videoPlayer > button:hover .videoPlayer__play { background: var(--brand-red); color: #fff; }
+}

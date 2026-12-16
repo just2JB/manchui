@@ -47,8 +47,8 @@
   position: absolute;
   inset: 0;
   background: var(--brand-red);
-  -webkit-mask: url("/logos/longLogo_white.png") center / contain no-repeat;
-  mask: url("/logos/longLogo_white.png") center / contain no-repeat;
+  -webkit-mask: url("/logos/longLogo.svg") center / contain no-repeat;
+  mask: url("/logos/longLogo.svg") center / contain no-repeat;
   mix-blend-mode: screen;
   pointer-events: none;
 }

@@ -5,7 +5,6 @@
   min-height: 100svh;
   /* 위쪽은 메뉴 높이만큼 비운다. 고르는 동안 자리가 흔들리지 않게 내용은 위에 붙인다 */
   padding: max(112px, 13svh) var(--page-gutter) var(--main-section-pad);
-  background: var(--background-dark);
   color: var(--text-primary);
 }
 .videos-inner {

@@ -8,19 +8,9 @@
   width: 100%;
   max-width: 100%;
   min-height: 100vh;
-  background-color: var(--background-dark);
   overflow-x: hidden;
   position: relative;
-  isolation: isolate;
-}
-
-.main-page-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  transform: rotate(180deg);
-  transform-origin: center;
+  z-index: 1; /* 점 무대(ParticleStage)보다 앞. 바탕은 비워 두고 body 의 검정을 쓴다 */
 }
 
 .main-page > section {
@@ -54,20 +44,6 @@
   text-align: left;
   padding: clamp(112px, 21vh, 196px) var(--page-gutter) 2rem;
 }
-
-/* 첫 화면 → ABOUT: 아래에서부터 어두워져, 올라오는 검은 바탕과 경계 없이 이어진다.
-   처음에는 안 보이다가 스크롤한 만큼 자라나며 빛과 글자를 함께 덮는다 (MainPage.jsx) */
-.hero-fade {
-  position: absolute;
-  inset: auto 0 -1px; /* 1px 겹친다: 높이가 소수점일 때 사이로 실금이 비치지 않게 */
-  z-index: 1;
-  height: 62%;
-  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0.88) 16%, rgba(0, 0, 0, 0.6) 40%, rgba(0, 0, 0, 0.25) 68%, transparent);
-  transform-origin: bottom;
-  pointer-events: none;
-}
-/* 움직임을 줄인 화면에서는 처음부터 떠 있으니 글자 뒤에 깐다 */
-.main-page--calm .hero-fade { z-index: -1; }
 
 .copy-header {
   display: flex;
@@ -103,73 +79,6 @@
   height: auto;
   margin: 0.9rem 0 1.1rem;
   overflow: visible;
-}
-
-/* 마우스가 스치면 찢기듯 밀리는 로고 (logoTear.js): 밀린 줄이 있는 동안만 이 캔버스가 로고를 대신한다 */
-.logoGlitch__tear {
-  position: absolute;
-  top: 0.9rem; /* 로고 위아래 margin 만큼 */
-  left: -8%;
-  width: 116%;
-  height: calc(100% - 2rem);
-  pointer-events: none;
-  visibility: hidden;
-}
-.logoGlitch.is-torn > .logoGlitch__tear { visibility: visible; }
-.logoGlitch.is-torn > .copy-header-logo { opacity: 0; }
-
-/* ---------- 첫 화면 로고: 누르면 글리치 ----------
-   스플래시가 걷힐 때처럼: 로고가 가로 띠 단위로 잠깐씩 빨갛게 바뀌고, 둘레에 얇은 빨간 줄이 번쩍인다.
-   부드럽게 넘어가지 않고 끊어지게(steps) 바뀐다 (0.5초) */
-.logoGlitch {
-  position: relative;
-  display: inline-block;
-  max-width: 100%;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.logoGlitch > .copy-header-logo { display: block; }
-.logoGlitch__ghost {
-  position: absolute;
-  inset: 0.9rem 0 1.1rem; /* 로고 위아래 margin 만큼 */
-  pointer-events: none;
-  opacity: 0;
-  background: var(--brand-red);
-  -webkit-mask: url("/logos/longLogo.svg") center / contain no-repeat;
-  mask: url("/logos/longLogo.svg") center / contain no-repeat;
-}
-.logoGlitch__line {
-  position: absolute;
-  display: none;
-  background: var(--brand-red);
-  pointer-events: none;
-}
-.logoGlitch.is-glitch > .copy-header-logo { animation: logoGlitchFlicker 0.5s steps(1, end); }
-.logoGlitch.is-glitch > .logoGlitch__ghost { animation: logoGlitchBands 0.5s steps(1, end); }
-.logoGlitch.is-glitch > .logoGlitch__line { display: block; opacity: 0; animation: logoGlitchLine 0.24s steps(1, end) both; }
-@keyframes logoGlitchFlicker {
-  0% { opacity: 1; }
-  40% { opacity: 0.35; }
-  48%, 100% { opacity: 1; }
-}
-@keyframes logoGlitchBands {
-  0% { opacity: 0; }
-  8% { opacity: 1; clip-path: inset(10% 0 62% 0); }
-  16% { opacity: 1; clip-path: inset(55% 0 20% 0); }
-  24% { opacity: 0; }
-  40% { opacity: 1; clip-path: inset(30% 0 45% 0); }
-  48% { opacity: 0; }
-  64% { opacity: 1; clip-path: inset(72% 0 8% 0); }
-  72%, 100% { opacity: 0; }
-}
-@keyframes logoGlitchLine {
-  0% { opacity: 0.9; transform: none; }
-  30% { opacity: 0; }
-  50% { opacity: 0.7; transform: translateX(var(--shift)); }
-  80%, 100% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .logoGlitch.is-glitch > * { animation: none; }
 }
 
 .copy-header-crew {
@@ -221,7 +130,6 @@
   justify-content: center;
   /* 위쪽은 메뉴 높이만큼 비운다 */
   padding: max(var(--main-section-pad), 112px) var(--page-gutter) var(--main-section-pad);
-  background-color: var(--background-dark);
   color: var(--text-primary);
 }
 .session-inner,
@@ -244,6 +152,12 @@
   color: #777;
 }
 .session-count span { color: #fff; }
+/* 활동마다 다른 사물이, 질문에는 물음표가 뜨는 빈자리 (ActivityModel.jsx) */
+.activity-model {
+  height: clamp(240px, 44svh, 480px);
+  margin-top: 16px;
+  cursor: pointer;
+}
 .faq-more { margin-top: 24px; }
 .activity-list,
 .faq-list {
@@ -391,8 +305,15 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
-  .session-head,
-  .faq-head { position: static; }
+  .session-head { position: relative; top: auto; }
+  .faq-head { position: relative; top: auto; }
+  .activity-model {
+    position: absolute;
+    inset: -34px -10px auto auto;
+    width: 50%;
+    height: 172px;
+    margin: 0;
+  }
   .session-count { margin-top: 14px; }
   .faq-more { margin-top: 10px; }
   .activity-row__head,
@@ -406,18 +327,11 @@
   .faq-answer { font-size: 16px; }
 }
 
-/* 축제 영상 한 칸: 폰에서는 줄 번호 아래까지 넓게 */
-.activity-row__inner > .videoPlayer { margin: 20px 0 10px; }
-@media (max-width: 767px) {
-  .activity-row__inner > .videoPlayer { margin-left: -46px; }
-}
-
 /* ---------- QnA Section ---------- */
 .qna {
   min-height: auto;
   box-sizing: border-box;
   padding: var(--main-section-pad) clamp(1.5rem, 5vw, 3rem);
-  background: linear-gradient(var(--background-dark) 70%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -658,45 +572,6 @@
   margin: 0;
 }
 
-/* ---------- 마지막 화면: 붉은 배경 위에 큰 글자 두 줄 ---------- */
-.toJoin {
-  --line: min(17.5vw, 31vh, 340px);
-  box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  align-items: center;
-  padding: 96px var(--page-gutter) 64px;
-  overflow: hidden;
-  /* 아래 끝은 어두워지며 검은 바닥글로 이어진다 */
-  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0.6) 10svh, rgba(0, 0, 0, 0.2) 20svh, transparent 30svh);
-}
-.toJoin-inner { width: 100%; }
-/* 버튼은 제목 둘째 줄의 왼쪽 빈자리에 들어간다 */
-.toJoin-stage { display: grid; }
-.toJoin-stage > * { grid-area: 1 / 1; }
-.toJoin-title {
-  font-size: var(--line);
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.06em;
-  color: var(--text-primary);
-  margin: 0;
-}
-.toJoin-title-line { display: block; width: max-content; }
-.toJoin-title-line--end { margin-left: auto; }
-.toJoin-buttons {
-  align-self: end;
-  justify-self: start;
-  position: relative;
-  z-index: 1;
-  margin-bottom: calc(var(--line) * 0.16);
-}
-@media (max-width: 767px) {
-  .toJoin { --line: 31vw; }
-  .toJoin-buttons { align-self: auto; grid-area: 2 / 1; margin: 28px 0 0; }
-}
-
 /* ---------- 섹션 제목 ---------- */
 .about-title,
 .session-heading,
@@ -719,7 +594,6 @@
 body:has(.main-page) { --background-dark: #000; }
 body:has(.main-page),
 body:has(.main-page) .footer { background: #000; }
-.main-page-bg { background: radial-gradient(ellipse at 50% 70%, #410d15, transparent 65%); }
 .copy-header h1 { margin: 0; line-height: 1; width: 100%; }
 .hero-controls { position: absolute; bottom: 28px; left: var(--page-gutter); right: var(--page-gutter); display: flex; justify-content: space-between; gap: 12px; }
 .hero-controls button { border: none; border-bottom: 1px solid #555; background: transparent; color: #ccc; min-height: 44px; font: inherit; font-size: 14px; padding: 8px 0; cursor: pointer; transition: color .2s, border-color .2s; }
@@ -767,18 +641,8 @@ body:has(.main-page) .footer { background: #000; }
   overflow: visible;
 }
 
-/* ---------- 배경: 첫 장면이 그려진 뒤에 부드럽게 나타남 ---------- */
-.main-page-bg canvas {
-  opacity: 0;
-  transition: opacity 0.9s ease;
-}
-.main-page-bg.is-ready canvas {
-  opacity: 1;
-}
-
-/* ---------- ABOUT: 왼쪽 글 · 오른쪽은 검은 벽을 한글 로고 모양으로 도려낸 창 ----------
-   벽 뒤에는 화면에 고정된 붉은 배경(.main-page-bg)이 그대로 있어서, 스크롤하면 창 안의 빛이 따로 움직인다.
-   창의 크기와 자리(--tag-*)는 가입 · 굿즈 · 문의와 같이 쓴다 (index.css) */
+/* ---------- ABOUT: 왼쪽 글 · 오른쪽은 한글 로고 ----------
+   로고의 크기와 자리(--tag-*)는 가입 · 굿즈 · 문의와 같이 쓴다 (index.css) */
 .about {
   min-height: 100vh;
   min-height: 100svh;
@@ -788,34 +652,18 @@ body:has(.main-page) .footer { background: #000; }
   box-sizing: border-box;
   overflow: hidden;
 }
-/* 배경이 어두운 순간에도 로고 모양이 읽히게 창 안쪽에 옅은 붉은 빛을 깐다 */
-.about::before {
-  content: "";
+.about-logo {
   position: absolute;
-  inset: 0;
-  background: rgba(230, 25, 25, 0.13);
+  left: var(--tag-x);
+  top: var(--tag-y);
+  width: var(--tag-w);
+  height: var(--tag-h);
+  background: rgba(190, 18, 18, 0.34);
+  -webkit-mask: url("/logos/shortLogo.svg") center / 100% 100% no-repeat;
+  mask: url("/logos/shortLogo.svg") center / 100% 100% no-repeat;
 }
-/* 창 안의 불을 끄고 켜는 막 (MainPage.jsx 가 투명도를 바꾼다) */
-.about-dark {
-  position: absolute;
-  inset: 0;
-  background: #000;
-}
-.about-wall {
-  position: absolute;
-  inset: 0;
-  background: #000;
-  -webkit-mask:
-    linear-gradient(#000 0 0),
-    url("/logos/shortLogo.svg") var(--tag-x) var(--tag-y) / var(--tag-w) var(--tag-h) no-repeat;
-  -webkit-mask-composite: source-out;
-  mask:
-    linear-gradient(#000 0 0),
-    url("/logos/shortLogo.svg") var(--tag-x) var(--tag-y) / var(--tag-w) var(--tag-h) no-repeat;
-  mask-composite: subtract;
-  /* 창 한가운데를 기준으로 살짝 줄어들며 자리 잡는다 (MainPage.jsx) */
-  transform-origin: calc(var(--tag-x) + var(--tag-w) / 2) calc(var(--tag-y) + var(--tag-h) / 2);
-}
+/* 배경의 선이 그리는 동안은 자리만 잡는다 (LineVeil 의 logoSheet.js) */
+.lines-pour .about-logo { background: none; }
 .about-inner {
   position: relative;
   width: calc(var(--tag-x) - var(--page-gutter) - 40px); /* 로고 창 왼쪽까지 */
@@ -1059,22 +907,21 @@ body:has(.main-page) .footer { background: #000; }
   flex-direction: column;
   justify-content: center;
 }
-/* 주요 행적: 검은 바탕을 마지막 해 아래까지 꽉 채우고, 그 아래 덧붙인 여유에서만 배경으로 흐려진다 */
+/* 마지막 해 아래에는 선이 풀려 나올 자리를 비워 둔다 (lastGem.js) */
 .qna--awards {
-  --qna-fade: 36vh;
   padding-top: max(var(--main-section-pad), 112px);
-  padding-bottom: calc(var(--main-section-pad) + var(--qna-fade));
-  background: linear-gradient(var(--background-dark) calc(100% - var(--qna-fade)), transparent);
+  padding-bottom: calc(var(--main-section-pad) + 30vh);
 }
 
 /* ---------- PC: 스크롤 멈추면 섹션 머리에 맞춤 ----------
    mandatory: 멈추면 늘 가까운 섹션 머리로 붙는다. 화면보다 긴 섹션 안에서는 브라우저가 자유 스크롤을 허용.
    주요 행적(#qna)은 들어올 때 머리에 한 번 맞추고, 그 안에서는 main-snap--free 로 맞춤을 끈다 (MainPage.jsx) */
+/* 가로 넘침을 hidden 으로 막으면 그 칸이 따로 스크롤 상자가 되어 snap · sticky 가 화면 스크롤에 안 걸린다 → clip */
+html.main-snap :is(body, #root, .layout-wrapper, .main-page) { overflow-x: clip; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html.main-snap { scroll-snap-type: y mandatory; }
-  /* 가로 넘침을 hidden 으로 막으면 그 칸이 따로 스크롤 상자가 되어 snap 이 화면 스크롤에 안 걸린다 → clip */
-  html.main-snap :is(body, #root, .layout-wrapper, .main-page) { overflow-x: clip; }
   .main-page :is(#top, #about, #session, #videos, #awards, #qna, #toJoin) { scroll-snap-align: start; }
+  .main-page #toJoin { scroll-snap-stop: always; }
   html.main-snap.main-snap--free { scroll-snap-type: none; }
   /* 맨 끝 바닥글까지 내려갈 수 있게 */
   html.main-snap .footer { scroll-snap-align: end; }

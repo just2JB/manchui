@@ -13,7 +13,7 @@ const VARIANTS = {
   right: { hidden: { opacity: 0, x: 56 }, shown: { opacity: 1, x: 0 } },
 };
 
-/** 글 · 상자 하나. variant: up · right · chars(한 글자씩) · wipe(스캔선이 지나가며 드러남, 제목용) */
+/** 글 · 상자 하나. variant: up · right · wipe(스캔선이 지나가며 드러남, 제목용) */
 export function Reveal({
   as = "div",
   variant = "up",
@@ -25,31 +25,6 @@ export function Reveal({
 }) {
   const calm = useReducedMotion();
   const Comp = motion[as] ?? motion.div;
-  if (variant === "chars") {
-    // 한 글자씩 제 칸 아래에 숨어 있다가 차례로 올라온다 (화면 읽기에는 문장 그대로)
-    const text = String(children);
-    return (
-      <Comp
-        initial={calm ? false : "hidden"}
-        whileInView="shown"
-        viewport={{ once: true, amount }}
-        variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.08, delayChildren: delay } } }}
-        {...rest}
-      >
-        <span className="typeText-sr">{text}</span>
-        {Array.from(text).map((char, i) => (
-          <span key={i} className="reveal-char" aria-hidden="true">
-            <motion.span
-              className="reveal-char__inner"
-              variants={{ hidden: { y: "110%" }, shown: { y: "0%", transition: { duration, ease: EASE } } }}
-            >
-              {char === " " ? "\u00a0" : char}
-            </motion.span>
-          </span>
-        ))}
-      </Comp>
-    );
-  }
   if (variant === "wipe") {
     // 스캔선이 왼쪽에서 오른쪽으로 지나가며 지나간 자리만큼 글자가 드러나고, 끝에 닿으면 선이 꺼진다
     return (

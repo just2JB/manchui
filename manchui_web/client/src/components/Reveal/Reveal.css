@@ -28,12 +28,3 @@
   background: linear-gradient(to right, transparent 55%, rgba(179, 0, 0, 0.22));
   box-shadow: inset -2px 0 0 var(--brand-red);
 }
-
-/* ---------- 한 글자씩 올라오는 칸 (variant="chars") ---------- */
-.reveal-char {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  padding-bottom: 0.08em;
-}
-.reveal-char__inner { display: inline-block; }

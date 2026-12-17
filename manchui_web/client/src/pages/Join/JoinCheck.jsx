@@ -61,7 +61,10 @@ const JoinCheck = () => {
 
   return (
     <PublicPage label="CHECK" title="가입 확인">
-      <form className="joinCheckForm" onSubmit={handleSubmit} noValidate>
+      <Link to="/join" className="joinCheckBack">
+        ← 가입 안내
+      </Link>
+      <form onSubmit={handleSubmit} noValidate>
         <label htmlFor="joincheck-studentid" className="joinCheckLabel">
           학번
         </label>
@@ -83,7 +86,7 @@ const JoinCheck = () => {
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "joincheck-error" : undefined}
           />
-          <button type="submit" className="joinCheckSubmit" disabled={loading}>
+          <button type="submit" className="pubBtn" disabled={loading}>
             {loading ? "확인 중…" : "확인"}
           </button>
         </div>
@@ -127,14 +130,9 @@ const JoinCheck = () => {
         {list && list.length === 0 ? <p className="joinCheckNoResult">이 학번으로 신청한 내역이 없어요.</p> : null}
       </div>
 
-      <div className="joinCheckFooter">
-        <Link to="/join" className="joinCheckBack">
-          ← 가입 안내
-        </Link>
-        <Link to="/club/login?from=%2Fadmin" className="joinCheckAdminLink">
-          관리자
-        </Link>
-      </div>
+      <Link to="/club/login?from=%2Fadmin" className="joinCheckAdminLink">
+        관리자
+      </Link>
     </PublicPage>
   );
 };

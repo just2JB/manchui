@@ -1,0 +1,168 @@
+/* 홈 '영상 보기': 왼쪽에서 종류 · 공연을 고르고, 오른쪽에서 본다 */
+.videos {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  /* 위쪽은 메뉴 높이만큼 비운다. 고르는 동안 자리가 흔들리지 않게 내용은 위에 붙인다 */
+  padding: max(112px, 13svh) var(--page-gutter) var(--main-section-pad);
+  color: var(--text-primary);
+}
+.videos-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+  gap: clamp(32px, 4.4vw, 64px);
+  align-items: start;
+}
+.videos-pick {
+  position: sticky;
+  top: 112px;
+  min-width: 0;
+}
+.videos-watch { min-width: 0; }
+:is(.videos-groups, .videos-names, .videos-songs) button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8a8a8a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+/* ---------- 종류: 고른 것은 흰 글자에 빨간 밑줄 ---------- */
+.videos-groups {
+  display: flex;
+  gap: 24px;
+  margin-top: clamp(20px, 3.4vh, 36px);
+}
+.videos-groups button {
+  height: 52px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.videos-groups button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 8px;
+  height: 2px;
+  background: var(--brand-red-text);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.videos-groups button[aria-pressed="true"]::after { transform: none; }
+
+/* ---------- 공연: 한 해가 한 줄 ---------- */
+.videos-shows {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.videos-shows > li {
+  display: grid;
+  grid-template-columns: clamp(64px, 5.4vw, 84px) minmax(0, 1fr);
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.videos-year {
+  font: 13px "Moderniz", sans-serif;
+  letter-spacing: 0.04em;
+  color: #777;
+  transition: color 0.25s;
+}
+.is-on > .videos-year { color: var(--brand-red-text); }
+.videos-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.videos-names button {
+  min-height: 46px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* ---------- 곡 목록: 누르면 바로 튼다 ---------- */
+.videos-songs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0 28px;
+  margin: 16px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.videos-songs > li { animation: videoSongIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 18ms) both; }
+@keyframes videoSongIn {
+  from { opacity: 0; transform: translateY(10px); }
+}
+.videos-songs button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 5px 0 5px 20px;
+  color: #a6a6a6;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.videos-songs button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 8px;
+  height: 10px;
+  margin-top: -5px;
+  background: #5c5c5c;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transition: background 0.2s;
+}
+.videos-songs button[aria-pressed="true"]::before { background: var(--brand-red-text); }
+
+:is(.videos-groups, .videos-names, .videos-songs) button[aria-pressed="true"] { color: #fff; }
+@media (hover: hover) {
+  :is(.videos-groups, .videos-names, .videos-songs) button:hover { color: #fff; }
+  .videos-songs button[aria-pressed="false"]:hover::before { background: #fff; }
+}
+
+/* ---------- 태블릿 · 폰: 공연은 옆으로 넘기는 한 줄, 그 아래 영상 ---------- */
+@media (max-width: 1023px) {
+  .videos { padding-top: max(var(--main-section-pad), 96px); }
+  .videos-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .videos-pick { position: static; }
+  .videos-groups { margin-top: 18px; }
+  .videos-shows {
+    display: flex;
+    gap: 30px;
+    margin: 6px calc(var(--page-gutter) * -1) 0;
+    padding: 0 var(--page-gutter);
+    border: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .videos-shows::-webkit-scrollbar { display: none; }
+  .videos-shows > li {
+    display: block;
+    flex: none;
+    padding-top: 10px;
+    border: 0;
+  }
+  .videos-names { flex-wrap: nowrap; gap: 16px; }
+  .videos-names button { min-height: 44px; font-size: 16px; }
+  .videos-songs button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .videos-songs > li { animation: none; }
+  .videos-groups button::after { transition: none; }
+}

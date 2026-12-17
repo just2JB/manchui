@@ -50,6 +50,15 @@ body {
   --text-gray: #e0e0e0;
   --text-more: #888888;
   --brand-red: #b30000;
+  /* 검은 바탕 위 작은 글자용 빨강 (브랜드 빨강은 작은 글자로 쓰면 어둡다) */
+  --brand-red-text: #e61919;
+  /* 공개 페이지(홈 · 가입 · 굿즈 · 문의)의 왼쪽·오른쪽 여백. 넓은 화면에서는 내용이 1440px 를 넘지 않는다 */
+  --page-gutter: max(clamp(24px, 8.9vw, 128px), calc((100vw - 1440px) / 2));
+  /* 한글 로고 창(홈 ABOUT · 가입 · 굿즈 · 문의)의 크기와 자리. 그림 비율 1100.5 : 832.3 */
+  --tag-w: min(58vw, 104vh);
+  --tag-h: calc(var(--tag-w) * 0.7563);
+  --tag-x: calc(104vw - var(--tag-w));
+  --tag-y: calc(50vh - var(--tag-h) / 2 + 24px);
   --complete-green: #00ffc8;
   --accent-200: #ff4444;
   --request-1: #b30000;
@@ -81,6 +90,16 @@ body {
     0 10px 30px rgba(0, 0, 0, 0.4);
   --club-overlay-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 24px 60px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  :root {
+    --tag-w: min(108vw, 56svh);
+    --tag-x: calc(113vw - var(--tag-w));
+    --tag-y: 84px;
+  }
+}
+@media (max-width: 767px) {
+  :root { --page-gutter: 24px; }
 }
 ::selection {
   background-color: var(--accent-200); /* 드래그 배경색 */

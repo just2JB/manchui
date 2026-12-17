@@ -1,0 +1,109 @@
+/* 공개 페이지(홈 · 가입 · 굿즈 · 문의) 버튼과 글자 링크.
+   버튼: 흰 바탕(solid) 또는 흰 선(line), 평평하게.
+   마우스를 올리면 제목처럼 빨간 스캔선이 지나가며 반대 색으로 바뀐다 */
+.pubBtn {
+  --btn-text: #0b0b0b;
+  --btn-fill: #000;
+  --btn-fill-text: #fff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 54px;
+  padding: 0.7rem 1.6rem;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--btn-text);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.12s linear, border-color 0.2s ease;
+}
+.pubBtn--line {
+  --btn-text: #fff;
+  --btn-fill: #fff;
+  --btn-fill-text: #0b0b0b;
+  border-color: rgba(255, 255, 255, 0.5);
+  background: transparent;
+}
+/* 밀고 들어오는 면. 오른쪽 끝의 빨간 선은 다 지나가면 버튼 밖으로 나간다 */
+.pubBtn::before {
+  content: "";
+  position: absolute;
+  inset: -1px -4px -1px -1px;
+  z-index: -1;
+  border-right: 3px solid var(--brand-red-text);
+  background: var(--btn-fill);
+  transform: translateX(-101%);
+  transition: transform 0.34s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.pubBtn__arrow {
+  flex: none;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 칸을 꽉 채우는 버튼: 글은 왼쪽, 화살표는 오른쪽 끝 */
+.pubBtn--wide {
+  width: 100%;
+  min-height: 60px;
+  justify-content: flex-start;
+  padding-inline: 20px;
+}
+.pubBtn--wide > .pubBtn__arrow { margin-left: auto; }
+/* 두 줄 버튼: 이름 + 작은 설명 */
+.pubBtn__stack { display: grid; gap: 2px; }
+.pubBtn__sub { font-size: 0.875rem; font-weight: 400; opacity: 0.66; }
+
+/* ---------- 글자 링크: 밑줄 하나와 화살표 ---------- */
+.pubLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #555;
+  background: none;
+  color: #ccc;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.pubLink__arrow {
+  flex: none;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .pubLink:hover { border-color: #fff; color: #fff; }
+  .pubLink:hover > .pubLink__arrow { transform: translateX(3px); }
+  .pubLink:hover > .pubLink__arrow--out { transform: translate(3px, -3px); }
+  .pubLink:hover > .pubLink__arrow--down { transform: translateY(3px); }
+  .pubBtn:hover {
+    border-color: #fff;
+    color: var(--btn-fill-text);
+    transition-delay: 0.1s, 0s;
+  }
+  .pubBtn:hover::before { transform: none; }
+  .pubBtn:hover > .pubBtn__arrow { transform: translateX(4px); }
+  .pubBtn:hover > .pubBtn__arrow--down { transform: translateY(3px); }
+  .pubBtn:hover > .pubBtn__arrow--out { transform: translate(3px, -3px); }
+}
+.pubBtn:active { opacity: 0.82; }
+.pubBtn:focus-visible,
+.pubLink:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .pubBtn, .pubBtn::before, .pubBtn__arrow, .pubLink, .pubLink__arrow { transition: none; }
+}

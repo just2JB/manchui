@@ -27,7 +27,7 @@
   height: 100%;
   justify-content: space-between;
   align-items: center;
-  margin: 0px 11%;
+  margin: 0 var(--page-gutter); /* 본문과 같은 왼쪽 · 오른쪽 선 */
 }
 
 .navbar .logoBox {
@@ -181,7 +181,7 @@
   justify-content: space-between;
   transform: translateY(-2px);
   align-items: center;
-  padding: 0px 10px;
+  padding: 0 24px;
 }
 
 .navbar .navbar-top .mobile > div {
@@ -349,7 +349,6 @@
   align-items: center;
   justify-content: center;
   min-height: 0;
-  margin-top: -20px;
 }
 
 .navbar .mobileMenu-list {
@@ -359,7 +358,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(1.5rem, 5vh, 2.75rem);
+  gap: clamp(0.25rem, 4svh, 2.25rem);
   text-align: center;
 }
 
@@ -369,11 +368,12 @@
 
 .navbar .mobileMenu-link {
   display: block;
-  font-family: "Bebas Neue", "Moderniz", sans-serif;
+  font-family: "Moderniz", sans-serif;
   font-weight: 400;
-  font-size: clamp(3.35rem, 16.5vw, 5.25rem);
-  line-height: 0.92;
-  letter-spacing: 0.06em;
+  font-size: min(11.4vw, 3.75rem, 8.2svh); /* 가장 긴 CONTACT 와 다섯 줄이 화면 안에 들어온다 */
+  line-height: 1;
+  padding: 0.16em 0 0.06em; /* 글꼴이 줄보다 높이 솟아서, 칸(overflow: hidden)에 윗부분이 깎이지 않게 */
+  letter-spacing: 0;
   text-transform: uppercase;
   text-decoration: none;
   color: var(--text-primary);
@@ -514,7 +514,7 @@
   }
 }
 
-/* ---------- 어시스턴트: 평평한 선 버튼 + 드롭다운 (동아리방 · 여기?) ---------- */
+/* ---------- 어시스턴트: 선 버튼을 누르면 목록이 펼쳐진다 (동아리방 · 여기?). 가입 · 문의 페이지의 버튼과 같은 모양 ---------- */
 .navbar .assistantMenu {
   position: relative;
   flex: none;
@@ -522,9 +522,9 @@
 .navbar .assistantMenu-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   min-height: 42px;
-  padding: 0 12px 0 16px;
+  padding: 0 16px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 4px;
   background: transparent;
@@ -534,91 +534,93 @@
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
 }
-.navbar .assistantMenu-toggle:hover,
+.navbar .assistantMenu-toggle:hover { border-color: #fff; }
 .navbar .assistantMenu.is-open .assistantMenu-toggle {
   border-color: #fff;
-  background: rgba(255, 255, 255, 0.06);
+  background: #fff;
+  color: #000;
 }
+/* 꺾쇠: 마름모의 아래 두 변. 펼치면 위 두 변이 된다 */
 .navbar .assistantMenu-caret {
-  font-size: 18px;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
   transition: transform 0.25s ease;
 }
 .navbar .assistantMenu.is-open .assistantMenu-caret {
-  transform: rotate(180deg);
+  transform: translateY(2px) rotate(225deg);
 }
 .navbar .assistantMenu-panel {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
   z-index: 10;
-  width: 264px;
-  padding: 6px;
-  border: 1px solid #2c2c2c;
-  border-radius: 6px;
-  background: #141414;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
-  animation: assistantMenuIn 0.18s ease-out;
+  width: 256px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  background: #000;
+  animation: assistantMenuIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .navbar .assistantMenu-panel[hidden] {
   display: none;
 }
 .navbar .assistantMenu-item {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 16px;
+  display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
   width: 100%;
-  min-height: 58px;
-  padding: 8px 10px;
+  min-height: 68px;
+  padding: 12px 18px;
   border: 0;
-  border-radius: 4px;
   background: transparent;
   color: #f2f2f2;
   font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, color 0.15s;
 }
-.navbar .assistantMenu-item:hover,
-.navbar .assistantMenu-item:focus-visible {
-  background: rgba(255, 255, 255, 0.07);
-}
-.navbar .assistantMenu-icon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  font-size: 16px;
-  color: #fff;
+.navbar .assistantMenu-item + .assistantMenu-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
 .navbar .assistantMenu-text {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 .navbar .assistantMenu-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 .navbar .assistantMenu-sub {
-  font-size: 12px;
-  color: #888;
+  font-size: 13px;
+  color: #8c8c8c;
+  transition: color 0.15s;
 }
 .navbar .assistantMenu-arrow {
-  color: #666;
-  transition: transform 0.2s, color 0.2s;
+  color: #8c8c8c;
+  transition: transform 0.2s, color 0.15s;
 }
-.navbar .assistantMenu-item:hover .assistantMenu-arrow {
-  color: #fff;
-  transform: translateX(3px);
+.navbar .assistantMenu-item--prep .assistantMenu-title { color: #8c8c8c; }
+.navbar .assistantMenu-item:hover,
+.navbar .assistantMenu-item:focus-visible {
+  outline: 0;
+  background: #fff;
+  color: #000;
 }
-.navbar .assistantMenu-item--prep .assistantMenu-title {
-  color: #999;
+.navbar .assistantMenu-item:hover .assistantMenu-sub,
+.navbar .assistantMenu-item:focus-visible .assistantMenu-sub { color: #666; }
+.navbar .assistantMenu-item:hover .assistantMenu-arrow,
+.navbar .assistantMenu-item:focus-visible .assistantMenu-arrow {
+  color: #000;
+  transform: translateX(4px);
 }
 /* 여기? 표시 (대형 서비스 바깥에서 쓰는 색) */
 .navbar .assistantMenu-mark .fmMark__floor {
@@ -637,18 +639,8 @@
   fill: var(--brand-red);
 }
 @keyframes assistantMenuIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* 모바일 위쪽 줄: 작게 */
-.navbar .assistantMenu--compact .assistantMenu-toggle {
-  min-height: 36px;
-  padding: 0 6px 0 12px;
-  font-size: 13px;
-}
-.navbar .assistantMenu--compact .assistantMenu-panel {
-  width: min(264px, calc(100vw - 20px));
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
 }
 
 /* 모바일 전체 메뉴 아래: 동아리방 · 여기? 나란히 */
@@ -747,11 +739,11 @@
   transform: translateY(-50%) rotate(0deg);
 }
 
-/* 닫기 버튼은 열기 버튼과 같은 자리 (위쪽 줄 높이 60px · 오른쪽 10px) */
+/* 닫기 버튼은 열기 버튼과 같은 자리 (위쪽 줄 높이 60px · 오른쪽 24px) */
 .navbar .mobileMenu-top {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: 10px;
+  top: max(10px, env(safe-area-inset-top));
+  right: 24px;
   padding: 0;
 }
 .navbar .mobileMenu-top-spacer {

@@ -20,8 +20,8 @@
   min-height: 100dvh;
   display: flex;
   align-items: center;
-  background-color: var(--background-dark);
 }
+body:has(.join-route-loading) { background: #000; }
 
 .join-route-loading > .manchuiLoading {
   min-height: 100%;

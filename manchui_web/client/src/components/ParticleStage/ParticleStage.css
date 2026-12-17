@@ -1,0 +1,16 @@
+/* 쌓는 순서: 점(0) → 페이지(1) → 바닥글(2) → 위 메뉴(100). 바탕은 body 의 검정 */
+.particle-stage {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 100vh;
+  height: 100lvh; /* 폰 주소창이 접혀도 크기가 그대로라 그림이 튀지 않는다 */
+  pointer-events: none;
+}
+.particle-stage[hidden] { display: none; }
+.particle-stage > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+body.stage-hover .public-page { cursor: pointer; }

@@ -1,250 +1,40 @@
-.join {
-  min-height: 100vh;
-  background-color: var(--background-dark);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.joinInner {
-  width: 100%;
-  max-width: 420px;
-  text-align: center;
-}
-
-.joinTitle {
-  font-size: clamp(1.75rem, 5vw, 2.25rem);
-  font-weight: 700;
-  margin: 0 0 12px;
-  letter-spacing: -0.02em;
-  animation: joinEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.joinDesc {
-  font-size: 15px;
-  color: var(--text-gray);
-  margin: 0 0 40px;
-  line-height: 1.5;
-  animation: joinEnter 0.55s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.joinActions {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  animation: joinEnter 0.6s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes joinEnter {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.joinBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  padding: 20px 24px;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  text-align: center;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease;
-  min-height: 80px;
-}
-
-.joinBtn:active {
-  transform: scale(0.98);
-}
-
-.joinBtnLabel {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.joinBtnSub {
-  font-size: 13px;
-  opacity: 0.85;
-}
-
-/* Primary: 가입 하기 */
-.joinBtnPrimary {
-  background: linear-gradient(135deg, var(--brand-red) 0%, #8a0000 100%);
-  color: var(--text-primary);
-  box-shadow: 0 4px 16px rgba(179, 0, 0, 0.35);
-}
-
-.joinBtnPrimary:hover {
-  background: linear-gradient(135deg, #cc0000 0%, var(--brand-red) 100%);
-  box-shadow: 0 6px 20px rgba(179, 0, 0, 0.45);
-}
-
-.joinBtnPrimary .joinBtnSub {
-  color: rgba(255, 255, 255, 0.9);
-}
-
-/* Secondary: 가입 확인 */
-.joinBtnSecondary {
-  background-color: var(--box-1);
-  color: var(--text-primary);
-  border: 1px solid var(--box-3);
-}
-
-.joinBtnSecondary:hover {
-  background-color: var(--box-2);
-  border-color: var(--text-gray);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-
-.joinBtnSecondary .joinBtnSub {
-  color: var(--text-gray);
-}
-
-/* 가입 닫힘: 홈페이지처럼 선으로만 나눈 차분한 칸 */
-.joinClosed {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 22px 24px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-left: 2px solid var(--brand-red);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-  text-align: left;
-}
-
+/* 가입 안내: 공용 틀(PublicPage)을 쓰고, 여기엔 신청이 닫혔을 때의 안내만 */
+.joinClosed { margin-top: 28px; }
 .joinClosedLabel {
-  margin: 0 0 10px;
-  font-family: "Moderniz", sans-serif;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--brand-red);
+  margin: 0 0 8px;
+  font: 12px "Moderniz", sans-serif;
+  letter-spacing: 0.12em;
+  color: #fff;
 }
-
 .joinClosedMessage {
-  margin: 0 0 18px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  word-break: keep-all;
+  margin: 0 0 14px;
+  color: #8a8a8a;
+  font-size: 15px;
 }
-
 .joinClosedContact {
-  display: grid;
-  margin: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin: 0 0 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
-
 .joinClosedContact > div {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 14px;
+  min-height: 52px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
-
-.joinClosedContact dt {
-  color: #aaa;
-}
-
+.joinClosedContact dt { color: #8a8a8a; font-size: 15px; }
 .joinClosedContact dd {
   margin: 0;
-  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-
 .joinClosedContact a {
   color: inherit;
   text-decoration: underline;
-  text-underline-offset: 3px;
   text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 4px;
 }
-
-.joinClosedContact a:hover {
-  text-decoration-color: #ffffff;
-}
-
-.joinClosedDm {
-  display: inline-flex;
-  gap: 10px;
-  margin-top: 16px;
-  font-size: 14px;
-  color: #ccc;
-  text-decoration: none;
-  transition: color 0.2s;
-}
-
-.joinClosedDm:hover {
-  color: #ffffff;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .joinTitle,
-  .joinDesc,
-  .joinActions {
-    animation: none;
-  }
-}
-
-/* Match the home page's compact, outlined action style. */
-.public-page .joinActions { animation: none; gap: 12px; }
-.public-page .joinBtn { align-items: flex-start; text-align: left; padding: 20px 24px; border-radius: 6px; position: relative; box-shadow: none; }
-.public-page .joinBtn::after { content: "→"; position: absolute; right: 24px; top: 28px; font-size: 22px; transition: transform .2s; }
-.public-page .joinBtn:hover::after { transform: translateX(5px); }
-.public-page .joinBtnSecondary { background: transparent; border-color: var(--public-border); }
-.public-page .joinBtnSecondary:hover { border-color: #aaa; background: rgba(255,255,255,.04); }
-
-/* 단순하게: 흰 버튼 · 흰 선 버튼 · 선으로만 나눈 닫힘 칸 */
-.public-page .joinBtn { min-height: 64px; padding: 14px 18px; border-radius: 4px; gap: 2px; }
-.public-page .joinBtn::after { top: 50%; right: 18px; transform: translateY(-50%); font-size: 18px; }
-.public-page .joinBtn:hover::after { transform: translate(4px, -50%); }
-.public-page .joinBtnLabel { font-size: 16px; }
-.public-page .joinBtnPrimary,
-.public-page .joinBtnPrimary:hover { background: #fff; color: #111; border: 1px solid #fff; box-shadow: none; }
-.public-page .joinBtnPrimary:hover { background: rgba(255, 255, 255, .86); }
-.public-page .joinBtnPrimary .joinBtnSub { color: #555; }
-.public-page .joinBtnSecondary { border-color: rgba(255, 255, 255, .35); }
-.public-page .joinBtnSecondary:hover { border-color: #fff; background: rgba(255, 255, 255, .06); box-shadow: none; }
-.public-page .joinClosed { padding: 18px 20px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 4px; background: transparent; }
-.public-page .joinClosedMessage { margin-bottom: 12px; font-size: 14px; color: #aaa; font-weight: 500; }
-.public-page .joinClosedDm:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-
-/* 들어올 때: 아래 버튼들도 왼쪽에서 하나씩 (PublicPage 의 publicIn 사용) */
-.public-page__content > .joinActions {
-  animation: none;
-}
-.joinActions > *,
-.joinClosed > * {
-  animation: publicIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.joinActions > :nth-child(1) { animation-delay: 0.3s; }
-.joinActions > :nth-child(2) { animation-delay: 0.38s; }
-.joinActions > :nth-child(3) { animation-delay: 0.46s; }
-/* 닫혀 있을 때 안내 칸 안의 줄들 */
-.joinClosed > :nth-child(1) { animation-delay: 0.34s; }
-.joinClosed > :nth-child(2) { animation-delay: 0.4s; }
-.joinClosed > :nth-child(3) { animation-delay: 0.46s; }
-.joinClosed > :nth-child(4) { animation-delay: 0.52s; }
-@media (prefers-reduced-motion: reduce) {
-  .joinActions > *,
-  .joinClosed > * { animation: none; }
-}
-.joinActions > .joinClosed {
-  animation: none;
-}
+.joinClosedContact a:hover { text-decoration-color: #fff; }

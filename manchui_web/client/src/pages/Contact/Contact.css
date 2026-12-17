@@ -1,8 +1,90 @@
-﻿.contact-help { margin-top: 36px; }
-.contact-help > p { color: #aaa; font-size: 13px; margin-bottom: 12px; }
-.contact-help details { border-bottom: 1px solid var(--public-border); }
-.contact-help summary { padding: 16px 4px; cursor: pointer; font-size: 15px; }
-.contact-help summary:hover, .contact-help details[open] summary { color: #ffffff; }
-.contact-help summary:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-.contact-help details p { padding: 0 4px 18px; font-size: 14px; color: #bbb; line-height: 1.8; }
-.contact-help > a { display: inline-flex; gap: 18px; padding: 20px 0 4px; color: #ddd; font-size: 14px; text-underline-offset: 5px; }
+﻿.contact-handle {
+  margin: 2px 0 0;
+  color: #fff;
+  font-size: clamp(24px, 2.3vw, 34px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+
+/* ---------- 자주 묻는 질문: 홈의 FAQ 처럼 가는 선으로 나누고, 펼치면 왼쪽에 빨간 선 ---------- */
+.contact-help { margin-top: 40px; }
+.contact-help > p {
+  margin: 0 0 12px;
+  color: #8a8a8a;
+  font-size: 14px;
+}
+.contact-help details {
+  position: relative;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  interpolate-size: allow-keywords;
+}
+.contact-help details:last-of-type { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.contact-help details::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px 0;
+  width: 3px;
+  background: var(--brand-red-text);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.contact-help details[open]::before { transform: none; }
+.contact-help summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 44px 8px 18px;
+  box-sizing: border-box;
+  color: #b4b4b4;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  list-style: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.contact-help summary::-webkit-details-marker { display: none; }
+.contact-help details[open] > summary { color: #fff; }
+/* + 가 펼치면 - 로 */
+.contact-help summary::before,
+.contact-help summary::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 16px;
+  height: 1px;
+  background: currentColor;
+  transition: transform 0.3s ease;
+}
+.contact-help summary::after { transform: rotate(90deg); }
+.contact-help details[open] > summary::after { transform: none; }
+/* 펼치는 높이를 부드럽게 (지원하는 브라우저에서만, 아니면 바로 펼쳐진다) */
+.contact-help details::details-content {
+  height: 0;
+  overflow: hidden;
+  transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.3s allow-discrete;
+}
+.contact-help details[open]::details-content { height: auto; }
+.contact-help details > p {
+  margin: 0;
+  padding: 0 18px 20px;
+  color: #b4b4b4;
+  font-size: 16px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.contact-help > .pubLink { margin-top: 16px; }
+.contact-help summary:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+@media (hover: hover) {
+  .contact-help summary:hover { color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-help details::before,
+  .contact-help summary::after { transition: none; }
+  /* 따로 둔다: 이 이름을 모르는 브라우저는 같이 적은 규칙까지 통째로 버린다 */
+  .contact-help details::details-content { transition: none; }
+}

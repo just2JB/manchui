@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { MdKeyboardArrowDown, MdOutlineMeetingRoom } from "react-icons/md";
 import FormationMark from "../../pages/Formation/FormationMark";
 import {
   isSameLinkDestination,
@@ -40,14 +39,14 @@ const ASSISTANT_LINKS = [
   { id: "formation", path: "/formation", title: "여기?", sub: "대형 짜기" },
 ];
 
-/**
- * 어시스턴트 버튼 + 드롭다운 (PC · 모바일 위쪽 줄 공용)
- * 동아리방이 꺼져 있으면(준비 중) 동아리방만 안내 창을 띄운다.
- */
 /** 모바일 메뉴 바탕을 덮는 가로 띠 수 */
 const MENU_STRIPS = 12;
 
-const AssistantMenu = ({ compact = false, clubPreparing, onPreparing }) => {
+/**
+ * 어시스턴트 버튼 + 펼침 목록 (PC)
+ * 동아리방이 꺼져 있으면(준비 중) 동아리방만 안내 창을 띄운다.
+ */
+const AssistantMenu = ({ clubPreparing, onPreparing }) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const location = useLocation();
@@ -76,7 +75,7 @@ const AssistantMenu = ({ compact = false, clubPreparing, onPreparing }) => {
   }, [open]);
 
   return (
-    <div className={`assistantMenu ${compact ? "assistantMenu--compact" : ""} ${open ? "is-open" : ""}`} ref={rootRef}>
+    <div className={`assistantMenu ${open ? "is-open" : ""}`} ref={rootRef}>
       <button
         type="button"
         className="assistantMenu-toggle"
@@ -85,21 +84,12 @@ const AssistantMenu = ({ compact = false, clubPreparing, onPreparing }) => {
         onClick={() => setOpen((v) => !v)}
       >
         어시스턴트
-        <MdKeyboardArrowDown className="assistantMenu-caret" aria-hidden />
+        <span className="assistantMenu-caret" aria-hidden="true" />
       </button>
       <div className="assistantMenu-panel" hidden={!open}>
         {ASSISTANT_LINKS.map((item) => {
-          const icon =
-            item.id === "formation" ? (
-              <FormationMark size={28} className="assistantMenu-mark" />
-            ) : (
-              <span className="assistantMenu-icon" aria-hidden="true">
-                <MdOutlineMeetingRoom />
-              </span>
-            );
           const body = (
             <>
-              {icon}
               <span className="assistantMenu-text">
                 <span className="assistantMenu-title">{item.title}</span>
                 <span className="assistantMenu-sub">
@@ -273,7 +263,7 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
           aria-modal="true"
           aria-label="모바일 메뉴"
         >
-          {/* 바탕: 가로 띠가 차례로 뻗어 화면을 덮는다 (스플래시가 걷힐 때와 같은 띠) */}
+          {/* 바탕: 가로 띠가 차례로 뻗어 화면을 덮는다 */}
           <div className="mobileMenu-strips" aria-hidden="true">
             {Array.from({ length: MENU_STRIPS }, (_, i) => (
               <span key={i} style={{ "--i": i }} />

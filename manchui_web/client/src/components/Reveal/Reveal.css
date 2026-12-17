@@ -1,0 +1,30 @@
+/* 글자가 나타나는 방식 (Reveal.jsx): 홈 · 가입 · 문의 · 굿즈 공용 */
+
+/* 섹션 · 페이지 제목 위 영문 라벨. 타이핑된다 (HudLabel) */
+.hud-label {
+  margin: 0 0 1.1rem;
+  font-family: "Moderniz", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-red-text);
+}
+
+/* ---------- 제목: 스캔선이 지나가며 드러난다 (variant="wipe") ---------- */
+.reveal-wipe {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: top;
+}
+.reveal-wipe__text { display: inline-block; }
+/* 지나온 자리에 옅은 붉은 띠, 맨 앞(오른쪽 끝)에 얇은 선 */
+.reveal-wipe__scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent 55%, rgba(179, 0, 0, 0.22));
+  box-shadow: inset -2px 0 0 var(--brand-red);
+}

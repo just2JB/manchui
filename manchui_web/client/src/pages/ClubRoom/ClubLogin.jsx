@@ -949,7 +949,6 @@ const ClubLogin = () => {
       {/* 홈 링크는 판 밖 (판이 position 기준이 되면 링크가 판 안쪽에 붙는다) */}
       <Link
         to="/"
-        state={{ splash: true }}
         className="clubLoginForm__topLink clubLoginForm__topLink--page"
         aria-label="홈페이지로"
       >
@@ -975,7 +974,6 @@ const ClubLogin = () => {
       <div className="clubLoginForm__stateBar">
         <Link
           to="/"
-          state={{ splash: true }}
           className="clubLoginForm__topLink"
           aria-label="홈페이지로"
         >

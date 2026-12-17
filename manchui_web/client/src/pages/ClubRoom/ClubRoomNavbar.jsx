@@ -180,7 +180,7 @@ const ClubRoomNavbar = () => {
       </nav>
 
       <nav className="ClubRoomSideNav" aria-label="어시스턴트 메뉴">
-        <Link to="/" state={{ splash: true }} className="ClubRoomSideNav__brand">
+        <Link to="/" className="ClubRoomSideNav__brand">
           <span className="ClubRoomSideNav__logo">MANCHUI</span>
           <span className="ClubRoomSideNav__brandSub">어시스턴트</span>
         </Link>
@@ -232,7 +232,7 @@ const ClubRoomNavbar = () => {
               관리자 페이지 이동 <span aria-hidden="true">→</span>
             </Link>
           )}
-          <Link to="/" state={{ splash: true }} className="ClubRoomSideNav__exit">
+          <Link to="/" className="ClubRoomSideNav__exit">
             <IoArrowBackOutline aria-hidden />
             메인 사이트로
           </Link>

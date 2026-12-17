@@ -6,6 +6,7 @@ const TOC_SECTIONS = [
   { id: "top", label: "MANCHUI" },
   { id: "about", label: "ABOUT US" },
   { id: "session", label: "ACTIVITIES" },
+  { id: "videos", label: "VIDEO" },
   { id: "awards", label: "FAQ" },
   { id: "qna", label: "HISTORY" },
   { id: "toJoin", label: "JOIN" },

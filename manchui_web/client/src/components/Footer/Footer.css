@@ -1,5 +1,4 @@
-﻿.footer { width: 100%; background: #0c0c0c; border-top: 1px solid rgba(255,255,255,.12); color: #fff; padding: 64px 28px 24px; position: relative; z-index: 2; }
-.footer-inner { max-width: 1040px; margin: auto; }
+﻿.footer { width: 100%; background: #0c0c0c; border-top: 1px solid rgba(255,255,255,.12); color: #fff; padding: 64px var(--page-gutter) 24px; position: relative; z-index: 2; }
 .footer-top { display: flex; justify-content: space-between; gap: 48px; padding-bottom: 40px; }
 .footer-logo { display: inline-block; }
 .footer-logo-img { display: block; width: 190px; height: auto; transition: opacity .2s; }

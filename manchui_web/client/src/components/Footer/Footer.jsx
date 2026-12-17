@@ -4,10 +4,11 @@ import { IoLogoInstagram, IoLogoYoutube } from "react-icons/io5";
 import { Link, useLocation } from "react-router-dom";
 import { scrollWindowTopAfterNav } from "../../utils/navScroll";
 import { CLUB_ROOM_ADDRESS, CLUB_ROOM_KAKAO_MAP_URL } from "../../constants/clubRoomLocation";
+import { INSTAGRAM_URL, YOUTUBE_URL } from "../../constants/clubLinks";
 
 const footerData = {
-  youtubeLink: "https://www.youtube.com/@manchui10007",
-  instagramLink: "https://www.instagram.com/maaaaaaanchui/",
+  youtubeLink: YOUTUBE_URL,
+  instagramLink: INSTAGRAM_URL,
   developerEmail: "jb040222@naver.com",
 };
 const links = [{ to: "/", label: "동아리 소개" }, { to: "/join", label: "가입하기" }, { to: "/contact", label: "문의하기" }, { to: "/goods", label: "굿즈" }];
@@ -30,11 +31,11 @@ export default function Footer() {
 
   return (
     <footer className="footer">
-      <div className="footer-inner">
+      <div>
         <div className="footer-top">
           <div className="footer-brand">
             <Link to="/" className="footer-logo" onClick={() => scrollWindowTopAfterNav("/", location)}>
-              <img src="/logos/longLogo_white.png" alt="MANCHUI 홈" className="footer-logo-img" />
+              <img src="/logos/longLogo.svg" alt="MANCHUI 홈" className="footer-logo-img" />
             </Link>
             <p className="footer-tagline">한양대학교 ERICA 댄스 동아리</p>
             <div className="footer-sns">

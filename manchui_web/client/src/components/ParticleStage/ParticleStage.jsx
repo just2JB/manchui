@@ -9,7 +9,7 @@ const CONTROLS = "a, button, input, label, summary, select, textarea, .navbar, .
 
 /**
  * 공개 페이지 뒤에 깔린 점 무대. 페이지가 바뀌어도 남아 있어서, 같은 점이 다음 페이지의 사물로 이어진다.
- * view: null(끔) · "home"(맨 아래의 댄서) · things.js 의 이름, toAct: 홈의 주요 활동으로 바로 들어오는지
+ * view: null(끔) · "home"(홈 첫 화면의 댄서) · things.js 의 이름, toAct: 홈의 주요 활동으로 바로 들어오는지
  */
 export default function ParticleStage({ view, toAct = false }) {
   const host = useRef(null);

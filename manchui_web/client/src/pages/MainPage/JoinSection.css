@@ -1,45 +1,37 @@
-/* ---------- 마지막 화면: 검은 무대에 댄서와 큰 글자 (둘 다 ParticleStage 가 그린다) ---------- */
-/* 달아오르는 마지막 마름모: 주요 행적보다 앞 */
-.join-gem {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  visibility: hidden;
-}
+/* ---------- 홈의 첫 화면: 검은 무대에 댄서와 큰 글자 (둘 다 ParticleStage 가 그린다) ---------- */
 .toJoin {
   min-height: 100vh;
   min-height: 100svh;
 }
-/* 한 화면보다 길게 두고 안쪽을 붙여 둔다: 조금 더 내려야 바닥글이 나온다 */
+/* 한 화면보다 길게 두고 안쪽을 붙여 둔다: 조금 내리는 동안 카메라가 얼굴 쪽으로 돈 뒤에 소개가 올라온다 */
 @supports (overflow: clip) {
   .toJoin { min-height: 145svh; }
 }
+/* 위쪽은 얼굴과 손의 자리. 큰 글자는 아래쪽에, 그 밑 양쪽에 동아리 정보, 화면 맨 아래 줄에 링크와 안내 */
 .toJoin-pin {
   position: sticky;
   top: 0;
   box-sizing: border-box;
   height: 100vh;
   height: 100svh;
-  display: flex;
-  align-items: flex-end; /* 위쪽은 얼굴과 손의 자리 */
-  padding: 96px var(--page-gutter) clamp(40px, 6vh, 72px);
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  padding: 96px var(--page-gutter) clamp(8px, 1.4vh, 18px);
   overflow: hidden;
 }
 .toJoin-inner {
-  width: min(100%, 80vw);
-  margin-inline: auto;
+  grid-row: 2;
+  width: 100%;
   container-type: inline-size;
 }
 /* 무대가 글자를 그리면 자리만 잡는다. 무대가 없으면 이 글자가 보인다. 누르면 다음 글자로 바뀐다 */
+/* 칸의 높이는 MANCHUI 에 맞춰 두어 글자를 바꿔도 밑의 정보와 화면의 짜임이 그대로다. 한글 · 한자는 같은 밑선에서 위로 크게 쓴다
+   (칸이 움직이면 무대가 글자 자리를 재는 사이에 어긋난다) */
 .toJoin-title {
-  --high: 17.4cqw;
+  --high: 13cqw; /* MANCHUI 의 키에 꼭 맞게: 글자가 화면 아래쪽에 붙는다 */
   position: relative;
-  height: var(--high);
+  height: 13cqw;
   margin: 0;
-  transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .toJoin-title--tall { --high: min(38cqw, 44svh); }
 .toJoin-title button {
@@ -65,59 +57,156 @@
 }
 /* 글자 사이로 댄서를 누를 수 있게, 누른 자리는 무대가 가려 낸다 */
 .toJoin[data-inked] .toJoin-title button { color: transparent; pointer-events: none; }
-.toJoin .hud-label { transition: opacity 0.3s ease; }
-.toJoin.is-leaving .hud-label { opacity: 0; }
+/* 무대를 받는 동안은 글자를 감춰 둔다: 댄서가 그려진 뒤 무대가 왼쪽부터 적는다 */
+.toJoin.is-waiting .toJoin-title button { color: transparent; }
+/* 3D 를 못 켜면 이 글자가 그대로 보인다 */
+.toJoin.is-plain .toJoin-title button { color: var(--brand-red-text); pointer-events: auto; }
+
+/* 화면 양쪽 가장자리에 세로로 한 줄, 가는 글씨로 어둡게: 왼쪽은 아래에서 위로, 오른쪽은 위에서 아래로 읽는다 */
+.toJoin-side {
+  --side: max(calc(var(--page-gutter) / 2), 14px);
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  margin: 0;
+  color: #6a6a6a;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.toJoin-side span { margin-right: 1.4em; font-size: 11px; letter-spacing: 0.16em; }
+.toJoin-side--left { left: var(--side); translate: -50% -50%; rotate: -90deg; }
+.toJoin-side--right { right: var(--side); translate: 50% -50%; rotate: 90deg; }
+
+/* 화면 아래 줄: 왼쪽 링크 · 가운데 안내 · 오른쪽 인스타그램 아이디 */
+.toJoin-foot {
+  grid-row: 3;
+  margin-top: clamp(10px, 2.6vh, 28px);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+.toJoin-social { grid-column: 1; display: flex; gap: 4px; margin-left: -10px; }
+.toJoin-social a,
+.toJoin-handle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #a8a8a8;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.toJoin-social a { justify-content: center; min-width: 40px; font-size: 19px; }
+.toJoin-handle { grid-column: 3; justify-self: end; font-size: 13px; letter-spacing: 0.01em; white-space: nowrap; }
+:is(.toJoin-social a, .toJoin-handle):hover { color: #fff; }
+:is(.toJoin-social a, .toJoin-handle):focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+
+/* 정보는 큰 글자가 다 적히고 잠시 뒤에(JoinSection.jsx 의 INFO_DELAY) 위 메뉴와 함께 뜨고, 댄서로 들어갈 때 사라진다 */
+.toJoin-side,
+.toJoin-social,
+.toJoin-handle {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s ease, visibility 0s 0.8s, color 0.2s;
+}
+.toJoin:is(.is-shown, .is-plain) :is(.toJoin-side, .toJoin-social, .toJoin-handle) {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.8s ease 0.15s, color 0.2s;
+}
+.toJoin.is-leaving :is(.toJoin-side, .toJoin-social, .toJoin-handle) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s 0.3s, color 0.2s;
+}
 .toJoin-buttons { position: relative; z-index: 1; width: max-content; margin-top: clamp(16px, 3vh, 32px); }
 .toJoin.is-leaving .toJoin-buttons { visibility: hidden; opacity: 0 !important; transition: opacity 0.3s ease, visibility 0s 0.3s; }
 
-/* 댄서를 눌러 보라는 표시: 연표와 같은 마름모 하나. 댄서에 붙어 다닌다 (자리는 JoinSection.jsx 가 translate 로 옮긴다) */
-.toJoin-hint {
-  position: absolute;
-  left: -56px; /* 마름모의 한가운데가 그 자리에 오게 */
-  top: -18px;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: 112px;
-  padding: 14px 0;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.02em;
+/* 아래로 내려 보라는 안내: 정보와 함께 뜨고, 내리기 시작하면(0~140px) 사라진다 */
+.toJoin-next { position: relative; z-index: 1; }
+.toJoin-next button {
+  min-height: 44px;
   white-space: nowrap;
-  text-decoration: none;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #555;
+  background: transparent;
+  color: #ccc;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.5s ease, color 0.3s ease, visibility 0s 0.5s;
+  transition: opacity 0.8s ease, visibility 0s 0.8s, color 0.2s, border-color 0.2s;
 }
-/* 댄서가 다 그려지고 잠시 본 뒤에 뜬다. 댄서에 마우스를 올리면 바로 */
-.toJoin.is-lit .toJoin-hint { opacity: 1; visibility: visible; transition: opacity 1s ease 3.2s, color 0.3s ease; }
-.toJoin.is-lit[data-over] .toJoin-hint { transition-delay: 0s; }
-.toJoin.is-leaving .toJoin-hint { opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s; }
-.toJoin-hint__gem {
-  width: 7px;
-  height: 7px;
-  border: 1px solid currentColor;
-  rotate: 45deg;
-  animation: join-hint 2.6s ease-in-out infinite;
+.toJoin-next button:hover { color: #fff; border-color: #fff; }
+/* visibility 는 감싼 것을 따른다: 내리며 사라진 뒤에는 누를 수도 없게 */
+.toJoin:is(.is-shown, .is-plain) .toJoin-next button { opacity: 1; visibility: inherit; transition: opacity 0.8s ease, color 0.2s, border-color 0.2s; }
+.toJoin.is-leaving .toJoin-next button { opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+@supports (animation-timeline: scroll()) {
+  .toJoin-next {
+    animation: join-next-out linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0px 140px;
+  }
 }
-:is(.toJoin[data-over] .toJoin-hint, .toJoin-hint:hover) { color: #fff; }
-:is(.toJoin[data-over] .toJoin-hint, .toJoin-hint:hover) .toJoin-hint__gem { background: currentColor; animation: none; }
-.toJoin-hint:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
-@keyframes join-hint {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 1; scale: 1.25; }
+@keyframes join-next-out { to { opacity: 0; visibility: hidden; } }
+
+/* 처음 들어올 때 다 받을 때까지 덮는 검은 화면 (JoinSection.jsx). 걷히면서 카메라가 내려오고 댄서가 그려진다 */
+.home-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 300; /* 위 메뉴(100 · 200)보다 위 */
+  background: #000;
+  transition: opacity 0.3s ease, visibility 0s 0.3s; /* JoinSection.jsx 의 COVER_FADE_MS */
 }
-@media (prefers-reduced-motion: reduce) {
-  .toJoin-hint__gem { animation: none; }
+.home-cover.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
+html.home-loading { overflow: hidden; scrollbar-gutter: stable; } /* 걷힐 때 스크롤 막대가 생겨 화면 폭이 바뀌지 않게 */
+
+/* 처음 들어올 때: 댄서가 그려지는 동안 위 메뉴는 숨겨 두고 스크롤도 막는다. 정보 · 아래 줄과 함께 나온다 (JoinSection.jsx 의 intro) */
+html.home-intro { overflow: hidden; scrollbar-gutter: stable; }
+html:has(#toJoin) .navbar .navbar-top { transition: opacity 0.8s ease 0.15s, translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
+html.home-intro .navbar .navbar-top {
+  opacity: 0;
+  translate: 0 -12px;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
 }
 
+/* 낮은 화면(눕힌 폰): 아래 안내를 빼서 글자 자리를 남긴다 */
+/* 좁은 가로 화면: 양쪽 여백이 좁아 세로 정보가 글자의 번짐에 닿는다 */
+@media (max-width: 767px) and (orientation: landscape) {
+  .toJoin-side { display: none; }
+}
+@media (max-height: 480px) {
+  .toJoin-next { display: none; }
+  .toJoin-side { display: none; } /* 세로로 둘 자리가 없다 */
+  .toJoin-pin { padding-top: 72px; row-gap: 8px; }
+  .toJoin-title--tall { --high: min(38cqw, 36svh); } /* 위 메뉴에 닿지 않게 */
+}
+
+/* 세로 화면: 사람은 위쪽, 글은 그 아래 */
 @media (orientation: portrait) {
-  .toJoin-pin { padding-bottom: 84px; }
-  .toJoin-inner { width: 100%; }
+  .toJoin-pin { padding-top: 72px; padding-bottom: 20px; }
+}
+/* 폰: 글씨를 조금 줄인다 (태블릿은 그대로) */
+@media (orientation: portrait) and (max-width: 600px) {
+  .toJoin-side { --side: 12px; font-size: 10.5px; }
+  .toJoin-side span { font-size: 9.5px; }
+  .toJoin-foot { gap: 8px; }
+  .toJoin-next button { font-size: 13px; }
+  .toJoin-handle { font-size: 12px; }
+}
+/* 아주 좁은 폰 */
+@media (max-width: 330px) {
+  .toJoin-next button { font-size: 12px; }
+  .toJoin-handle { font-size: 11px; letter-spacing: 0; } /* 한 칸에 들어가 가운데 안내가 가운데에 오게 */
 }
 
-/* 댄서가 다 모일 때까지 바닥글을 접어 둔다 (JoinSection.jsx) */
-html.join-gate .footer { display: none; }

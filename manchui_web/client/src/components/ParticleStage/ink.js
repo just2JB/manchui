@@ -2,12 +2,19 @@ import * as THREE from "three";
 
 /**
  * 화면 위 큰 글자를 그림 한 장으로 그린다: r 면, g 테두리
- * @param item { text, font (크기는 100px), shapes (글꼴 대신 쓸 외곽선 [{ d, width }], 높이 100), 화면에서의 자리 left · top · width · height (px) }. 글자의 실제 테두리가 이 자리에 꼭 맞고, 너비가 남으면 글자를 양 끝으로 벌린다
- * @returns { texture, box: [왼쪽, 위, 너비, 높이] (px), solid(x, y): 상자 안의 그 자리 둘레가 글자인지 }
+ * @param item { text, font (크기는 100px), shapes (글꼴 대신 쓸 외곽선 [{ d, width }], 높이 100), 화면에서의 자리 left · top · width · height (px), bleed (가로 번짐 길이 배율, 기본 1) }. 글자의 실제 테두리가 이 자리에 꼭 맞고, 너비가 남으면 글자를 양 끝으로 벌린다
+ * @returns { texture, box: [왼쪽, 위, 너비, 높이] (px), solid(x, y): 상자 안의 그 자리 둘레가 글자인지, bleed: 면이 가로로 번지는 길이 (px) }
  */
-export async function drawInk({ text, font, shapes, left, top, width, height }, dpr) {
+export async function drawInk({ text, font, shapes, left, top, width, height, bleed: stretch = 1 }, dpr) {
   if (!shapes) await document.fonts.load(font, text);
-  const edge = 6, scale = Math.min(dpr, 2), W = width + edge * 2, H = height + edge * 2;
+  const measure = document.createElement("canvas").getContext("2d");
+  measure.font = font;
+  const m = measure.measureText(text);
+  const w = shapes ? shapes.reduce((sum, shape) => sum + shape.width, 0) : m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+  const h = shapes ? 100 : m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  const k = Math.min(width / w, height / h);
+  // 번진 줄이 그림 밖으로 잘리지 않게 그만큼 둘레를 둔다
+  const bleed = Math.round(Math.min(h * k, 200) * 0.2 * stretch), edge = 6 + bleed, scale = Math.min(dpr, 2), W = width + edge * 2, H = height + edge * 2;
   const sheet = () => {
     const canvas = document.createElement("canvas");
     canvas.width = Math.ceil(W * scale);
@@ -19,10 +26,6 @@ export async function drawInk({ text, font, shapes, left, top, width, height }, 
 
   const [fill, f] = sheet();
   f.font = font;
-  const m = f.measureText(text);
-  const w = shapes ? shapes.reduce((sum, shape) => sum + shape.width, 0) : m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-  const h = shapes ? 100 : m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-  const k = Math.min(width / w, height / h);
   f.translate(edge, edge + (height - h * k) / 2);
   f.scale(k, k);
   const room = (width / k - w) / (text.length - 1);
@@ -64,5 +67,5 @@ export async function drawInk({ text, font, shapes, left, top, width, height }, 
   const texture = new THREE.CanvasTexture(out);
   texture.generateMipmaps = false;
   texture.minFilter = THREE.LinearFilter;
-  return { texture, box: [left - edge, top - edge, W, H], solid };
+  return { texture, box: [left - edge, top - edge, W, H], solid, bleed };
 }

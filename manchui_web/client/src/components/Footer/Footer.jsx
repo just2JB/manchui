@@ -2,7 +2,7 @@
 import "./Footer.css";
 import { IoLogoInstagram, IoLogoYoutube } from "react-icons/io5";
 import { Link, useLocation } from "react-router-dom";
-import { scrollWindowTopAfterNav } from "../../utils/navScroll";
+import { SCROLL_TOP_EVENT, scrollWindowTopAfterNav } from "../../utils/navScroll";
 import { CLUB_ROOM_ADDRESS, CLUB_ROOM_KAKAO_MAP_URL } from "../../constants/clubRoomLocation";
 import { INSTAGRAM_URL, YOUTUBE_URL } from "../../constants/clubLinks";
 
@@ -66,6 +66,7 @@ export default function Footer() {
           <p>© 2025–{new Date().getFullYear()} MANCHUI. All rights reserved.</p>
           <Link to="/privacy" onClick={() => scrollWindowTopAfterNav("/privacy", location)}>개인정보 처리방침</Link>
           <button type="button" className="footer-top-button" onClick={() => {
+            window.dispatchEvent(new Event(SCROLL_TOP_EVENT)); // 홈의 왼쪽 목차가 올라가는 길에 섹션마다 넘어가지 않게 바로 숨긴다
             window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
             document.querySelector(".navbar a, .navbar button")?.focus({ preventScroll: true });
           }}>맨 위로 <span aria-hidden="true">↑</span></button>

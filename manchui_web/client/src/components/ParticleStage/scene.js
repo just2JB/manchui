@@ -458,6 +458,8 @@ export function createScene(canvas, { calm = false, home }) {
   let acting = false, leaving = false;
   /** 다른 페이지에서 홈으로, 다이브를 거꾸로 되감아 돌아왔다: 댄서는 결이 감겨 다 된 채로 서고, 큰 글자부터 이어진다 */
   let returned = false;
+  /** 되감기를 기다리는 중: 사물이 아직 그려지거나 다른 사물로 바뀌는 중이라, 다 된 뒤에 되감는다 (그동안 세 배로 서두른다) */
+  let pending = false;
   /** 사물을 띄운 채 홈에 막 들어왔다. 어디로 들어왔는지 알 때까지 남은 시간(초) */
   let homing = 0;
   /** 사물이 놓인 자리: 화면 좌표 x · y, 배율 size, 궤도의 배율 ring, 도는 홈의 배율 hub. was 에서 옮겨 가는 중이면 moved < 1 */
@@ -603,7 +605,8 @@ export function createScene(canvas, { calm = false, home }) {
       wearInk(turnover.next);
       turnover.next = null;
     }
-    u.uSwap.value = Math.min(1, u.uSwap.value + real / SWAP_SECONDS);
+    // 되감기를 기다리는 동안은 세 배로 서두르되, 페이지가 바뀌며 한 장이 길게 늦어도 한 번에 넘어가지 않게 dt(0.05 초까지)로 센다
+    u.uSwap.value = Math.min(1, u.uSwap.value + (pending ? dt * 3 : real) / SWAP_SECONDS);
     whirl.speed *= Math.exp(-dt * 1.6);
     u.uWhirl.value += whirl.speed * dt;
     for (const [i, s] of spins.entries()) {
@@ -617,8 +620,8 @@ export function createScene(canvas, { calm = false, home }) {
     if (!current || current.name === wanted) moved = Math.min(1, moved + real / SWAP_SECONDS); // 다음 사물을 받는 동안은 그 자리에 있다
     if (current) {
       const { next, size, ring = 1 } = THINGS[current.name];
-      // 로고 두 장은 번갈아 나온다
-      if (next && trip.t === 1 && u.uEnter.value === 1 && u.uSwap.value === 1 && wanted === current.name && !spins[0].to) {
+      // 로고 두 장은 번갈아 나온다 (홈으로 되감는 동안에는 바꾸지 않는다)
+      if (next && view !== "home" && trip.t === 1 && u.uEnter.value === 1 && u.uSwap.value === 1 && wanted === current.name && !spins[0].to) {
         held += real;
         if (held > HOLD_SECONDS) showThing(next, true).catch(() => { held = -60; });
       }
@@ -630,8 +633,15 @@ export function createScene(canvas, { calm = false, home }) {
       if (leaving) {
         u.uEnter.value -= real / LEAVE_SECONDS;
         if (u.uEnter.value <= 0.1) { leaving = false; trip.t = trip.to = 0; }
-      } else if (acting && relay.loose > 0) u.uEnter.value = Math.max(u.uEnter.value - real / 0.25, Math.min(1 - relay.loose, u.uEnter.value + real * enterSpeed));
+      } else if (pending) u.uEnter.value = Math.min(1, u.uEnter.value + dt * 3 * enterSpeed);
+      else if (acting && relay.loose > 0) u.uEnter.value = Math.max(u.uEnter.value - real / 0.25, Math.min(1 - relay.loose, u.uEnter.value + real * enterSpeed));
       else if (current.name === wanted && relay.gather >= GATHERED) u.uEnter.value = Math.min(1, u.uEnter.value + real * enterSpeed);
+    }
+    if (pending && (!current || (u.uSwap.value >= 1 && u.uEnter.value >= 1))) { // 사물이 다 됐다. 이제 되감는다
+      pending = false;
+      trip.to = 0;
+      trip.speed = 1 / RETURN_SECONDS;
+      whirl.speed = 1.2;
     }
     // 다 모인 뒤로 8초에 한 번, 빛 한 줄기가 등에서 얼굴 쪽으로 지나간다
     sinceBurst = view === "home" && home.flow >= FLOW_SECONDS ? sinceBurst + dt : 0;
@@ -790,40 +800,49 @@ export function createScene(canvas, { calm = false, home }) {
         // 사물이 떠 있었으면 선으로 풀린다. 다 풀린 뒤에 첫 화면의 댄서가 그려진다 (settling)
         // 주요 활동으로 들어왔으면(toAct) 나갈 때와 똑같이 그 활동의 사물로 이어진다 (watchAct)
         const shown = !calm && was !== null && was !== "home" && trip.t === 1 && u.uEnter.value > 0.6 && Boolean(current);
+        const fromPage = !calm && was !== null && was !== "home" && !toAct && dancerReady;
+        // 댄서에서 페이지로 들어가던 중(다이브)이었으면 그 자리에서 거꾸로 돌아 나온다. 아직 떠나지도 않았으면 댄서는 그대로 서 있다
+        const midDive = fromPage && trip.to === 1 && trip.t > 0 && trip.t < 1;
+        const stood = fromPage && trip.to === 0 && trip.t === 0;
         homing = shown && toAct ? 0.8 : 0;
-        if (shown) u.uSwap.value = 1;
-        else trip.t = trip.to = 0;
+        if (!shown && !midDive) trip.t = trip.to = 0;
         acting = false;
+        wanted = current?.name ?? null; // 받고 있던 다음 사물은 홈에서 펼치지 않는다
         // 댄서를 받아 두었으면 가입하기 다이브를 거꾸로 되감는다: 사물이 풀려 머리 앞을 돌고, 카메라가 머리를 지나 제자리로 나오는 동안 결이 댄서로 감긴다
+        // 사물이 아직 그려지거나 다른 사물로 바뀌는 중이면 그게 다 된 뒤에 되감는다 (pending, step)
         // 아직 못 받았으면 사물이 선으로 풀리고, 다 풀린 뒤에 첫 화면처럼 위에서 흘러내려 그려진다 (settling)
-        returned = shown && !toAct && dancerReady;
+        returned = (shown && fromPage) || midDive || stood;
+        pending = returned && trip.t === 1;
         leaving = shown && !toAct && !returned;
-        if (returned) {
-          u.uEnter.value = 1;
+        if (shown && !returned) u.uSwap.value = 1;
+        if (midDive) {
           trip.to = 0;
           trip.speed = 1 / RETURN_SECONDS;
-          whirl.speed = 1.2;
-          dirty = true;
         }
+        dirty = true;
         hold = home.hold;
         if (calm) u.uDust.value = 1;
         tell();
         return;
       }
+      // 홈으로 되감아 돌아오던 중이거나 막 돌아왔으면, 카메라가 튀지 않게 그 자리에서 다시 들어간다. 되감기를 기다리던 중이면 사물이 그대로 떠 있다
+      const rewinding = was === "home" && returned && !pending && trip.to === 0 && (trip.t > 0 || home.flow < FLOW_SECONDS * 0.6);
+      const waited = was === "home" && pending;
       leaving = false;
       returned = false;
+      pending = false;
       homing = 0;
       // 댄서가 화면 한가운데쯤에 있을 때만 (첫 화면이라 위로 밀려 올라가 있을 수 있다)
       const dancing = was === "home" && trip.to === 0 && !calm && dancerReady && home.near && Math.abs(home.top) < height * 0.5 && home.flow > FLOW_SECONDS * 0.6;
-      if (dancing) { // 댄서를 보다가 메뉴로 옮겨도 댄서의 결이 이어진다
-        this.dive(name, 1.8); // 머리로 다가가 풀리는 길은 가입하기와 같다. 페이지는 벌써 바뀌어 있어 조금 짧게
+      if (dancing || rewinding) { // 댄서를 보다가 메뉴로 옮겨도 댄서의 결이 이어진다
+        this.dive(name, rewinding ? RETURN_SECONDS : 1.8); // 머리로 다가가 풀리는 길은 가입하기와 같다. 페이지는 벌써 바뀌어 있어 조금 짧게
         tell();
         return;
       }
       const shown = acting && u.uEnter.value > 0.6; // 주요 활동의 사물이 떠 있으면 그 사물에서 이어진다
       if (shown) moveFromHere();
       acting = false;
-      const there = shown || (was !== null && was !== "home" && trip.t === 1 && u.uEnter.value > 0.6);
+      const there = shown || (was !== null && (was !== "home" || waited) && trip.t === 1 && u.uEnter.value > 0.6);
       if (!coming) showThing(name, there).catch(() => {});
       setTimeout(() => { void fetchThing("actChallenge").catch(() => {}); }, 2400); // 주요 활동으로 바로 옮겨 가도 끊기지 않게
       // 홈으로 돌아가면 사물이 풀린 자리에서 곧바로 댄서의 선이 흘러나오게, 댄서도 미리 짜 둔다

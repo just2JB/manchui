@@ -51,11 +51,14 @@ const LONG = 70;
  */
 const trail = () => {
   const out = { at: [], facing: [], tone: [], tag: [], lit: [], start: [], along: [], kind: [], strands: [] };
-  /** 이어진 마디들 [{ p, n, tone, tag, lit }] 위를 step 마다 하나씩. wire 면 n 은 면의 방향이 아니라 줄의 방향 */
-  const walk = (nodes, step, wire = false) => {
+  /**
+   * 이어진 마디들 [{ p, n, tone, tag, lit }] 위를 step 마다 하나씩. wire 면 n 은 면의 방향이 아니라 줄의 방향.
+   * dyed 면 색을 정해 둔 줄이라 lit 에 빛 대신 붉은 정도가 들어 있다 (shaders.js)
+   */
+  const walk = (nodes, step, wire = false, dyed = false) => {
     let total = 0;
     for (let i = 1; i < nodes.length; i++) total += far(nodes[i].p, nodes[i - 1].p);
-    const size = Math.round(total / step), kind = (size > LONG ? 1 : 0) + (wire ? 2 : 0), first = out.tone.length;
+    const size = Math.round(total / step), kind = (size > LONG ? 1 : 0) + (wire ? 2 : 0) + (dyed ? 4 : 0), first = out.tone.length;
     for (let i = 1, gone = 0, left = step * 0.5; i < nodes.length; i++) {
       const a = nodes[i - 1], b = nodes[i], long = far(a.p, b.p);
       for (; left <= long; left += step) {
@@ -94,19 +97,59 @@ const strings = ({ vn, lines, at }) => {
   return out;
 };
 
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** 사물 좌표(x 오른쪽 · y 위 · z 보는 쪽)의 조명: key 앞 위의 흰 조명 · back 왼쪽 뒤의 빨간 조명 · eye 보는 쪽 (shaders.js 의 stageLight 와 같은 방향) */
+export const LIGHT = { key: [0.447, 0.744, 0.496], back: [-0.963, 0.263, 0.066], eye: [0, 0, 1] };
+/**
+ * 따로 담긴 줄의 색 (things.js 의 cord). u: 줄의 시작(수화기 쪽)에서 끝까지 0~1, s: 그 자리의 명암 { tone 밝기, back 빨간 조명이 닿는 정도 }
+ * → { tag 마감, tone 밝기, red 붉은 정도 0~1 }
+ */
+export const CORDS = {
+  // 몸통의 결과 같게: 잿빛 결이고, 빨간 조명이 닿는 쪽만 붉다
+  grain: (u, s) => ({ tag: 1, tone: s.tone, red: s.back }),
+  // 배경을 흐르는 선처럼 먹빛과 어두운 빨강이 줄을 따라 번갈아 든다
+  ember: (u, s) => ({ tag: 0, tone: s.tone * 0.7, red: Math.max(smooth(0.2, 0.8, 0.5 + 0.5 * Math.sin(u * 27 + 0.6)), s.back) }),
+  // 수화기 쪽은 몸통 빛, 끝으로 갈수록 짙은 빨강
+  fade: (u, s) => ({ tag: 1, tone: s.tone * (1 - 0.45 * u), red: Math.max(smooth(0.1, 0.75, u), s.back) }),
+};
+/**
+ * 꼬인 줄의 마디마다 색과 명암을 굽는다. 고리마다 바깥을 보는 방향(굽은 쪽의 반대)으로 빛을 받아,
+ * 앞으로 도는 쪽은 밝고 뒤로 도는 쪽은 어둡다. 곧은 데는 고르게. light: 모델 좌표의 조명 방향
+ */
+const dye = (p, style, { key, back, eye } = LIGHT) => {
+  const n = p.length, h = 3, bend = [], turn = [], walked = [0];
+  for (let k = 1; k < n; k++) walked.push(walked[k - 1] + far(p[k], p[k - 1]));
+  for (let k = 0; k < n; k++) {
+    const a = p[Math.max(0, k - h)], b = p[Math.min(n - 1, k + h)], c = [0, 1, 2].map((i) => 2 * p[k][i] - a[i] - b[i]), l = Math.hypot(...c);
+    bend.push(l);
+    turn.push(c.map((v) => v / (l || 1)));
+  }
+  const most = [...bend].sort((a, b) => a - b)[Math.floor(n * 0.9)] || 1;
+  return p.map((_, k) => {
+    const coil = smooth(0.3, 0.6, bend[k] / most), r = turn[k];
+    const lit = Math.max(0, dot(r, key)), red = smooth(0.3, 0.95, dot(r, back)), front = smooth(-0.7, 0.5, dot(r, eye));
+    const shade = (0.5 + 0.7 * lit) * (0.45 + 0.55 * front);
+    return CORDS[style](walked[k] / (walked[n - 1] || 1), { tone: 0.6 + (shade - 0.6) * coil, back: red * coil });
+  });
+};
+
 /**
  * 결: 모양을 grain 방향으로 gap 마다 얇게 썰어 나온 등고선을 따라 점을 놓는다. 줄이 끊기지 않고 사물에 붙어 같이 돈다.
- * wire 면 모델에 따로 담긴 줄(수화기의 꼬인 줄 · 슬로건의 긴 줄)도 놓는다. 면을 썰지 않으려면 grain 에 null
+ * wire 면 모델에 따로 담긴 줄(수화기의 꼬인 줄 · 슬로건의 긴 줄)도 놓는다. 면을 썰지 않으려면 grain 에 null.
+ * cord 를 주면 그 줄은 모델의 색 대신 CORDS 의 색으로 (light: 모델 좌표의 조명 방향)
  */
-export function contours(model, { grain, gap, step, wire = false }) {
+export function contours(model, { grain, gap, step, wire = false, cord = null, light }) {
   const { vn, at, facing, tone, tag, lit, index } = model;
   const { walk, done } = trail();
   if (wire) for (const line of strings(model)) {
     const p = line.map((i) => [...at.subarray(i * 3, i * 3 + 3)]);
+    const dyed = cord && CORDS[cord] ? dye(p, cord, light) : null;
     walk(line.map((i, k) => {
       const a = p[Math.max(0, k - 1)], b = p[Math.min(p.length - 1, k + 1)], l = far(a, b) || 1;
-      return { p: p[k], n: a.map((v, c) => (b[c] - v) / l), tone: tone[i], lit: lit[i], tag: tag[i] };
-    }), step * 0.6, true);
+      const look = dyed ? { tone: dyed[k].tone, lit: dyed[k].red, tag: dyed[k].tag } : { tone: tone[i], lit: lit[i], tag: tag[i] };
+      return { p: p[k], n: a.map((v, c) => (b[c] - v) / l), ...look };
+    }), step * 0.6, true, Boolean(dyed));
   }
   if (!grain) return done();
   const l = Math.hypot(...grain);

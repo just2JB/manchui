@@ -1,61 +1,156 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { IoLogoInstagram, IoLogoYoutube } from "react-icons/io5";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { HudLabel, Reveal } from "../../components/Reveal/Reveal";
+import { Reveal } from "../../components/Reveal/Reveal";
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, YOUTUBE_URL } from "../../constants/clubLinks";
 import { FLOW_SECONDS, getStage, home, openStage } from "../../components/ParticleStage/particles";
 import { askTilt } from "../../utils/tilt";
 import { scrollWindowTopAfterNav } from "../../utils/navScroll";
-import { createLastGem } from "./lastGem";
 import { WORDS } from "./words";
 import "./JoinSection.css";
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
-/** 3D 를 다 받지 못했으면 이만큼만 기다리고 글부터 보여 준다 */
-const PATIENCE = 1.6;
-/** 다 모이기를 기다리는 동안 바닥글로 못 내려가게 잡아 두는 최대 시간 */
-const GATE_SECONDS = 4;
-/** 댄서 속으로 들어가 가입 페이지로 바뀌기까지 (초), 그중 주소가 바뀌는 때 */
-const DIVE_SECONDS = 1.5;
-const DIVE_SWITCH = 0.56;
-
-/** 눌러 보라는 표시를 댄서에 붙인다 */
-const point = (mark) => {
-  const at = mark && getStage()?.hintAt();
-  if (at) mark.style.translate = `${at[0].toFixed(1)}px ${at[1].toFixed(1)}px`;
+/** 3D 를 이만큼(초) 기다려도 댄서가 안 서면 글과 가입하기 버튼으로 보여 준다 */
+const GIVE_UP = 9;
+/** 댄서의 머리로 다가가 결이 풀리고 가입 페이지의 로고가 그려지기까지 (초), 그중 주소가 바뀌는 때 (다 풀린 결이 돌고 있을 때) */
+const DIVE_SECONDS = 2.6;
+const DIVE_SWITCH = 0.6;
+/** 큰 글자가 다 적히고 나서 정보 · 아래 줄 · 위 메뉴가 뜨기까지 (초) */
+const INFO_DELAY = 1;
+/** 처음 들어올 때 위 메뉴를 숨기고 스크롤을 막아 두는 가장 긴 시간 (ms). 보통은 정보가 뜰 때 함께 풀린다 */
+const INTRO_MAX_MS = 20000;
+/** 검은 화면이 흐려져 사라지는 시간 (ms). JoinSection.css 의 .home-cover 와 같게 */
+const COVER_FADE_MS = 300;
+/** 선이 흘러내려 댄서를 그리는 빠르기: 1 이면 FLOW_SECONDS 초. 카메라도 이 빠르기로 흐름을 따라 내려온다 */
+const POUR_RATE = 1.15;
+const RETURNED_FROM = 0.9; // 되감아 돌아왔을 때 흐름이 시작하는 데: 큰 글자가 적히기 바로 전 (scene.js 의 uInkSpan 0.95)
+/** 가입 페이지로 들어가는 동안 막는 키 (글자를 넣는 칸 위에서는 그대로 둔다) */
+const SCROLL_KEYS = new Set([" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"]);
+/** 브라우저가 한가할 때 (없으면 바로) */
+/** 스크롤을 막는 첫 장면(스플래시)은 이 브라우저로 처음 들어왔을 때 한 번만 */
+const SEEN_KEY = "manchui:intro-seen";
+const seenIntro = () => {
+  try { return localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; }
 };
+const markIntro = () => {
+  try { localStorage.setItem(SEEN_KEY, "1"); } catch { /* 저장하지 못하면 다음에도 한 번 더 본다 */ }
+};
+const whenIdle = (run) => (window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 1));
 
 /**
- * 홈의 마지막 화면. 주요 행적의 마지막 마름모에서 선이 풀려 나와 댄서로 감긴다. 내리는 동안 절반이 풀리고, 다 내려오면 마저 감긴다.
- * 칸은 한 화면보다 길고 안의 화면은 붙어 있어서(sticky), 다 모인 모습을 보고 조금 더 내려야 바닥글이 나온다
+ * 홈의 첫 화면: 검은 무대에 댄서와 큰 글자 (둘 다 ParticleStage 가 그린다).
+ * 처음 들어오면 다 받을 때까지 검은 화면이다. 그 뒤 카메라가 머리 위 어둠에서 내려오고, 화면 위에서 선이 흘러내려 머리부터 댄서를 그리고,
+ * 큰 글자가 왼쪽부터 적힌다. 댄서를 누르면 머리로 들어가 가입 페이지로 간다.
+ * 칸은 한 화면보다 길고 안의 화면은 붙어 있어서(sticky), 조금 내리는 동안 카메라가 얼굴 쪽으로 돈 뒤에 소개가 올라온다
  */
 export default function JoinSection({ calm }) {
   const root = useRef(null);
   const pin = useRef(null);
-  const gem = useRef(null);
   const title = useRef(null);
-  const hint = useRef(null);
+  /** 댄서가 거의 다 모였는지 */
   const [lit, setLit] = useState(calm);
+  /** 큰 글자가 다 적히고 잠시 본 뒤: 정보와 아래 줄을 띄운다 (한 번 뜨면 그대로) */
+  const [shown, setShown] = useState(calm);
   const [word, setWord] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  /** 댄서가 나와 있는지. 3D 를 못 켜는 기기에서는 댄서 대신 버튼으로 가입한다 */
-  const [standing, setStanding] = useState(false);
+  /** 댄서: null 받는 중 · true 서 있다 · false 3D 를 못 켜서 글과 가입하기 버튼으로 보여 준다 */
+  const [standing, setStanding] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
+  /** 처음 들어올 때 다 받을 때까지 덮는 검은 화면. 무대가 이미 있거나(무대가 있는 페이지에서 옴) 주요 활동으로 바로 들어오면 없다 (MainPage 의 #session) */
+  const [covered, setCovered] = useState(() => location.hash !== "#session" && !getStage());
+  const firstEntry = useRef(covered);
+  /** 맨 처음 들어왔을 때만: 정보가 뜰 때까지 위 메뉴를 숨기고 스크롤을 막는다 (정보와 함께 풀린다). 다음부터는 그리는 동안에도 내려갈 수 있다 */
+  const [intro, setIntro] = useState(() => covered && !seenIntro());
+  const introPlanned = useRef(intro); // 이번에 처음 화면 연출을 보여 주는지. 다른 페이지에서 와서 못 본 사람은 본 것으로 치지 않는다
+  const introOn = intro && !calm && standing !== false;
+  useEffect(() => {
+    if (introPlanned.current && shown && standing) markIntro(); // 댄서와 큰 글자를 끝까지 본 뒤에야 본 것으로 친다
+  }, [shown, standing]);
+  useEffect(() => {
+    if (!introOn) return undefined;
+    const html = document.documentElement;
+    const stay = (e) => e.preventDefault();
+    const stayKey = (e) => {
+      if (SCROLL_KEYS.has(e.key) && !e.target.closest?.("input, textarea, select, [contenteditable]")) e.preventDefault();
+    };
+    html.classList.add("home-intro");
+    window.addEventListener("wheel", stay, { passive: false });
+    window.addEventListener("touchmove", stay, { passive: false });
+    window.addEventListener("keydown", stayKey);
+    const loose = setTimeout(() => { setIntro(false); setShown(true); }, INTRO_MAX_MS); // 무엇이 잘못돼도 오래 막아 두지 않는다
+    return () => {
+      clearTimeout(loose);
+      html.classList.remove("home-intro");
+      window.removeEventListener("wheel", stay);
+      window.removeEventListener("touchmove", stay);
+      window.removeEventListener("keydown", stayKey);
+    };
+  }, [introOn]);
+  /** 걷힌 뒤에도 흐려져 사라질 때까지는 둔다. 다 사라지고 나서 선이 흘러내린다 (카메라가 내려오는 것이 가리지 않게) */
+  const [coverOn, setCoverOn] = useState(covered);
+  const coverNow = useRef(coverOn);
+  coverNow.current = coverOn;
+  useEffect(() => {
+    if (covered || !coverOn) return undefined;
+    const gone = setTimeout(() => setCoverOn(false), COVER_FADE_MS);
+    return () => clearTimeout(gone);
+  }, [covered, coverOn]);
+  // 덮여 있는 동안은 스크롤하지 못한다. 댄서와 글꼴을 다 받으면(못 받으면 GIVE_UP 뒤에) 걷는다
+  useEffect(() => {
+    if (!covered) return undefined;
+    const html = document.documentElement;
+    html.classList.add("home-loading");
+    return () => html.classList.remove("home-loading");
+  }, [covered]);
+  useEffect(() => {
+    if (!covered || standing === null) return undefined;
+    let alive = true;
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const fonts = Promise.race([document.fonts?.ready ?? Promise.resolve(), wait(1500)]); // 글꼴이 안 오면 오래 기다리지 않는다
+    // 셰이더가 다 만들어져야 내려오는 장면이 처음부터 보인다 (느린 기기는 오래 걸려서 끝을 둔다)
+    const drawn = Promise.race([getStage()?.whenBuilt?.() ?? Promise.resolve(), wait(4000)]);
+    void Promise.all([fonts, drawn]).then(() => {
+      if (!alive) return;
+      if (standing) getStage()?.readInk(); // 받은 글꼴로 큰 글자를 다시 잰다
+      setCovered(false);
+    });
+    return () => { alive = false; };
+  }, [covered, standing]);
 
-  // 세 화면 앞에서부터 미리 받아 둔다
+  // 무대(댄서)를 차린다. 차리는 동안 화면이 한 번 길게 멈춰서, 첫 그림이 나간 뒤에 시작한다
   useEffect(() => {
     let alive = true;
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.at(-1).isIntersecting) return; // 빠르게 내리면 여러 번 바뀐 것이 한 번에 온다. 마지막이 지금이다
-      io.disconnect();
-      void import("../Join/Join").catch(() => {});
-      void openStage().then((stage) => {
-        if (alive) void stage?.loadDancer().then(() => { if (alive) setStanding(stage.dancerReady); }, () => {}); // 못 받으면 버튼으로 가입한다
+    const later = () => whenIdle(() => { void import("../Join/Join").catch(() => {}); }); // 가입 페이지는 댄서가 선 뒤에 미리 받아 둔다
+    const fail = () => {
+      if (!alive) return;
+      setStanding((now) => now ?? false);
+      // 3D 없이 보여 준 정보와 위 메뉴는, 댄서가 늦게 와도 다시 감추지 않는다
+      setShown(true);
+      setIntro(false);
+      later();
+    };
+    let giveUp = 0;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        giveUp = setTimeout(fail, GIVE_UP * 1000); // 정말 차리기 시작한 때부터 잰다 (뒤에 열린 탭은 그림을 그리지 않는다)
+        void openStage().then((stage) => {
+          if (!alive) return;
+          if (!stage) { fail(); return; }
+          stage.loadDancer().then(() => {
+            if (!alive) return;
+            clearTimeout(giveUp); // 섰으면 정보는 글자가 다 적힌 뒤에 나온다 (늦게 서도 미리 띄우지 않게)
+            setStanding(stage.dancerReady);
+            later();
+          }, fail);
+        });
       });
-    }, { rootMargin: "300% 0px" });
-    io.observe(root.current);
+    });
     return () => {
       alive = false;
-      io.disconnect();
+      clearTimeout(giveUp);
+      cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -67,8 +162,9 @@ export default function JoinSection({ calm }) {
       place: () => {
         const base = screen.getBoundingClientRect(), { left, top, width, height } = title.current.getBoundingClientRect();
         const { fontWeight, fontFamily } = getComputedStyle(title.current);
-        const { text, shapes } = WORDS[Number(title.current.dataset.word)];
-        return { text, shapes, font: `${fontWeight} 100px ${fontFamily}`, left: left - base.left, top: top - base.top, width, height };
+        const { text, shapes, tall } = WORDS[Number(title.current.dataset.word)];
+        // 한글 · 한자는 획이 굵고 커서 가로 번짐을 짧게
+        return { text, shapes, font: `${fontWeight} 100px ${fontFamily}`, left: left - base.left, top: top - base.top, width, height, bleed: tall ? 0.4 : 1 };
       },
       drawn: () => section.setAttribute("data-inked", ""),
     };
@@ -83,8 +179,8 @@ export default function JoinSection({ calm }) {
     turned.current = word;
     getStage()?.readInk(true);
   }, [word]);
-  // 버튼이 빠지면 글자의 자리도 옮겨진다
-  useEffect(() => { if (standing) getStage()?.readInk(); }, [standing]);
+  // 가입하기 버튼이 들고 나면 글자의 자리도 옮겨진다
+  useEffect(() => { if (standing !== null) getStage()?.readInk(); }, [standing]);
   const nextWord = () => setWord((i) => (i + 1) % WORDS.length);
 
   // 움직임을 줄인 화면: 다 모인 모습으로 가만히
@@ -92,12 +188,13 @@ export default function JoinSection({ calm }) {
     if (!calm) return undefined;
     const screen = pin.current;
     const place = () => {
-      home.top = screen.getBoundingClientRect().top;
-      home.near = home.top < window.innerHeight;
-      point(hint.current);
+      const { top, bottom } = screen.getBoundingClientRect();
+      home.top = top;
+      home.near = top < window.innerHeight && bottom > 0; // 지나 내려가면 무대를 쉬게 한다
     };
     Object.assign(home, { flow: FLOW_SECONDS, hold: 0 });
     setLit(true);
+    setShown(true);
     place();
     const placed = setTimeout(place, 600); // 댄서가 그려진 뒤의 자리
     window.addEventListener("scroll", place, { passive: true });
@@ -112,17 +209,12 @@ export default function JoinSection({ calm }) {
 
   useEffect(() => {
     if (calm) return undefined;
-    const html = document.documentElement;
     const section = root.current;
     const screen = pin.current; // 페이지를 떠나는 순간 ref 가 먼저 비워진다
-    const step = createLastGem(gem.current, section);
     let raf = 0;
     let last = 0;
-    let waited = 0;
-    let arrived = false;
-    let gate = 0; // 0 아직 · 1 잡는 중 · 2 놓아줌 (한 번만)
-    let gated = 0;
-    Object.assign(home, { near: false, flow: 0, hold: 0 });
+    let doneFor = 0;
+    Object.assign(home, { near: false, flow: 0, hold: 0, entry: firstEntry.current ? "first" : "back" });
 
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
@@ -132,32 +224,23 @@ export default function JoinSection({ calm }) {
       const rect = section.getBoundingClientRect();
       home.top = screen.getBoundingClientRect().top;
       home.near = rect.top < h && rect.bottom > 0;
-      const enter = clamp01(1 - rect.top / h);
-      arrived = enter > (arrived ? 0.8 : 0.95);
-      step(dt, home.flow / FLOW_SECONDS, home);
+      // 선은 머리 위 한 점에서 흘러내려 머리부터 그리고, 카메라가 그 흐름을 따라 내려온다 (scene.js 의 CRANE)
 
       const stage = getStage();
-      const ready = Boolean(stage?.dancerReady);
-      waited = arrived ? waited + dt : 0;
-      // 내리는 만큼 풀려 나오고, 되돌아가면 거꾸로 마름모로 감겨 들어간다
-      const goal = ready ? FLOW_SECONDS * (arrived ? 1 : 0.55 * clamp01((enter - 0.08) / 0.87)) : 0;
-      home.flow = home.flow < goal ? Math.min(goal, home.flow + dt * (arrived ? 1 : 1.5)) : Math.max(goal, home.flow - dt * 2.6);
+      const ready = Boolean(stage?.dancerReady && stage.built); // 그릴 준비가 안 됐으면 흐름도 기다린다
+      // 검은 화면이 걷히고, 다른 페이지에서 돌아왔으면 그 페이지의 사물이 다 풀린 뒤에 그리기 시작한다
+      // 다이브를 거꾸로 되감아 왔으면 댄서는 벌써 감겨 있으니 큰 글자가 적히는 데(RETURNED_FROM)부터 간다
+      const from = stage?.returned ? RETURNED_FROM : 0;
+      if (!coverNow.current && !stage?.settling) home.flow = ready ? Math.min(FLOW_SECONDS, Math.max(home.flow, from) + dt * POUR_RATE) : Math.max(0, home.flow - dt * 2.6);
       const room = rect.height - h;
       home.hold = room > 1 ? clamp01(-rect.top / room) * clamp01((home.flow - 1.3) / 0.6) : 0;
-      setLit(home.flow > 1.15 || waited > PATIENCE);
-      point(hint.current);
-
-      // 처음 한 번은 댄서가 다 모일 때까지 바닥글을 접어 둔다: 세게 굴려도 여기서 멈춘다
-      if (gate === 0 && rect.top > 0 && rect.top < h) {
-        gate = 1;
-        html.classList.add("join-gate");
-      }
-      if (gate === 1) {
-        if (rect.top < h * 0.1) gated += dt; // 무대가 못 와도 시간이 지나면 놓아준다
-        if (home.flow >= FLOW_SECONDS * 0.9 || gated > GATE_SECONDS || rect.top > h) {
-          gate = rect.top > h ? 0 : 2;
-          html.classList.remove("join-gate");
-        }
+      const formed = home.flow > 1.15;
+      setLit(formed);
+      // 큰 글자는 flow 가 다 차면 다 적힌다 (scene.js 의 uInkSpan). 그 뒤 INFO_DELAY 초
+      doneFor = home.flow >= FLOW_SECONDS ? doneFor + dt : 0;
+      if (doneFor >= INFO_DELAY) {
+        setShown(true);
+        setIntro(false);
       }
     };
     const io = new IntersectionObserver((entries) => {
@@ -165,60 +248,31 @@ export default function JoinSection({ calm }) {
       last = 0;
       if (entries.at(-1).isIntersecting) raf = requestAnimationFrame(tick);
       else home.near = false;
-    }, { rootMargin: "120% 0px" });
+    }, { rootMargin: "10% 0px" });
     io.observe(section);
-
-    // 넘어오다 어중간한 데서 멈추면 마저 데려온다 (내려가던 길에만)
-    let lastY = window.scrollY;
-    let down = false;
-    let touching = false;
-    let idle = 0;
-    const settle = () => {
-      const { top } = section.getBoundingClientRect();
-      if (down && !touching && top > 1 && top < window.innerHeight * 0.62) window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
-    };
-    const rest = () => {
-      clearTimeout(idle);
-      idle = setTimeout(settle, 150);
-    };
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (Math.abs(y - lastY) > 0.5) down = y > lastY;
-      lastY = y;
-      rest();
-    };
-    const onTouch = (e) => {
-      touching = e.touches.length > 0;
-      rest();
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("touchstart", onTouch, { passive: true });
-    window.addEventListener("touchend", onTouch, { passive: true });
-    window.addEventListener("touchcancel", onTouch, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
-      clearTimeout(idle);
       io.disconnect();
-      html.classList.remove("join-gate");
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("touchstart", onTouch);
-      window.removeEventListener("touchend", onTouch);
-      window.removeEventListener("touchcancel", onTouch);
       home.near = false;
     };
   }, [calm]);
 
-  // 가입하기: 댄서의 등 뒤로 돌아 그 속으로 들어가면 가입 페이지다
+  // 가입하기: 댄서의 머리로 다가가면 결이 머리부터 풀려 돌고, 그 결을 따라가면 가입 페이지다. 그동안 스크롤은 제자리
   useEffect(() => {
     if (!leaving) return undefined;
     const stay = (e) => e.preventDefault();
+    const stayKey = (e) => {
+      if (SCROLL_KEYS.has(e.key) && !e.target.closest?.("input, textarea, select, [contenteditable]")) e.preventDefault();
+    };
     const timer = setTimeout(() => navigate("/join"), DIVE_SECONDS * DIVE_SWITCH * 1000);
     window.addEventListener("wheel", stay, { passive: false });
     window.addEventListener("touchmove", stay, { passive: false });
+    window.addEventListener("keydown", stayKey);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("wheel", stay);
       window.removeEventListener("touchmove", stay);
+      window.removeEventListener("keydown", stayKey);
     };
   }, [leaving, navigate]);
   const dive = (x, y) => {
@@ -238,58 +292,63 @@ export default function JoinSection({ calm }) {
   /** 누른 자리: 큰 글자 · 댄서 · 빈 곳 */
   const onStage = (e) => {
     const stage = getStage();
-    if (!stage || e.target.closest("a, button")) return null;
+    if (!stage || e.target.closest("a, button, .toJoin-foot")) return null; // 아래 줄의 빈자리를 눌러도 댄서로 들어가지 않게
     return stage.hitsInk(e.clientX, e.clientY) ? "word" : stage.hitsDancer(e.clientX, e.clientY) ? "dancer" : null;
   };
   const onPress = (e) => {
     const on = onStage(e);
-    if (on) askTilt();
-    if (on === "word") nextWord();
-    else if (on === "dancer" && !dive(e.clientX, e.clientY)) navigate("/join");
+    if (on === "word") {
+      askTilt();
+      nextWord();
+    } else if (on === "dancer") {
+      askTilt(); // 폰을 기울이는 것을 쓰겠냐는 물음(iOS)도 정말 누른 때에만
+      if (!dive(e.clientX, e.clientY)) navigate("/join");
+    }
   };
+  const toAbout = () => document.getElementById("about")?.scrollIntoView({ behavior: calm ? "instant" : "smooth" });
 
-  const show = { whileInView: undefined, animate: lit ? "shown" : "hidden" };
+  const show = { whileInView: undefined, animate: lit || standing === false ? "shown" : "hidden" };
+  const state = [lit && "is-lit", shown && "is-shown", leaving && "is-leaving", standing === null && "is-waiting", standing === false && "is-plain"];
   return (
-    <>
-      <svg ref={gem} className="join-gem" aria-hidden="true">
-        <g data-gem="">
-          <rect x="-7" y="-7" width="14" height="14" fill="currentColor" opacity="0.2" />
-          <rect x="-4" y="-4" width="8" height="8" fill="currentColor" />
-        </g>
-      </svg>
-      <section className={`toJoin ${lit ? "is-lit" : ""} ${leaving ? "is-leaving" : ""}`} id="toJoin" ref={root}>
-        <div
-          className="toJoin-pin"
-          ref={pin}
-          onClick={onPress}
-          onPointerMove={(e) => {
-            const on = onStage(e);
-            e.currentTarget.style.cursor = on ? "pointer" : "";
-            root.current.toggleAttribute("data-over", on === "dancer");
-          }}
-          onPointerLeave={() => root.current.removeAttribute("data-over")}
-        >
-          <div className="toJoin-inner">
-            <HudLabel index="06">JOIN THE CREW</HudLabel>
-            <h2 className={`toJoin-title ${WORDS[word].tall ? "toJoin-title--tall" : ""}`}>
-              <button type="button" ref={title} data-word={word} onClick={nextWord}>{WORDS[word].text}</button>
-            </h2>
-            {standing ? null : (
-              <Reveal variant="up" delay={0.4} className="toJoin-buttons" {...show}>
-                <Link to="/join" className="pubBtn" onClick={onJoin}>
-                  가입하기 <span className="pubBtn__arrow" aria-hidden="true">→</span>
-                </Link>
-              </Reveal>
-            )}
-          </div>
-          {standing ? (
-            <Link to="/join" className="toJoin-hint" ref={hint} onClick={onJoin}>
-              <span className="toJoin-hint__gem" aria-hidden="true" />
-              눌러서 가입하기
-            </Link>
+    <section className={["toJoin", ...state].filter(Boolean).join(" ")} id="toJoin" ref={root}>
+      <div
+        className="toJoin-pin"
+        ref={pin}
+        onClick={onPress}
+        onPointerMove={(e) => { e.currentTarget.style.cursor = onStage(e) ? "pointer" : ""; }}
+      >
+        {/* 큰 글자는 화면 아래쪽, 동아리 정보는 화면 양쪽 가장자리에 세로로, 맨 아래 줄에 링크와 안내 */}
+        <p className="toJoin-side toJoin-side--left"><span lang="en">HANYANG UNIV. ERICA</span>한양대학교 ERICA 중앙동아리</p>
+        <p className="toJoin-side toJoin-side--right"><span lang="en">DANCE CREW</span>종합예술 댄스동아리</p>
+        <div className="toJoin-inner">
+          <h1 className={`toJoin-title ${WORDS[word].tall ? "toJoin-title--tall" : ""}`}>
+            <button type="button" ref={title} data-word={word} onClick={nextWord}>{WORDS[word].text}</button>
+          </h1>
+          {standing === false ? (
+            <Reveal variant="up" delay={0.4} className="toJoin-buttons" {...show}>
+              <Link to="/join" className="pubBtn" onClick={onJoin}>
+                가입하기 <span className="pubBtn__arrow" aria-hidden="true">→</span>
+              </Link>
+            </Reveal>
           ) : null}
         </div>
-      </section>
-    </>
+        <div className="toJoin-foot">
+          <div className="toJoin-social">
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="만취 인스타그램"><IoLogoInstagram aria-hidden="true" /></a>
+            <a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" aria-label="만취 유튜브"><IoLogoYoutube aria-hidden="true" /></a>
+          </div>
+          {/* 아래로 내려 보라는 안내: 조금 내리면 사라진다 (JoinSection.css) */}
+          <div className="toJoin-next">
+            <button type="button" onClick={toAbout}>
+              만취 알아보기 <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+          <a className="toJoin-handle" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">{INSTAGRAM_HANDLE}</a>
+        </div>
+      </div>
+      {coverOn
+        ? createPortal(<div className={`home-cover ${covered ? "" : "is-gone"}`} aria-hidden="true" />, document.body)
+        : null}
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import { tilt, watchTilt } from "../../utils/tilt";
-import { actSize, GATHERED, home, pageSpot, relay } from "../ParticleStage/particles";
+import { ABOUT_LOGO, actSize, GATHERED, home, HOME_EXTRAS, pageSpot, relay } from "../ParticleStage/particles";
 import { fragment, FRAME, FREE, FUNNEL, KNOTS, LAG, POINT, REACH, RING, SOFT, TURN, vertex } from "./lineShaders";
 import { createLogoSheet, logoFragment, logoVertex } from "./logoSheet";
 
@@ -14,7 +14,9 @@ const YEAR_FROM = 1.14, YEAR_TO = 0.40;
 /** 첫 화면에서 이만큼 내려가기 전까지는 돌아다니는 다발이다 (화면 높이의 비율) */
 const HERO = 0.7;
 /** 소개의 로고가 차오르고 빠지는 시간 (초) */
-const FILL_SECONDS = 1.1, DRAIN_SECONDS = 0.6;
+const FILL_SECONDS = 0.7, DRAIN_SECONDS = 0.5;
+/** 소개 칸의 위끝이 화면의 이 높이(위에서부터의 비율) 사이에 들면 로고가 차오른다. 이 밖으로 나가면 빠진다 */
+const LOGO_IN = [-0.55, 0.6], LOGO_OUT = [-0.8, 0.85];
 /** 로고가 차오르기 시작하거나 다 빠지는 점: 위와 아래. x 는 로고 폭에 대한 비율, off 는 로고에서 떨어진 거리 (px) */
 const TOP = { x: 0.448, off: -38 }, FOOT = { x: 0.50, off: 46 };
 
@@ -42,7 +44,7 @@ export function drawLines(canvas, { calm }) {
     return made;
   };
   const program = build(vertex, fragment);
-  const logoProgram = calm ? null : build(logoVertex, logoFragment); // 소개의 로고도 여기서 그린다
+  const logoProgram = calm || !ABOUT_LOGO ? null : build(logoVertex, logoFragment); // 소개의 로고도 여기서 그린다 (꺼 두면 만들지 않는다)
   const programs = [program, logoProgram].filter(Boolean);
   // 되었는지 바로 물으면 다 될 때까지 화면이 멈춘다. 멈추지 않고 물어보는 길로 묻는다
   const aside = gl.getExtension("KHR_parallel_shader_compile");
@@ -96,8 +98,6 @@ export function drawLines(canvas, { calm }) {
   /** 고리가 보이는 정도 · 고리가 도는 빠르기 */
   let show = 1, spin = 0;
   let phase = [0, 0], out = [0, 0], into = [0, 0], left = 0, flip = [1, 1];
-  /** 스크롤이 멈춰 있은 시간 (초) */
-  let resting = 1, seenY = window.scrollY;
 
   /** 돌아다니는 다발은 첫 화면에 붙어 있어서 같이 올라간다. 화면을 벗어나면 바로 위에서 기다린다 (px) */
   const rise = () => (view === "home" ? Math.min(window.scrollY, 1.3 * height) : 0);
@@ -169,15 +169,15 @@ export function drawLines(canvas, { calm }) {
     phase = into.map((a, k) => (loops(from.pose) ? a - out[k] + phase[k] + TURN * (total - REACH) : a + TURN * (total - SOFT / 2 - 1 - REACH)));
     spin = (TURN * total) / SECONDS[to.pose];
   };
-  /** 소개의 로고: 멈춰 서면 한 점에서부터 차오르고, 떠나면 한 점으로 빠진다. 첫 화면 쪽은 위, 주요 활동 쪽은 아래의 점 */
+  /** 소개의 로고: 소개 칸이 화면에 반쯤 들어오면(멈추지 않아도) 한 점에서부터 차오르고, 떠나면 한 점으로 빠진다. 첫 화면 쪽은 위, 주요 활동 쪽은 아래의 점 */
   const logo = { full: 0, on: false, gate: TOP, box: null };
   const fillLogo = (dt) => {
     const part = sheet.ready && view === "home" ? rectOf("#about") : null, box = part && rectOf("#about .about-logo");
     logo.box = box && [box.left, box.top, box.width, box.height];
     if (!box) { logo.full = 0; return; }
     const off = part.top / height;
-    if (Math.abs(off) > 0.3) logo.on = false;
-    else if (resting > 0.06) logo.on = true;
+    if (off < LOGO_OUT[0] || off > LOGO_OUT[1]) logo.on = false;
+    else if (off > LOGO_IN[0] && off < LOGO_IN[1]) logo.on = true;
     if ((logo.full === 0 || logo.full === 1) && Math.abs(off) > 0.01) logo.gate = off > 0 ? TOP : FOOT;
     logo.full = clamp01(logo.full + (logo.on ? dt / FILL_SECONDS : -dt / DRAIN_SECONDS));
   };
@@ -241,7 +241,8 @@ export function drawLines(canvas, { calm }) {
   };
   const draw = () => {
     if (!on) return;
-    const hidden = { [FREE]: view !== "home" || rise() >= height, [RING]: show < 0.004, [FRAME]: false }[to.pose] ?? true, still = move >= 1 && hidden, nothing = still && !(logo.box && logo.full > 0);
+    const quiet = view === "home" && !HOME_EXTRAS; // 홈에서는 선 다발을 띄우지 않는다. 소개의 로고만 그린다 (ABOUT_LOGO 이면)
+    const hidden = { [FREE]: view !== "home" || rise() >= height, [RING]: show < 0.004, [FRAME]: false }[to.pose] ?? true, still = quiet || (move >= 1 && hidden), nothing = still && !(logo.box && logo.full > 0);
     if (nothing && blank) return;
     blank = nothing;
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -299,7 +300,7 @@ export function drawLines(canvas, { calm }) {
     gl.uniform1i(u.uTwice, 2);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    if (logoProgram && works(logoProgram)) sheet = createLogoSheet(gl, logoProgram, () => { if (on) document.documentElement.classList.add("lines-pour"); }); // 그릴 수 있으면 페이지의 로고를 감춘다
+    if (ABOUT_LOGO && logoProgram && works(logoProgram)) sheet = createLogoSheet(gl, logoProgram, () => { if (on) document.documentElement.classList.add("lines-pour"); }); // 그릴 수 있으면 페이지의 로고를 감춘다
     settle();
     resize();
     canvas.classList.add("is-on");
@@ -322,13 +323,11 @@ export function drawLines(canvas, { calm }) {
     last = now;
     if (view === null) { cancelAnimationFrame(raf); return; } // 선이 없는 페이지에서는 쉰다
     clock += dt;
-    resting = window.scrollY === seenY ? resting + dt : 0;
-    seenY = window.scrollY;
     const lead = tilt.on ? tilt : mouse, k = 1 - Math.exp(-dt * 3);
     look.x += (lead.x - look.x) * k;
     look.y += (lead.y - look.y) * k;
-    steer(dt);
-    fillLogo(dt);
+    if (view !== "home" || HOME_EXTRAS) steer(dt); // 선 다발이 없는 홈에서는 모양을 따라가지 않는다 (매 프레임 자리를 재지 않게)
+    if (ABOUT_LOGO) fillLogo(dt); // 로고를 끄면 소개의 자리를 재지 않는다
     draw();
   };
   const sized = new ResizeObserver(resize);
@@ -342,7 +341,7 @@ export function drawLines(canvas, { calm }) {
   raf = requestAnimationFrame(loop);
   return {
     setView(next) {
-      const first = view === null;
+      const first = view === null, fromQuiet = view === "home" && !HOME_EXTRAS && next !== "home";
       view = next;
       last = 0;
       if (first && on && !calm) {
@@ -350,7 +349,7 @@ export function drawLines(canvas, { calm }) {
         raf = requestAnimationFrame(loop);
       }
       if (calm) { relay.gather = 1; draw(); return; }
-      if (first && on) settle();
+      if ((first || fromQuiet) && on) settle(); // 선 다발이 없던 홈에서 오면 모일 선이 없다. 사물이 바로 그려진다
     },
     stop() {
       on = false;

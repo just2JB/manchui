@@ -1,4 +1,4 @@
-import { contours, loadModel, logoLines } from "./points";
+import { contours, LIGHT, loadModel, logoLines } from "./points";
 
 /*
  * 모델을 무대가 그릴 줄로 짠다. 무거운 계산이라 화면과 따로(weave.worker.js) 돈다. three 를 쓰지 않는다
@@ -22,6 +22,7 @@ const boxOf = (at) => {
  * 점들을 무대의 점 번호(spool: 줄을 따라 이웃한 차례)에 편다.
  * 자리는 상자 안 16비트, 방향 · 밝기는 8비트로 넣어 작은 기기의 메모리를 아낀다.
  * place.w = 마감 + 조각 번호 × 8 + 조명이 드는 정도(0~15) × 32 + 긴 줄 512 + 따로 담긴 줄 1024 (방향에 줄의 방향이 들어 있다)
+ *   + 색을 정해 둔 줄 2048 (조명 자리에 붉은 정도가 들어 있다)
  * 높은 줄부터 차례로 놓아서, 어느 모양에서나 같은 번호의 점은 비슷한 높이에 있다. start = 그 줄이 그려지기 시작하는 자리(같은 상자) + 거기서부터 줄을 따라간 만큼
  */
 const pack = ({ at, facing, tone, tag, lit, kind, item, start, along, strands }, { spool, count }) => {
@@ -53,12 +54,29 @@ export async function weaveDancer({ url, cut, ...room }) {
 }
 
 /**
- * 페이지의 사물. parts: [{ url, cut, matrix (제자리에 놓는 4×4), size }]
- * @param job.bend 휘는 로고 · clear 가림 메시에서 비치는 면의 마감 번호
+ * 사물 좌표의 방향을 조각의 모델 좌표로: 전체를 기울인 것(turn 도, shaders.js 의 sway 와 같은 차례)과 조각의 matrix 를 거꾸로 돌린다
  */
-export async function weaveThing({ parts, bend, clear, ...room }) {
+const toModel = (m, turn) => (d) => {
+  const [a, b, c] = turn.map((v) => (v * Math.PI) / 180), cos = Math.cos, sin = Math.sin;
+  let [x, y, z] = d;
+  [x, y] = [x * cos(c) - y * sin(c), x * sin(c) + y * cos(c)];
+  [z, y] = [z * cos(b) - y * sin(b), z * sin(b) + y * cos(b)];
+  [x, z] = [x * cos(a) - z * sin(a), x * sin(a) + z * cos(a)];
+  const out = [0, 1, 2].map((k) => m[k * 4] * x + m[k * 4 + 1] * y + m[k * 4 + 2] * z), l = Math.hypot(...out) || 1;
+  return out.map((v) => v / l);
+};
+
+/**
+ * 페이지의 사물. parts: [{ url, cut, matrix (제자리에 놓는 4×4), size }]
+ * @param job.bend 휘는 로고 · clear 가림 메시에서 비치는 면의 마감 번호 · turn 사물 전체의 각도(도, things.js)
+ */
+export async function weaveThing({ parts, bend, clear, turn = [0, 0, 0], ...room }) {
   const raws = await Promise.all(parts.map((part) => loadModel(part.url)));
-  const all = raws.map((raw, i) => (bend ? logoLines(raw, parts[i].cut) : contours(raw, parts[i].cut)));
+  const lightOf = (part) => {
+    const back = toModel(part.matrix, turn);
+    return Object.fromEntries(Object.entries(LIGHT).map(([name, d]) => [name, back(d)]));
+  };
+  const all = raws.map((raw, i) => (bend ? logoLines(raw, parts[i].cut) : contours(raw, { ...parts[i].cut, light: parts[i].cut.cord ? lightOf(parts[i]) : undefined })));
   const put = ({ matrix: m }, from, i, to, o, far = 1) => {
     const x = from[i], y = from[i + 1], z = from[i + 2];
     for (let c = 0; c < 3; c++) to[o + c] = m[c] * x + m[4 + c] * y + m[8 + c] * z + m[12 + c] * far;

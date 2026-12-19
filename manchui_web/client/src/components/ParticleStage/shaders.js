@@ -36,8 +36,8 @@ uniform vec2 uInkSpan;  // 지워진 데 · 적힌 데 (0~1)
 uniform vec2 uInkTurn;  // 줄로 사라진 정도 · 줄로 그려진 정도 (0~1)
 uniform float uInkGap;  // 줄 간격 (px)
 uniform vec3 uInkColor;
-vec2 inkAt(vec2 at) {
-  vec2 uv = (at - uInkBox.xy) / uInkBox.zw;
+uniform float uInkBleed; // 면이 가로로 번지는 가장 긴 길이 (px)
+float inkSeen(vec2 at, vec2 uv) {
   float row = floor(at.y / uInkGap), off = abs(fract(at.y / uInkGap) - 0.5) * 2.0;
   float late = 0.30 * (1.0 - clamp((row * uInkGap - uInkBox.y) / uInkBox.w, 0.0, 1.0)) + 0.06 * fract(sin(row * 12.9898) * 43758.5453);
   float come = uInkTurn.y - late, gone = uInkTurn.x - late;
@@ -45,7 +45,28 @@ vec2 inkAt(vec2 at) {
   float edge = 2.4 / uInkGap, w = mix(0.46, 1.0 + edge, thick);
   float seen = (1.0 - smoothstep(w - edge, w, off)) * step(uv.x, come / 0.40) * step(gone < 0.24 ? -1.0 : (gone - 0.24) / 0.40, uv.x);
   seen *= smoothstep(uInkSpan.x - 0.06, uInkSpan.x, uv.x) * (1.0 - smoothstep(uInkSpan.y - 0.06, uInkSpan.y, uv.x));
-  return texture2D(uInk, uv).rg * seen * step(abs(uv.x - 0.5), 0.5) * step(abs(uv.y - 0.5), 0.5);
+  return seen * step(abs(uv.x - 0.5), 0.5) * step(abs(uv.y - 0.5), 0.5);
+}
+vec2 inkAt(vec2 at) {
+  vec2 uv = (at - uInkBox.xy) / uInkBox.zw;
+  return texture2D(uInk, uv).rg * inkSeen(at, uv);
+}
+/* 면의 가장자리에서 가로로 번진 가는 줄: 한 줄(1px 남짓)마다 왼쪽 · 오른쪽 길이가 다르고, 면에서 멀어질수록 옅어진다 */
+float inkBleed(vec2 at) {
+  vec2 uv = (at - uInkBox.xy) / uInkBox.zw;
+  float seen = inkSeen(at, uv);
+  if (uInkBleed <= 0.0 || seen <= 0.0) return 0.0;
+  float row = floor((at.y - uInkBox.y) / max(1.0, uInkGap * 0.22)); // 글자에 붙은 줄: 스크롤해도 글자와 같이 움직인다
+  float h1 = fract(sin(row * 78.233) * 43758.5453), h2 = fract(sin(row * 39.425 + 1.7) * 24634.6345), h3 = fract(sin(row * 12.731 + 4.1) * 31415.927);
+  float strong = h3 < 0.15 ? 0.0 : 0.45 + 0.55 * h3; // 줄마다 진하기가 다르고, 비는 줄도 있다
+  vec2 len = uInkBleed * (0.1 + 0.9 * pow(vec2(h1, h2), vec2(1.5))) / uInkBox.z; // 왼쪽으로 · 오른쪽으로
+  float b = 0.0;
+  for (int i = 1; i <= 10; i++) {
+    float k = float(i) / 10.0, fade = pow(1.0 - k, 1.1);
+    b = max(b, textureLod(uInk, uv + vec2(len.x * k, 0.0), 0.0).r * fade); // 오른쪽의 면이 왼쪽으로 번진다 (갈래 안이라 lod 를 정해 둔다)
+    b = max(b, textureLod(uInk, uv - vec2(len.y * k, 0.0), 0.0).r * fade);
+  }
+  return b * strong * seen;
 }`;
 
 /* 점의 명암 */
@@ -268,13 +289,15 @@ void main() {
       float seed = seedOf(aBodyS.xyz), f = arrive(uFlow / ${(FLOW_SECONDS * 0.84).toFixed(3)}, bodyOrder, seed, aBodyS.w);
       if (f < 1.0) {
         p = pour(uCore, S, f, axis);
-        alpha = f > 0.0 && bodyLong && seed < 0.45 ? 0.9 : 0.0;
+        // 흘러내리는 줄기는 카메라가 다 내려온 뒤(scene.js 의 CRANE_SPAN 0.4) 곧 옅어진다: 얼굴 앞에 오래 남지 않게
+        float stream = 1.0 - smoothstep(0.36, 0.52, uFlow / ${FLOW_SECONDS.toFixed(1)});
+        alpha = f > 0.0 && bodyLong && seed < 0.45 ? 0.9 * stream : 0.0;
         lit = 0.22;
         color = NEWLY;
         fly = 1.0;
         whole = 0.0;
       } else {
-        float fresh = 1.0 - smoothstep(1.0, 1.7, f); // 갓 그려진 줄은 빨갛다가 식는다
+        float fresh = 1.0 - smoothstep(1.0, 1.35, f); // 갓 그려진 줄은 빨갛다가 곧 식는다
         color = mix(color, NEWLY, fresh);
         lit = max(lit, 0.30 * fresh);
       }
@@ -324,12 +347,13 @@ void main() {
       float spot = exp(-dot(dm, dm) * 9.0) * uTorch;
       w += n * spot * 0.030 * (0.65 + 0.35 * sin(uTime * 4.0 - length(dm) * 16.0)) * (1.0 - bend);
 
-      float red;
-      float still = stageLight(n, nv, normalize(R * 0.45 + U * 0.75 + F * 0.50), normalize(-R * 0.88 + U * 0.24 + F * 0.06), tag, tone, mod(floor(code / 32.0), 16.0) / 15.0, red);
+      // 색을 정해 둔 줄(points.js 의 cord): 빛 대신 붉은 정도가 들어 있고, 명암은 밝기에 구워져 있다
+      float red, dyed = code > 2047.5 && !rest ? mod(floor(code / 32.0), 16.0) / 15.0 : -1.0;
+      float still = stageLight(n, nv, normalize(R * 0.45 + U * 0.75 + F * 0.50), normalize(-R * 0.88 + U * 0.24 + F * 0.06), tag, tone, dyed < 0.0 ? mod(floor(code / 32.0), 16.0) / 15.0 : 1.0, red);
       float t = still + 0.8 * spot * max(nv, 0.0) * tone;
       wa = smoothstep(-0.02, 0.15, nv);
       wl = clamp(t * 1.2, 0.0, 1.2);
-      wc = paint(tag, t * 1.35, red, 0.5);
+      wc = paint(tag, t * 1.35, dyed < 0.0 ? red : dyed, 0.5);
       if (tag > 1.5 && tag < 2.5) wc *= 0.22; // 안감은 거의 까맣게 가라앉는다
       if (bend > 0.5) {
         // 로고: 앞 테두리는 먹빛, 뒤 테두리는 빨강. 토막을 짧고 촘촘하게 놓아 뾰족한 모서리까지 한 줄로 이어진다
@@ -389,15 +413,18 @@ void main() {
       p = w; axis = wx; lit = wl; color = wc; dash = wdash; whole = 0.0;
       alpha = wa * (1.0 - smoothstep(uMorph * 1.5 - 0.5, uMorph * 1.5 - 0.38, fract(aRing.y / 6.28318 + aRing.x * 2.7)));
     } else if (uMorph < 1.0) {
-      // 댄서의 결이 풀려 앞으로 날아가는 한가운데를 돌고, 카메라가 따라가면 다음 화면의 사물이 그려진다
+      // 댄서의 결이 머리부터 풀려 머리 앞의 한가운데를 돌고, 카메라가 따라가면 다음 화면의 사물이 그려진다. 풀리는 게 보이게 날아가는 줄이 많다
       bool none = aBody.w > 0.9; // 댄서를 아직 못 받았다
       float seed0 = seedOf(aBodyS.xyz), stage;
       vec3 way, trip = voyage(bodyStart, from, uMorph, turnOf(bodyOrder, seed0, 1.0 - aBodyS.w), turnOf(order, seed, aToS.w), fract(floor(aLine * 14.0) * 0.618), stage, way);
       if (stage > 0.5 && stage < 3.5) {
         p = trip; axis = way;
         float round_ = clamp(stage - 2.0, 0.0, 1.0);
-        alpha = 0.9 * max(bodyLong && !none && seed0 < 0.45 ? 1.0 - smoothstep(0.6, 1.0, round_) : 0.0, thread ? smoothstep(0.0, 0.4, round_) : 0.0);
-        lit = 0.22; color = NEWLY; fly = 1.0; whole = 0.0; dash = 4.2;
+        alpha = 0.9 * max(bodyLong && !none && seed0 < 0.72 ? 1.0 - smoothstep(0.6, 1.0, round_) : 0.0, thread ? smoothstep(0.0, 0.4, round_) : 0.0);
+        // 날아가는 실: 빨간 실 사이에 먹빛 · 검붉은 실이 섞인다 (배경의 선과 같다)
+        float hue = fract((stage < 2.5 ? seed0 : seed) * 7.31);
+        color = hue < 0.45 ? NEWLY : hue < 0.75 ? vec3(0.16) : vec3(0.30, 0.03, 0.028);
+        lit = 0.22; fly = 1.0; whole = 0.0; dash = 4.2;
       } else if (stage > 3.5) {
         float fresh = 1.0 - smoothstep(4.0, 4.7, stage);
         p = w; alpha = wa; axis = wx; dash = wdash; whole = 0.0;
@@ -469,7 +496,8 @@ uniform float uInside;
 ${inked}
 void main() {
   vec2 ink = inkAt(gl_FragCoord.xy);
-  float a = mix(ink.r, ink.g + ink.r * 0.10, uInside);
+  float bleed = uInside < 0.5 ? inkBleed(gl_FragCoord.xy) : 0.0; // 번짐은 댄서 밖에서만
+  float a = mix(max(ink.r, 0.85 * bleed), ink.g + ink.r * 0.10, uInside);
   if (a < 0.01) discard;
   gl_FragColor = vec4(uInkColor, a);
 }`;

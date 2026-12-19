@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { scrollWindowTopAfterNav } from "../../utils/navScroll";
-import { motion, AnimatePresence, MotionConfig, useReducedMotion, useScroll, useSpring, useTransform, useMotionValueEvent } from "motion/react";
+import { motion, AnimatePresence, MotionConfig, useInView, useReducedMotion, useScroll, useSpring, useTransform, useMotionValueEvent } from "motion/react";
 import "../../components/PublicPage/publicButton.css";
 import "./MainPage.css";
 import { HISTORY_VISIBLE_YEARS, splitAwardHighlights, useClubHistory } from "./historyContent";
@@ -11,21 +11,145 @@ import VideoSection from "./VideoSection";
 import HistoryTimeline from "./HistoryTimeline";
 import ActivityModel from "./ActivityModel";
 import JoinSection from "./JoinSection";
+import { ABOUT_LOGO } from "../../components/ParticleStage/particles";
 import RailToc from "./RailToc";
+import { TOC_IDS } from "./homeSections";
 import TypeText from "../../components/TypeText/TypeText";
 import { SCROLL_TOP_EVENT } from "../../utils/navScroll";
 
 const EASE = [0.22, 1, 0.36, 1];
-/** 스크롤로 흐려져 안 보이는 단추는 눌리지도 않게 */
-const clickable = (opacity) => (opacity > 0.05 ? "auto" : "none");
-/** 첫 화면: 줄마다 차례로 올라오고, 로고는 흐릿했다가 또렷해진다 */
+/** 마지막 화면: 줄마다 차례로 올라오고, 로고는 흐릿했다가 또렷해진다 */
 const HERO_ITEM = {
   hidden: { opacity: 0, y: 22 },
   shown: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
 };
 const HERO_LOGO = {
   hidden: { opacity: 0, scale: 1.06, filter: "blur(14px)" },
-  shown: { opacity: 1, scale: 1, filter: "blur(0px)", transition: { duration: 0.9, ease: EASE } },
+  // 다 나타나면 흐림을 아예 뗀다: blur(0px) 라도 남아 있으면 스크롤할 때마다 로고를 다시 칠한다
+  shown: { opacity: 1, scale: 1, filter: "blur(0px)", transitionEnd: { filter: "none" }, transition: { duration: 0.9, ease: EASE } },
+};
+/**
+ * 홈의 마지막 화면 (예전의 첫 화면): 긴 로고와 문구, 가입하기. 첫 화면은 댄서다 (JoinSection).
+ * 화면에 들어오면 줄마다 차례로 올라오고, 문구가 한 자씩 적힌다
+ */
+const CrewEnd = ({ calm }) => {
+  const location = useLocation();
+  const ref = useRef(null);
+  const seen = useInView(ref, { once: true, amount: 0.4 });
+  const play = calm || seen;
+  // 주요 행적은 맞춤 없이 읽으니, 넘어오다 어중간한 데서 멈추면 마저 데려온다 (내려가던 길에만, 손을 뗐을 때)
+  useEffect(() => {
+    const section = ref.current;
+    if (!section) return undefined;
+    let lastY = window.scrollY;
+    let down = false;
+    let touching = false;
+    let idle = 0;
+    const settle = () => {
+      const { top } = section.getBoundingClientRect();
+      if (down && !touching && top > 1 && top < window.innerHeight * 0.62) window.scrollTo({ top: window.scrollY + top, behavior: calm ? "instant" : "smooth" });
+    };
+    const rest = () => {
+      clearTimeout(idle);
+      idle = setTimeout(settle, 150);
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) > 0.5) down = y > lastY;
+      lastY = y;
+      rest();
+    };
+    const onTouch = (e) => {
+      touching = e.touches.length > 0;
+      rest();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchend", onTouch, { passive: true });
+    window.addEventListener("touchcancel", onTouch, { passive: true });
+    return () => {
+      clearTimeout(idle);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchend", onTouch);
+      window.removeEventListener("touchcancel", onTouch);
+    };
+  }, [calm]);
+  return (
+    <section className="copy copy--header" id="crew" ref={ref}>
+      <motion.div className="copy-header"
+        initial={calm ? false : "hidden"} animate={play ? "shown" : "hidden"}
+        variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } } }}>
+        <p className="copy-header-tagline">
+          <TypeText text="BY CHANCE · HOWEVER · YOU DANCE · FOREVER" start={play} delay={0.05} speed={10} calm={calm} />
+        </p>
+        <motion.h2 className="copy-header-mark" variants={HERO_LOGO}>
+          <img className="copy-header-logo" src="/logos/longLogo.svg" alt="만취" width="1749" height="634" draggable="false" />
+        </motion.h2>
+        <p className="copy-header-crew">
+          <TypeText text="MANCHUI DANCE CREW" start={play} delay={0.2} speed={18} calm={calm} />
+        </p>
+        <p className="copy-header-desc">
+          <TypeText text="한양대학교 ERICA 중앙동아리 소속 종합예술 댄스동아리" start={play} delay={0.32} speed={13} calm={calm} />
+        </p>
+        <motion.div className="copy-header-buttons" variants={HERO_ITEM}>
+          <Link to="/join" className="pubBtn" onClick={() => scrollWindowTopAfterNav("/join", location)}>
+            가입하기 <span className="pubBtn__arrow" aria-hidden="true">→</span>
+          </Link>
+        </motion.div>
+      </motion.div>
+    </section>
+  );
+};
+
+/** ABOUT 의 로고: 어두운 채로 올라와서, 섹션이 자리 잡는 동안 불이 켜지듯 밝아진다 (크기는 거의 그대로). 지금은 꺼 둔다 (ABOUT_LOGO) */
+const AboutLogo = ({ section, calm }) => {
+  const { scrollYProgress: enter } = useScroll({ target: section, offset: ["start end", "start start"] });
+  const smooth = useSpring(enter, { stiffness: 200, damping: 36, restDelta: 0.0005 });
+  const lit = useTransform(smooth, [0.4, 1], [0, 1]);
+  const scale = useTransform(smooth, [0.4, 1], [1.05, 1]);
+  return <motion.div className="about-logo" aria-hidden="true" style={calm ? undefined : { scale, opacity: lit }} />;
+};
+
+/**
+ * 왼쪽 세로 목차와 그 상태. 스크롤마다 바뀌는 값은 여기만 들고 있어서, 스크롤해도 홈 전체가 다시 그려지지 않는다
+ */
+const HomeRail = () => {
+  const { scrollY } = useScroll();
+  // 화면 가운데를 지난 마지막 섹션이 지금 섹션
+  const [activeSection, setActiveSection] = useState(TOC_IDS[0]);
+  /** ABOUT 머리가 화면 위에 맞춰졌는지: 그 뒤부터 왼쪽 목차를 보인다 */
+  const [pastAbout, setPastAbout] = useState(false);
+  // 홈 · 로고를 눌러 맨 위로 가는 중에는 바로 숨긴다 (다 올라가거나 직접 스크롤하면 풀림)
+  const [goingTop, setGoingTop] = useState(false);
+  useEffect(() => {
+    const start = () => setGoingTop(true);
+    const stop = () => setGoingTop(false);
+    window.addEventListener(SCROLL_TOP_EVENT, start);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    return () => {
+      window.removeEventListener(SCROLL_TOP_EVENT, start);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+    };
+  }, []);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    if (y < 4) setGoingTop(false);
+    const about = document.getElementById("about")?.getBoundingClientRect();
+    setPastAbout(Boolean(about && about.top <= 2));
+    const mid = window.innerHeight / 2;
+    let current = TOC_IDS[0];
+    for (const id of TOC_IDS.slice(1)) {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      if (r && r.top <= mid) current = id;
+    }
+    setActiveSection(current);
+  });
+  // 첫 화면(댄서)과 마지막 화면 · 바닥글에서는 숨긴다
+  return <RailToc visible={!goingTop && pastAbout && activeSection !== TOC_IDS.at(-1)} active={activeSection} />;
 };
 
 const INSTAGRAM_LINK = { label: "인스타그램에서 볼 수 있어요", href: INSTAGRAM_URL };
@@ -104,54 +228,8 @@ const MainPage = () => {
   const hiddenHistoryCount = showAllHistory ? 0 : Math.max(0, history.length - HISTORY_VISIBLE_YEARS);
   const visibleHistory = history.slice(hiddenHistoryCount);
 
-  // 첫 화면 글자는 화면보다 조금 늦게 따라 올라가며 흐려진다
   const { scrollY } = useScroll();
-  // 왼쪽 세로 목차: 화면 가운데를 지난 마지막 섹션이 지금 섹션
-  const [activeSection, setActiveSection] = useState("top");
-  /** ABOUT 머리가 화면 위에 맞춰졌는지: 그 뒤부터 왼쪽 목차를 보인다 */
-  const [pastAbout, setPastAbout] = useState(false);
-  useMotionValueEvent(scrollY, "change", () => {
-    const about = document.getElementById("about")?.getBoundingClientRect();
-    setPastAbout(Boolean(about && about.top <= 2));
-    const mid = window.innerHeight / 2;
-    let current = "top";
-    for (const id of ["about", "session", "videos", "awards", "qna", "toJoin"]) {
-      const r = document.getElementById(id)?.getBoundingClientRect();
-      if (r && r.top <= mid) current = id;
-    }
-    setActiveSection(current);
-  });
-  // 홈 · 로고를 눌러 맨 위로 가는 중에는 왼쪽 목차를 바로 숨긴다 (다 올라가거나 직접 스크롤하면 풀림)
-  const [goingTop, setGoingTop] = useState(false);
-  useEffect(() => {
-    const start = () => setGoingTop(true);
-    const stop = () => setGoingTop(false);
-    window.addEventListener(SCROLL_TOP_EVENT, start);
-    window.addEventListener("wheel", stop, { passive: true });
-    window.addEventListener("touchstart", stop, { passive: true });
-    window.addEventListener("keydown", stop);
-    return () => {
-      window.removeEventListener(SCROLL_TOP_EVENT, start);
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchstart", stop);
-      window.removeEventListener("keydown", stop);
-    };
-  }, []);
-  useMotionValueEvent(scrollY, "change", (y) => {
-    if (y < 4) setGoingTop(false);
-  });
-  const heroY = useTransform(scrollY, [0, 700], [0, 230]);
-  const heroOpacity = useTransform(scrollY, [160, 560], [1, 0]);
-  const heroPointer = useTransform(heroOpacity, clickable);
-  // 아래 안내는 내려오는 첫 화면 글과 겹치기 전에 먼저 사라진다
-  const hintOpacity = useTransform(scrollY, [0, 140], [1, 0]);
-  const hintPointer = useTransform(hintOpacity, clickable);
-  // ABOUT 의 로고는 어두운 채로 올라와서, 섹션이 자리 잡는 동안 불이 켜지듯 밝아진다 (크기는 거의 그대로)
   const aboutRef = useRef(null);
-  const { scrollYProgress: aboutEnter } = useScroll({ target: aboutRef, offset: ["start end", "start start"] });
-  const aboutSmooth = useSpring(aboutEnter, { stiffness: 200, damping: 36, restDelta: 0.0005 });
-  const aboutLit = useTransform(aboutSmooth, [0.4, 1], [0, 1]);
-  const logoScale = useTransform(aboutSmooth, [0.4, 1], [1.05, 1]);
 
   // PC: 스크롤이 멈추면 가까운 섹션 머리에 화면을 맞춘다 (CSS scroll-snap, 이 페이지에서만)
   // 떠날 때는 다음 페이지가 맨 위로 올리기 전에 풀어야 한다 (useLayoutEffect).
@@ -161,19 +239,16 @@ const MainPage = () => {
     root.classList.add("main-snap");
     return () => root.classList.remove("main-snap", "main-snap--free");
   }, []);
-  // 주요 행적은 자유롭게 읽게: 주요 활동 머리를 지나 가입 안내 머리에 닿기 전까지는 맞춤을 끈다.
-  // 주요 활동 · 가입 안내 머리에 맞춰 있을 때는 켜져 있어서, 휠 한 번이면 주요 행적 머리로 들어온다
-  // (꺼 두면 브라우저가 다음 맞춤 지점인 가입 안내로 건너뛰어 주요 행적을 지나쳐 버린다)
-  // 가입 안내에서 더 내려 바닥글로 갈 때도 끈다: 켜 두면 휠 한 칸으로는 자꾸 되돌아온다
-  const [snapFree, setSnapFree] = useState(false);
+  // 주요 행적은 자유롭게 읽게: 자주 묻는 질문 머리를 지나 마지막 화면 머리에 닿기 전까지는 맞춤을 끈다.
+  // 자주 묻는 질문 · 마지막 화면 머리에 맞춰 있을 때는 켜져 있어서, 휠 한 번이면 주요 행적 머리로 들어온다
+  // (꺼 두면 브라우저가 다음 맞춤 지점인 마지막 화면으로 건너뛰어 주요 행적을 지나쳐 버린다)
+  // 마지막 화면에서 더 내려 바닥글로 갈 때도 끈다: 켜 두면 휠 한 칸으로는 자꾸 되돌아온다
+  // (상태로 두지 않고 바로 바꾼다: 상태가 바뀔 때마다 홈 전체가 다시 그려진다)
   useMotionValueEvent(scrollY, "change", () => {
     const a = document.getElementById("awards")?.getBoundingClientRect();
-    const j = document.getElementById("toJoin")?.getBoundingClientRect();
-    setSnapFree(Boolean(a && j && a.top < -1 && Math.abs(j.top) > 1));
+    const end = document.getElementById(TOC_IDS.at(-1))?.getBoundingClientRect();
+    document.documentElement.classList.toggle("main-snap--free", Boolean(a && end && a.top < -1 && Math.abs(end.top) > 1));
   });
-  useEffect(() => {
-    document.documentElement.classList.toggle("main-snap--free", snapFree);
-  }, [snapFree]);
 
   useLayoutEffect(() => {
     if (location.hash === "#session") {
@@ -190,42 +265,10 @@ const MainPage = () => {
   return (
     <MotionConfig reducedMotion={calmMotion ? "always" : "user"}>
     <div className={`main-page ${calmMotion ? "main-page--calm" : ""}`}>
-      <RailToc visible={!goingTop && pastAbout && activeSection !== "toJoin"} active={activeSection} />
-      <section className="copy copy--header" id="top">
-        <motion.div className="copy-header"
-          style={calmMotion ? undefined : { y: heroY, opacity: heroOpacity, pointerEvents: heroPointer }}
-          initial={calmMotion ? false : "hidden"} animate="shown"
-          variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } } }}>
-          <p className="copy-header-tagline">
-            <TypeText text="BY CHANCE · HOWEVER · YOU DANCE · FOREVER" delay={0.05} speed={10} calm={calmMotion} />
-          </p>
-          <motion.h1 variants={HERO_LOGO}>
-            <img className="copy-header-logo" src="/logos/longLogo.svg" alt="만취" width="1749" height="634" draggable="false" />
-          </motion.h1>
-          <p className="copy-header-crew">
-            <TypeText text="MANCHUI DANCE CREW" delay={0.2} speed={18} calm={calmMotion} />
-          </p>
-          <p className="copy-header-desc">
-            <TypeText text="한양대학교 ERICA 중앙동아리 소속 종합예술 댄스동아리" delay={0.32} speed={13} calm={calmMotion} />
-          </p>
-          <motion.div className="copy-header-buttons" variants={HERO_ITEM}>
-            <Link to="/join" className="pubBtn" onClick={() => scrollWindowTopAfterNav("/join", location)}>
-              가입하기 <span className="pubBtn__arrow" aria-hidden="true">→</span>
-            </Link>
-            <button type="button" className="pubBtn pubBtn--line"
-              onClick={() => document.getElementById("session")?.scrollIntoView({ behavior: calmMotion ? "instant" : "smooth" })}>
-              활동 보기 <span className="pubBtn__arrow pubBtn__arrow--down" aria-hidden="true">↓</span>
-            </button>
-          </motion.div>
-        </motion.div>
-        <motion.div className="hero-controls" style={calmMotion ? undefined : { opacity: hintOpacity, pointerEvents: hintPointer }}>
-          <button type="button" onClick={() => document.getElementById("about")?.scrollIntoView({ behavior: calmMotion ? "instant" : "smooth" })}>
-            만취 알아보기 <span aria-hidden="true">↓</span>
-          </button>
-        </motion.div>
-      </section>
-      <section className="about" id="about" ref={aboutRef}>
-        <motion.div className="about-logo" aria-hidden="true" style={calmMotion ? undefined : { scale: logoScale, opacity: aboutLit }} />
+      <HomeRail />
+      <JoinSection calm={Boolean(calmMotion)} />
+      <section className={`about ${ABOUT_LOGO ? "" : "about--bare"}`} id="about" ref={aboutRef}>
+        {ABOUT_LOGO ? <AboutLogo section={aboutRef} calm={calmMotion} /> : null}
         <div className="about-inner">
           <div>
             <HudLabel index="01">ABOUT US</HudLabel>
@@ -408,7 +451,7 @@ const MainPage = () => {
           <HistoryTimeline items={visibleHistory} calm={calmMotion} renderText={renderAwardsTextWithHighlight} />
         </div>
       </section>
-      <JoinSection calm={Boolean(calmMotion)} />
+      <CrewEnd calm={Boolean(calmMotion)} />
     </div>
     </MotionConfig>
   );

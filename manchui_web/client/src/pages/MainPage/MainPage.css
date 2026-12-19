@@ -20,7 +20,7 @@
 
 /* ---------- Copy (Landing Hero) ---------- */
 .copy {
-  /* 첫 화면은 딱 한 화면 (모바일 주소창 높이 변화 대응: svh) */
+  /* 마지막 화면(이전 첫 화면)은 딱 한 화면 (모바일 주소창 높이 변화 대응: svh) */
   height: 100vh;
   min-height: 100vh;
   max-height: 100vh;
@@ -37,7 +37,7 @@
   box-sizing: border-box;
 }
 
-/* ---------- 첫 화면: 왼쪽 정렬, 다른 섹션 · 메뉴와 같은 왼쪽 선 ---------- */
+/* ---------- 마지막 화면(긴 로고 · 문구 · 가입하기): 왼쪽 정렬, 다른 섹션 · 메뉴와 같은 왼쪽 선 ---------- */
 .copy--header {
   align-items: flex-start;
   justify-content: flex-start;
@@ -594,34 +594,27 @@
 body:has(.main-page) { --background-dark: #000; }
 body:has(.main-page),
 body:has(.main-page) .footer { background: #000; }
-.copy-header h1 { margin: 0; line-height: 1; width: 100%; }
-.hero-controls { position: absolute; bottom: 28px; left: var(--page-gutter); right: var(--page-gutter); display: flex; justify-content: space-between; gap: 12px; }
-.hero-controls button { border: none; border-bottom: 1px solid #555; background: transparent; color: #ccc; min-height: 44px; font: inherit; font-size: 14px; padding: 8px 0; cursor: pointer; transition: color .2s, border-color .2s; }
-.hero-controls button:hover { color: #fff; border-color: #fff; }
-.hero-controls button:disabled { color: #aaa; cursor: default; }
+.copy-header-mark { margin: 0; line-height: 1; width: 100%; }
 #about { scroll-margin-top: 0; }
 .main-page :is(button, a, [role="tabpanel"]):focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
 .main-page--calm *, .main-page--calm *::before, .main-page--calm *::after { animation-play-state: paused !important; }
-@media (max-width: 767px) {
-  .hero-controls { bottom: 20px; }
-}
+/* 스크롤에 맞춰 사라지는 것은 움직임이 아니라 자리다: 첫 화면의 '만취 알아보기' (JoinSection.css) */
+.main-page--calm .toJoin-next { animation-play-state: running !important; }
 @media (prefers-reduced-motion: reduce) {
   .main-page *, .main-page *::before, .main-page *::after { animation: none !important; transition: none !important; }
+  @supports (animation-timeline: scroll()) {
+    .main-page .toJoin-next { animation: join-next-out linear both !important; animation-timeline: scroll(root) !important; animation-range: 0px 140px !important; }
+  }
 }
 @media (max-height: 560px) and (min-width: 768px) {
   .copy { height: auto; min-height: 620px; max-height: none; padding-top: 100px; padding-bottom: 100px; }
 }
-/* 낮은 노트북 화면: 아래 안내가 버튼과 붙어서 뺀다 */
-@media (max-height: 680px) and (min-width: 768px) {
-  .hero-controls { display: none; }
-}
-/* 눕힌 폰처럼 낮은 화면의 첫 화면: 로고를 줄여 버튼까지 한 화면에 들어오게 */
+/* 눕힌 폰처럼 낮은 화면의 마지막 화면: 로고를 줄여 버튼까지 한 화면에 들어오게 */
 @media (max-height: 480px) {
   .copy--header { min-height: 100svh; padding-block: 76px 20px; }
   .copy-header-tagline { max-width: none; white-space: nowrap; }
   .copy-header-logo { width: min(54vw, 74vh); }
   .copy-header-buttons { margin-top: 1.1rem; }
-  .copy--header > .hero-controls { display: none; }
 }
 
 .qna-history-more:hover {
@@ -687,6 +680,11 @@ body:has(.main-page) .footer { background: #000; }
     padding-top: calc(var(--tag-y) + var(--tag-h) + 36px);
   }
   .about-inner { width: 100%; min-width: 0; }
+}
+/* 로고를 꺼 두면(ABOUT_LOGO) 로고 자리를 비워 두지 않는다 */
+.about--bare .about-inner { width: min(100%, 760px); }
+@media (max-width: 900px) and (orientation: portrait) {
+  .about.about--bare { align-items: center; padding-top: max(var(--main-section-pad), 112px); }
 }
 
 /* ---------- 주요 행적: 하나씩 뜨고 선이 차례로 이어짐 ---------- */
@@ -907,10 +905,9 @@ body:has(.main-page) .footer { background: #000; }
   flex-direction: column;
   justify-content: center;
 }
-/* 마지막 해 아래에는 선이 풀려 나올 자리를 비워 둔다 (lastGem.js) */
 .qna--awards {
   padding-top: max(var(--main-section-pad), 112px);
-  padding-bottom: calc(var(--main-section-pad) + 30vh);
+  padding-bottom: var(--main-section-pad);
 }
 
 /* ---------- PC: 스크롤 멈추면 섹션 머리에 맞춤 ----------
@@ -920,8 +917,7 @@ body:has(.main-page) .footer { background: #000; }
 html.main-snap :is(body, #root, .layout-wrapper, .main-page) { overflow-x: clip; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html.main-snap { scroll-snap-type: y mandatory; }
-  .main-page :is(#top, #about, #session, #videos, #awards, #qna, #toJoin) { scroll-snap-align: start; }
-  .main-page #toJoin { scroll-snap-stop: always; }
+  .main-page :is(#toJoin, #about, #session, #videos, #awards, #qna, #crew) { scroll-snap-align: start; }
   html.main-snap.main-snap--free { scroll-snap-type: none; }
   /* 맨 끝 바닥글까지 내려갈 수 있게 */
   html.main-snap .footer { scroll-snap-align: end; }

@@ -1,16 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { SCROLL_TOP_EVENT } from "../../utils/navScroll";
-
-const TOC_SECTIONS = [
-  { id: "top", label: "MANCHUI" },
-  { id: "about", label: "ABOUT US" },
-  { id: "session", label: "ACTIVITIES" },
-  { id: "videos", label: "VIDEO" },
-  { id: "awards", label: "FAQ" },
-  { id: "qna", label: "HISTORY" },
-  { id: "toJoin", label: "JOIN" },
-];
+import { TOC_IDS, TOC_SECTIONS } from "./homeSections";
 
 /**
  * 왼쪽 세로 글줄 = 목차
@@ -52,7 +43,7 @@ const RailToc = ({ visible, active }) => {
   const trackY = size ? size.rail / 2 - (slots[index].top + slots[index].length / 2) : 0;
 
   const goTo = (id) => {
-    if (id === "top") {
+    if (id === TOC_IDS[0]) { // 첫 화면은 맨 위
       window.dispatchEvent(new Event(SCROLL_TOP_EVENT));
       window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
       return;

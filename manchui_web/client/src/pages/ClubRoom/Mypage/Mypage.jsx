@@ -8,6 +8,7 @@ import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { DEVELOPER_CONTACT_MODAL_MESSAGE } from "../../../constants/developerContact";
 import { useAuth } from "../../../context/AuthContext";
 import MypageProfileCard from "./MypageProfileCard";
+import { useInstallApp } from "../../../hooks/useInstallApp";
 
 function isKakaoLinkedUser(user) {
   return (
@@ -24,6 +25,7 @@ const Mypage = () => {
   const nav = useNavigate();
   const isExecutive = user?.position === "임원진";
   const isKakaoLinked = isKakaoLinkedUser(user);
+  const installApp = useInstallApp();
 
   const handleLogout = async () => {
     if (!(await manchuiModal("로그아웃 하시겠습니까?", "confirm"))) return;
@@ -134,6 +136,17 @@ const Mypage = () => {
           기타
         </div>
         <ul className="mypageHub__menuList">
+          {!installApp.installed ? (
+            <li className="mypageHub__menuItem">
+              <button type="button" className="mypageHub__menuRow" onClick={installApp.install}>
+                <span className="mypageHub__themeLabel">
+                  <span>앱 설치</span>
+                  <span className="mypageHub__themeHint">홈 화면에서 바로 열 수 있어요</span>
+                </span>
+                <MdOutlineKeyboardArrowRight className="mypageHub__menuRowArrow" aria-hidden />
+              </button>
+            </li>
+          ) : null}
           <li className="mypageHub__menuItem">
             <button
               type="button"

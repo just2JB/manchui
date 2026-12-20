@@ -18,6 +18,10 @@ import TypeText from "../../components/TypeText/TypeText";
 import { SCROLL_TOP_EVENT } from "../../utils/navScroll";
 
 const EASE = [0.22, 1, 0.36, 1];
+/** 스크롤 맞춤을 켜는 키 (MainPage.css 의 main-snap--wheel) */
+const SNAP_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "Home", "End"]);
+/** 이번에 휠이나 스크롤 키를 쓴 적이 있는지: 홈에 다시 와도 처음부터 맞춤을 켠다 */
+let snapSeen = false;
 /** 마지막 화면: 줄마다 차례로 올라오고, 로고는 흐릿했다가 또렷해진다 */
 const HERO_ITEM = {
   hidden: { opacity: 0, y: 22 },
@@ -234,10 +238,20 @@ const MainPage = () => {
   // PC: 스크롤이 멈추면 가까운 섹션 머리에 화면을 맞춘다 (CSS scroll-snap, 이 페이지에서만)
   // 떠날 때는 다음 페이지가 맨 위로 올리기 전에 풀어야 한다 (useLayoutEffect).
   // 남아 있으면 다음 페이지의 바닥글 끝(맞춤 지점)으로 끌려가 스크롤이 내려간 채 열린다
+  // 맞춤은 휠이나 스크롤 키를 쓰는 사람에게만 켠다 (손가락으로 쓸어 넘기는 화면은 그대로)
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.add("main-snap");
-    return () => root.classList.remove("main-snap", "main-snap--free");
+    const on = () => { snapSeen = true; root.classList.add("main-snap--wheel"); };
+    const onKey = (e) => { if (SNAP_KEYS.has(e.key) && !e.target.closest?.("input, textarea, select, [contenteditable]")) on(); };
+    if (snapSeen) on();
+    window.addEventListener("wheel", on, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", on);
+      window.removeEventListener("keydown", onKey);
+      root.classList.remove("main-snap", "main-snap--free", "main-snap--wheel");
+    };
   }, []);
   // 주요 행적은 자유롭게 읽게: 자주 묻는 질문 머리를 지나 마지막 화면 머리에 닿기 전까지는 맞춤을 끈다.
   // 자주 묻는 질문 · 마지막 화면 머리에 맞춰 있을 때는 켜져 있어서, 휠 한 번이면 주요 행적 머리로 들어온다

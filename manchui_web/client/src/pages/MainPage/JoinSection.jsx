@@ -33,6 +33,18 @@ const SEEN_KEY = "manchui:intro-seen";
 const seenIntro = () => {
   try { return localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; }
 };
+/** 첫 화면에서 내려가기 시작했는지. 붙어 있는 동안 내릴 수 있는 길이의 12% 를 넘으면 사라지고, 4% 안으로 돌아오면 다시 나온다 (그 사이에서 깜빡이지 않게) */
+const leftTop = (section, was) => {
+  if (!section) return false;
+  const rect = section.getBoundingClientRect();
+  const room = Math.max(rect.height - window.innerHeight, window.innerHeight * 0.3);
+  const down = -rect.top / room;
+  return was ? down > 0.04 : down > 0.12;
+};
+/** 스크롤 맞춤을 켜는 화면 (MainPage.css 와 같게). 휠이 왔다는 것이 곧 마우스 · 터치패드라서 그 밖은 따지지 않는다 */
+const PC_SNAP = "(min-width: 640px) and (prefers-reduced-motion: no-preference)";
+/** 휠 한 번으로 옮겨 간 뒤 이만큼은 휠을 더 받지 않는다 (옮겨 가는 동안 · 휠이 덜 멈춘 꼬리) */
+const STEP_MS = 900;
 const markIntro = () => {
   try { localStorage.setItem(SEEN_KEY, "1"); } catch { /* 저장하지 못하면 다음에도 한 번 더 본다 */ }
 };
@@ -54,6 +66,8 @@ export default function JoinSection({ calm }) {
   const [shown, setShown] = useState(calm);
   const [word, setWord] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  /** 첫 화면에서 내려가기 시작했다: 정보와 큰 글자가 사라진다. 다시 맨 위로 오면 돌아온다 */
+  const [away, setAway] = useState(false);
   /** 댄서: null 받는 중 · true 서 있다 · false 3D 를 못 켜서 글과 가입하기 버튼으로 보여 준다 */
   const [standing, setStanding] = useState(null);
   const location = useLocation();
@@ -61,7 +75,24 @@ export default function JoinSection({ calm }) {
   /** 처음 들어올 때 다 받을 때까지 덮는 검은 화면. 무대가 이미 있거나(무대가 있는 페이지에서 옴) 주요 활동으로 바로 들어오면 없다 (MainPage 의 #session) */
   const [covered, setCovered] = useState(() => location.hash !== "#session" && !getStage());
   const firstEntry = useRef(covered);
-  /** 맨 처음 들어왔을 때만: 정보가 뜰 때까지 위 메뉴를 숨기고 스크롤을 막는다 (정보와 함께 풀린다). 다음부터는 그리는 동안에도 내려갈 수 있다 */
+  /** 들어올 때마다(검은 화면으로 시작할 때): 정보가 뜰 때까지 위 메뉴를 숨긴다. 그 전에 내려가면 바로 나온다 */
+  const [bare, setBare] = useState(() => covered && !calm);
+  const bareOn = bare && !shown && standing !== false;
+  useEffect(() => {
+    if (!bareOn) return undefined;
+    const html = document.documentElement;
+    const scrolledOff = () => { if (window.scrollY > 40) setBare(false); };
+    html.classList.add("home-bare");
+    scrolledOff();
+    window.addEventListener("scroll", scrolledOff, { passive: true });
+    const loose = setTimeout(() => setBare(false), INTRO_MAX_MS); // 무엇이 잘못돼도 오래 숨겨 두지 않는다
+    return () => {
+      clearTimeout(loose);
+      html.classList.remove("home-bare");
+      window.removeEventListener("scroll", scrolledOff);
+    };
+  }, [bareOn]);
+  /** 맨 처음 들어왔을 때만: 정보가 뜰 때까지 스크롤을 막는다 (정보와 함께 풀린다). 다음부터는 그리는 동안에도 내려갈 수 있다 */
   const [intro, setIntro] = useState(() => covered && !seenIntro());
   const introPlanned = useRef(intro); // 이번에 처음 화면 연출을 보여 주는지. 다른 페이지에서 와서 못 본 사람은 본 것으로 치지 않는다
   const introOn = intro && !calm && standing !== false;
@@ -191,6 +222,8 @@ export default function JoinSection({ calm }) {
       const { top, bottom } = screen.getBoundingClientRect();
       home.top = top;
       home.near = top < window.innerHeight && bottom > 0; // 지나 내려가면 무대를 쉬게 한다
+      home.away = leftTop(root.current, home.away);
+      setAway(home.away);
     };
     Object.assign(home, { flow: FLOW_SECONDS, hold: 0 });
     setLit(true);
@@ -214,7 +247,7 @@ export default function JoinSection({ calm }) {
     let raf = 0;
     let last = 0;
     let doneFor = 0;
-    Object.assign(home, { near: false, flow: 0, hold: 0, entry: firstEntry.current ? "first" : "back" });
+    Object.assign(home, { near: false, flow: 0, hold: 0, away: false, entry: firstEntry.current ? "first" : "back" });
 
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
@@ -224,6 +257,8 @@ export default function JoinSection({ calm }) {
       const rect = section.getBoundingClientRect();
       home.top = screen.getBoundingClientRect().top;
       home.near = rect.top < h && rect.bottom > 0;
+      home.away = leftTop(section, home.away);
+      setAway(home.away);
       // 선은 머리 위 한 점에서 흘러내려 머리부터 그리고, 카메라가 그 흐름을 따라 내려온다 (scene.js 의 CRANE)
 
       const stage = getStage();
@@ -275,6 +310,30 @@ export default function JoinSection({ calm }) {
       window.removeEventListener("keydown", stayKey);
     };
   }, [leaving, navigate]);
+  // PC: 첫 화면에서 휠을 한 번만 내려도 ABOUT 머리로, ABOUT 머리에서 한 번 올리면 맨 위로 간다.
+  // CSS 맞춤(MainPage.css)만으로는 휠이 부드럽게 오거나 맞춤이 꺼진 브라우저에서 첫 화면 중간에 멈춰 서므로 직접 옮긴다
+  useEffect(() => {
+    if (calm) return undefined;
+    const pc = window.matchMedia(PC_SNAP);
+    let until = 0;
+    const step = (e) => {
+      if (!pc.matches || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const html = document.documentElement;
+      if (html.classList.contains("home-intro") || html.classList.contains("home-loading")) return; // 막아 둔 동안은 그대로
+      const about = document.getElementById("about");
+      if (!about) return;
+      const y = window.scrollY, head = Math.round(about.getBoundingClientRect().top + y);
+      const now = performance.now();
+      if (now < until && y <= head + 2) { e.preventDefault(); return; }
+      const to = e.deltaY > 0 && y < head - 2 ? head : e.deltaY < 0 && y > 2 && y <= head + 2 ? 0 : null;
+      if (to === null) return;
+      e.preventDefault();
+      until = now + STEP_MS;
+      window.scrollTo({ top: to, behavior: "smooth" });
+    };
+    window.addEventListener("wheel", step, { passive: false });
+    return () => window.removeEventListener("wheel", step);
+  }, [calm]);
   const dive = (x, y) => {
     const stage = getStage();
     if (calm || !stage || home.flow < FLOW_SECONDS * 0.6) return false;
@@ -308,9 +367,10 @@ export default function JoinSection({ calm }) {
   const toAbout = () => document.getElementById("about")?.scrollIntoView({ behavior: calm ? "instant" : "smooth" });
 
   const show = { whileInView: undefined, animate: lit || standing === false ? "shown" : "hidden" };
-  const state = [lit && "is-lit", shown && "is-shown", leaving && "is-leaving", standing === null && "is-waiting", standing === false && "is-plain"];
+  const state = [lit && "is-lit", shown && "is-shown", away && "is-away", leaving && "is-leaving", standing === null && "is-waiting", standing === false && "is-plain"];
   return (
     <section className={["toJoin", ...state].filter(Boolean).join(" ")} id="toJoin" ref={root}>
+      <span className="toJoin-snap" aria-hidden="true" />
       <div
         className="toJoin-pin"
         ref={pin}

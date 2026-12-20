@@ -1,7 +1,18 @@
 /* ---------- 홈의 첫 화면: 검은 무대에 댄서와 큰 글자 (둘 다 ParticleStage 가 그린다) ---------- */
 .toJoin {
+  position: relative;
   min-height: 100vh;
   min-height: 100svh;
+}
+/* 스크롤 맞춤 지점 (MainPage.css): 칸 전체는 화면보다 길어 그 안 어디서나 멈추므로, 맨 위 한 화면만 맞춤 지점으로 둔다 */
+.toJoin-snap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
 }
 /* 한 화면보다 길게 두고 안쪽을 붙여 둔다: 조금 내리는 동안 카메라가 얼굴 쪽으로 돈 뒤에 소개가 올라온다 */
 @supports (overflow: clip) {
@@ -35,6 +46,8 @@
 }
 .toJoin-title--tall { --high: min(38cqw, 44svh); }
 .toJoin-title button {
+  user-select: none; /* 끌어도 글자가 골라지지 않게 (무대가 그린 글자 밑에 투명하게 깔려 있다) */
+  -webkit-user-select: none;
   position: absolute;
   left: 0;
   bottom: 0;
@@ -76,6 +89,8 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .toJoin-side span { margin-right: 1.4em; font-size: 11px; letter-spacing: 0.16em; }
 .toJoin-side--left { left: var(--side); translate: -50% -50%; rotate: -90deg; }
@@ -118,8 +133,19 @@
 .toJoin:is(.is-shown, .is-plain) :is(.toJoin-side, .toJoin-social, .toJoin-handle) {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.8s ease 0.15s, color 0.2s;
+  transition: opacity 0.8s ease 0.15s, left 0.6s cubic-bezier(0.22, 1, 0.36, 1), right 0.6s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s;
 }
+/* 첫 화면에서 내려가면(ABOUT 쪽으로) 정보는 바깥으로 조금 비켜나며 흐려진다. 큰 글자는 무대가 줄로 풀어 지운다. 다시 맨 위로 오면 돌아온다 */
+.toJoin-foot { transition: opacity 0.45s ease, translate 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.toJoin.is-away .toJoin-side {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, left 0.45s cubic-bezier(0.22, 1, 0.36, 1), right 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.45s;
+}
+.toJoin.is-away .toJoin-side--left { left: calc(var(--side) - 18px); }
+.toJoin.is-away .toJoin-side--right { right: calc(var(--side) - 18px); }
+.toJoin.is-away .toJoin-foot { opacity: 0; translate: 0 12px; pointer-events: none; }
+.toJoin.is-plain.is-away .toJoin-title button { opacity: 0; transition: opacity 0.45s ease; }
 .toJoin.is-leaving :is(.toJoin-side, .toJoin-social, .toJoin-handle) {
   opacity: 0;
   visibility: hidden;
@@ -169,10 +195,11 @@
 .home-cover.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
 html.home-loading { overflow: hidden; scrollbar-gutter: stable; } /* 걷힐 때 스크롤 막대가 생겨 화면 폭이 바뀌지 않게 */
 
-/* 처음 들어올 때: 댄서가 그려지는 동안 위 메뉴는 숨겨 두고 스크롤도 막는다. 정보 · 아래 줄과 함께 나온다 (JoinSection.jsx 의 intro) */
+/* 맨 처음 들어올 때는 댄서가 그려지는 동안 스크롤을 막는다 (JoinSection.jsx 의 intro) */
 html.home-intro { overflow: hidden; scrollbar-gutter: stable; }
+/* 들어올 때마다 위 메뉴는 숨겨 두고, 정보 · 아래 줄과 함께 나온다 (JoinSection.jsx 의 bare) */
 html:has(#toJoin) .navbar .navbar-top { transition: opacity 0.8s ease 0.15s, translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
-html.home-intro .navbar .navbar-top {
+html.home-bare .navbar .navbar-top {
   opacity: 0;
   translate: 0 -12px;
   visibility: hidden;

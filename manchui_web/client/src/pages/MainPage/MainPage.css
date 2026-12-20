@@ -915,10 +915,14 @@ body:has(.main-page) .footer { background: #000; }
    주요 행적(#qna)은 들어올 때 머리에 한 번 맞추고, 그 안에서는 main-snap--free 로 맞춤을 끈다 (MainPage.jsx) */
 /* 가로 넘침을 hidden 으로 막으면 그 칸이 따로 스크롤 상자가 되어 snap · sticky 가 화면 스크롤에 안 걸린다 → clip */
 html.main-snap :is(body, #root, .layout-wrapper, .main-page) { overflow-x: clip; }
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html.main-snap { scroll-snap-type: y mandatory; }
-  .main-page :is(#toJoin, #about, #session, #videos, #awards, #qna, #crew) { scroll-snap-align: start; }
-  html.main-snap.main-snap--free { scroll-snap-type: none; }
+/* PC: 휠(마우스 · 터치패드)이나 스크롤 키를 쓰면 켠다 (main-snap--wheel, MainPage.jsx). 손가락으로 쓸어 넘기는 화면에서는 켜지지 않는다.
+   마우스인지를 hover · pointer 로 가리면 터치스크린 노트북 · 크롬 기기 모드에서 PC 인데도 꺼진다. 창이 좁아도 켠다 (JoinSection.jsx 의 PC_SNAP 과 같게) */
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html.main-snap.main-snap--wheel { scroll-snap-type: y mandatory; }
+  /* 첫 화면은 칸이 한 화면보다 길어(붙어 있는 동안 내릴 자리) 그 안에서 아무 데나 멈춘다. 맨 위 한 화면짜리 표시(.toJoin-snap)에 맞춘다:
+     조금만 내려도 ABOUT 머리로, 조금만 올려도 맨 위로 간다 */
+  .main-page :is(.toJoin-snap, #about, #session, #videos, #awards, #qna, #crew) { scroll-snap-align: start; }
+  html.main-snap.main-snap--wheel.main-snap--free { scroll-snap-type: none; }
   /* 맨 끝 바닥글까지 내려갈 수 있게 */
   html.main-snap .footer { scroll-snap-align: end; }
 }

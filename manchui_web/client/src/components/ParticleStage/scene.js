@@ -69,6 +69,7 @@ const CLEAR = 9;
 const LONGEST = new THREE.Vector2(3, 3);
 /** 큰 글자가 다른 글자로 바뀌는 시간(초)과, 그중 앞 글자가 사라지는 몫 */
 const TURN_SECONDS = 0.65, TURN_AWAY = 0.38;
+const AWAY_SECONDS = 0.6; // 내려갈 때 큰 글자가 줄로 풀려 사라지는 시간 (올라오면 같은 길로 돌아온다)
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const span = (v, a, b) => clamp01((v - a) / (b - a));
 const inOut = (t) => t * t * t * (t * (6 * t - 15) + 10);
@@ -189,6 +190,7 @@ export function createScene(canvas, { calm = false, home }) {
   let ink = null, inkAsk = 0;
   /** 다른 글자로 바꾸기: 줄로 풀려 사라지고 새 글자가 한 줄씩 그어진다. at 0 → 1 */
   const turnover = { at: 1, next: null };
+  let awayNow = 0;
   const wearInk = (next) => {
     u.uInk.value.dispose();
     u.uInk.value = next.texture;
@@ -543,9 +545,10 @@ export function createScene(canvas, { calm = false, home }) {
     bodyShade.visible = u.uBodyShade.value > 0;
     thingShade.visible = solid > 0;
     // 글자는 댄서가 다 그려질 무렵 왼쪽부터 적히고, 떠날 때 같은 쪽으로 지워진다
-    u.uInkTurn.value.set(turnover.next ? span(turnover.at, 0, TURN_AWAY) : 0, turnover.next ? 1 : span(turnover.at, TURN_AWAY, 1));
+    // 첫 화면에서 내려가면 바꿀 때처럼 줄로 풀려 사라진다
+    u.uInkTurn.value.set(Math.max(turnover.next ? span(turnover.at, 0, TURN_AWAY) : 0, inOut(awayNow)), turnover.next ? 1 : span(turnover.at, TURN_AWAY, 1));
     u.uInkSpan.value.set(1.12 * span(t, 0, 0.2), ink && view !== null ? 1.12 * inOut(span(flow, 0.95, 1.85)) : 0);
-    for (const mesh of letters) mesh.visible = Boolean(ink) && u.uInkSpan.value.y > u.uInkSpan.value.x && (view === "home" || t < 0.2);
+    for (const mesh of letters) mesh.visible = Boolean(ink) && u.uInkSpan.value.y > u.uInkSpan.value.x && (view === "home" || t < 0.2) && u.uInkTurn.value.x < 1;
     if (ink) {
       const [x, y, w, h] = ink.box;
       u.uInkBox.value.set(x, height - home.top - y - h, w, h).multiplyScalar(dpr);
@@ -601,6 +604,11 @@ export function createScene(canvas, { calm = false, home }) {
     }
     u.uPulse.value = Math.min(9, u.uPulse.value + dt);
     turnover.at = Math.min(1, turnover.at + real / TURN_SECONDS);
+    const awayTo = view === "home" && home.away ? 1 : 0;
+    if (awayNow !== awayTo) {
+      awayNow = calm ? awayTo : awayTo > awayNow ? Math.min(1, awayNow + real / AWAY_SECONDS) : Math.max(0, awayNow - real / AWAY_SECONDS);
+      dirty = true;
+    }
     if (turnover.next && turnover.at >= TURN_AWAY) {
       wearInk(turnover.next);
       turnover.next = null;
@@ -886,7 +894,7 @@ export function createScene(canvas, { calm = false, home }) {
     readInk,
     /** 화면의 이 자리가 큰 글자 위인지. 글자가 바뀌는 동안에는 아니다 */
     hitsInk(x, y) {
-      if (view !== "home" || trip.to !== 0 || !ink || turnover.at < 1 || home.flow < FLOW_SECONDS * 0.8) return false;
+      if (view !== "home" || trip.to !== 0 || !ink || turnover.at < 1 || awayNow > 0 || home.flow < FLOW_SECONDS * 0.8) return false;
       return ink.solid(x - ink.box[0], y - home.top - ink.box[1]);
     },
     /** 댄서의 턱 아래, 팔과의 사이가 보이는 자리 [x, y] (가입 안내 칸의 왼쪽 위에서부터, px) */

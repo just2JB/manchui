@@ -1,0 +1,67 @@
+/* 하단 탭 바로 위에 붙는 설치 안내. 데스크톱(사이드바)에서는 오른쪽 아래 */
+.installNotice {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--club-room-bottom-nav, 0px) + 10px);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 10px 16px;
+  border: 1px solid var(--club-border);
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font-size: 0.9rem;
+}
+
+.installNotice__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.installNotice__install {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.installNotice__install:hover {
+  background: var(--club-primary-hover);
+}
+
+.installNotice__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: none;
+  color: var(--club-text-muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.installNotice__close:hover {
+  background: var(--club-hover);
+  color: var(--club-text);
+}
+
+@media screen and (min-width: 1024px) {
+  .installNotice {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: 360px;
+  }
+}

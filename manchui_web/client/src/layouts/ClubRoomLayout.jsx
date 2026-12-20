@@ -10,6 +10,7 @@ import Loading from "../components/Loading/Loading";
 import PreparingPage from "./PreparingPage";
 import { useAppSettings } from "../context/AppSettingsContext";
 import { useAuth } from "../context/AuthContext";
+import InstallAppNotice from "../components/InstallAppNotice/InstallAppNotice";
 
 /** 공개 예약 공유 링크만 어시스턴트 비활성화 시에도 표시 */
 function isReservationSharePath(pathname) {
@@ -163,6 +164,8 @@ const ClubRoomLayout = () => {
         >
           <Outlet />
         </div>
+        {/* 설치 안내: 로그인한 사람, 하단 탭이 보이는 일반 화면에서만 */}
+        {user && showNav && !hideMobileTabBar && !shareOnly ? <InstallAppNotice /> : null}
       </div>
     </ClubThemeContext.Provider>
   );

@@ -55,4 +55,8 @@ function attachRooms(saved, incoming) {
   return { rooms: withNewKeys(rooms), removedKeys: [...left.keys()] };
 }
 
-module.exports = { STUDIO_ADMIN_FIELDS, withRoomKeys, roomsOf, withNewKeys, attachRooms };
+/** 배정할 때 적는 이름. "댄스스튜디오803" 의 803 처럼 지점 이름에 방 이름이 있으면 겹쳐 적지 않는다 */
+const placeName = ({ shortName }, { name }) =>
+  (shortName.endsWith(name) ? shortName : `${shortName} ${name}`).slice(0, 40);
+
+module.exports = { STUDIO_ADMIN_FIELDS, placeName, withRoomKeys, roomsOf, withNewKeys, attachRooms };

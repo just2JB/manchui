@@ -149,6 +149,8 @@ const AdminPracticePlace = () => {
   const practices = query.data?.practices ?? EMPTY;
   /** 장소별 시간당 요금 [{ place, hourlyRate }] */
   const placeRates = query.data?.placeRates ?? EMPTY;
+  /** 연습실 탭에 등록한 방의 요금 [{ place, hourlyRate, tiers }] */
+  const roomRates = query.data?.roomRates ?? EMPTY;
   /** 연습실을 배정하기로 고른 팀 (팀 관리에서 고른다) */
   const targetTeamIds = query.data?.pinnedTeamIds ?? EMPTY;
   const loading = Boolean(serverUrl) && query.isPending;
@@ -541,6 +543,7 @@ const AdminPracticePlace = () => {
             onAssignPlace={(id, place) => assign([id], place)}
             assignBusy={busy}
             placeRates={placeRates}
+            roomRates={roomRates}
             onRatesSaved={(rates) => patchData(() => ({ placeRates: rates }))}
             onCostSaved={(ids, cost) => patchPractices(ids, { placeCost: cost })}
           />

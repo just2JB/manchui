@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { IoAdd, IoImageOutline } from "react-icons/io5";
 import { addPresetStudios, fetchStudios, saveStudio, saveStudioRoom, studioPhotoSrc } from "../../api/studioApi";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { rateLabel } from "../../utils/roomRate";
+import { adminPracticesQuery } from "./adminPractices";
 import StudioDetail from "./StudioDetail";
 import StudioRoomDetail from "./StudioRoomDetail";
 import "./StudioSettings.css";
@@ -13,7 +16,7 @@ function RoomTile({ studio, room, onOpen }) {
   const shoes = room.indoorShoes ?? studio.indoorShoes;
   const facts = [
     room.capacity ? `${room.capacity}명` : null,
-    room.hourlyRate ? `시간당 ${room.hourlyRate.toLocaleString("ko-KR")}원` : null,
+    rateLabel(room),
     shoes ? `실내화 ${shoes === "yes" ? "있음" : "없음"}` : null,
   ].filter(Boolean);
   return (
@@ -79,6 +82,7 @@ function StudioSection({ studio, busy, onOpenStudio, onOpenRoom, onTurnOn }) {
 /** 연습실 갤러리: 켜 둔 방만 보인다. 방을 누르면 그 방의 사진 · 정보를 고친다 */
 export default function StudioSettings({ showToast }) {
   const modal = useManchuiModal();
+  const queryClient = useQueryClient();
   const [studios, setStudios] = useState(null);
   const [presets, setPresets] = useState([]);
   const [error, setError] = useState("");
@@ -134,7 +138,11 @@ export default function StudioSettings({ showToast }) {
   if (!studios) return <p className="aPlace__status">불러오는 중…</p>;
   const missingPresets = presets.filter((preset) => !studios.some((studio) => studio.name === preset));
 
-  const replace = (saved) => setStudios((prev) => prev.map((item) => (item._id === saved._id ? saved : item)));
+  const replace = (saved) => {
+    setStudios((prev) => prev.map((item) => (item._id === saved._id ? saved : item)));
+    // 기록 탭의 금액이 바뀐 요금으로 다시 계산되게
+    void queryClient.invalidateQueries({ queryKey: adminPracticesQuery.queryKey });
+  };
   const turnOn = async (studio, room) => {
     if (adding) return;
     setAdding(true);

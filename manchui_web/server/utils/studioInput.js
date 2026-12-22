@@ -24,12 +24,24 @@ function readStudioInfo(body) {
   return info;
 }
 
+/** 인원별 요금: 빈 칸은 버리고 인원 순으로. 같은 인원이 두 번이면 뒤의 것 */
+function readTiers(list) {
+  const byPeople = new Map();
+  for (const item of Array.isArray(list) ? list.slice(0, 20) : []) {
+    const people = whole(item?.people, 500);
+    const hourlyRate = whole(item?.hourlyRate, 1_000_000);
+    if (people && hourlyRate) byPeople.set(people, { people, hourlyRate });
+  }
+  return [...byPeople.values()].sort((a, b) => a.people - b.people).slice(0, 8);
+}
+
 /** 방 하나. 보내지 않은 칸은 저장된 값을 지우지 않게 뺀다 */
 function readRoomInput(body) {
   const room = {};
   if (body?.name !== undefined) room.name = text(body.name, 40);
   if (body?.capacity !== undefined) room.capacity = whole(body.capacity, 500) || null;
   if (body?.hourlyRate !== undefined) room.hourlyRate = whole(body.hourlyRate, 1_000_000);
+  if (body?.tiers !== undefined) room.tiers = readTiers(body.tiers);
   if (body?.note !== undefined) room.note = text(body.note, 60);
   if (body?.enabled !== undefined) room.enabled = body.enabled !== false;
   if (body?.indoorShoes !== undefined) room.indoorShoes = shoes(body.indoorShoes);

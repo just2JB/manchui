@@ -177,6 +177,26 @@
   color: var(--text-more);
   font-size: 0.75rem;
 }
+/* 인원별 요금 한 줄: 인원 · 요금 · 지우기 */
+.studioTier {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studioTier input:first-child {
+  width: 72px;
+}
+.studioTier input {
+  width: 110px;
+  text-align: right;
+}
+.studioTier span {
+  white-space: nowrap;
+}
+.studioTier__add {
+  justify-self: start;
+  width: fit-content;
+}
 .studioCard__shared {
   white-space: pre-line;
 }

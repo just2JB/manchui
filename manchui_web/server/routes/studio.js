@@ -14,7 +14,8 @@ const { STUDIO_PRESETS } = require("../utils/studioPresets");
 const { MAX_ROOMS, whole, readRoomInput, readStudioInput } = require("../utils/studioInput");
 const { bookingMessage } = require("../utils/bookingMessage");
 const { photoVersionOf } = require("../utils/studioPhoto");
-const { STUDIO_ADMIN_FIELDS, roomsOf, withNewKeys, attachRooms } = require("../utils/studioRooms");
+const { rateFor } = require("../utils/roomRate");
+const { STUDIO_ADMIN_FIELDS, placeName, roomsOf, withNewKeys, attachRooms } = require("../utils/studioRooms");
 const { deleteAssets } = require("../utils/teamAssets");
 const { router: photoRouter, viewPhoto } = require("./studioPhoto");
 const {
@@ -60,6 +61,7 @@ function toStudio(doc) {
       bizItemId: room.bizItemId ?? null,
       capacity: room.capacity ?? null,
       hourlyRate: room.hourlyRate ?? 0,
+      tiers: room.tiers ?? [],
       note: room.note ?? "",
       enabled: room.enabled !== false,
       photoVersion: photoVersionOf(room.photoKey),
@@ -201,11 +203,8 @@ function koreaNow() {
   return { date, hour: Number(time.slice(0, 2)) };
 }
 
-/** 배정할 때 적는 이름. "댄스스튜디오803" 의 803 처럼 지점 이름에 방 이름이 있으면 겹쳐 적지 않는다 */
-const placeName = ({ shortName }, { name }) =>
-  (shortName.endsWith(name) ? shortName : `${shortName} ${name}`).slice(0, 40);
-
 async function checkRoom({ studio, room }, { date, startHour, endHour, earliestHour, people, withMessage }) {
+  const hourlyRate = rateFor(room, people);
   const result = {
     place: placeName(studio, room),
     studio: studio.name,
@@ -216,8 +215,8 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
     address: studio.address ?? "",
     indoorShoes: room.indoorShoes ?? studio.indoorShoes ?? null,
     capacity: room.capacity,
-    hourlyRate: room.hourlyRate,
-    totalCost: room.hourlyRate * (endHour - startHour),
+    hourlyRate,
+    totalCost: hourlyRate * (endHour - startHour),
     source: studio.kakaoChannelId ? "kakao" : "naver",
     bookingUrl: buildChannelUrl(studio.kakaoChannelId) || buildBookingUrl(studio, room.bizItemId),
     /** 문자로 예약하는 곳이면 보낼 문자. 임원진에게만 */
@@ -311,6 +310,7 @@ async function findRooms(req, res) {
     const rooms = await Promise.all([checkClubRoom(when), ...fit.map((entry) => checkRoom(entry, when))]);
     res.json({
       rooms: rooms.sort(compareRooms),
+      people,
       tooSmall,
       studioCount: studios.length,
       checkedAt: new Date(),

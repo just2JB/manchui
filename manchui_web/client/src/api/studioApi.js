@@ -1,7 +1,8 @@
 import { apiClient } from "./apiClient";
 
-/** 연습실(지점 · 방)과 빈 방 찾기. 임원진 전용 */
-export const fetchStudios = () => apiClient.get("/api/studio").then((res) => res.data.studios);
+/** 연습실(지점 · 방)과 빈 방 찾기. findRooms 말고는 임원진 전용 */
+/** → { studios, presets(한 번에 넣을 수 있는 예시 이름) } */
+export const fetchStudios = () => apiClient.get("/api/studio").then((res) => res.data);
 
 export const addPresetStudios = () => apiClient.post("/api/studio/presets").then((res) => res.data.studios);
 

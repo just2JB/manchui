@@ -63,6 +63,19 @@ const Mypage = () => {
               />
             </button>
           </li>
+          <li className="mypageHub__menuItem">
+            <button
+              type="button"
+              className="mypageHub__menuRow"
+              onClick={() => nav("/club/mypage/rooms")}
+            >
+              <span>연습실 찾기</span>
+              <MdOutlineKeyboardArrowRight
+                className="mypageHub__menuRowArrow"
+                aria-hidden
+              />
+            </button>
+          </li>
         </ul>
       </section>
 

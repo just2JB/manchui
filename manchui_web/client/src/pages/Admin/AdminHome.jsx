@@ -163,7 +163,7 @@ const AdminHome = () => {
           sub={s?.upcomingRes != null ? `오늘 포함 예정 ${s.upcomingRes}건` : s ? null : "불러오는 중…"}
         />
         <Stat
-          to="/admin/team?view=places"
+          to="/admin/practice-place"
           label="연습실 미정"
           value={s?.unsetPractices != null ? `${s.unsetPractices}개` : null}
           sub={s?.upcomingPractices != null ? `다가오는 연습 ${s.upcomingPractices}개` : s ? null : "불러오는 중…"}
@@ -186,7 +186,7 @@ const AdminHome = () => {
             <h2 id="admin-home-pinned" className="adminHome__panelTitle">
               고정한 팀
             </h2>
-            <Link to="/admin/team?view=places" className="adminHome__more">
+            <Link to="/admin/practice-place" className="adminHome__more">
               연습실 예약 <IoChevronForward aria-hidden />
             </Link>
           </div>
@@ -209,7 +209,7 @@ const AdminHome = () => {
                   : "잡힌 연습 없음";
                 return (
                   <li key={team.id}>
-                    <Link to="/admin/team?view=places" className="adminHome__pinItem" style={{ "--team": team.color }}>
+                    <Link to="/admin/practice-place" className="adminHome__pinItem" style={{ "--team": team.color }}>
                       <i aria-hidden />
                       <span className="adminHome__pinText">
                         <strong>{team.name}</strong>

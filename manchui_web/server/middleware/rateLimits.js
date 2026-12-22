@@ -83,6 +83,13 @@ const linkPreviewLimiter = makeLimiter({
   keyGenerator: (req) => `preview:${req.userId}`,
 });
 
+/** 빈 방 찾기: 한 사람이 60번 / 15분 (서버가 네이버 · 카카오톡 채널에 대신 묻는다). requireAuth 뒤에 둔다 */
+const roomFindLimiter = makeLimiter({
+  limit: 60,
+  message: "너무 많이 찾았어요. 잠시 후 다시 시도해 주세요.",
+  keyGenerator: (req) => `rooms:${req.userId}`,
+});
+
 module.exports = {
   loginLimiter,
   loginAccountLimiter,
@@ -94,4 +101,5 @@ module.exports = {
   joinApplyLimiter,
   joinCheckLimiter,
   linkPreviewLimiter,
+  roomFindLimiter,
 };

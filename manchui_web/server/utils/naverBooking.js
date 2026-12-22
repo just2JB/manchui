@@ -5,12 +5,9 @@
  * 형식이 다르면 "빈 방"이나 "마감"으로 짐작하지 않고 반드시 오류로 끝낸다.
  * 요청 · 응답 형식 참고: github.com/cronoth/naver-booking-slot-watch (MIT)
  */
-class NaverBookingError extends Error {
-  constructor(kind, message) {
-    super(message);
-    this.kind = kind;
-  }
-}
+const { RoomSourceError } = require("./roomSourceError");
+
+class NaverBookingError extends RoomSourceError {}
 
 const BOOKING_HOSTS = new Set(["booking.naver.com", "m.booking.naver.com"]);
 

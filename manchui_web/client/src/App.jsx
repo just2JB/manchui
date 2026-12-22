@@ -1,5 +1,5 @@
 import "./App.css";
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./queries/queryClient";
 import { ModalProvider } from "./hooks/ManchuiModal";
@@ -71,6 +71,7 @@ const router = createBrowserRouter([
             path: "mypage/recommendations/:kind",
             lazy: page(() => import("./pages/ClubRoom/Mypage/MypageSavedRecommendations")),
           },
+          { path: "mypage/rooms", lazy: page(() => import("./pages/ClubRoom/Mypage/MypageRooms")) },
           { path: "mypage/reservations", lazy: page(() => import("./pages/ClubRoom/Mypage/MypageReservations")) },
           { path: "mypage/profile", lazy: page(() => import("./pages/ClubRoom/Mypage/EditProfile")) },
           { path: "mypage/username", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
@@ -137,8 +138,7 @@ const router = createBrowserRouter([
           { path: "member", lazy: page(() => import("./pages/Admin/AdminMember")) },
           { path: "team", lazy: page(() => import("./pages/Admin/AdminTeam")) },
           { path: "formation", lazy: page(() => import("./pages/Admin/AdminFormation")) },
-          /** 연습실 예약은 팀 관리 안으로 옮김 */
-          { path: "practice-place", element: <Navigate to="/admin/team?view=places" replace /> },
+          { path: "practice-place", lazy: page(() => import("./pages/Admin/AdminPracticePlace")) },
           {
             path: "reservation",
             lazy: page(() => import("./pages/Admin/AdminReservationLayout")),

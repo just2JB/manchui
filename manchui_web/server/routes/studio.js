@@ -1,12 +1,27 @@
 const express = require("express");
+const Reservation = require("../models/Reservation");
 const Studio = require("../models/Studio");
+const requireAuth = require("../middleware/requireAuth");
 const requireExecutive = require("../middleware/requireExecutive");
+const { roomFindLimiter } = require("../middleware/rateLimits");
 const { naverBooking } = require("../services/naverBookingClient");
-const { NaverBookingError, parseBookingUrl, buildBookingUrl } = require("../utils/naverBooking");
+const { kakaoChannel } = require("../services/kakaoChannelClient");
+const { parseBookingUrl, buildBookingUrl } = require("../utils/naverBooking");
+const { parseChannelUrl, buildChannelUrl } = require("../utils/kakaoSchedule");
+const { RoomSourceError } = require("../utils/roomSourceError");
 const { STUDIO_PRESETS } = require("../utils/studioPresets");
-const { isRangeFree, findOtherTimes, splitByCapacity, compareRooms, mergeRooms } = require("../utils/roomFinder");
+const {
+  isRangeFree,
+  findOtherTimes,
+  splitByCapacity,
+  compareRooms,
+  mergeRooms,
+  slotsFromReservations,
+} = require("../utils/roomFinder");
 
 const router = express.Router();
+/** 빈 방 찾기는 로그인한 부원도 쓴다. 나머지(연습실 관리)는 임원진 전용 */
+router.post("/find", requireAuth, roomFindLimiter, findRooms);
 router.use(requireExecutive);
 
 const MAX_ROOMS = 60;
@@ -19,13 +34,12 @@ function whole(value, max) {
 }
 
 function toStudio(doc) {
-  const linked = Boolean(doc.businessId);
   return {
     _id: String(doc._id),
     name: doc.name,
     shortName: doc.shortName,
-    linked,
-    bookingUrl: buildBookingUrl(doc),
+    source: doc.kakaoChannelId ? "kakao" : doc.businessId ? "naver" : null,
+    bookingUrl: buildChannelUrl(doc.kakaoChannelId) || buildBookingUrl(doc),
     syncedAt: doc.syncedAt,
     rooms: doc.rooms.map(({ name, bizItemId, capacity, hourlyRate, note, enabled }) => ({
       name,
@@ -46,10 +60,11 @@ function readStudioInput(body) {
 
   const rawUrl = text(body?.bookingUrl, 500);
   const link = rawUrl ? parseBookingUrl(rawUrl) : null;
-  if (rawUrl && !link) {
+  const kakaoChannelId = rawUrl ? parseChannelUrl(rawUrl) : null;
+  if (rawUrl && !link && !kakaoChannelId) {
     return {
       error:
-        "네이버 예약 페이지 주소가 아니에요. 예약 화면을 연 뒤 주소창의 booking.naver.com/booking/… 주소를 넣어 주세요.",
+        "네이버 예약이나 카카오톡 채널 주소가 아니에요. 페이지를 연 뒤 주소창의 booking.naver.com/booking/… 또는 pf.kakao.com/_… 주소를 넣어 주세요.",
     };
   }
   const rooms = (Array.isArray(body?.rooms) ? body.rooms : [])
@@ -69,13 +84,14 @@ function readStudioInput(body) {
       shortName,
       businessId: link?.businessId ?? null,
       businessTypeId: link?.businessTypeId ?? null,
+      kakaoChannelId,
       rooms,
     },
   };
 }
 
 function fail(res, error) {
-  if (error instanceof NaverBookingError) {
+  if (error instanceof RoomSourceError) {
     return res.status(502).json({ message: error.message, kind: error.kind });
   }
   if (error?.code === 11000) return res.status(409).json({ message: "같은 이름의 연습실이 있어요." });
@@ -90,13 +106,13 @@ router.param("id", (req, res, next, id) =>
 router.get("/", async (req, res) => {
   try {
     const studios = await Studio.find().sort({ name: 1 }).lean();
-    res.json({ studios: studios.map(toStudio) });
+    res.json({ studios: studios.map(toStudio), presets: STUDIO_PRESETS.map((preset) => preset.name) });
   } catch (error) {
     fail(res, error);
   }
 });
 
-/** 예시(이젠스튜디오 두 지점) 넣기. 이미 있는 이름은 건드리지 않는다 */
+/** 예시 연습실 넣기. 이미 있는 이름은 건드리지 않는다 */
 router.post("/presets", async (req, res) => {
   try {
     await Studio.bulkWrite(
@@ -179,21 +195,33 @@ function koreaNow() {
   return { date, hour: Number(time.slice(0, 2)) };
 }
 
+/** 배정할 때 적는 이름. "댄스스튜디오803" 의 803 처럼 지점 이름에 방 이름이 있으면 겹쳐 적지 않는다 */
+const placeName = ({ shortName }, { name }) =>
+  (shortName.endsWith(name) ? shortName : `${shortName} ${name}`).slice(0, 40);
+
 async function checkRoom({ studio, room }, { date, startHour, endHour, earliestHour }) {
   const result = {
-    place: `${studio.shortName} ${room.name}`.slice(0, 40),
+    place: placeName(studio, room),
     studio: studio.name,
     room: room.name,
     note: room.note,
     capacity: room.capacity,
     hourlyRate: room.hourlyRate,
     totalCost: room.hourlyRate * (endHour - startHour),
-    bookingUrl: buildBookingUrl(studio, room.bizItemId),
+    source: studio.kakaoChannelId ? "kakao" : "naver",
+    bookingUrl: buildChannelUrl(studio.kakaoChannelId) || buildBookingUrl(studio, room.bizItemId),
+    /** 소식 글을 마지막으로 고친 때. 손으로 적는 스케줄이라 늦을 수 있다 */
+    updatedAt: null,
     otherTimes: [],
   };
-  if (!studio.businessId || !room.bizItemId) return { ...result, status: "unlinked" };
+  if (!studio.kakaoChannelId && (!studio.businessId || !room.bizItemId)) return { ...result, status: "unlinked" };
   try {
-    const slots = await naverBooking.fetchSchedule(studio, room.bizItemId, date);
+    let slots;
+    if (studio.kakaoChannelId) {
+      ({ slots, updatedAt: result.updatedAt } = await kakaoChannel.fetchSchedule(studio.kakaoChannelId, room.name, date));
+    } else {
+      slots = await naverBooking.fetchSchedule(studio, room.bizItemId, date);
+    }
     if (isRangeFree(slots, startHour * 60, endHour * 60)) return { ...result, status: "free" };
     return {
       ...result,
@@ -201,13 +229,33 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
       otherTimes: findOtherTimes(slots, { startHour, endHour, earliestHour }),
     };
   } catch (error) {
-    if (!(error instanceof NaverBookingError)) throw error;
+    if (!(error instanceof RoomSourceError)) throw error;
     return { ...result, status: "unknown", reason: error.message };
   }
 }
 
+/** 동아리방은 우리 예약 기록으로 본다 */
+async function checkClubRoom({ date, startHour, endHour, earliestHour }) {
+  const reservations = await Reservation.find({ date }).select("time teamName").lean();
+  const slots = slotsFromReservations(reservations);
+  const free = isRangeFree(slots, startHour * 60, endHour * 60);
+  const inRange = ({ time }) => time.some((hour) => Number(hour) >= startHour && Number(hour) < endHour);
+  return {
+    place: "동방",
+    source: "club",
+    note: "",
+    capacity: null,
+    hourlyRate: 0,
+    totalCost: 0,
+    bookingUrl: "",
+    status: free ? "free" : "busy",
+    bookedBy: [...new Set(reservations.filter(inRange).map(({ teamName }) => teamName).filter(Boolean))],
+    otherTimes: free ? [] : findOtherTimes(slots, { startHour, endHour, earliestHour }),
+  };
+}
+
 /** 날짜 · 시간 · 인원으로 방 찾기 */
-router.post("/find", async (req, res) => {
+async function findRooms(req, res) {
   try {
     const date = String(req.body?.date ?? "");
     const startHour = Number(req.body?.startHour);
@@ -228,9 +276,8 @@ router.post("/find", async (req, res) => {
     const studios = await Studio.find().lean();
     const { fit, tooSmall } = splitByCapacity(studios, people);
     const earliestHour = date === now.date ? now.hour + 1 : 0;
-    const rooms = await Promise.all(
-      fit.map((entry) => checkRoom(entry, { date, startHour, endHour, earliestHour })),
-    );
+    const when = { date, startHour, endHour, earliestHour };
+    const rooms = await Promise.all([checkClubRoom(when), ...fit.map((entry) => checkRoom(entry, when))]);
     res.json({
       rooms: rooms.sort(compareRooms),
       tooSmall,
@@ -240,6 +287,6 @@ router.post("/find", async (req, res) => {
   } catch (error) {
     fail(res, error);
   }
-});
+}
 
 module.exports = router;

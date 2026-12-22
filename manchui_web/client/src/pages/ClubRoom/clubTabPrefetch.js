@@ -9,7 +9,7 @@ import { fetchAllReservations, fetchMyReservations } from "../../queries/clubFet
  * import 경로는 App.jsx 의 lazy 와 같은 모듈이라 같은 파일(청크)을 재사용한다.
  */
 const PAGE_LOADERS = {
-  "/club/reservation": () => import("./Reservation/Reservation"),
+  "/club/reservation": () => import("./Reservation/ReservationHome"),
   "/club/recommend": () => import("./Recommend/Recommend"),
   "/club/mypage": () => import("./Mypage/Mypage"),
   "/club/team": () => import("./Team/TeamList"),

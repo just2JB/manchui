@@ -62,7 +62,7 @@ const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [
           { index: true, lazy: page(() => import("./pages/ClubRoom/ClubRoom")) },
-          { path: "reservation", lazy: page(() => import("./pages/ClubRoom/Reservation/Reservation")) },
+          { path: "reservation", lazy: page(() => import("./pages/ClubRoom/Reservation/ReservationHome")) },
           { path: "recommend/new", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendEditor")) },
           { path: "recommend/:id/edit", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendEditor")) },
           { path: "recommend/:id", lazy: page(() => import("./pages/ClubRoom/Recommend/RecommendDetail")) },

@@ -25,7 +25,6 @@ const NAV_ITEMS = [
   {
     path: "/club/reservation",
     label: "예약",
-    sideLabel: "동아리방 예약",
     icon: "reservation",
     isActive: (pathname) => pathname.startsWith("/club/reservation"),
   },

@@ -19,6 +19,29 @@
   padding: 0 2px;
 }
 
+/* 예약 탭: 동아리방 / 주변 연습실 */
+.reservation__views {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.reservation__view {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-surface);
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reservation__view[aria-pressed="true"] {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+
 .reservation__title {
   margin: 0;
   font-size: clamp(1.55rem, 4.2vw, 1.85rem);

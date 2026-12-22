@@ -57,8 +57,8 @@
 }
 .roomFinder__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 8px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
@@ -66,24 +66,28 @@
 .roomFinder__list[data-loading] {
   opacity: 0.5;
 }
+/* 왼쪽에 작은 사진을 둔 낮은 카드 */
 .roomFinder__row {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 8px 12px;
   min-width: 0;
-  overflow: hidden;
+  padding: 10px;
   border: 1px solid var(--rf-line);
-  border-radius: 12px;
+  border-radius: 10px;
   font-size: 0.86rem;
 }
 .roomFinder__photo {
   display: grid;
-  flex: none;
   place-items: center;
+  align-self: start;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1;
+  border-radius: 8px;
   background: var(--rf-hover);
   color: var(--text-more);
-  font-size: 26px;
+  font-size: 20px;
 }
 .roomFinder__photo img {
   display: block;
@@ -96,11 +100,9 @@
 }
 .roomFinder__body {
   display: grid;
-  flex: 1;
   align-content: start;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
-  padding: 12px 12px 0;
 }
 .roomFinder__title {
   display: flex;
@@ -110,7 +112,7 @@
 }
 .roomFinder__title strong {
   min-width: 0;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   word-break: keep-all;
 }
 .roomFinder__row small {
@@ -142,9 +144,11 @@
 .roomFinder__actions {
   display: flex;
   align-items: center;
+  grid-column: 2;
   gap: 8px;
-  min-height: 34px;
-  padding: 12px;
+}
+.roomFinder__actions--assign {
+  grid-column: 1 / -1;
 }
 .roomFinder__actions--assign > * {
   flex: 1;
@@ -224,7 +228,7 @@ button.roomFinder__link {
 }
 .roomFinder__book,
 .roomFinder__assign {
-  height: 38px;
+  height: 34px;
   padding: 0 10px;
   white-space: nowrap;
 }
@@ -253,35 +257,20 @@ button.roomFinder__link {
   background: transparent;
 }
 
-/* 좁은 곳(폰 · 연습 수정 창): 왼쪽에 작은 사진을 둔 목록 */
+/* 좁은 곳(폰 · 연습 수정 창): 카드 테두리 없이 한 줄씩. 버튼은 손가락에 맞게 */
 @container (max-width: 520px) {
   .roomFinder__list {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   .roomFinder__row {
-    display: grid;
-    grid-template-columns: 92px minmax(0, 1fr);
-    gap: 10px 12px;
-    padding: 14px 0;
+    padding: 12px 0;
     border: 0;
     border-top: 1px solid var(--rf-line);
     border-radius: 0;
   }
-  .roomFinder__photo {
-    align-self: start;
-    aspect-ratio: 1;
-    border-radius: 10px;
-  }
-  .roomFinder__body {
-    padding: 0;
-  }
-  .roomFinder__actions {
-    grid-column: 2;
-    min-height: 0;
-    padding: 0;
-  }
-  .roomFinder__actions--assign {
-    grid-column: 1 / -1;
+  .roomFinder__book,
+  .roomFinder__assign {
+    height: 40px;
   }
 }

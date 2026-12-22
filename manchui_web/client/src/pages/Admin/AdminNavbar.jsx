@@ -13,6 +13,7 @@ import {
 import apiClient from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAuth } from "../../context/AuthContext";
+import { countUnsetPractices, useAdminPractices } from "./adminPractices";
 import { ADMIN_NAV_GROUPS, ADMIN_TABS, currentAdminItem } from "./adminNav";
 import "./AdminNavbar.css";
 
@@ -27,6 +28,16 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
   const { logout } = useAuth();
   const [sheetOpen, setSheetOpen] = useState(false);
   const current = currentAdminItem(pathname);
+  const { data: practiceData } = useAdminPractices();
+  /** 메뉴 옆 빨간 숫자: 연습실을 아직 못 정한 다가오는 연습 */
+  const alerts = { "/admin/practice-place": countUnsetPractices(practiceData?.practices ?? []) };
+  const alertBadge = (to) =>
+    alerts[to] > 0 ? (
+      <b className="adminNav__alert">
+        <span aria-hidden>{alerts[to] > 99 ? "99+" : alerts[to]}</span>
+        <span className="adminNav__srOnly">연습실 미정 {alerts[to]}개</span>
+      </b>
+    ) : null;
 
   useEffect(() => {
     if (!sheetOpen) return undefined;
@@ -63,11 +74,12 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
             end={Boolean(end)}
             onClick={onPick}
             title={compact ? label : undefined}
-            aria-label={compact ? label : undefined}
+            aria-label={compact ? `${label}${alerts[to] > 0 ? `, 연습실 미정 ${alerts[to]}개` : ""}` : undefined}
             className={({ isActive }) => `adminNav__link${isActive ? " adminNav__link--active" : ""}`}
           >
             <Icon className="adminNav__icon" aria-hidden />
-            <span>{label}</span>
+            <span className="adminNav__label">{label}</span>
+            {alertBadge(to)}
           </NavLink>
         ))}
       </div>
@@ -150,6 +162,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
           >
             <Icon aria-hidden />
             <span>{short}</span>
+            {alertBadge(to)}
           </NavLink>
         ))}
         <button

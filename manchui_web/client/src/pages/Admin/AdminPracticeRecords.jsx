@@ -283,7 +283,6 @@ const AdminPracticeRecords = ({
   onCostSaved,
   /** 연습실 바꾸기 (배정 화면과 같은 저장) */
   onAssignPlace,
-  placeSuggestionsFor,
   assignBusy = false,
 }) => {
   const modal = useManchuiModal();
@@ -779,11 +778,6 @@ const AdminPracticeRecords = ({
                       {editingPlaceId === row.id ? (
                         <AdminPlaceCell
                           value={row.place === "미정" ? "" : row.place}
-                          suggestions={
-                            placeSuggestionsFor
-                              ? placeSuggestionsFor(row.teamId)
-                              : []
-                          }
                           busy={assignBusy}
                           onSave={async (place) => {
                             if (await onAssignPlace(row.id, place))

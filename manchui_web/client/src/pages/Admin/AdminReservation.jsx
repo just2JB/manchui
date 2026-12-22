@@ -19,6 +19,7 @@ import {
 } from "../ClubRoom/Reservation/reservationCalendarLoading";
 import ReservationCalendarSlide from "../ClubRoom/Reservation/ReservationCalendarSlide";
 import ReservationCalendarFooter from "../ClubRoom/Reservation/ReservationCalendarFooter";
+import { WEEK_LABELS, buildMonthGrid } from "../ClubRoom/Reservation/monthGrid";
 import ReservationMonthNav from "../ClubRoom/Reservation/ReservationMonthNav";
 import { useCalendarMonthSlide } from "../ClubRoom/Reservation/useCalendarMonthSlide";
 import {
@@ -49,25 +50,6 @@ function formatDateKey(d) {
 function startOfMonth(d) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
-
-function buildMonthGrid(viewMonth) {
-  const first = startOfMonth(viewMonth);
-  const year = first.getFullYear();
-  const month = first.getMonth();
-  const lastDate = new Date(year, month + 1, 0).getDate();
-  const leading = first.getDay();
-  const cells = [];
-  for (let i = 0; i < leading; i++) {
-    cells.push({ key: `pad-${i}`, date: null });
-  }
-  for (let day = 1; day <= lastDate; day++) {
-    const date = new Date(year, month, day);
-    cells.push({ key: formatDateKey(date), date });
-  }
-  return cells;
-}
-
-const WEEK_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
 function memberLabel(r) {
   const u = r.userId;

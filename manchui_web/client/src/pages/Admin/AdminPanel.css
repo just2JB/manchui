@@ -171,8 +171,8 @@
 }
 .aPanel__choices button[aria-pressed="true"] {
   border-color: transparent;
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
   font-weight: 700;
 }
 .aPanel__choices button:disabled {

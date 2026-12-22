@@ -69,17 +69,22 @@
 }
 /* 처리할 가입 신청이 있을 때만 반전 */
 .adminHome__stat--accent {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .adminHome__stat--accent:hover {
-  background: var(--admin-primary, #fff);
+  background: var(--admin-select);
   opacity: 0.92;
 }
 .adminHome__stat--accent .adminHome__statLabel,
 .adminHome__stat--accent .adminHome__statSub {
   color: inherit;
   opacity: 0.65;
+}
+
+/* 연습실을 못 정한 연습이 남아 있을 때 */
+.adminHome__stat--alert .adminHome__statValue {
+  color: var(--tone-danger, #ff6b6b);
 }
 
 /* ---------- 오늘 할 일 + 작년 이맘때 ---------- */

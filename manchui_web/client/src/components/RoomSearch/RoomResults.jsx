@@ -1,5 +1,7 @@
-import { IoOpenOutline } from "react-icons/io5";
+import { useEffect, useState } from "react";
+import { IoCopyOutline, IoImageOutline, IoOpenOutline } from "react-icons/io5";
 import { Link } from "react-router-dom";
+import { studioPhotoSrc } from "../../api/studioApi";
 import { timeLabel } from "./roomTime";
 import "./RoomSearch.css";
 
@@ -9,6 +11,8 @@ const STATUS_LABEL = {
   unknown: "확인 못 함",
   unlinked: "연결 안 됨",
 };
+
+const SHOES_LABEL = { yes: "실내화 있음", no: "실내화 없음" };
 
 const won = (value) => `${value.toLocaleString("ko-KR")}원`;
 
@@ -23,19 +27,53 @@ const stampLabel = (time) =>
     hourCycle: "h23",
   }).replace(/^(\d+)\.\s*(\d+)\.\s*/, "$1/$2 ");
 
-function RoomRow({ room, busy, onAssign, pickedPlace, clubLink }) {
+/** 문자로 예약하는 연습실: 날짜 · 시간 · 방 · 인원을 채운 문자를 복사한다 */
+function CopyMessage({ text, className }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      window.prompt("복사해 주세요", text);
+    }
+  };
+  return (
+    <button type="button" className={className} onClick={() => void copy()} title={text}>
+      {copied ? "복사했어요" : "예약 문자 복사"}
+      <IoCopyOutline aria-hidden />
+    </button>
+  );
+}
+
+function RoomCard({ room, busy, onAssign, pickedPlace, clubLink }) {
+  /** 예약을 먼저 하고 장소를 정하게, 배정할 수 있는 방은 '예약하기'를 앞세운다 */
+  const canAssign = Boolean(onAssign) && room.status !== "busy";
+  const info = [SHOES_LABEL[room.indoorShoes], room.address].filter(Boolean).join(" · ");
+  const photo = studioPhotoSrc({ _id: room.studioId, photoVersion: room.photoVersion });
+  const linkClass = canAssign ? "roomFinder__book" : "roomFinder__link";
   return (
     <li className="roomFinder__row" data-status={room.status}>
-      <div className="roomFinder__name">
-        <strong>{room.place}</strong>
-        {room.note ? <small>{room.note}</small> : null}
+      <div className="roomFinder__photo">
+        {photo ? <img src={photo} alt="" loading="lazy" /> : <IoImageOutline aria-hidden />}
       </div>
-      <span className="roomFinder__meta">
-        {room.source === "club" ? "무료" : room.capacity ? `${room.capacity}명` : "정원 모름"}
-        {room.totalCost ? ` · ${won(room.totalCost)}` : ""}
-      </span>
-      <div className="roomFinder__state">
-        <span className="roomFinder__badge">{STATUS_LABEL[room.status]}</span>
+      <div className="roomFinder__body">
+        <div className="roomFinder__title">
+          <strong>{room.place}</strong>
+          <span className="roomFinder__badge">{room.status === "unlinked" && room.bookingMessage ? "문자로 확인" : STATUS_LABEL[room.status]}</span>
+        </div>
+        <span className="roomFinder__meta">
+          {room.source === "club" ? "무료" : room.capacity ? `최대 ${room.capacity}명` : "정원 모름"}
+          {room.totalCost ? ` · ${won(room.totalCost)}` : ""}
+        </span>
+        {info ? <span className="roomFinder__meta">{info}</span> : null}
+        {room.note ? <small>{room.note}</small> : null}
         {room.otherTimes.length > 0 ? (
           <small>{room.otherTimes.map(timeLabel).join(", ")}는 비어 있음</small>
         ) : null}
@@ -43,26 +81,28 @@ function RoomRow({ room, busy, onAssign, pickedPlace, clubLink }) {
         {room.updatedAt ? <small>채널 소식 {stampLabel(room.updatedAt)} 기준</small> : null}
         {room.takenBy.length > 0 ? <small>{room.takenBy.join(", ")} 배정됨</small> : null}
       </div>
-      <div className="roomFinder__actions">
+      <div className={`roomFinder__actions${canAssign ? " roomFinder__actions--assign" : ""}`}>
         {room.source === "club" ? (
-          // 고르는 화면에서는 아직 저장하지 않은 장소가 사라지지 않게 새 탭으로 연다
-          <Link className="roomFinder__link" to={clubLink} target={pickedPlace === undefined ? undefined : "_blank"}>
-            동방 예약
+          // 배정하던 화면으로 돌아와 이어서 하도록 새 탭으로 연다
+          <Link className={linkClass} to={clubLink} target={onAssign ? "_blank" : undefined}>
+            {canAssign ? "예약하기" : "동방 예약"}
           </Link>
+        ) : room.bookingMessage && room.status !== "busy" ? (
+          <CopyMessage text={room.bookingMessage} className={linkClass} />
         ) : room.bookingUrl ? (
-          <a className="roomFinder__link" href={room.bookingUrl} target="_blank" rel="noopener noreferrer">
-            {room.source === "kakao" ? "카카오톡 채널" : "예약 페이지"}
+          <a className={linkClass} href={room.bookingUrl} target="_blank" rel="noopener noreferrer">
+            {canAssign ? "예약하기" : room.source === "kakao" ? "카카오톡 채널" : "예약 페이지"}
             <IoOpenOutline aria-hidden />
           </a>
         ) : null}
-        {onAssign && room.status !== "busy" ? (
+        {canAssign ? (
           <button
             type="button"
             className="roomFinder__assign"
             onClick={() => onAssign(room.place)}
             disabled={busy || pickedPlace === room.place}
           >
-            {pickedPlace === undefined ? "배정" : pickedPlace === room.place ? "선택됨" : "선택"}
+            {pickedPlace === room.place ? "선택됨" : "예약했어요"}
           </button>
         ) : null}
       </div>
@@ -74,7 +114,7 @@ function RoomRow({ room, busy, onAssign, pickedPlace, clubLink }) {
  * 빈 방 찾기 결과. 관리자의 연습별 찾기, 팀의 연습 수정, 직접 검색(관리자 · 부원)이 같이 쓴다.
  * takenBy(place): 같은 시간에 그 방을 이미 배정받은 우리 팀 이름들. onAssign 이 없으면 배정 버튼을 숨긴다.
  * pickedPlace: 바로 배정하지 않고 고르기만 하는 화면에서 지금 고른 장소
- * clubLink: 동방을 예약할 화면. onOpenStudios(연습실 등록)가 없으면 연결 안 된 방도 보여 주지 않는다
+ * clubLink: 동방을 예약할 화면. onOpenStudios(연습실 등록)는 관리자 화면에만 준다. 없으면 연결 안 된 방과 예약 문자를 보여 주지 않는다
  */
 export default function RoomResults({
   state,
@@ -90,7 +130,12 @@ export default function RoomResults({
   // 추천 순서는 서버가 정한다. 같은 시간에 우리 다른 팀이 쓰는 방만 뒤로 보낸다
   const rooms = (data?.rooms ?? [])
     .filter((room) => onOpenStudios || room.status !== "unlinked")
-    .map((room) => ({ ...room, takenBy: takenBy?.(room.place) ?? [] }))
+    .map((room) => ({
+      ...room,
+      // 예약 문자는 관리자 화면에서만
+      bookingMessage: onOpenStudios ? room.bookingMessage : "",
+      takenBy: takenBy?.(room.place) ?? [],
+    }))
     .sort((a, b) => Number(a.takenBy.length > 0) - Number(b.takenBy.length > 0));
   const reasons = [...new Set(rooms.map((room) => room.reason).filter(Boolean))];
 
@@ -118,7 +163,7 @@ export default function RoomResults({
       {rooms.length > 0 ? (
         <ul className="roomFinder__list" data-loading={loading || undefined}>
           {rooms.map((room) => (
-            <RoomRow
+            <RoomCard
               key={room.place}
               room={room}
               busy={busy}

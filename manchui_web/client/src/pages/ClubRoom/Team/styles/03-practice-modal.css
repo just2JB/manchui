@@ -158,31 +158,6 @@
   border-color: var(--text-primary);
 }
 
-.teamPracticeEdit__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.teamPracticeEdit__chip {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-more);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.teamPracticeEdit__chip--on {
-  border-color: var(--text-primary);
-  color: var(--text-primary);
-}
-
 .teamPracticeRooms {
   margin-top: 10px;
 }

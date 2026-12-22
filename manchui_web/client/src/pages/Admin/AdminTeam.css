@@ -15,7 +15,7 @@
 
 .adminTeam__error {
   margin: 0 0 12px;
-  color: #ff8a8a;
+  color: var(--tone-danger);
   font-size: 0.88rem;
 }
 
@@ -73,7 +73,7 @@
   margin-right: 6px;
   border-radius: 4px;
   vertical-align: middle;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--admin-line);
 }
 
 .adminTeam__memberList {
@@ -190,7 +190,7 @@
   padding: 10px 16px;
   border: none;
   border-radius: 8px;
-  background: var(--brand-red);
+  background: #c9302a;
   color: #fff;
   font: inherit;
   font-size: 0.88rem;
@@ -272,8 +272,8 @@
   color: #fff;
 }
 .adminTeam__pin[aria-pressed="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .adminTeam__cardWrap[data-pinned] > :last-child {
   box-shadow: 0 0 0 2px var(--admin-primary, #fff);

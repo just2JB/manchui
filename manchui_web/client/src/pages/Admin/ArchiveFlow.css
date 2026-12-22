@@ -274,8 +274,8 @@
   background: var(--admin-hover, #ffffff0f);
 }
 .archiveRec__item[aria-current="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .archiveRec__when {
   display: grid;

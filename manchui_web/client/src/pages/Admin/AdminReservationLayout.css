@@ -16,9 +16,9 @@
   align-items: center;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--admin-line);
+  background: transparent;
+  color: var(--text-more);
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
@@ -29,12 +29,12 @@
 }
 
 .admin-reservation-layout__tab:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--admin-hover);
   color: var(--text-primary, #fff);
 }
 
 .admin-reservation-layout__tab--active {
-  border-color: rgba(232, 162, 74, 0.55);
-  background: rgba(232, 162, 74, 0.14);
-  color: #f0c078;
+  border-color: transparent;
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }

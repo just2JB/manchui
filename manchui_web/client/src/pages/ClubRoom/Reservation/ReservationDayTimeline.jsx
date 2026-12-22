@@ -29,6 +29,7 @@ function toSegments(timeArr) {
  * 팀 이름은 블록 위에 겹쳐 왼쪽 아래 모서리에 회색으로. 다른 팀 이름은 다음 블록 시작 전까지 넘쳐도 되고,
  * 내 예약(밝은 블록) 이름은 블록 밖에선 안 보이므로 블록 안에서만 줄임표 처리.
  * 블록을 누르면 예약 상세(onSelect)를 연다.
+ * legend: 시간을 고른 뒤 아래에 칸 설명을 보여 준다.
  * selectable 이면 빈 칸을 눌러 예약할 시간을 고른다(onSelectHour: 시작 → 끝 순서, 규칙은 부모가 처리).
  */
 export default function ReservationDayTimeline({
@@ -41,6 +42,7 @@ export default function ReservationDayTimeline({
   selectedHours = [],
   isHourBlocked,
   onSelectHour,
+  legend = true,
   footer = null,
 }) {
   const selectedSet = useMemo(() => new Set(selectedHours.map(Number)), [selectedHours]);
@@ -158,8 +160,9 @@ export default function ReservationDayTimeline({
         );
       })}
       {/* 아래 줄: 왼쪽 칸 설명(고른 뒤에만) · 오른쪽 예약 버튼 */}
+      {legend || footer ? (
       <div className="dayTimeline__foot">
-        {selectable && selectedHours.length > 0 ? (
+        {legend && selectable && selectedHours.length > 0 ? (
           <div className="dayTimeline__legend" aria-hidden="true">
             <span><i data-kind="free" />비어 있음</span>
             <span><i data-kind="picked" />고른 칸</span>
@@ -170,6 +173,7 @@ export default function ReservationDayTimeline({
         )}
         {footer}
       </div>
+      ) : null}
     </div>
   );
 }

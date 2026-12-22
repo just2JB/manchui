@@ -143,8 +143,8 @@
   background: var(--admin-hover, rgba(255, 255, 255, 0.06));
 }
 .aList__tab[aria-selected="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .aList__tools {
   display: flex;
@@ -305,8 +305,8 @@
   cursor: pointer;
 }
 .aSegment button[aria-checked="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .aSegment button:disabled:not([aria-checked="true"]) {
   opacity: 0.35;

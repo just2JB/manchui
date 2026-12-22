@@ -10,6 +10,7 @@ import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
 import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset } from "./adminPractices";
 import { toCsv } from "./sheetCells";
+import { perPerson, rateFor, rateLabel } from "../../utils/roomRate";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -78,8 +79,8 @@ const monthStart = (y, m) => `${y}-${pad2(m)}-01`;
 const monthEnd = (y, m) =>
   `${y}-${pad2(m)}-${pad2(new Date(y, m, 0).getDate())}`;
 
-/** 장소별 시간당 요금 편집 */
-function RateEditor({ placeNames, rates, onSaved }) {
+/** 장소별 시간당 요금 편집. 연습실에 등록한 방은 비워 두면 그 방의 요금(인원별)을 쓴다 */
+function RateEditor({ placeNames, rates, roomRates, onSaved }) {
   const modal = useManchuiModal();
   const [draft, setDraft] = useState({});
   const [newPlace, setNewPlace] = useState("");
@@ -102,6 +103,8 @@ function RateEditor({ placeNames, rates, onSaved }) {
   ]
     .filter((name) => name && name !== UNSET && name !== "미정")
     .sort((a, b) => a.localeCompare(b, "ko"));
+
+  const roomLabels = new Map(roomRates.map((room) => [room.place, rateLabel(room)]));
 
   const changed = names.some(
     (name) =>
@@ -132,13 +135,16 @@ function RateEditor({ placeNames, rates, onSaved }) {
   return (
     <div className="aRate">
       <p className="aRate__hint">
-        시간당 요금을 넣으면 연습마다 요금 × 시간으로 계산돼요. 비워 두면 요금
-        미정이에요.
+        비워 두면 연습실에 등록한 방의 요금으로 계산해요. 등록하지 않은 장소는
+        요금 미정이에요.
       </p>
       <ul className="aRate__list">
         {names.map((name) => (
           <li key={name} className="aRate__row">
-            <span className="aRate__place">{name}</span>
+            <span className="aRate__place">
+              {name}
+              {roomLabels.get(name) && !draft[name] ? <small>{roomLabels.get(name)}</small> : null}
+            </span>
             <label className="aRate__field">
               <input
                 type="text"
@@ -153,7 +159,7 @@ function RateEditor({ placeNames, rates, onSaved }) {
                       .slice(0, 8),
                   }))
                 }
-                placeholder="0"
+                placeholder={roomLabels.get(name) ? "방 요금" : "0"}
                 aria-label={`${name} 시간당 요금`}
               />
               <span>원 / 시간</span>
@@ -279,6 +285,7 @@ function CostCell({ row, onSave }) {
 const AdminPracticeRecords = ({
   practices,
   placeRates,
+  roomRates,
   onRatesSaved,
   onCostSaved,
   /** 연습실 바꾸기 (배정 화면과 같은 저장) */
@@ -326,6 +333,8 @@ const AdminPracticeRecords = ({
     [placeRates],
   );
 
+  const roomByPlace = useMemo(() => new Map(roomRates.map((room) => [room.place, room])), [roomRates]);
+
   // 기간 안의 모든 연습 (팀·요금 거르기 전)
   const periodRows = useMemo(
     () =>
@@ -344,9 +353,14 @@ const AdminPracticeRecords = ({
           const place = isUnset(practice.place)
             ? "미정"
             : String(practice.place).trim();
-          const rate = rateByPlace.has(place) ? rateByPlace.get(place) : null;
+          const memberCount = practice.memberCount ?? 0;
+          // 장소별로 직접 넣은 요금이 먼저, 없으면 등록한 방의 인원별 요금
+          const rate = rateByPlace.has(place)
+            ? rateByPlace.get(place)
+            : rateFor(roomByPlace.get(place) ?? {}, memberCount) || null;
           const autoCost = rate == null ? null : Math.round(rate * hours);
           const costManual = typeof practice.placeCost === "number";
+          const cost = costManual ? practice.placeCost : autoCost;
           return {
             id: practice._id,
             teamId: practice.teamId,
@@ -357,11 +371,12 @@ const AdminPracticeRecords = ({
             end,
             hours,
             teamName: practice.teamName,
-            memberCount: practice.memberCount ?? 0,
+            memberCount,
             place,
             rate,
             autoCost,
-            cost: costManual ? practice.placeCost : autoCost,
+            cost,
+            each: perPerson(cost, memberCount),
             costManual,
             assignedAt: formatAssignedAt(practice.placeAssignedAt),
             assignedBy: practice.placeAssignedBy ?? "",
@@ -375,7 +390,7 @@ const AdminPracticeRecords = ({
             a.dateKey.localeCompare(b.dateKey) ||
             a.start.localeCompare(b.start),
         ),
-    [practices, period.from, period.to, onlyAssigned, rateByPlace],
+    [practices, period.from, period.to, onlyAssigned, rateByPlace, roomByPlace],
   );
 
   // 이 기간에 연습한 팀 (칩 목록)
@@ -476,6 +491,7 @@ const AdminPracticeRecords = ({
       "장소",
       "시간당 요금",
       "금액",
+      "1인당",
       "금액 기준",
       "배정 일시",
       "배정자",
@@ -491,6 +507,7 @@ const AdminPracticeRecords = ({
       row.place,
       row.rate ?? "",
       row.cost ?? "",
+      row.each ?? "",
       row.costManual ? "직접 입력" : row.cost == null ? "요금 미정" : "자동",
       row.byTeam ? "" : row.assignedAt,
       row.byTeam ? "팀 지정" : row.assignedBy,
@@ -660,6 +677,7 @@ const AdminPracticeRecords = ({
         <RateEditor
           placeNames={placeNames}
           rates={placeRates}
+          roomRates={roomRates}
           onSaved={onRatesSaved}
         />
       ) : null}
@@ -815,6 +833,7 @@ const AdminPracticeRecords = ({
                         row={row}
                         onSave={(cost) => saveCost(row.id, cost)}
                       />
+                      {row.each ? <small className="aRecord__each">1인당 {won(row.each)}</small> : null}
                     </td>
                     <td className="aRecord__muted">
                       {row.byTeam ? (

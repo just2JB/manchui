@@ -1,10 +1,12 @@
 /**
  * 예시로 넣어 둔 연습실. 방 이름 · 정원 · 요금은 스페이스클라우드 소개 글 기준 (2026-12-21 확인).
- * 댄스스튜디오803 은 카카오톡 채널 소식 기준 (2026-12-22 확인). 요금이 인원마다 달라 메모에 적는다.
+ * 댄스스튜디오803 은 카카오톡 채널 소식 기준 (2026-12-22 확인). 요금이 인원마다 다르다(tiers: 몇 명부터 얼마).
  * 이젠스튜디오는 제휴라 문자로 예약한다(bookingText: 예약 문자 양식).
  * 음악실 · 합주실은 춤 연습에 안 맞아 꺼 둔다. 바뀌면 관리자 화면에서 고친다.
  */
 const dance = (name, capacity, hourlyRate, note = "") => ({ name, capacity, hourlyRate, note, enabled: true });
+/** [[몇 명부터, 시간당 요금], …] */
+const tiers = (list) => list.map(([people, hourlyRate]) => ({ people, hourlyRate }));
 const other = (name, capacity, hourlyRate, note) => ({ name, capacity, hourlyRate, note, enabled: false });
 
 const STUDIO_PRESETS = [
@@ -42,8 +44,8 @@ const STUDIO_PRESETS = [
     kakaoChannelId: "_YivuK",
     // 방 이름은 소식 글 제목에 적힌 그대로여야 한다
     rooms: [
-      dance("803", null, 0, "2-3명 1.2만, 4-6명 1.4만, 7-9명 1.7만, 10명~ 2만 · 기본 2시간"),
-      dance("Blanc", null, 0, "2-3명 1.3만, 4-6명 1.5만, 7-9명 1.8만, 10명~ 2만 · 기본 2시간"),
+      { ...dance("803", null, 0, "기본 2시간"), tiers: tiers([[2, 12000], [4, 14000], [7, 17000], [10, 20000]]) },
+      { ...dance("Blanc", null, 0, "기본 2시간"), tiers: tiers([[2, 13000], [4, 15000], [7, 18000], [10, 20000]]) },
     ],
   },
 ];

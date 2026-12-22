@@ -31,7 +31,10 @@ const studioSchema = new mongoose.Schema(
           name: { type: String, required: true },
           bizItemId: { type: String, default: null },
           capacity: { type: Number, default: null },
+          /** 시간당 요금. 0 은 모름 */
           hourlyRate: { type: Number, default: 0 },
+          /** 인원마다 요금이 다를 때: people 명부터 hourlyRate (utils/roomRate.js) */
+          tiers: { type: [{ _id: false, people: Number, hourlyRate: Number }], default: [] },
           note: { type: String, default: "" },
           /** 쓰는 방. 꺼 두면 관리 화면과 빈 방 찾기에 나오지 않는다 */
           enabled: { type: Boolean, default: true },

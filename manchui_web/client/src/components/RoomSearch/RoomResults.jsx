@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { IoCopyOutline, IoImageOutline, IoOpenOutline } from "react-icons/io5";
 import { Link } from "react-router-dom";
 import { studioPhotoSrc } from "../../api/studioApi";
+import { perPerson } from "../../utils/roomRate";
 import { timeLabel } from "./roomTime";
 import "./RoomSearch.css";
 
@@ -52,11 +53,12 @@ function CopyMessage({ text, className }) {
   );
 }
 
-function RoomCard({ room, busy, onAssign, pickedPlace, clubLink }) {
+function RoomCard({ room, people, busy, onAssign, pickedPlace, clubLink }) {
   /** 예약을 먼저 하고 장소를 정하게, 배정할 수 있는 방은 '예약하기'를 앞세운다 */
   const canAssign = Boolean(onAssign) && room.status !== "busy";
   const info = [SHOES_LABEL[room.indoorShoes], room.address].filter(Boolean).join(" · ");
   const photo = studioPhotoSrc({ _id: room.studioId, photoVersion: room.photoVersion });
+  const each = perPerson(room.totalCost, people);
   const linkClass = canAssign ? "roomFinder__book" : "roomFinder__link";
   return (
     <li className="roomFinder__row" data-status={room.status}>
@@ -71,6 +73,7 @@ function RoomCard({ room, busy, onAssign, pickedPlace, clubLink }) {
         <span className="roomFinder__meta">
           {room.source === "club" ? "무료" : room.capacity ? `최대 ${room.capacity}명` : "정원 모름"}
           {room.totalCost ? ` · ${won(room.totalCost)}` : ""}
+          {each ? ` (1인당 ${won(each)})` : ""}
         </span>
         {info ? <span className="roomFinder__meta">{info}</span> : null}
         {room.note ? <small>{room.note}</small> : null}
@@ -166,6 +169,7 @@ export default function RoomResults({
             <RoomCard
               key={room.place}
               room={room}
+              people={data.people ?? people}
               busy={busy}
               onAssign={onAssign}
               pickedPlace={pickedPlace}

@@ -552,6 +552,14 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
   white-space: nowrap;
   cursor: pointer;
 }
+.aRecord__each {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-more);
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .aRecord__costBtn:hover {
   background: var(--box-2, #1c1c1c);
 }
@@ -625,6 +633,12 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.aRate__place small {
+  display: block;
+  color: var(--text-more);
+  font-size: 0.74rem;
+  font-weight: 500;
 }
 .aRate__field {
   display: inline-flex;

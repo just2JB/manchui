@@ -4,6 +4,7 @@ const User = require("../models/User");
 const Team = require("../models/Team");
 const Practice = require("../models/Practice");
 const Setting = require("../models/Setting");
+const Studio = require("../models/Studio");
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
 const {
@@ -15,6 +16,7 @@ const {
 const { planTeamAfterRemoval, applyTeamPlan } = require("../utils/teamHandover");
 const { avatarVersionOf } = require("../utils/avatarFiles");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
+const { placeName } = require("../utils/studioRooms");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
 const PUBLIC_MEMBER_FIELDS = "username Identification position avatarKey";
@@ -119,6 +121,7 @@ router.get("/admin/practices", requireExecutive, async (req, res) => {
       places,
       teams: teams.map((team) => ({ _id: String(team._id), name: team.name, teamColor: team.teamColor })),
       placeRates: await loadPlaceRates(),
+      roomRates: await loadRoomRates(),
       pinnedTeamIds: await loadPinnedTeamIds(),
     });
   } catch (error) {
@@ -156,6 +159,22 @@ router.put("/admin/pins", requireExecutive, async (req, res) => {
 async function loadPlaceRates() {
   const setting = await Setting.findOne().select("placeRates").lean();
   return Array.isArray(setting?.placeRates) ? setting.placeRates : [];
+}
+
+/** 연습실에 등록한 방의 요금. 지난 기록도 계산하게 꺼 둔 방까지 준다 */
+async function loadRoomRates() {
+  const studios = await Studio.find()
+    .select("shortName rooms.name rooms.hourlyRate rooms.tiers")
+    .lean();
+  return studios.flatMap((studio) =>
+    studio.rooms
+      .filter((room) => room.hourlyRate || room.tiers?.length)
+      .map((room) => ({
+        place: placeName(studio, room),
+        hourlyRate: room.hourlyRate ?? 0,
+        tiers: (room.tiers ?? []).map(({ people, hourlyRate }) => ({ people, hourlyRate })),
+      })),
+  );
 }
 
 /** 임원진: 장소별 시간당 요금 저장 (전체 목록을 통째로 바꾼다) */

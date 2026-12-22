@@ -44,3 +44,9 @@ test("방에서 보내지 않은 칸은 빼고, 보낸 칸은 정리한다", () 
     password: "12*",
   });
 });
+
+test("인원별 요금은 빈 칸을 버리고 인원 순으로 저장한다", () => {
+  const tiers = [{ people: "10", hourlyRate: "20000" }, { people: 4, hourlyRate: 14000 }, { people: "", hourlyRate: 1 }, { people: 7 }, null];
+  assert.deepEqual(readRoomInput({ tiers }), { tiers: [{ people: 4, hourlyRate: 14000 }, { people: 10, hourlyRate: 20000 }] });
+  assert.deepEqual(readRoomInput({ tiers: [] }), { tiers: [] });
+});

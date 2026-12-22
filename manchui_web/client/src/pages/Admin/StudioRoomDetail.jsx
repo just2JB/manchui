@@ -2,6 +2,7 @@ import { useState } from "react";
 import { IoChevronBack, IoLockClosedOutline } from "react-icons/io5";
 import { deleteStudioPhoto, saveStudioRoom, studioPhotoSrc, uploadStudioPhoto } from "../../api/studioApi";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import RoomTierRows from "./RoomTierRows";
 import StudioPhotoField from "./StudioPhotoField";
 import "./StudioSettings.css";
 
@@ -33,11 +34,12 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
 
   const save = () =>
     run(async () => {
-      const { name, capacity, hourlyRate, note, indoorShoes, password, adminMemo } = draft;
+      const { name, capacity, hourlyRate, tiers, note, indoorShoes, password, adminMemo } = draft;
       const saved = await saveStudioRoom(studio._id, room.key, {
         name,
         capacity,
         hourlyRate,
+        tiers,
         note,
         indoorShoes,
         password,
@@ -128,6 +130,7 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
               onChange={(e) => set({ hourlyRate: Math.max(0, Number(e.target.value)) || 0 })}
             />
           </label>
+          <RoomTierRows tiers={draft.tiers} onChange={(tiers) => set({ tiers })} />
           {studio.source === "kakao" ? (
             <small className="studioCard__url">방 이름은 채널 소식의 스케줄 제목에 적힌 이름과 같아야 해요.</small>
           ) : null}

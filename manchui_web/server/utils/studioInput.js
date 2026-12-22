@@ -25,6 +25,7 @@ function readStudioInfo(body) {
 }
 
 const MAX_TIERS = 24;
+const DAYS = ["weekday", "weekend"];
 
 /** 0~24 의 정수만. 아니면 null */
 const hour = (value) => (value !== null && value !== "" && Number.isInteger(Number(value)) && value >= 0 && value <= 24 ? Number(value) : null);
@@ -37,18 +38,20 @@ function readTierTime({ startHour, endHour }) {
   return { startHour: start, endHour: end };
 }
 
-/** 요금표: 요금이 없는 줄은 버리고 시간대 · 인원 순으로. 시간대와 인원이 같은 줄이 두 번이면 뒤의 것 */
+/** 요금표: 요금이 없는 줄은 버리고 요일 · 시간대 · 인원 순으로. 셋이 다 같은 줄이 두 번이면 뒤의 것 */
 function readTiers(list) {
   const rows = new Map();
   for (const item of Array.isArray(list) ? list.slice(0, MAX_TIERS) : []) {
     const time = readTierTime(item ?? {});
-    // 시간대만 적은 줄은 모든 인원에 쓴다
-    const people = whole(item?.people, 500) || ("startHour" in time ? 1 : 0);
+    const days = DAYS.includes(item?.days) ? { days: item.days } : {};
+    // 요일이나 시간대만 적은 줄은 모든 인원에 쓴다
+    const people = whole(item?.people, 500) || (days.days || "startHour" in time ? 1 : 0);
     const hourlyRate = whole(item?.hourlyRate, 1_000_000);
-    if (people && hourlyRate) rows.set(`${time.startHour}-${time.endHour}-${people}`, { people, ...time, hourlyRate });
+    if (people && hourlyRate) rows.set(`${days.days}-${time.startHour}-${time.endHour}-${people}`, { people, ...days, ...time, hourlyRate });
   }
+  const day = (row) => DAYS.indexOf(row.days);
   const start = (row) => row.startHour ?? -1;
-  return [...rows.values()].sort((a, b) => start(a) - start(b) || (a.endHour ?? 0) - (b.endHour ?? 0) || a.people - b.people);
+  return [...rows.values()].sort((a, b) => day(a) - day(b) || start(a) - start(b) || (a.endHour ?? 0) - (b.endHour ?? 0) || a.people - b.people);
 }
 
 /** 방 하나. 보내지 않은 칸은 저장된 값을 지우지 않게 뺀다 */

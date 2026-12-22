@@ -33,8 +33,8 @@ const studioSchema = new mongoose.Schema(
           capacity: { type: Number, default: null },
           /** 시간당 요금. 0 은 모름 */
           hourlyRate: { type: Number, default: 0 },
-          /** 인원이나 시간대마다 요금이 다를 때 (utils/roomRate.js). startHour 가 없으면 모든 시간 */
-          tiers: { type: [{ _id: false, people: Number, startHour: Number, endHour: Number, hourlyRate: Number }], default: [] },
+          /** 요일 · 시간대 · 인원마다 요금이 다를 때 (utils/roomRate.js). days 가 없으면 매일, startHour 가 없으면 모든 시간 */
+          tiers: { type: [{ _id: false, people: Number, days: String, startHour: Number, endHour: Number, hourlyRate: Number }], default: [] },
           note: { type: String, default: "" },
           /** 쓰는 방. 꺼 두면 관리 화면과 빈 방 찾기에 나오지 않는다 */
           enabled: { type: Boolean, default: true },

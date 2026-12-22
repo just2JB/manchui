@@ -177,7 +177,7 @@
   color: var(--text-more);
   font-size: 0.75rem;
 }
-/* 요금표 한 줄: 시간대 · 인원 · 요금 · 지우기 */
+/* 요금표 한 줄: 요일 · 시간대 · 인원 · 요금 · 지우기 */
 .studioTier,
 .studioTier__time,
 .studioTier__rate {
@@ -186,7 +186,8 @@
   gap: 6px;
 }
 /* 좁으면 시간대와 요금을 두 줄로 */
-.studioTier {
+.studioTier,
+.studioTier__time {
   flex-wrap: wrap;
 }
 .studioTier + .studioTier {

@@ -172,7 +172,7 @@ async function loadRoomRates() {
       .map((room) => ({
         place: placeName(studio, room),
         hourlyRate: room.hourlyRate ?? 0,
-        tiers: (room.tiers ?? []).map(({ people, startHour, endHour, hourlyRate }) => ({ people, startHour, endHour, hourlyRate })),
+        tiers: (room.tiers ?? []).map(({ people, days, startHour, endHour, hourlyRate }) => ({ people, days, startHour, endHour, hourlyRate })),
       })),
   );
 }

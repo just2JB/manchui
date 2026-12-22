@@ -26,7 +26,7 @@
   background: var(--text-secondary, #b4b4b4);
 }
 .admin-res-limits__meter--full i {
-  background: #f2c578;
+  background: var(--tone-wait);
 }
 @media (max-width: 719px) {
   .admin-res-limits__table .aList__row--head {

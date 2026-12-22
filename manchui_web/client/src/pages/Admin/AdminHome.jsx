@@ -103,8 +103,12 @@ const useArchiveEvents = () => {
   return events;
 };
 
-const Stat = ({ to, label, value, sub, accent }) => (
-  <Link to={to} className={`adminHome__stat${accent ? " adminHome__stat--accent" : ""}`}>
+/** accent: 반전, alert: 숫자를 빨갛게 */
+const Stat = ({ to, label, value, sub, accent, alert }) => (
+  <Link
+    to={to}
+    className={`adminHome__stat${accent ? " adminHome__stat--accent" : ""}${alert ? " adminHome__stat--alert" : ""}`}
+  >
     <span className="adminHome__statLabel">{label}</span>
     <span className="adminHome__statValue">{value ?? "—"}</span>
     {sub ? <span className="adminHome__statSub">{sub}</span> : null}
@@ -167,7 +171,7 @@ const AdminHome = () => {
           label="연습실 미정"
           value={s?.unsetPractices != null ? `${s.unsetPractices}개` : null}
           sub={s?.upcomingPractices != null ? `다가오는 연습 ${s.upcomingPractices}개` : s ? null : "불러오는 중…"}
-          accent={Boolean(s?.unsetPractices)}
+          alert={Boolean(s?.unsetPractices)}
         />
         <Stat
           to="/admin/member"

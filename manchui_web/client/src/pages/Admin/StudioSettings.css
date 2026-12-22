@@ -211,8 +211,8 @@
   cursor: pointer;
 }
 .studioCard__choice[aria-pressed="true"] {
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .studioDetail input[type="checkbox"] {
   width: 18px;

@@ -56,8 +56,8 @@
   cursor: pointer;
 }
 .joinConfigBar__segment button[aria-checked="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .joinConfigBar__stepper {
   display: inline-flex;
@@ -200,8 +200,8 @@
   background: var(--admin-hover, rgba(255, 255, 255, 0.06));
 }
 .joinList__tab[aria-selected="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .joinList__tools {
   display: flex;
@@ -407,8 +407,8 @@
   margin: 0;
   padding: 10px 16px;
   border-radius: 999px;
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--text-primary);
+  color: var(--background-dark);
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;

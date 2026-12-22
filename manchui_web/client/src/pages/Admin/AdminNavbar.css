@@ -59,13 +59,39 @@
 }
 .adminNav__link--active,
 .adminNav__link--active:hover {
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
   font-weight: 600;
 }
 .adminNav__icon {
   flex: none;
   font-size: 1.05rem;
+}
+
+/* 할 일이 남았다는 빨간 숫자 */
+.adminNav__alert {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #d92d20;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.adminNav__srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .adminNav__account {
@@ -166,6 +192,7 @@
   background: var(--background-dark);
 }
 .adminTabs__tab {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -185,6 +212,16 @@
 }
 .adminTabs__tab svg {
   font-size: 1.3rem;
+}
+.adminTabs__tab .adminNav__alert {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 4px);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 0.64rem;
+  line-height: 17px;
 }
 .adminTabs__tab--active {
   color: var(--text-primary);
@@ -236,7 +273,7 @@
   background: var(--box-2);
 }
 .adminSheet .adminNav__link--active {
-  background: var(--admin-primary);
+  background: var(--admin-select);
 }
 
 @media (min-width: 900px) {
@@ -304,13 +341,24 @@
     margin-top: 8px;
   }
   .adminSide[data-collapsed] .adminNav__link {
+    position: relative;
     justify-content: center;
     width: 44px;
     min-height: 40px;
     padding: 0;
   }
-  .adminSide[data-collapsed] .adminNav__link span {
+  .adminSide[data-collapsed] .adminNav__label {
     display: none;
+  }
+  .adminSide[data-collapsed] .adminNav__alert {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 0.64rem;
+    line-height: 17px;
   }
   .adminNav__account--compact {
     justify-items: center;

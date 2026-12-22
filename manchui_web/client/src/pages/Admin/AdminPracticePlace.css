@@ -35,7 +35,7 @@
 }
 
 .aList__tab[data-alert] span {
-  background: var(--club-danger, #ff453a);
+  background: #d92d20;
   color: #fff;
 }
 
@@ -317,6 +317,7 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
 /* 머리: 배정 / 기록 전환 */
 .aPlace__headTools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -339,8 +340,8 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
   cursor: pointer;
 }
 .aPlace__view[aria-selected="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 
 /* —— 기록: 달별 표 + 합계 —— */
@@ -432,6 +433,7 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
   color: var(--text-more);
 }
 .aRecord__tableWrap {
+  background: var(--box-1);
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -451,7 +453,7 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
 .aRecord__table th {
   position: sticky;
   top: 0;
-  background: var(--box-1, #121212);
+  background: var(--box-2);
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-more);
@@ -705,15 +707,11 @@ body[data-admin-theme="light"] .aRate__input {
   cursor: default;
 }
 .aRecord__costBtn[data-none] {
-  color: #ff9f0a;
+  color: var(--tone-wait);
   font-weight: 700;
 }
 .aRecord__stat--warn:not([data-zero]) strong {
-  color: #ff9f0a;
-}
-body[data-club-theme="light"] .aRecord__costBtn[data-none],
-body[data-club-theme="light"] .aRecord__stat--warn:not([data-zero]) strong {
-  color: #c26a00;
+  color: var(--tone-wait);
 }
 .aRecord__bang {
   display: inline-grid;
@@ -722,8 +720,8 @@ body[data-club-theme="light"] .aRecord__stat--warn:not([data-zero]) strong {
   height: 16px;
   margin-right: 4px;
   border-radius: 50%;
-  background: #ff9f0a;
-  color: #000;
+  background: var(--tone-wait);
+  color: var(--box-1);
   font-size: 0.7rem;
   font-weight: 900;
   line-height: 1;

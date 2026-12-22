@@ -6,7 +6,7 @@
 
 .admin-reservation__listSection {
   margin-bottom: 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--admin-line);
   border-radius: 12px;
   background: var(--box-1, #1e1e1e);
   padding: 12px 12px 14px;
@@ -16,7 +16,7 @@
   margin: 0;
   padding: 10px 0 4px;
   font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--text-more);
 }
 
 .admin-reservation__listTitle {
@@ -27,17 +27,17 @@
 
 .admin-reservation__purgeBtn {
   padding: 8px 14px;
-  border: 1px solid rgba(179, 0, 0, 0.45);
+  border: 1px solid var(--tone-danger);
   border-radius: 10px;
-  background: rgba(179, 0, 0, 0.15);
-  color: var(--text-primary, #fff);
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger);
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .admin-reservation__purgeBtn:hover:not(:disabled) {
-  background: rgba(179, 0, 0, 0.28);
+  background: var(--box-3);
 }
 
 .admin-reservation__purgeBtn:disabled {
@@ -61,32 +61,33 @@
 .admin-reservation__table td {
   padding: 8px 10px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--admin-line);
   vertical-align: top;
 }
 
 .admin-reservation__table th {
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .admin-reservation__row--past td {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--text-more);
 }
 
 .admin-reservation__rowDelete {
   padding: 4px 10px;
   border: none;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--box-2);
   color: var(--text-primary, #fff);
   font-size: 0.82rem;
   cursor: pointer;
 }
 
 .admin-reservation__rowDelete:hover:not(:disabled) {
-  background: rgba(179, 0, 0, 0.35);
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger);
 }
 
 .admin-reservation__rowDelete:disabled {
@@ -180,7 +181,7 @@
   width: 42px;
   height: 24px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--box-4);
   transition: background 0.2s ease;
 }
 
@@ -197,7 +198,7 @@
 }
 
 .admin-reservation__toggleInput:checked + .admin-reservation__toggleTrack {
-  background: rgba(232, 162, 74, 0.55);
+  background: var(--admin-primary);
 }
 
 .admin-reservation__toggleInput:checked + .admin-reservation__toggleTrack::after {
@@ -207,17 +208,7 @@
 .admin-reservation__toggleLabel {
   font-size: 0.9rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.admin-reservation--manage .reservation__day--selected {
-  border-color: rgba(232, 162, 74, 0.75);
-  background: rgba(232, 162, 74, 0.2);
-  box-shadow: 0 0 0 1px rgba(232, 162, 74, 0.35);
-}
-
-.admin-reservation--manage .reservation__day--past.reservation__day--selected {
-  background: rgba(232, 162, 74, 0.1);
+  color: var(--text-primary);
 }
 
 .admin-reservation__dayTitleTag {
@@ -225,8 +216,8 @@
   border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.55);
+  background: var(--box-3);
+  color: var(--text-more);
 }
 
 .admin-reservation__dayList {
@@ -241,8 +232,8 @@
 .admin-reservation__dayCard {
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--admin-line);
+  background: var(--box-2);
 }
 
 .admin-reservation__dayCardMain {
@@ -262,7 +253,7 @@
   margin: 0 0 8px;
   font-size: 0.82rem;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--text-secondary);
 }
 
 .admin-reservation__dayCardActions {
@@ -274,15 +265,15 @@
 .admin-reservation__dayCardBtn {
   padding: 4px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--admin-line);
+  background: var(--box-1);
   color: var(--text-primary, #fff);
   font-size: 0.82rem;
   cursor: pointer;
 }
 
 .admin-reservation__dayCardBtn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--box-3);
 }
 
 .admin-reservation__typeBadge {
@@ -291,11 +282,11 @@
   border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.75);
+  background: var(--box-3);
+  color: var(--text-secondary);
 }
 
 .admin-reservation__typeBadge--admin {
-  background: rgba(179, 0, 0, 0.22);
-  color: #f0b0b0;
+  background: var(--tone-progress-bg);
+  color: var(--tone-progress);
 }

@@ -100,7 +100,7 @@
   transition: transform 0.2s ease;
 }
 .aSet__switch[data-on] {
-  background: #30d158;
+  background: var(--admin-primary);
 }
 .aSet__switch[data-on]::after {
   transform: translateX(20px);

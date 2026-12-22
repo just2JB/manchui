@@ -164,7 +164,7 @@
   background: linear-gradient(
     90deg,
     var(--box-2) 0%,
-    rgba(255, 255, 255, 0.1) 45%,
+    var(--box-3) 45%,
     var(--box-2) 90%
   );
   background-size: 200% 100%;

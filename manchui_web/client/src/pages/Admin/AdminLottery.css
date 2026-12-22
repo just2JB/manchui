@@ -82,8 +82,8 @@
   background: var(--box-2);
 }
 .lot__round[aria-current="true"] {
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
+  background: var(--admin-select);
+  color: var(--admin-on-select);
 }
 .lot__round[aria-current="true"] span {
   color: inherit;

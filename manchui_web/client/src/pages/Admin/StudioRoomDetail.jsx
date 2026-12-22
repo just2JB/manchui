@@ -34,7 +34,7 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
 
   const save = () =>
     run(async () => {
-      const { name, capacity, hourlyRate, tiers, basePeople, extraRate, note, indoorShoes, password, adminMemo } = draft;
+      const { name, capacity, hourlyRate, tiers, basePeople, extraRate, partnerRate, note, indoorShoes, password, adminMemo } = draft;
       const saved = await saveStudioRoom(studio._id, room.key, {
         name,
         capacity,
@@ -42,6 +42,7 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
         tiers,
         basePeople,
         extraRate,
+        partnerRate,
         note,
         indoorShoes,
         password,
@@ -158,6 +159,24 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
                   value={draft.extraRate || ""}
                   onChange={(e) => set({ extraRate: Math.max(0, Number(e.target.value)) || 0 })}
                   aria-label="추가 인원 1명의 시간당 요금"
+                />
+                <span>원</span>
+              </span>
+            </div>
+          </div>
+          <div className="studioCard__field studioCard__url" role="group" aria-label="제휴 가격">
+            제휴 가격 (넣으면 위의 요금 대신 이 가격으로만 계산해요)
+            <div className="studioTier">
+              <span className="studioTier__rate">
+                <span>시간당</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1000}
+                  value={draft.partnerRate || ""}
+                  onChange={(e) => set({ partnerRate: Math.max(0, Number(e.target.value)) || 0 })}
+                  aria-label="시간당 제휴 가격"
                 />
                 <span>원</span>
               </span>

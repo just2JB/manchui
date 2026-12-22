@@ -4,6 +4,7 @@
  *   days 는 "weekday"(월~금) · "weekend"(토 · 일). 비어 있으면 매일. 공휴일은 따로 보지 않는다.
  *   startHour 가 비어 있으면 모든 시간. endHour 가 startHour 보다 작으면 다음 날까지 (22 → 6).
  * basePeople(기준 인원)을 넘으면 어느 요금이든 1명마다 시간당 extraRate 를 더한다.
+ * partnerRate(제휴 가격)가 있으면 나머지는 보지 않고 시간당 그 가격으로만 계산한다.
  */
 const isTimed = (tier) => Number.isInteger(tier.startHour) && Number.isInteger(tier.endHour);
 const covers = ({ startHour, endHour }, hour) =>
@@ -32,6 +33,7 @@ const extraFor = ({ basePeople, extraRate }, people) =>
  * 요금을 모르는 시간이 섞여 있으면 0 (일부만 더한 금액을 보여 주지 않게) */
 function costFor(room, date, startMinute, endMinute, people) {
   const firstDay = new Date(`${date}T00:00:00Z`).getUTCDay();
+  if (room.partnerRate) return Math.round((room.partnerRate * (endMinute - startMinute)) / 60);
   const extra = extraFor(room, people);
   let cost = 0;
   let at = startMinute;

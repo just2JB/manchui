@@ -72,7 +72,7 @@ function RoomCard({ room, people, busy, onAssign, pickedPlace, clubLink }) {
         </div>
         <span className="roomFinder__meta">
           {room.source === "club" ? "무료" : room.capacity ? `최대 ${room.capacity}명` : "정원 모름"}
-          {room.totalCost ? ` · ${won(room.totalCost)}` : ""}
+          {room.totalCost ? ` · ${room.partner ? "제휴 " : ""}${won(room.totalCost)}` : ""}
           {each ? ` (1인당 ${won(each)})` : ""}
         </span>
         {info ? <span className="roomFinder__meta">{info}</span> : null}

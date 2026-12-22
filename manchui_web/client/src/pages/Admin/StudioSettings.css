@@ -177,18 +177,39 @@
   color: var(--text-more);
   font-size: 0.75rem;
 }
-/* 인원별 요금 한 줄: 인원 · 요금 · 지우기 */
-.studioTier {
+/* 요금표 한 줄: 시간대 · 인원 · 요금 · 지우기 */
+.studioTier,
+.studioTier__time,
+.studioTier__rate {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
-.studioTier input:first-child {
-  width: 72px;
+/* 좁으면 시간대와 요금을 두 줄로 */
+.studioTier {
+  flex-wrap: wrap;
 }
-.studioTier input {
-  width: 110px;
+.studioTier + .studioTier {
+  margin-top: 8px;
+}
+.studioDetail .studioTier input[type="number"] {
+  flex: none;
+  width: 92px;
   text-align: right;
+}
+.studioDetail .studioTier input.studioTier__people[type="number"] {
+  width: 56px;
+}
+.studioTier select {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--box-1, #121212);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.86rem;
 }
 .studioTier span {
   white-space: nowrap;

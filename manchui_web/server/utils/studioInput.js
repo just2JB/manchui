@@ -24,15 +24,31 @@ function readStudioInfo(body) {
   return info;
 }
 
-/** 인원별 요금: 빈 칸은 버리고 인원 순으로. 같은 인원이 두 번이면 뒤의 것 */
+const MAX_TIERS = 24;
+
+/** 0~24 의 정수만. 아니면 null */
+const hour = (value) => (value !== null && value !== "" && Number.isInteger(Number(value)) && value >= 0 && value <= 24 ? Number(value) : null);
+
+/** 시간대. 시작과 끝이 다 있어야 하고, 아니면 모든 시간 */
+function readTierTime({ startHour, endHour }) {
+  const start = hour(startHour);
+  const end = hour(endHour);
+  if (start === null || end === null || start === 24 || end === 0 || start === end) return {};
+  return { startHour: start, endHour: end };
+}
+
+/** 요금표: 요금이 없는 줄은 버리고 시간대 · 인원 순으로. 시간대와 인원이 같은 줄이 두 번이면 뒤의 것 */
 function readTiers(list) {
-  const byPeople = new Map();
-  for (const item of Array.isArray(list) ? list.slice(0, 20) : []) {
-    const people = whole(item?.people, 500);
+  const rows = new Map();
+  for (const item of Array.isArray(list) ? list.slice(0, MAX_TIERS) : []) {
+    const time = readTierTime(item ?? {});
+    // 시간대만 적은 줄은 모든 인원에 쓴다
+    const people = whole(item?.people, 500) || ("startHour" in time ? 1 : 0);
     const hourlyRate = whole(item?.hourlyRate, 1_000_000);
-    if (people && hourlyRate) byPeople.set(people, { people, hourlyRate });
+    if (people && hourlyRate) rows.set(`${time.startHour}-${time.endHour}-${people}`, { people, ...time, hourlyRate });
   }
-  return [...byPeople.values()].sort((a, b) => a.people - b.people).slice(0, 8);
+  const start = (row) => row.startHour ?? -1;
+  return [...rows.values()].sort((a, b) => start(a) - start(b) || (a.endHour ?? 0) - (b.endHour ?? 0) || a.people - b.people);
 }
 
 /** 방 하나. 보내지 않은 칸은 저장된 값을 지우지 않게 뺀다 */

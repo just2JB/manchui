@@ -14,7 +14,7 @@ const { STUDIO_PRESETS } = require("../utils/studioPresets");
 const { MAX_ROOMS, whole, readRoomInput, readStudioInput } = require("../utils/studioInput");
 const { bookingMessage } = require("../utils/bookingMessage");
 const { photoVersionOf } = require("../utils/studioPhoto");
-const { rateFor } = require("../utils/roomRate");
+const { costFor } = require("../utils/roomRate");
 const { STUDIO_ADMIN_FIELDS, placeName, roomsOf, withNewKeys, attachRooms } = require("../utils/studioRooms");
 const { deleteAssets } = require("../utils/teamAssets");
 const { router: photoRouter, viewPhoto } = require("./studioPhoto");
@@ -204,7 +204,7 @@ function koreaNow() {
 }
 
 async function checkRoom({ studio, room }, { date, startHour, endHour, earliestHour, people, withMessage }) {
-  const hourlyRate = rateFor(room, people);
+  const totalCost = costFor(room, startHour * 60, endHour * 60, people);
   const result = {
     place: placeName(studio, room),
     studio: studio.name,
@@ -215,8 +215,9 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
     address: studio.address ?? "",
     indoorShoes: room.indoorShoes ?? studio.indoorShoes ?? null,
     capacity: room.capacity,
-    hourlyRate,
-    totalCost: hourlyRate * (endHour - startHour),
+    /** 시간대마다 다르면 평균 */
+    hourlyRate: Math.round(totalCost / (endHour - startHour)),
+    totalCost,
     source: studio.kakaoChannelId ? "kakao" : "naver",
     bookingUrl: buildChannelUrl(studio.kakaoChannelId) || buildBookingUrl(studio, room.bizItemId),
     /** 문자로 예약하는 곳이면 보낼 문자. 임원진에게만 */

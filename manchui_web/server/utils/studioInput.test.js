@@ -50,3 +50,19 @@ test("인원별 요금은 빈 칸을 버리고 인원 순으로 저장한다", (
   assert.deepEqual(readRoomInput({ tiers }), { tiers: [{ people: 4, hourlyRate: 14000 }, { people: 10, hourlyRate: 20000 }] });
   assert.deepEqual(readRoomInput({ tiers: [] }), { tiers: [] });
 });
+
+test("시간대별 요금: 시간대만 적으면 모든 인원, 시간이 덜 적히면 모든 시간", () => {
+  const { tiers } = readRoomInput({
+    tiers: [
+      { startHour: "22", endHour: 6, people: null, hourlyRate: 15000 },
+      { startHour: 0, endHour: 9, people: 3, hourlyRate: 6000 },
+      { startHour: 18, endHour: null, people: 2, hourlyRate: 9000 },
+      { startHour: 5, endHour: 5, people: null, hourlyRate: 1000 },
+    ],
+  });
+  assert.deepEqual(tiers, [
+    { people: 2, hourlyRate: 9000 },
+    { people: 3, startHour: 0, endHour: 9, hourlyRate: 6000 },
+    { people: 1, startHour: 22, endHour: 6, hourlyRate: 15000 },
+  ]);
+});

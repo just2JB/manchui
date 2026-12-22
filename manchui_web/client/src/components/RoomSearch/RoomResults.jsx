@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { IoCopyOutline, IoOpenOutline } from "react-icons/io5";
+import { IoCopyOutline, IoImageOutline, IoOpenOutline } from "react-icons/io5";
 import { Link } from "react-router-dom";
+import { studioPhotoSrc } from "../../api/studioApi";
 import { timeLabel } from "./roomTime";
 import "./RoomSearch.css";
 
@@ -51,24 +52,28 @@ function CopyMessage({ text, className }) {
   );
 }
 
-function RoomRow({ room, busy, onAssign, pickedPlace, clubLink }) {
+function RoomCard({ room, busy, onAssign, pickedPlace, clubLink }) {
   /** 예약을 먼저 하고 장소를 정하게, 배정할 수 있는 방은 '예약하기'를 앞세운다 */
   const canAssign = Boolean(onAssign) && room.status !== "busy";
   const info = [SHOES_LABEL[room.indoorShoes], room.address].filter(Boolean).join(" · ");
+  const photo = studioPhotoSrc({ _id: room.studioId, photoVersion: room.photoVersion });
   const linkClass = canAssign ? "roomFinder__book" : "roomFinder__link";
   return (
     <li className="roomFinder__row" data-status={room.status}>
-      <div className="roomFinder__name">
-        <strong>{room.place}</strong>
-        {room.note ? <small>{room.note}</small> : null}
-        {info ? <small>{info}</small> : null}
+      <div className="roomFinder__photo">
+        {photo ? <img src={photo} alt="" loading="lazy" /> : <IoImageOutline aria-hidden />}
       </div>
-      <span className="roomFinder__meta">
-        {room.source === "club" ? "무료" : room.capacity ? `${room.capacity}명` : "정원 모름"}
-        {room.totalCost ? ` · ${won(room.totalCost)}` : ""}
-      </span>
-      <div className="roomFinder__state">
-        <span className="roomFinder__badge">{STATUS_LABEL[room.status]}</span>
+      <div className="roomFinder__body">
+        <div className="roomFinder__title">
+          <strong>{room.place}</strong>
+          <span className="roomFinder__badge">{room.status === "unlinked" && room.bookingMessage ? "문자로 확인" : STATUS_LABEL[room.status]}</span>
+        </div>
+        <span className="roomFinder__meta">
+          {room.source === "club" ? "무료" : room.capacity ? `최대 ${room.capacity}명` : "정원 모름"}
+          {room.totalCost ? ` · ${won(room.totalCost)}` : ""}
+        </span>
+        {info ? <span className="roomFinder__meta">{info}</span> : null}
+        {room.note ? <small>{room.note}</small> : null}
         {room.otherTimes.length > 0 ? (
           <small>{room.otherTimes.map(timeLabel).join(", ")}는 비어 있음</small>
         ) : null}
@@ -158,7 +163,7 @@ export default function RoomResults({
       {rooms.length > 0 ? (
         <ul className="roomFinder__list" data-loading={loading || undefined}>
           {rooms.map((room) => (
-            <RoomRow
+            <RoomCard
               key={room.place}
               room={room}
               busy={busy}

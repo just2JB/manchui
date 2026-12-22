@@ -177,7 +177,7 @@ const AdminPracticePlace = () => {
   const [finderId, setFinderId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [flashIds, setFlashIds] = useState(() => new Set());
-  /** 배정(앞으로 연습에 장소 정하기) / 기록(달별 표·시트) / 연습실(빈 방 찾기에 쓸 지점 · 방) */
+  /** 배정(앞으로 연습에 장소 정하기) / 빈 방 찾기(달력) / 기록(달별 표·시트) / 연습실(빈 방 찾기에 쓸 지점 · 방) */
   const [view, setView] = useState("assign");
 
   const todayKey = formatDateKey(new Date());
@@ -484,6 +484,7 @@ const AdminPracticePlace = () => {
           >
             {[
               ["assign", "배정"],
+              ["search", "빈 방 찾기"],
               ["records", "기록"],
               ["studios", "연습실"],
             ].map(([value, label]) => (
@@ -518,6 +519,13 @@ const AdminPracticePlace = () => {
 
       {view === "studios" ? (
         <StudioSettings showToast={showToast} />
+      ) : view === "search" ? (
+        <RoomSearch
+          todayKey={todayKey}
+          clubLink={() => "/admin/reservation"}
+          teamsUsing={teamsUsing}
+          onOpenStudios={() => setView("studios")}
+        />
       ) : view === "records" ? (
         loading ? (
           <p className="aPlace__status">불러오는 중…</p>
@@ -535,12 +543,6 @@ const AdminPracticePlace = () => {
         )
       ) : (
         <>
-          <RoomSearch
-            todayKey={todayKey}
-            clubLink={() => "/admin/reservation"}
-            teamsUsing={teamsUsing}
-            onOpenStudios={() => setView("studios")}
-          />
           <div className="aList__tabs" role="tablist" aria-label="연습 보기">
             {[
               ["pending", "연습실 미정", pendingCount],

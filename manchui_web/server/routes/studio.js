@@ -181,6 +181,8 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
   const result = {
     place: placeName(studio, room),
     studio: studio.name,
+    studioId: String(studio._id),
+    photoVersion: photoVersionOf(studio.photoKey),
     room: room.name,
     note: room.note,
     address: studio.address ?? "",

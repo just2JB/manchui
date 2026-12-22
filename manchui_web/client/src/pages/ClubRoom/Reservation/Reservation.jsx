@@ -24,6 +24,7 @@ import {
 } from "./reservationCalendarLoading";
 import ReservationCalendarSlide from "./ReservationCalendarSlide";
 import ReservationCalendarFooter from "./ReservationCalendarFooter";
+import { WEEK_LABELS, buildMonthGrid } from "./monthGrid";
 import ReservationMonthNav from "./ReservationMonthNav";
 import { useCalendarMonthSlide } from "./useCalendarMonthSlide";
 import {
@@ -57,8 +58,6 @@ function isConsecutiveHours(hours) {
   return true;
 }
 
-const WEEK_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
-
 function formatDateKey(d) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -68,23 +67,6 @@ function formatDateKey(d) {
 
 function startOfMonth(d) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
-}
-
-function buildMonthGrid(viewMonth) {
-  const first = startOfMonth(viewMonth);
-  const year = first.getFullYear();
-  const month = first.getMonth();
-  const lastDate = new Date(year, month + 1, 0).getDate();
-  const leading = first.getDay();
-  const cells = [];
-  for (let i = 0; i < leading; i++) {
-    cells.push({ key: `pad-${i}`, date: null });
-  }
-  for (let day = 1; day <= lastDate; day++) {
-    const date = new Date(year, month, day);
-    cells.push({ key: formatDateKey(date), date });
-  }
-  return cells;
 }
 
 /** flag 가 0.25초 넘게 이어질 때만 true */

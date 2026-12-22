@@ -4,6 +4,16 @@
   border-top: 0;
   white-space: normal;
 }
+/* 표가 화면보다 넓어 옆으로 밀려도 찾기 칸은 보이는 폭에 맞춘다 */
+.aPlace__tableWrap {
+  container-type: inline-size;
+}
+.aPlace__finderRow .roomFinder {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqw;
+}
 .aPlace__find {
   flex: none;
   height: 28px;

@@ -21,6 +21,7 @@ const { router: photoRouter, viewPhoto } = require("./studioPhoto");
 const {
   isRangeFree,
   findOtherTimes,
+  isRecommended,
   splitByCapacity,
   compareRooms,
   mergeRooms,
@@ -65,6 +66,8 @@ function toStudio(doc) {
       basePeople: room.basePeople ?? null,
       extraRate: room.extraRate ?? 0,
       partnerRate: room.partnerRate ?? 0,
+      recommendFrom: room.recommendFrom ?? null,
+      recommendTo: room.recommendTo ?? null,
       note: room.note ?? "",
       enabled: room.enabled !== false,
       photoVersion: photoVersionOf(room.photoKey),
@@ -222,6 +225,7 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
     hourlyRate: Math.round(totalCost / (endHour - startHour)),
     totalCost,
     partner: Boolean(room.partnerRate),
+    recommended: isRecommended(room, people),
     source: studio.kakaoChannelId ? "kakao" : "naver",
     bookingUrl: buildChannelUrl(studio.kakaoChannelId) || buildBookingUrl(studio, room.bizItemId),
     /** 문자로 예약하는 곳이면 보낼 문자. 임원진에게만 */

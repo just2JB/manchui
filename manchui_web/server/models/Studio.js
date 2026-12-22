@@ -40,6 +40,9 @@ const studioSchema = new mongoose.Schema(
           extraRate: { type: Number, default: 0 },
           /** 제휴로 정해진 시간당 가격. 있으면 위의 요금 대신 쓴다 */
           partnerRate: { type: Number, default: 0 },
+          /** 추천 인원 (몇 명부터 · 몇 명까지). 한쪽만 있으면 그 위 · 아래 전부, 둘 다 없으면 추천 안 함 */
+          recommendFrom: { type: Number, default: null },
+          recommendTo: { type: Number, default: null },
           note: { type: String, default: "" },
           /** 쓰는 방. 꺼 두면 관리 화면과 빈 방 찾기에 나오지 않는다 */
           enabled: { type: Boolean, default: true },

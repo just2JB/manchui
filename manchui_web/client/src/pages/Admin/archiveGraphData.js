@@ -10,7 +10,7 @@ import { branchOf } from "./archiveBranches.js";
 export const GRAPH_COLORS = {
   공연: "#ff6b6b",
   활동: "#f5b94a",
-  운영: "#5aa9ff",
+  운영: "#a6d854",
   기타: "#b48cff",
   자료: "#4cc9a0",
 };

@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   isRangeFree,
   findOtherTimes,
+  isRecommended,
   splitByCapacity,
   compareRooms,
   slotsFromReservations,
@@ -88,6 +89,25 @@ test("동아리방: 예약된 시간만 차고, 비어 있으면 맨 앞", () =>
   const room = (place, status, source) => ({ place, status, source, capacity: null, hourlyRate: 0, otherTimes: [] });
   const sorted = [room("가", "free", "naver"), room("동방", "free", "club"), room("나", "busy", "club")].sort(compareRooms);
   assert.deepEqual(sorted.map((r) => r.place), ["동방", "가", "나"]);
+});
+
+test("추천 인원: 범위 안이면 추천하고, 정원보다 많아도 남기고, 빈 방 가운데 맨 앞에 둔다", () => {
+  const between = { recommendFrom: 5, recommendTo: 8 };
+  assert.deepEqual([4, 5, 8, 9].map((n) => isRecommended(between, n)), [false, true, true, false]);
+  assert.equal(isRecommended({ recommendTo: 4 }, 1), true);
+  assert.equal(isRecommended({ recommendFrom: 10 }, 40), true);
+  assert.equal(isRecommended({}, 5), false);
+
+  const rooms = [{ name: "작은 추천", capacity: 3, enabled: true, ...between }, { name: "작은 방", capacity: 3, enabled: true }];
+  assert.deepEqual(splitByCapacity([{ rooms }], 5).fit.map(({ room }) => room.name), ["작은 추천"]);
+
+  const room = (place, status, extra) => ({ place, status, capacity: 10, hourlyRate: 7000, otherTimes: [], ...extra });
+  const sorted = [
+    room("동방", "free", { source: "club" }),
+    room("찬 추천", "busy", { recommended: true }),
+    room("추천", "free", { recommended: true }),
+  ].sort(compareRooms);
+  assert.deepEqual(sorted.map((r) => r.place), ["추천", "동방", "찬 추천"]);
 });
 
 test("방 번호와 정원을 이름에서 읽는다", () => {

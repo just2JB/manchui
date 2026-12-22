@@ -120,7 +120,7 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
             />
           </label>
           <label>
-            시간당 요금
+            기본 요금 (시간당)
             <input
               type="number"
               inputMode="numeric"

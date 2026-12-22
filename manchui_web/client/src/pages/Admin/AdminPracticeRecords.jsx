@@ -10,7 +10,7 @@ import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
 import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset } from "./adminPractices";
 import { toCsv } from "./sheetCells";
-import { perPerson, rateFor, rateLabel } from "../../utils/roomRate";
+import { costFor, perPerson, rateLabel } from "../../utils/roomRate";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -79,7 +79,7 @@ const monthStart = (y, m) => `${y}-${pad2(m)}-01`;
 const monthEnd = (y, m) =>
   `${y}-${pad2(m)}-${pad2(new Date(y, m, 0).getDate())}`;
 
-/** 장소별 시간당 요금 편집. 연습실에 등록한 방은 비워 두면 그 방의 요금(인원별)을 쓴다 */
+/** 장소별 시간당 요금 편집. 연습실에 등록한 방은 비워 두면 그 방의 요금표를 쓴다 */
 function RateEditor({ placeNames, rates, roomRates, onSaved }) {
   const modal = useManchuiModal();
   const [draft, setDraft] = useState({});
@@ -354,11 +354,14 @@ const AdminPracticeRecords = ({
             ? "미정"
             : String(practice.place).trim();
           const memberCount = practice.memberCount ?? 0;
-          // 장소별로 직접 넣은 요금이 먼저, 없으면 등록한 방의 인원별 요금
-          const rate = rateByPlace.has(place)
-            ? rateByPlace.get(place)
-            : rateFor(roomByPlace.get(place) ?? {}, memberCount) || null;
-          const autoCost = rate == null ? null : Math.round(rate * hours);
+          // 장소별로 직접 넣은 요금이 먼저, 없으면 등록한 방의 요금표 (시간대 · 인원)
+          const [startHour, startMinute = 0] = start.split(":").map(Number);
+          const from = startHour * 60 + startMinute;
+          const autoCost = rateByPlace.has(place)
+            ? Math.round(rateByPlace.get(place) * hours)
+            : costFor(roomByPlace.get(place) ?? {}, from, from + Math.round(hours * 60), memberCount) || null;
+          // 시간대마다 다르면 평균
+          const rate = rateByPlace.get(place) ?? (autoCost ? Math.round(autoCost / hours) : null);
           const costManual = typeof practice.placeCost === "number";
           const cost = costManual ? practice.placeCost : autoCost;
           return {

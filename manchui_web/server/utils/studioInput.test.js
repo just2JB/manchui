@@ -83,3 +83,11 @@ test("요일별 요금: 요일만 적으면 모든 인원, 모르는 요일은 �
     { people: 1, days: "weekend", startHour: 22, endHour: 24, hourlyRate: 12000 },
   ]);
 });
+
+test("추가 인원 요금: 숫자로 바꾸고 빈칸은 없는 것으로", () => {
+  const room = readRoomInput({ basePeople: "4", extraRate: "1000" });
+  assert.deepEqual([room.basePeople, room.extraRate], [4, 1000]);
+  const empty = readRoomInput({ basePeople: null, extraRate: "" });
+  assert.deepEqual([empty.basePeople, empty.extraRate], [null, 0]);
+  assert.equal("basePeople" in readRoomInput({ name: "E2" }), false);
+});

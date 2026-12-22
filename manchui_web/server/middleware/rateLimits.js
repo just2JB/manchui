@@ -8,10 +8,17 @@ const { rateLimit } = require("express-rate-limit");
  */
 const WINDOW_MS = 15 * 60 * 1000;
 
-function makeLimiter({ limit, failedOnly = false, message, keyGenerator }) {
+/** 다음 요청까지 기다릴 초. 제한을 세지 않은 요청은 0 */
+function waitSeconds(req) {
+  const resetTime = req.rateLimit?.resetTime;
+  return resetTime ? Math.max(0, Math.ceil((resetTime.getTime() - Date.now()) / 1000)) : 0;
+}
+
+function makeLimiter({ limit, windowMs = WINDOW_MS, failedOnly = false, message, keyGenerator, skip }) {
   return rateLimit({
-    windowMs: WINDOW_MS,
+    windowMs,
     limit,
+    ...(skip ? { skip } : {}),
     ...(keyGenerator ? { keyGenerator } : {}),
     skipSuccessfulRequests: failedOnly,
     standardHeaders: "draft-7",
@@ -19,6 +26,7 @@ function makeLimiter({ limit, failedOnly = false, message, keyGenerator }) {
     handler: (req, res) => {
       res.status(429).json({
         message: message || "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        waitSeconds: waitSeconds(req),
       });
     },
   });
@@ -83,10 +91,12 @@ const linkPreviewLimiter = makeLimiter({
   keyGenerator: (req) => `preview:${req.userId}`,
 });
 
-/** 빈 방 찾기: 한 사람이 60번 / 15분 (서버가 네이버 · 카카오톡 채널에 대신 묻는다). requireAuth 뒤에 둔다 */
+/** 빈 방 찾기: 한 사람이 1번 / 10초, 임원진은 제한 없음 (서버가 네이버 · 카카오톡 채널에 대신 묻는다). req.isExecutive 를 정한 뒤에 둔다 */
 const roomFindLimiter = makeLimiter({
-  limit: 60,
-  message: "너무 많이 찾았어요. 잠시 후 다시 시도해 주세요.",
+  limit: 1,
+  windowMs: 10 * 1000,
+  skip: (req) => req.isExecutive === true,
+  message: "10초에 한 번만 찾을 수 있어요. 잠시 후 다시 눌러 주세요.",
   keyGenerator: (req) => `rooms:${req.userId}`,
 });
 
@@ -102,4 +112,5 @@ module.exports = {
   joinCheckLimiter,
   linkPreviewLimiter,
   roomFindLimiter,
+  waitSeconds,
 };

@@ -183,6 +183,49 @@
   color: var(--text-primary);
 }
 
+.teamPracticeRooms {
+  margin-top: 10px;
+}
+.teamPracticeRooms__form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.teamPracticeRooms__people {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-more);
+  font-size: 0.84rem;
+}
+.teamPracticeRooms__people input {
+  width: 64px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+.teamPracticeRooms__find {
+  flex: 1;
+  height: 40px;
+  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
+  border-radius: var(--club-radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.teamPracticeRooms__find:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .teamPracticeEdit__members {
   margin: 0;
   font-size: 0.84rem;

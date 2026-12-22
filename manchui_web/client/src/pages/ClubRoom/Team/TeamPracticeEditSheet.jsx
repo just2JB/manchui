@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import apiClient from "../../../api/apiClient";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "./teamUtils";
+import TeamPracticeRooms from "./TeamPracticeRooms";
 import {
   formatDateKey,
   formatPracticeTimeDisplay,
@@ -217,6 +218,14 @@ const TeamPracticeEditSheet = ({
               ))}
             </div>
           ) : null}
+          <TeamPracticeRooms
+            dateKey={dateKey}
+            time={practice.time}
+            attendeeCount={attendeeNames.length}
+            place={place.trim()}
+            busy={busy}
+            onPick={setPlace}
+          />
         </div>
 
         {attendeeNames.length > 0 ? (

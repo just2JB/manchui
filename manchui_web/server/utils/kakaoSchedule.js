@@ -14,9 +14,14 @@ const WEEK = "일월화수목금토";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_MIN = 24 * 60;
 const SLOT = 30;
+/** 전날 글이 없으면 이 시각 전은 자정을 넘긴 예약이 있는지 알 수 없다 */
+const NIGHT_END = 6 * 60;
 const TITLE_RANGE = /(\d{1,2})\s*\/\s*(\d{1,2})\s*[-~–]\s*(\d{1,2})\s*\/\s*(\d{1,2})/;
 const DAY_HEAD = /^\[\s*(\d{1,2})\s*일\s*([일월화수목금토])(?:요일)?\s*\]$/;
 const BOOKING = /^(\d{1,2})(?::(\d{2}))?\s*시?\s*[-~–]\s*(\d{1,2})(?::(\d{2}))?\s*시(?!\s*(?:\d|반))/;
+/** 첫 시간 뒤에 또 적힌 시간: "13-15시, 17-19시" */
+const MORE_TIME = /\d\s*(?:시\s*)?[-~–]\s*\d|\d\s*시|\d:\d{2}/;
+const UNREADABLE = "소식에 읽지 못한 예약이 있어요. 채널에서 직접 확인해 주세요.";
 
 /** 채널 주소 → 채널 id (아니면 null). id 만 쓰고 받은 주소로 접속하지 않는다 */
 function parseChannelUrl(raw) {
@@ -69,6 +74,8 @@ function readDay(body, dateKey) {
   const weekday = WEEK[new Date(time).getUTCDay()];
   let inside = false;
   let found = false;
+  /** 그 날짜 칸이 구분선으로 끝난 뒤. 보통 안내 글이지만 예약이 또 적혀 있으면 놓치지 않는다 */
+  let closed = false;
   const bookings = [];
   for (const raw of body.split(/\r?\n/)) {
     const line = raw.trim();
@@ -76,15 +83,21 @@ function readDay(body, dateKey) {
     if (head) {
       inside = Number(head[1]) === day && head[2] === weekday;
       found ||= inside;
+      closed = false;
       continue;
     }
-    if (/^[-─━=_]{3,}$/.test(line)) inside = false;
+    if (inside && /^[-─━=_]{3,}$/.test(line)) {
+      inside = false;
+      closed = true;
+      continue;
+    }
+    if (closed && BOOKING.test(line)) throw new RoomSourceError("format", UNREADABLE);
     if (!inside || !line) continue;
     const match = line.match(BOOKING);
     const start = match ? Number(match[1]) * 60 + Number(match[2] ?? 0) : NaN;
     let end = match ? Number(match[3]) * 60 + Number(match[4] ?? 0) : NaN;
-    if (!(start < DAY_MIN && end <= DAY_MIN)) {
-      throw new RoomSourceError("format", "소식에 읽지 못한 예약이 있어요. 채널에서 직접 확인해 주세요.");
+    if (!(start < DAY_MIN && end <= DAY_MIN) || MORE_TIME.test(line.slice(match[0].length))) {
+      throw new RoomSourceError("format", UNREADABLE);
     }
     if (end <= start) end += DAY_MIN;
     bookings.push({ start, end });
@@ -92,33 +105,48 @@ function readDay(body, dateKey) {
   return found ? bookings : null;
 }
 
-/** 방 이름이 제목에 있고 그 날짜를 담은 글에서 하루 예약을 읽는다 */
-function findDay(posts, roomName, dateKey) {
+/** 이름이 다른 글자 · 숫자에 붙지 않고 적혀 있는지 ("A" 가 "AB" 에, "803" 이 "1803" 에 맞지 않게) */
+function namesRoom(text, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(text);
+}
+
+/**
+ * 방 이름이 제목에 있고 그 날짜를 담은 글에서 하루 예약을 읽는다.
+ * 같은 연습실의 다른 방(otherRooms) 이름도 제목에 있으면 어느 방 글인지 알 수 없어 쓰지 않는다
+ */
+function findDay(posts, roomName, dateKey, otherRooms) {
+  const others = otherRooms.filter((name) => name !== roomName && !namesRoom(roomName, name));
   for (const post of posts) {
     if (!titleCovers(post.title, dateKey)) continue;
     // 날짜 부분의 숫자를 방 이름으로 잘못 보지 않게 뺀다
-    if (!post.title.replace(TITLE_RANGE, " ").toLowerCase().includes(roomName.toLowerCase())) continue;
+    const title = post.title.replace(TITLE_RANGE, " ");
+    if (!namesRoom(title, roomName) || others.some((name) => namesRoom(title, name))) continue;
     const bookings = readDay(post.body, dateKey);
     if (bookings) return { bookings, updatedAt: post.updatedAt };
   }
   return null;
 }
 
-/** 하루 시간표 → { slots: [{ start, free }], updatedAt(글을 고친 때) } */
-function readRoomDay(posts, roomName, dateKey) {
-  const today = findDay(posts, roomName, dateKey);
+/**
+ * 하루 시간표 → { slots: [{ start, free }], updatedAt(글을 고친 때), unsureUntil }
+ * unsureUntil: 전날 글이 없어서 예약이 있는지 알 수 없는 새벽의 끝 (분). 그 전은 비어 있다고 하지 않는다
+ */
+function readRoomDay(posts, roomName, dateKey, otherRooms = []) {
+  const today = findDay(posts, roomName, dateKey, otherRooms);
   if (!today) throw new RoomSourceError("empty", "소식에 이 날짜의 스케줄이 없는 방이 있어요.");
   // 전날 밤에 시작해 자정을 넘긴 예약
-  const before = findDay(posts, roomName, new Date(toTime(dateKey) - DAY_MS).toISOString().slice(0, 10));
+  const before = findDay(posts, roomName, new Date(toTime(dateKey) - DAY_MS).toISOString().slice(0, 10), otherRooms);
+  const unsureUntil = before ? 0 : NIGHT_END;
   const bookings = [
     ...today.bookings,
     ...(before?.bookings ?? []).map(({ start, end }) => ({ start: start - DAY_MIN, end: end - DAY_MIN })),
   ];
   const slots = Array.from({ length: DAY_MIN / SLOT }, (_, i) => {
     const start = i * SLOT;
-    return { start, free: !bookings.some((b) => b.start < start + SLOT && start < b.end) };
+    return { start, free: start >= unsureUntil && !bookings.some((b) => b.start < start + SLOT && start < b.end) };
   });
-  return { slots, updatedAt: today.updatedAt };
+  return { slots, updatedAt: today.updatedAt, unsureUntil };
 }
 
 module.exports = { parseChannelUrl, buildChannelUrl, parsePosts, readRoomDay };

@@ -41,7 +41,7 @@ test("글에 없는 날짜 · 방, 요일이 다른 옛 글은 빈 방으로 보
 });
 
 test("읽지 못한 줄이 있으면 오류로 끝내고 이름을 담지 않는다", () => {
-  for (const line of ["저녁 김** 님", "휴무", "19-21 김** 님", "19-21시 30분 김** 님", "19-21시반 김** 님", "25-27시 김** 님"]) {
+  for (const line of ["저녁 김** 님", "휴무", "19-21 김** 님", "19-21시 30분 김** 님", "19-21시반 김** 님", "25-27시 김** 님", "13-15시, 17-19시 김** 님", "13-15시 김** 님 (15-17시 연장)", "13-15시 / 19시~21시 김** 님"]) {
     const list = parsePosts({ items: [post("803 12/21 - 12/27", `[ 21일 월요일 ]\n${line}`)] });
     assert.throws(
       () => readRoomDay(list, "803", "2026-12-21"),
@@ -60,4 +60,37 @@ test("자정을 넘긴 예약과 30분 단위, 해를 넘기는 주", () => {
   assert.equal(free(list, "803", "2027-01-01", 2, 4), true);
   assert.equal(free(list, "803", "2027-01-01", 18, 19), true);
   assert.equal(free(list, "803", "2027-01-01", 19, 20), false);
+});
+
+test("제목에 다른 방 이름이 같이 있거나 이름이 일부만 겹치는 글은 쓰지 않는다", () => {
+  const day = (line) => `[ 21일 월요일 ]\n${line}`;
+  const list = parsePosts({
+    items: [
+      post("댄스스튜디오 803 Blanc 12/21 - 12/27", day("9-10시 김** 님")),
+      post("1803 12/21 - 12/27", day("10-11시 김** 님")),
+      post("803 12/21 - 12/27", day("19-21시 김** 님")),
+    ],
+  });
+  const slots = readRoomDay(list, "803", "2026-12-21", ["803", "Blanc"]).slots;
+  assert.equal(isRangeFree(slots, 19 * 60, 21 * 60), false);
+  assert.equal(isRangeFree(slots, 9 * 60, 11 * 60), true);
+  assert.throws(() => readRoomDay(list, "Blanc", "2026-12-21", ["803", "Blanc"]), { kind: "empty" });
+  // 방 이름이 다른 방 이름을 품고 있으면 긴 이름의 글은 그 방 것이다
+  const both = readRoomDay(list, "803 Blanc", "2026-12-21", ["803", "803 Blanc"]).slots;
+  assert.equal(isRangeFree(both, 9 * 60, 10 * 60), false);
+});
+
+test("구분선 아래에 예약이 또 있으면 빈 방으로 보지 않는다. 안내 글은 괜찮다", () => {
+  const list = (tail) => parsePosts({ items: [post("803 12/21 - 12/27", `[ 21일 월요일 ]\n13-15시 김** 님\n-----\n${tail}`)] });
+  assert.throws(() => readRoomDay(list("19-21시 이** 님"), "803", "2026-12-21"), { kind: "format" });
+  assert.equal(free(list("예약은 채팅으로 문의해 주세요"), "803", "2026-12-21", 19, 21), true);
+  assert.equal(free(list("[ 22일 화요일 ]\n19-21시 이** 님"), "803", "2026-12-21", 19, 21), true);
+});
+
+test("전날 글이 없으면 새벽은 비어 있다고 하지 않는다", () => {
+  const monday = readRoomDay(posts, "803", "2026-12-21");
+  assert.equal(monday.unsureUntil, 6 * 60);
+  assert.equal(isRangeFree(monday.slots, 60, 180), false);
+  assert.equal(isRangeFree(monday.slots, 6 * 60, 8 * 60), true);
+  assert.equal(readRoomDay(posts, "803", "2026-12-22").unsureUntil, 0);
 });

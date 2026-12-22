@@ -53,9 +53,9 @@ function createKakaoChannelClient({ fetchImpl = (...args) => fetch(...args), now
   }
 
   return {
-    /** 방 하나의 하루 시간표 → { slots, updatedAt } */
-    async fetchSchedule(channelId, roomName, date) {
-      return readRoomDay(await fetchPosts(channelId), roomName, date);
+    /** 방 하나의 하루 시간표 → { slots, updatedAt, unsureUntil }. otherRooms: 같은 연습실의 방 이름들 */
+    async fetchSchedule(channelId, roomName, date, otherRooms) {
+      return readRoomDay(await fetchPosts(channelId), roomName, date, otherRooms);
     },
   };
 }

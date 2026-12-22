@@ -1,9 +1,10 @@
 const express = require("express");
 const Reservation = require("../models/Reservation");
 const Studio = require("../models/Studio");
+const User = require("../models/User");
 const requireAuth = require("../middleware/requireAuth");
 const requireExecutive = require("../middleware/requireExecutive");
-const { roomFindLimiter } = require("../middleware/rateLimits");
+const { roomFindLimiter, waitSeconds } = require("../middleware/rateLimits");
 const { naverBooking } = require("../services/naverBookingClient");
 const { kakaoChannel } = require("../services/kakaoChannelClient");
 const { parseBookingUrl, buildBookingUrl } = require("../utils/naverBooking");
@@ -21,7 +22,7 @@ const {
 
 const router = express.Router();
 /** 빈 방 찾기는 로그인한 부원도 쓴다. 나머지(연습실 관리)는 임원진 전용 */
-router.post("/find", requireAuth, roomFindLimiter, findRooms);
+router.post("/find", requireAuth, markExecutive, roomFindLimiter, findRooms);
 router.use(requireExecutive);
 
 const MAX_ROOMS = 60;
@@ -218,7 +219,12 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
   try {
     let slots;
     if (studio.kakaoChannelId) {
-      ({ slots, updatedAt: result.updatedAt } = await kakaoChannel.fetchSchedule(studio.kakaoChannelId, room.name, date));
+      const names = studio.rooms.map(({ name }) => name);
+      const schedule = await kakaoChannel.fetchSchedule(studio.kakaoChannelId, room.name, date, names);
+      ({ slots, updatedAt: result.updatedAt } = schedule);
+      if (startHour * 60 < schedule.unsureUntil) {
+        throw new RoomSourceError("empty", "전날 스케줄이 없어 새벽 시간을 확인하지 못한 방이 있어요.");
+      }
     } else {
       slots = await naverBooking.fetchSchedule(studio, room.bizItemId, date);
     }
@@ -255,6 +261,18 @@ async function checkClubRoom({ date, startHour, endHour, earliestHour }) {
 }
 
 /** 날짜 · 시간 · 인원으로 방 찾기 */
+/** 부원에게만 요청 제한을 걸기 위해 임원진인지 확인한다 */
+async function markExecutive(req, res, next) {
+  try {
+    const user = await User.findById(req.userId).select("position").lean();
+    if (!user) return res.status(401).json({ message: "사용자를 찾을 수 없습니다." });
+    req.isExecutive = user.position === "임원진";
+  } catch (error) {
+    return fail(res, error);
+  }
+  next();
+}
+
 async function findRooms(req, res) {
   try {
     const date = String(req.body?.date ?? "");
@@ -283,6 +301,7 @@ async function findRooms(req, res) {
       tooSmall,
       studioCount: studios.length,
       checkedAt: new Date(),
+      waitSeconds: waitSeconds(req),
     });
   } catch (error) {
     fail(res, error);

@@ -23,7 +23,7 @@ const stampLabel = (time) =>
     hourCycle: "h23",
   }).replace(/^(\d+)\.\s*(\d+)\.\s*/, "$1/$2 ");
 
-function RoomRow({ room, busy, onAssign, clubLink }) {
+function RoomRow({ room, busy, onAssign, pickedPlace, clubLink }) {
   return (
     <li className="roomFinder__row" data-status={room.status}>
       <div className="roomFinder__name">
@@ -45,7 +45,8 @@ function RoomRow({ room, busy, onAssign, clubLink }) {
       </div>
       <div className="roomFinder__actions">
         {room.source === "club" ? (
-          <Link className="roomFinder__link" to={clubLink}>
+          // 고르는 화면에서는 아직 저장하지 않은 장소가 사라지지 않게 새 탭으로 연다
+          <Link className="roomFinder__link" to={clubLink} target={pickedPlace === undefined ? undefined : "_blank"}>
             동방 예약
           </Link>
         ) : room.bookingUrl ? (
@@ -55,8 +56,13 @@ function RoomRow({ room, busy, onAssign, clubLink }) {
           </a>
         ) : null}
         {onAssign && room.status !== "busy" ? (
-          <button type="button" className="aPlace__apply" onClick={() => onAssign(room.place)} disabled={busy}>
-            배정
+          <button
+            type="button"
+            className="roomFinder__assign"
+            onClick={() => onAssign(room.place)}
+            disabled={busy || pickedPlace === room.place}
+          >
+            {pickedPlace === undefined ? "배정" : pickedPlace === room.place ? "선택됨" : "선택"}
           </button>
         ) : null}
       </div>
@@ -65,11 +71,21 @@ function RoomRow({ room, busy, onAssign, clubLink }) {
 }
 
 /**
- * 빈 방 찾기 결과. 관리자의 연습별 찾기와 직접 검색(관리자 · 부원)이 같이 쓴다.
+ * 빈 방 찾기 결과. 관리자의 연습별 찾기, 팀의 연습 수정, 직접 검색(관리자 · 부원)이 같이 쓴다.
  * takenBy(place): 같은 시간에 그 방을 이미 배정받은 우리 팀 이름들. onAssign 이 없으면 배정 버튼을 숨긴다.
+ * pickedPlace: 바로 배정하지 않고 고르기만 하는 화면에서 지금 고른 장소
  * clubLink: 동방을 예약할 화면. onOpenStudios(연습실 등록)가 없으면 연결 안 된 방도 보여 주지 않는다
  */
-export default function RoomResults({ state, people, busy, takenBy, onAssign, onOpenStudios, clubLink }) {
+export default function RoomResults({
+  state,
+  people,
+  busy,
+  takenBy,
+  onAssign,
+  pickedPlace,
+  onOpenStudios,
+  clubLink,
+}) {
   const { loading, data, error } = state;
   // 추천 순서는 서버가 정한다. 같은 시간에 우리 다른 팀이 쓰는 방만 뒤로 보낸다
   const rooms = (data?.rooms ?? [])
@@ -102,7 +118,14 @@ export default function RoomResults({ state, people, busy, takenBy, onAssign, on
       {rooms.length > 0 ? (
         <ul className="roomFinder__list" data-loading={loading || undefined}>
           {rooms.map((room) => (
-            <RoomRow key={room.place} room={room} busy={busy} onAssign={onAssign} clubLink={clubLink} />
+            <RoomRow
+              key={room.place}
+              room={room}
+              busy={busy}
+              onAssign={onAssign}
+              pickedPlace={pickedPlace}
+              clubLink={clubLink}
+            />
           ))}
         </ul>
       ) : null}

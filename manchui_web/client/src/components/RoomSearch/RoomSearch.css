@@ -1,4 +1,4 @@
-/* 빈 방 찾기: 관리자 화면과 마이페이지가 같이 쓴다. 색은 각 화면의 값을 따른다 */
+/* 빈 방 찾기: 관리자 화면, 팀의 연습 수정, 마이페이지가 같이 쓴다. 색은 각 화면의 값을 따른다 */
 .roomFinder,
 .roomSearch {
   --rf-line: var(--admin-line, rgba(var(--club-ink-rgb, 255, 255, 255), 0.12));
@@ -112,9 +112,6 @@
   justify-content: flex-end;
   gap: 10px;
 }
-.roomFinder__actions .aPlace__apply {
-  height: 34px;
-}
 .roomFinder__link {
   display: inline-flex;
   align-items: center;
@@ -160,7 +157,8 @@
 .roomSearch__form input[type="number"] {
   width: 84px;
 }
-.roomSearch__submit {
+.roomSearch__submit,
+.roomFinder__assign {
   height: 40px;
   padding: 0 16px;
   border: 0;
@@ -172,9 +170,39 @@
   font-weight: 700;
   cursor: pointer;
 }
-.roomSearch__submit:disabled {
+.roomSearch__submit {
+  min-width: 100px;
+}
+.roomFinder__assign {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+}
+.roomSearch__submit:disabled,
+.roomFinder__assign:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* 연습 수정 창처럼 좁은 곳 */
+.roomFinder--narrow {
+  margin-top: 10px;
+  padding: 0;
+  background: transparent;
+}
+.roomFinder--narrow .roomFinder__list {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.roomFinder--narrow .roomFinder__row {
+  padding: 10px 0;
+}
+.roomFinder--narrow .roomFinder__meta {
+  text-align: right;
+}
+.roomFinder--narrow .roomFinder__assign {
+  border: 1px solid var(--rf-line);
+  background: transparent;
+  color: var(--text-primary);
 }
 
 @media (max-width: 720px) {

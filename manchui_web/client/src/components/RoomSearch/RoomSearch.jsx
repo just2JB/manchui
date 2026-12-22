@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { IoClose } from "react-icons/io5";
-import { findRooms } from "../../api/studioApi";
 import RoomResults from "./RoomResults";
 import { timeLabel } from "./roomTime";
+import { useRoomFind } from "./useRoomFind";
 import "./RoomSearch.css";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -23,12 +23,9 @@ export default function RoomSearch({ todayKey, clubLink, teamsUsing, onOpenStudi
   const [startHour, setStartHour] = useState(19);
   const [endHour, setEndHour] = useState(21);
   const [people, setPeople] = useState("");
-  const [state, setState] = useState({ loading: false, data: null, error: "" });
+  const { state, wait, find, clear } = useRoomFind();
   /** 지금 보이는 결과를 찾은 조건. 입력을 고쳐도 결과는 이 조건 그대로다 */
   const [asked, setAsked] = useState(null);
-  const requestRef = useRef(null);
-
-  useEffect(() => () => requestRef.current?.abort(), []);
 
   const changeStart = (hour) => {
     // 길이를 지키면서 옮긴다 (자정을 넘으면 24시까지)
@@ -36,35 +33,20 @@ export default function RoomSearch({ todayKey, clubLink, teamsUsing, onOpenStudi
     setStartHour(hour);
   };
 
-  const search = async (event) => {
+  const search = (event) => {
     event.preventDefault();
-    requestRef.current?.abort();
     const query = { date, startHour, endHour, people: Number(people) };
     setAsked(query);
     if (date === todayKey && startHour <= new Date().getHours()) {
-      setState({ loading: false, data: null, error: "이미 지난 시간이에요. 시작 시간을 바꿔 주세요." });
+      clear("이미 지난 시간이에요. 시작 시간을 바꿔 주세요.");
       return;
     }
-    const controller = new AbortController();
-    requestRef.current = controller;
-    setState({ loading: true, data: null, error: "" });
-    try {
-      const data = await findRooms(query, controller.signal);
-      if (!controller.signal.aborted) setState({ loading: false, data, error: "" });
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setState({
-        loading: false,
-        data: null,
-        error: err.response?.data?.message || "빈 방을 찾지 못했습니다.",
-      });
-    }
+    void find(query);
   };
 
   const close = () => {
-    requestRef.current?.abort();
+    clear();
     setAsked(null);
-    setState({ loading: false, data: null, error: "" });
   };
 
   return (
@@ -107,8 +89,8 @@ export default function RoomSearch({ todayKey, clubLink, teamsUsing, onOpenStudi
             required
           />
         </label>
-        <button type="submit" className="roomSearch__submit" disabled={state.loading}>
-          빈 방 찾기
+        <button type="submit" className="roomSearch__submit" disabled={state.loading || wait > 0}>
+          {wait > 0 ? `${wait}초 뒤 가능` : "빈 방 찾기"}
         </button>
       </form>
 

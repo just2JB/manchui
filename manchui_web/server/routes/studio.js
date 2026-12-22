@@ -64,6 +64,7 @@ function toStudio(doc) {
       tiers: room.tiers ?? [],
       basePeople: room.basePeople ?? null,
       extraRate: room.extraRate ?? 0,
+      partnerRate: room.partnerRate ?? 0,
       note: room.note ?? "",
       enabled: room.enabled !== false,
       photoVersion: photoVersionOf(room.photoKey),
@@ -220,6 +221,7 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
     /** 시간마다 다르면 평균 */
     hourlyRate: Math.round(totalCost / (endHour - startHour)),
     totalCost,
+    partner: Boolean(room.partnerRate),
     source: studio.kakaoChannelId ? "kakao" : "naver",
     bookingUrl: buildChannelUrl(studio.kakaoChannelId) || buildBookingUrl(studio, room.bizItemId),
     /** 문자로 예약하는 곳이면 보낼 문자. 임원진에게만 */

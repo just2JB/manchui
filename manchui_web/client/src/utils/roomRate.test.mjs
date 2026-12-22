@@ -90,11 +90,19 @@ test("기준 인원을 넘으면 1명마다 시간당 요금을 더한다", () =
   assert.equal(costFor({ basePeople: 4, extraRate: 1000 }, "2026-12-23", 17 * 60, 19 * 60, 10), 0);
 });
 
+test("제휴 가격이 있으면 인원 · 시간대와 상관없이 그 가격으로만 계산한다", () => {
+  const partner = { ...timed, basePeople: 5, extraRate: 2000, partnerRate: 6000 };
+  assert.deepEqual([1, 5, 20].map((n) => costFor(partner, "2026-12-26", 21 * 60, 23 * 60, n)), [12000, 12000, 12000]);
+  assert.equal(costFor(partner, "2026-12-23", 18 * 60, 19 * 60 + 30, 3), 9000);
+  assert.equal(costFor({ partnerRate: 6000 }, "2026-12-23", 600, 660, 3), 6000);
+});
+
 test("요금 표시", () => {
   assert.equal(rateLabel(room), "시간당 12,000~20,000원");
   assert.equal(rateLabel({ hourlyRate: 10000, tiers: [] }), "시간당 10,000원");
   assert.equal(rateLabel(timed), "시간당 7,000~18,000원");
   assert.equal(rateLabel({ hourlyRate: 10000, basePeople: 4, extraRate: 1000 }), "시간당 10,000원 (4명까지)");
+  assert.equal(rateLabel({ hourlyRate: 10000, basePeople: 4, extraRate: 1000, partnerRate: 8000 }), "제휴 시간당 8,000원");
   assert.equal(rateLabel({ hourlyRate: 0 }), "");
 });
 

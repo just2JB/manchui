@@ -84,6 +84,11 @@ test("요일별 요금: 요일만 적으면 모든 인원, 모르는 요일은 �
   ]);
 });
 
+test("제휴 가격: 숫자로 바꾸고 빈칸은 없는 것으로", () => {
+  assert.equal(readRoomInput({ partnerRate: "8000" }).partnerRate, 8000);
+  assert.equal(readRoomInput({ partnerRate: null }).partnerRate, 0);
+});
+
 test("추가 인원 요금: 숫자로 바꾸고 빈칸은 없는 것으로", () => {
   const room = readRoomInput({ basePeople: "4", extraRate: "1000" });
   assert.deepEqual([room.basePeople, room.extraRate], [4, 1000]);

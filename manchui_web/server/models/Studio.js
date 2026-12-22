@@ -38,6 +38,8 @@ const studioSchema = new mongoose.Schema(
           /** 기준 인원을 넘으면 1명마다 시간당 더 내는 요금 */
           basePeople: { type: Number, default: null },
           extraRate: { type: Number, default: 0 },
+          /** 제휴로 정해진 시간당 가격. 있으면 위의 요금 대신 쓴다 */
+          partnerRate: { type: Number, default: 0 },
           note: { type: String, default: "" },
           /** 쓰는 방. 꺼 두면 관리 화면과 빈 방 찾기에 나오지 않는다 */
           enabled: { type: Boolean, default: true },

@@ -39,7 +39,6 @@ const TeamPracticeEditSheet = ({
   /** 팀 멤버 (참석 멤버 이름 표시용) */
   teamMembers = [],
   /** 이전에 쓴 장소 (빠른 선택) */
-  placeSuggestions = [],
   onClose,
   onSaved,
   onDeleted,
@@ -198,26 +197,6 @@ const TeamPracticeEditSheet = ({
               disabled={busy}
             />
           </div>
-          {placeSuggestions.length > 0 ? (
-            <div className="teamPracticeEdit__chips" aria-label="최근 장소">
-              {placeSuggestions.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={[
-                    "teamPracticeEdit__chip",
-                    place.trim() === value ? "teamPracticeEdit__chip--on" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  onClick={() => setPlace(value)}
-                  disabled={busy}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
-          ) : null}
           <TeamPracticeRooms
             dateKey={dateKey}
             time={practice.time}

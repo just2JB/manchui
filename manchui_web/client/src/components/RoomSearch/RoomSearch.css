@@ -112,6 +112,14 @@
   justify-content: flex-end;
   gap: 10px;
 }
+button.roomFinder__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .roomFinder__link {
   display: inline-flex;
   align-items: center;
@@ -158,6 +166,7 @@
   width: 84px;
 }
 .roomSearch__submit,
+.roomFinder__book,
 .roomFinder__assign {
   height: 40px;
   padding: 0 16px;
@@ -173,10 +182,24 @@
 .roomSearch__submit {
   min-width: 100px;
 }
+.roomFinder__book,
 .roomFinder__assign {
-  flex: none;
+  box-sizing: border-box;
   height: 34px;
   padding: 0 12px;
+  white-space: nowrap;
+}
+.roomFinder__book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+}
+.roomFinder__assign {
+  border: 1px solid var(--rf-line);
+  background: transparent;
+  color: var(--text-primary);
 }
 .roomSearch__submit:disabled,
 .roomFinder__assign:disabled {
@@ -199,10 +222,17 @@
 .roomFinder--narrow .roomFinder__meta {
   text-align: right;
 }
-.roomFinder--narrow .roomFinder__assign {
-  border: 1px solid var(--rf-line);
-  background: transparent;
-  color: var(--text-primary);
+.roomFinder--narrow .roomFinder__book {
+  background: var(--text-primary);
+  color: var(--background-dark);
+}
+.roomFinder--narrow .roomFinder__actions--assign {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+.roomFinder--narrow .roomFinder__actions--assign > * {
+  flex: 1;
+  height: 38px;
 }
 
 @media (max-width: 720px) {
@@ -228,6 +258,14 @@
   }
   .roomFinder__meta {
     text-align: right;
+  }
+  .roomFinder__actions--assign {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+  .roomFinder__actions--assign > * {
+    flex: 1;
+    height: 38px;
   }
   /* 16px: iOS 에서 입력할 때 화면이 확대되지 않게 */
   .roomSearch__form input,

@@ -65,10 +65,9 @@ function rangesOverlap(a, b) {
 }
 
 /**
- * 장소 고르기: 이 팀 지난번 장소 → 자주 쓴 장소 칩, 직접 입력, Enter 로 적용
+ * 장소 직접 입력, Enter 로 적용
  */
 function PlacePicker({
-  suggestions,
   initial = "",
   onApply,
   onCancel,
@@ -85,23 +84,6 @@ function PlacePicker({
 
   return (
     <div className="aPlace__picker">
-      {suggestions.length > 0 ? (
-        <div className="aPlace__chips">
-          {suggestions.map(({ place, hint }) => (
-            <button
-              key={place}
-              type="button"
-              className="aPlace__chip"
-              onClick={() => onApply(place)}
-              disabled={busy}
-              title={`${place}(으)로 바로 지정`}
-            >
-              {place}
-              {hint ? <span className="aPlace__chipHint">{hint}</span> : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
       <div className="aPlace__inputRow">
         <input
           ref={inputRef}
@@ -121,6 +103,7 @@ function PlacePicker({
             if (event.key === "Escape") onCancel?.();
           }}
           placeholder="장소 직접 입력 후 Enter"
+          autoComplete="off"
           maxLength={40}
           disabled={busy}
         />
@@ -163,7 +146,6 @@ const AdminPracticePlace = () => {
   const queryClient = useQueryClient();
   const query = useAdminPractices();
   const practices = query.data?.practices ?? EMPTY;
-  const places = query.data?.places ?? EMPTY;
   /** 장소별 시간당 요금 [{ place, hourlyRate }] */
   const placeRates = query.data?.placeRates ?? EMPTY;
   const pinnedTeamIds = query.data?.pinnedTeamIds ?? EMPTY;
@@ -225,23 +207,6 @@ const AdminPracticePlace = () => {
         ),
     [enriched, todayKey],
   );
-
-  // 팀마다 지난번(오늘 이전) 연습 장소. 지난 기록이 없으면 이미 잡힌 앞으로의 장소라도
-  const lastPlaceByTeam = useMemo(() => {
-    const map = new Map();
-    const withPlace = enriched.filter((practice) => !isUnset(practice.place));
-    const past = withPlace
-      .filter((practice) => practice.dateKey < todayKey)
-      .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
-    const future = withPlace
-      .filter((practice) => practice.dateKey >= todayKey)
-      .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
-    for (const practice of [...past, ...future]) {
-      if (!map.has(practice.teamId))
-        map.set(practice.teamId, String(practice.place).trim());
-    }
-    return map;
-  }, [enriched, todayKey]);
 
   // 같은 날 같은 장소, 시간이 겹치는 연습
   const conflictsById = useMemo(() => {
@@ -319,17 +284,6 @@ const AdminPracticePlace = () => {
     return list;
   }, [visible]);
 
-  // 칩 순서: 이 팀 지난번 장소(있으면 맨 앞) → 자주 쓴 장소
-  const suggestionsFor = (teamId) => {
-    const last = teamId ? lastPlaceByTeam.get(teamId) : null;
-    const list = [];
-    if (last) list.push({ place: last, hint: "지난번" });
-    for (const { place } of places) {
-      if (place !== last) list.push({ place, hint: "" });
-    }
-    return list.slice(0, 10);
-  };
-
   /** 같은 시간에 그 방을 이미 배정받은 다른 팀. practice 는 { _id, dateKey, range } 만 있으면 된다 */
   const teamsUsing = (practice, place) => [
     ...new Set(
@@ -405,11 +359,6 @@ const AdminPracticePlace = () => {
           placeAssignedAt: res.data?.placeAssignedAt ?? null,
           placeAssignedBy: res.data?.placeAssignedBy ?? null,
         });
-      }
-      if (count > 0 && !isUnset(saved) && !places.some((item) => item.place === saved)) {
-        await patchData((prev) => ({
-          places: [...prev.places, { place: saved, count }],
-        }));
       }
       // 덜 바뀌었으면 그사이 지워진 연습일 수 있어 목록을 다시 받는다 (이미 미정이던 연습도 세지 않는다)
       const missing = ids.length - count;
@@ -522,12 +471,6 @@ const AdminPracticePlace = () => {
   const selectedIds = [...selected].filter((id) =>
     visible.some((practice) => practice._id === id),
   );
-  const selectedTeamIds = new Set(
-    upcoming.filter((p) => selected.has(p._id)).map((p) => p.teamId),
-  );
-  const bulkSuggestions = suggestionsFor(
-    selectedTeamIds.size === 1 ? [...selectedTeamIds][0] : null,
-  );
 
   return (
     <div className="aPlace">
@@ -583,7 +526,6 @@ const AdminPracticePlace = () => {
         ) : (
           <AdminPracticeRecords
             practices={enriched}
-            placeSuggestionsFor={suggestionsFor}
             onAssignPlace={(id, place) => assign([id], place)}
             assignBusy={busy}
             placeRates={placeRates}
@@ -773,7 +715,6 @@ const AdminPracticePlace = () => {
                           {editing ? (
                             <AdminPlaceCell
                               value={unset ? "" : String(practice.place).trim()}
-                              suggestions={suggestionsFor(practice.teamId)}
                               busy={busy}
                               onSave={(place) =>
                                 void assign([practice._id], place)
@@ -829,7 +770,7 @@ const AdminPracticePlace = () => {
                               takenBy={(place) => teamsUsing(practice, place)}
                               onAssign={async (place) => {
                                 if (await assign([practice._id], place))
-                                  showToast(`${place} 배정. 연습실 예약은 따로 해 주세요`);
+                                  showToast(`${place} 배정`);
                               }}
                               onClose={() => setFinderId(null)}
                               onOpenStudios={() => {
@@ -868,7 +809,6 @@ const AdminPracticePlace = () => {
             </button>
           </div>
           <PlacePicker
-            suggestions={bulkSuggestions}
             busy={busy}
             applyLabel={`${selectedIds.length}개에 지정`}
             autoFocus={false}

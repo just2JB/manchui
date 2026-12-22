@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-/** 연습실 지점과 방. 빈 방 찾기에 쓴다 */
+/** 연습실 지점과 방, 이용 정보. 빈 방 찾기에 쓴다 */
 const studioSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, unique: true },
@@ -11,7 +11,17 @@ const studioSchema = new mongoose.Schema(
     businessTypeId: { type: Number, default: null },
     /** 네이버 예약 대신 카카오톡 채널 소식에 스케줄을 적는 곳의 채널 id ("_YivuK") */
     kakaoChannelId: { type: String, default: null },
+    /** 문자로 예약하는 곳의 문자 양식 (utils/bookingMessage.js). 비어 있으면 예약 페이지로 예약한다 */
+    bookingText: { type: String, default: "" },
     syncedAt: { type: Date, default: null },
+    /** 사진 파일 경로 (R2). utils/studioPhoto.js */
+    photoKey: { type: String, default: null },
+    address: { type: String, default: "" },
+    /** 실내화가 있는지. null 은 모름 */
+    indoorShoes: { type: String, enum: ["yes", "no", null], default: null },
+    /** 임원진만 보는 정보. 실수로 나가지 않게 select("+password +adminMemo") 로 고를 때만 읽힌다 */
+    password: { type: String, default: "", select: false },
+    adminMemo: { type: String, default: "", select: false },
     rooms: {
       type: [
         {

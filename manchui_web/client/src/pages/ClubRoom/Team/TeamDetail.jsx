@@ -146,15 +146,6 @@ const TeamDetail = () => {
   const isMember = isTeamMember(team, user?._id);
   const isLeader = isTeamLeader(team, user?._id);
   const accent = toVisibleTeamColor(team.teamColor);
-  // 편집 시트의 장소 빠른 선택: 최근에 쓴 장소 최대 4개
-  const placeSuggestions = [
-    ...new Set(
-      [...practices]
-        .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")))
-        .map((practice) => String(practice.place ?? "").trim())
-        .filter((place) => place && place !== "미확정"),
-    ),
-  ].slice(0, 4);
   const comment = isDefaultComment(team.comment)
     ? "아직 팀 소개가 없습니다."
     : team.comment;
@@ -280,7 +271,6 @@ const TeamDetail = () => {
             practice={editingPractice}
             accentColor={accent}
             teamMembers={members}
-            placeSuggestions={placeSuggestions}
             onClose={() => setEditingPractice(null)}
             onSaved={handlePracticeSaved}
             onDeleted={handlePracticeDeleted}

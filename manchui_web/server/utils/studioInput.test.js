@@ -1,0 +1,36 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const Studio = require("../models/Studio");
+const { readStudioInput } = require("./studioInput");
+const { photoVersionOf } = require("./studioPhoto");
+
+test("비밀번호와 관리자 메모는 따로 고르지 않으면 DB 에서 읽히지 않는다", () => {
+  for (const field of ["password", "adminMemo"]) {
+    assert.equal(Studio.schema.path(field).options.select, false);
+  }
+});
+
+test("연습실 정보: 보내지 않은 칸은 저장된 값을 지우지 않는다", () => {
+  const old = readStudioInput({ name: "연습실", rooms: [] }).value;
+  for (const field of ["bookingText", "address", "indoorShoes", "password", "adminMemo"]) assert.equal(field in old, false);
+
+  const { value } = readStudioInput({
+    name: "연습실",
+    address: " 한양대학로 1 ",
+    indoorShoes: "yes",
+    password: " 현관 1234\nE2 5678 ",
+    adminMemo: "",
+  });
+  assert.equal(value.address, "한양대학로 1");
+  assert.equal(value.indoorShoes, "yes");
+  assert.equal(value.password, "현관 1234\nE2 5678");
+  assert.equal(value.adminMemo, "");
+  assert.equal(readStudioInput({ name: "연습실", indoorShoes: "?" }).value.indoorShoes, null);
+});
+
+test("사진 경로에서 버전만 뽑는다", () => {
+  const version = "11111111-2222-3333-4444-555555555555";
+  assert.equal(photoVersionOf(`studios/abc/photo/${version}.webp`), version);
+  assert.equal(photoVersionOf(`users/abc/avatar/${version}.webp`), null);
+  assert.equal(photoVersionOf(null), null);
+});

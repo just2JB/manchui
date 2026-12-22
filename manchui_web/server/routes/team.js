@@ -77,7 +77,7 @@ router.get("/admin/practices", requireExecutive, async (req, res) => {
     ]);
     const teamById = new Map(teams.map((team) => [String(team._id), team]));
 
-    // 자주 쓴 장소: 전체 연습 기록에서 많이 쓴 순
+    // 자주 쓴 장소: 전체 연습 기록에서 많이 쓴 순 (지금 화면은 쓰지 않는다. 열려 있는 예전 화면용)
     const placeCount = new Map();
     for (const practice of practices) {
       const place = String(practice.place ?? "").trim();

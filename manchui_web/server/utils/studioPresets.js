@@ -1,6 +1,7 @@
 /**
  * 예시로 넣어 둔 연습실. 방 이름 · 정원 · 요금은 스페이스클라우드 소개 글 기준 (2026-12-21 확인).
  * 댄스스튜디오803 은 카카오톡 채널 소식 기준 (2026-12-22 확인). 요금이 인원마다 달라 메모에 적는다.
+ * 이젠스튜디오는 제휴라 문자로 예약한다(bookingText: 예약 문자 양식).
  * 음악실 · 합주실은 춤 연습에 안 맞아 꺼 둔다. 바뀌면 관리자 화면에서 고친다.
  */
 const dance = (name, capacity, hourlyRate, note = "") => ({ name, capacity, hourlyRate, note, enabled: true });
@@ -10,6 +11,7 @@ const STUDIO_PRESETS = [
   {
     name: "이젠스튜디오 한대앞점",
     shortName: "이젠 한대앞",
+    bookingText: "{날짜} {시간} 한대앞 {방} {인원}명",
     rooms: [
       dance("E2", 15, 10000, "대형룸, 춤은 8~10명 권장"),
       dance("E3", 3, 7000, "다목적실"),
@@ -21,6 +23,7 @@ const STUDIO_PRESETS = [
   {
     name: "이젠스튜디오 중앙점",
     shortName: "이젠 중앙",
+    bookingText: "{날짜} {시간} 중앙 {방} {인원}명",
     rooms: [
       dance("E7", 5, 7000),
       dance("E8", 5, 7000),

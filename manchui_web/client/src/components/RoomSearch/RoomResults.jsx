@@ -53,7 +53,7 @@ function CopyMessage({ text, className }) {
   );
 }
 
-function RoomCard({ room, people, busy, onAssign, pickedPlace, clubLink }) {
+function RoomCard({ room, people, time, busy, onAssign, pickedPlace, clubLink }) {
   /** 예약을 먼저 하고 장소를 정하게, 배정할 수 있는 방은 '예약하기'를 앞세운다 */
   const canAssign = Boolean(onAssign) && room.status !== "busy";
   const info = [SHOES_LABEL[room.indoorShoes], room.address].filter(Boolean).join(" · ");
@@ -72,13 +72,25 @@ function RoomCard({ room, people, busy, onAssign, pickedPlace, clubLink }) {
         </div>
         <span className="roomFinder__meta">
           {room.source === "club" ? "무료" : room.capacity ? `최대 ${room.capacity}명` : "정원 모름"}
-          {room.totalCost ? ` · ${room.partner ? "제휴 " : ""}${won(room.totalCost)}` : ""}
-          {each ? ` (1인당 ${won(each)})` : ""}
         </span>
+        {room.totalCost ? (
+          <span className="roomFinder__price">
+            {timeLabel(time)} <strong>{room.partner ? "제휴 " : ""}{won(room.totalCost)}</strong>
+            {each ? ` · 1인당 ${won(each)}` : ""}
+          </span>
+        ) : null}
         {info ? <span className="roomFinder__meta">{info}</span> : null}
         {room.note ? <small>{room.note}</small> : null}
         {room.otherTimes.length > 0 ? (
-          <small>{room.otherTimes.map(timeLabel).join(", ")}는 비어 있음</small>
+          <small className="roomFinder__others">
+            {room.otherTimes.map((other) => (
+              <span key={other.startHour}>
+                {timeLabel(other)}
+                {other.totalCost ? ` ${won(other.totalCost)}` : ""}
+              </span>
+            ))}
+            비어 있음
+          </small>
         ) : null}
         {room.bookedBy?.length > 0 ? <small>{room.bookedBy.join(", ")} 예약</small> : null}
         {room.updatedAt ? <small>채널 소식 {stampLabel(room.updatedAt)} 기준</small> : null}
@@ -170,6 +182,7 @@ export default function RoomResults({
               key={room.place}
               room={room}
               people={data.people ?? people}
+              time={data}
               busy={busy}
               onAssign={onAssign}
               pickedPlace={pickedPlace}

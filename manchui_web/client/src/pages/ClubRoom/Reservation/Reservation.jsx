@@ -420,15 +420,10 @@ const Reservation = () => {
   );
 
   return (
-    <div className="reservation">
-      <header className="reservation__titleRow">
-        <div className="reservation__titleText">
-          <h1 className="reservation__title">동아리방 예약</h1>
-          <p className="reservation__subtitle">
-            날짜를 골라 예약 현황을 보고, 팀 이름으로 예약하세요.
-          </p>
-        </div>
-      </header>
+    <>
+      <p className="reservation__subtitle">
+        날짜를 골라 예약 현황을 보고, 팀 이름으로 예약하세요.
+      </p>
 
       <div className="reservation__layout">
         <section
@@ -791,7 +786,7 @@ const Reservation = () => {
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
       />
-    </div>
+    </>
   );
 };
 

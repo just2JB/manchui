@@ -1,4 +1,4 @@
-/* 빈 방 찾기: 관리자 화면, 팀의 연습 수정, 마이페이지가 같이 쓴다. 색은 각 화면의 값을 따른다 */
+/* 빈 방 찾기: 관리자 화면, 팀의 연습 수정, 예약 탭, 마이페이지가 같이 쓴다. 색은 각 화면의 값을 따른다 */
 .roomFinder,
 .roomSearch {
   --rf-line: var(--admin-line, rgba(var(--club-ink-rgb, 255, 255, 255), 0.12));
@@ -123,6 +123,23 @@
 .roomFinder__meta {
   color: var(--text-secondary, var(--text-more));
   font-size: 0.82rem;
+}
+.roomFinder__price {
+  color: var(--text-secondary, var(--text-more));
+  font-size: 0.82rem;
+  word-break: keep-all;
+}
+.roomFinder__others {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+.roomFinder__others span {
+  white-space: nowrap;
+}
+.roomFinder__price strong {
+  color: var(--text-primary);
+  font-size: 0.9rem;
 }
 .roomFinder__badge {
   flex: none;

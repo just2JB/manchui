@@ -249,7 +249,10 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
     return {
       ...result,
       status: "busy",
-      otherTimes: findOtherTimes(slots, { startHour, endHour, earliestHour }),
+      otherTimes: findOtherTimes(slots, { startHour, endHour, earliestHour }).map((time) => ({
+        ...time,
+        totalCost: costFor(room, date, time.startHour * 60, time.endHour * 60, people),
+      })),
     };
   } catch (error) {
     if (!(error instanceof RoomSourceError)) throw error;
@@ -316,6 +319,8 @@ async function findRooms(req, res) {
     res.json({
       rooms: rooms.sort(compareRooms),
       people,
+      startHour,
+      endHour,
       tooSmall,
       studioCount: studios.length,
       checkedAt: new Date(),

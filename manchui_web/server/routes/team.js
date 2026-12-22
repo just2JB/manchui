@@ -164,7 +164,7 @@ async function loadPlaceRates() {
 /** 연습실에 등록한 방의 요금. 지난 기록도 계산하게 꺼 둔 방까지 준다 */
 async function loadRoomRates() {
   const studios = await Studio.find()
-    .select("shortName rooms.name rooms.hourlyRate rooms.tiers")
+    .select("shortName rooms.name rooms.hourlyRate rooms.tiers rooms.basePeople rooms.extraRate")
     .lean();
   return studios.flatMap((studio) =>
     studio.rooms
@@ -172,6 +172,8 @@ async function loadRoomRates() {
       .map((room) => ({
         place: placeName(studio, room),
         hourlyRate: room.hourlyRate ?? 0,
+        basePeople: room.basePeople ?? null,
+        extraRate: room.extraRate ?? 0,
         tiers: (room.tiers ?? []).map(({ people, days, startHour, endHour, hourlyRate }) => ({ people, days, startHour, endHour, hourlyRate })),
       })),
   );

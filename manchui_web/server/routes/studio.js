@@ -62,6 +62,8 @@ function toStudio(doc) {
       capacity: room.capacity ?? null,
       hourlyRate: room.hourlyRate ?? 0,
       tiers: room.tiers ?? [],
+      basePeople: room.basePeople ?? null,
+      extraRate: room.extraRate ?? 0,
       note: room.note ?? "",
       enabled: room.enabled !== false,
       photoVersion: photoVersionOf(room.photoKey),

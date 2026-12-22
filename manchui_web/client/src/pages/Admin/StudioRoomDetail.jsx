@@ -34,12 +34,14 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
 
   const save = () =>
     run(async () => {
-      const { name, capacity, hourlyRate, tiers, note, indoorShoes, password, adminMemo } = draft;
+      const { name, capacity, hourlyRate, tiers, basePeople, extraRate, note, indoorShoes, password, adminMemo } = draft;
       const saved = await saveStudioRoom(studio._id, room.key, {
         name,
         capacity,
         hourlyRate,
         tiers,
+        basePeople,
+        extraRate,
         note,
         indoorShoes,
         password,
@@ -131,6 +133,36 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
             />
           </label>
           <RoomTierRows tiers={draft.tiers} onChange={(tiers) => set({ tiers })} />
+          <div className="studioCard__field studioCard__url" role="group" aria-label="인원 추가 요금">
+            인원 추가 요금 (있을 때만)
+            <div className="studioTier">
+              <span className="studioTier__rate">
+                <input
+                  className="studioTier__people"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={draft.basePeople ?? ""}
+                  onChange={(e) => set({ basePeople: Math.max(0, Number(e.target.value)) || null })}
+                  aria-label="기준 인원"
+                />
+                <span>명을 넘으면</span>
+              </span>
+              <span className="studioTier__rate">
+                <span>1명마다 시간당</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1000}
+                  value={draft.extraRate || ""}
+                  onChange={(e) => set({ extraRate: Math.max(0, Number(e.target.value)) || 0 })}
+                  aria-label="추가 인원 1명의 시간당 요금"
+                />
+                <span>원</span>
+              </span>
+            </div>
+          </div>
           {studio.source === "kakao" ? (
             <small className="studioCard__url">방 이름은 채널 소식의 스케줄 제목에 적힌 이름과 같아야 해요.</small>
           ) : null}

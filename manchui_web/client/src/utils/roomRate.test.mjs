@@ -76,10 +76,25 @@ test("평일 요금만 알면 주말 금액은 내지 않는다", () => {
   assert.equal(costFor(weekdayOnly, "2026-12-26", 600, 720, 3), 0);
 });
 
+test("기준 인원을 넘으면 1명마다 시간당 요금을 더한다", () => {
+  const edm = {
+    hourlyRate: 10000,
+    basePeople: 4,
+    extraRate: 1000,
+    tiers: [{ people: 1, startHour: 18, endHour: 24, hourlyRate: 11000 }],
+  };
+  assert.deepEqual([1, 4, 5, 10].map((n) => costFor(edm, "2026-12-23", 17 * 60, 19 * 60, n)), [21000, 21000, 23000, 33000]);
+  assert.equal(costFor(edm, "2026-12-23", 18 * 60, 18 * 60 + 30, 6), 6500);
+  // 둘 중 하나만 적혀 있거나 요금을 모르면 더하지 않는다
+  assert.equal(costFor({ ...edm, basePeople: null }, "2026-12-23", 17 * 60, 19 * 60, 10), 21000);
+  assert.equal(costFor({ basePeople: 4, extraRate: 1000 }, "2026-12-23", 17 * 60, 19 * 60, 10), 0);
+});
+
 test("요금 표시", () => {
   assert.equal(rateLabel(room), "시간당 12,000~20,000원");
   assert.equal(rateLabel({ hourlyRate: 10000, tiers: [] }), "시간당 10,000원");
   assert.equal(rateLabel(timed), "시간당 7,000~18,000원");
+  assert.equal(rateLabel({ hourlyRate: 10000, basePeople: 4, extraRate: 1000 }), "시간당 10,000원 (4명까지)");
   assert.equal(rateLabel({ hourlyRate: 0 }), "");
 });
 

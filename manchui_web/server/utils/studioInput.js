@@ -61,6 +61,8 @@ function readRoomInput(body) {
   if (body?.capacity !== undefined) room.capacity = whole(body.capacity, 500) || null;
   if (body?.hourlyRate !== undefined) room.hourlyRate = whole(body.hourlyRate, 1_000_000);
   if (body?.tiers !== undefined) room.tiers = readTiers(body.tiers);
+  if (body?.basePeople !== undefined) room.basePeople = whole(body.basePeople, 500) || null;
+  if (body?.extraRate !== undefined) room.extraRate = whole(body.extraRate, 1_000_000);
   if (body?.note !== undefined) room.note = text(body.note, 60);
   if (body?.enabled !== undefined) room.enabled = body.enabled !== false;
   if (body?.indoorShoes !== undefined) room.indoorShoes = shoes(body.indoorShoes);

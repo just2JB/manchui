@@ -29,16 +29,6 @@
   gap: 6px 14px;
 }
 
-.roomFinder {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--box-1, #121212);
-}
-.roomFinder__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 .roomFinder__people {
   display: inline-flex;
   align-items: center;
@@ -56,112 +46,6 @@
   color: var(--text-primary);
   font: inherit;
   text-align: right;
-}
-.roomFinder__when {
-  color: var(--text-more);
-  font-size: 0.82rem;
-}
-.roomFinder__close,
-.studioCard__icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-more);
-  font-size: 18px;
-  cursor: pointer;
-}
-.roomFinder__close {
-  margin-left: auto;
-}
-.roomFinder__close:hover,
-.studioCard__icon:hover {
-  background: var(--admin-hover);
-  color: var(--text-primary);
-}
-.roomFinder__message {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0 0;
-  color: var(--text-more);
-  font-size: 0.84rem;
-}
-.roomFinder__message--error {
-  color: var(--tone-danger, #ff6b6b);
-}
-.roomFinder__list {
-  display: grid;
-  grid-template-columns: minmax(130px, 1.2fr) auto minmax(130px, 1fr) auto;
-  column-gap: 20px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.roomFinder__list[data-loading] {
-  opacity: 0.5;
-}
-.roomFinder__row {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  row-gap: 4px;
-  min-height: 48px;
-  padding: 6px 0;
-  border-top: 1px solid var(--admin-line);
-  font-size: 0.86rem;
-}
-.roomFinder__name,
-.roomFinder__state {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-}
-.roomFinder__row small {
-  word-break: keep-all;
-  color: var(--text-more);
-  font-size: 0.75rem;
-}
-.roomFinder__meta {
-  color: var(--text-secondary);
-}
-.roomFinder__badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--admin-hover);
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.roomFinder__row[data-status="free"] .roomFinder__badge {
-  background: var(--tone-done-bg);
-  color: var(--tone-done);
-}
-.roomFinder__row[data-status="unknown"] .roomFinder__badge {
-  background: var(--tone-wait-bg);
-  color: var(--tone-wait);
-}
-.roomFinder__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}
-.roomFinder__actions .aPlace__apply {
-  height: 34px;
-}
-.roomFinder__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  white-space: nowrap;
 }
 
 /* 연습실 관리 */
@@ -193,8 +77,27 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
+.studioCard__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-more);
+  font-size: 18px;
+  cursor: pointer;
+}
+.studioCard__icon:hover {
+  background: var(--admin-hover);
+  color: var(--text-primary);
+}
 .studioCard__url {
   grid-column: 1 / -1;
+}
+.studioCard__url small {
+  font-weight: 400;
 }
 .studioCard input[type="text"],
 .studioCard input[type="url"],
@@ -267,15 +170,6 @@
 }
 
 @media (max-width: 720px) {
-  .roomFinder__list {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .roomFinder__row {
-    padding: 10px 0;
-  }
-  .roomFinder__meta {
-    text-align: right;
-  }
   .studioCard__fields {
     grid-template-columns: 1fr;
   }

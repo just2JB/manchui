@@ -5,6 +5,7 @@ const {
   findOtherTimes,
   splitByCapacity,
   compareRooms,
+  slotsFromReservations,
   roomCode,
   capacityFromName,
   mergeRooms,
@@ -60,9 +61,9 @@ test("정원이 모자란 방과 꺼 둔 방은 빼고, 정원을 모르는 방�
   assert.equal(tooSmall, 1);
 });
 
-test("예시 연습실: 10명이면 E2 와 E10 만 남는다", () => {
+test("예시 연습실: 10명이면 E2 · E10 과 정원을 모르는 803 이 남는다", () => {
   const { fit } = splitByCapacity(STUDIO_PRESETS, 10);
-  assert.deepEqual(fit.map(({ room }) => room.name), ["E2", "E10"]);
+  assert.deepEqual(fit.map(({ room }) => room.name), ["E2", "E10", "803", "Blanc"]);
 });
 
 test("순서: 빈 방(작은 방 먼저) → 다른 시간이 있는 방 → 확인 못 한 방 → 하루 종일 찬 방", () => {
@@ -76,6 +77,17 @@ test("순서: 빈 방(작은 방 먼저) → 다른 시간이 있는 방 → 확
     room("실패", "unknown", 5),
   ].sort(compareRooms);
   assert.deepEqual(sorted.map((r) => r.place), ["작은 방", "큰 방", "다른 시간", "실패", "연결 안 됨", "꽉 참"]);
+});
+
+test("동아리방: 예약된 시간만 차고, 비어 있으면 맨 앞", () => {
+  const slots = slotsFromReservations([{ time: [19, 20] }, { time: ["22"] }]);
+  assert.equal(isRangeFree(slots, 18 * 60, 20 * 60), false);
+  assert.equal(isRangeFree(slots, 21 * 60, 22 * 60), true);
+  assert.equal(isRangeFree(slots, 22 * 60, 23 * 60), false);
+  assert.equal(isRangeFree(slotsFromReservations([]), 0, 24 * 60), true);
+  const room = (place, status, source) => ({ place, status, source, capacity: null, hourlyRate: 0, otherTimes: [] });
+  const sorted = [room("가", "free", "naver"), room("동방", "free", "club"), room("나", "busy", "club")].sort(compareRooms);
+  assert.deepEqual(sorted.map((r) => r.place), ["동방", "가", "나"]);
 });
 
 test("방 번호와 정원을 이름에서 읽는다", () => {

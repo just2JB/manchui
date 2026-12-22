@@ -18,7 +18,7 @@ import "./AdminNavbar.css";
 
 /**
  * 관리자 메뉴.
- * PC: 왼쪽 막대에 하는 일끼리 묶어서. 폰: 아래 탭 4개 + '전체' 시트.
+ * PC: 왼쪽 막대에 하는 일끼리 묶어서. 폰: 아래 탭 5개 + '전체' 시트.
  */
 const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCollapsed }) => {
   const nav = useNavigate();

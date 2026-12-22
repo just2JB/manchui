@@ -74,6 +74,8 @@ function StudioCard({ studio, onSaved, onDeleted, showToast }) {
   const [draft, setDraft] = useState(studio);
   const [busy, setBusy] = useState(false);
   const dirty = draft !== studio;
+  const kakao = /pf\.kakao\.com/i.test(draft.bookingUrl);
+  const naverLinked = studio.source === "naver";
   const set = (patch) => setDraft((prev) => ({ ...prev, ...patch }));
   const setRoom = (index, room) =>
     set({ rooms: draft.rooms.map((item, i) => (i === index ? room : item)) });
@@ -135,13 +137,14 @@ function StudioCard({ studio, onSaved, onDeleted, showToast }) {
           />
         </label>
         <label className="studioCard__url">
-          네이버 예약 주소
+          예약 확인 주소
           <input
             type="url"
             value={draft.bookingUrl}
-            placeholder="https://booking.naver.com/booking/…/bizes/…"
+            placeholder="네이버 예약 또는 카카오톡 채널 주소"
             onChange={(e) => set({ bookingUrl: e.target.value })}
           />
+          {kakao ? <small>방 이름은 채널 소식의 스케줄 제목에 적힌 이름과 같아야 해요.</small> : null}
         </label>
       </div>
 
@@ -155,7 +158,7 @@ function StudioCard({ studio, onSaved, onDeleted, showToast }) {
                 <th scope="col">정원</th>
                 <th scope="col">시간당 요금</th>
                 <th scope="col">메모</th>
-                {studio.linked ? <th scope="col">네이버</th> : null}
+                {naverLinked ? <th scope="col">네이버</th> : null}
                 <th scope="col" aria-label="빼기" />
               </tr>
             </thead>
@@ -165,7 +168,7 @@ function StudioCard({ studio, onSaved, onDeleted, showToast }) {
                   key={room.bizItemId ?? `row-${index}`}
                   room={room}
                   index={index}
-                  linked={studio.linked}
+                  linked={naverLinked}
                   onChange={(next) => setRoom(index, next)}
                   onRemove={() => set({ rooms: draft.rooms.filter((_, i) => i !== index) })}
                 />
@@ -183,14 +186,16 @@ function StudioCard({ studio, onSaved, onDeleted, showToast }) {
           연습실 지우기
         </button>
         <span className="studioCard__spacer" />
-        <button
-          type="button"
-          className="aPlace__copy"
-          onClick={() => void sync()}
-          disabled={!draft.bookingUrl.trim()}
-        >
-          네이버에서 방 불러오기
-        </button>
+        {kakao ? null : (
+          <button
+            type="button"
+            className="aPlace__copy"
+            onClick={() => void sync()}
+            disabled={!draft.bookingUrl.trim()}
+          >
+            네이버에서 방 불러오기
+          </button>
+        )}
         <button type="button" className="aPlace__apply" onClick={() => void save()} disabled={!dirty}>
           저장
         </button>
@@ -203,6 +208,7 @@ function StudioCard({ studio, onSaved, onDeleted, showToast }) {
 export default function StudioSettings({ showToast }) {
   const modal = useManchuiModal();
   const [studios, setStudios] = useState(null);
+  const [presets, setPresets] = useState([]);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   /** 추가 요청이 가는 중 (연타로 같은 연습실이 여러 번 생기지 않게) */
@@ -211,7 +217,11 @@ export default function StudioSettings({ showToast }) {
   useEffect(() => {
     let alive = true;
     fetchStudios()
-      .then((list) => alive && setStudios(list))
+      .then((data) => {
+        if (!alive) return;
+        setStudios(data.studios);
+        setPresets(data.presets ?? []);
+      })
       .catch((err) => alive && setError(errorText(err, "연습실을 불러오지 못했습니다.")));
     return () => {
       alive = false;
@@ -247,6 +257,7 @@ export default function StudioSettings({ showToast }) {
 
   if (error) return <p className="aPlace__status aPlace__status--error">{error}</p>;
   if (!studios) return <p className="aPlace__status">불러오는 중…</p>;
+  const missingPresets = presets.filter((preset) => !studios.some((studio) => studio.name === preset));
 
   return (
     <div className="studioList">
@@ -272,9 +283,9 @@ export default function StudioSettings({ showToast }) {
         <button type="submit" className="aPlace__apply" disabled={!name.trim() || adding}>
           <IoAdd aria-hidden /> 연습실 추가
         </button>
-        {studios.length === 0 ? (
+        {missingPresets.length > 0 ? (
           <button type="button" className="aPlace__copy" disabled={adding} onClick={() => void addPresets()}>
-            이젠스튜디오 한대앞점 · 중앙점 넣기
+            {missingPresets.join(" · ")} 넣기
           </button>
         ) : null}
       </form>

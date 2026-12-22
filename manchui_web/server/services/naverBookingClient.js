@@ -1,7 +1,7 @@
 const { NaverBookingError, buildBookingUrl, parseBizItems, parseSchedule } = require("../utils/naverBooking");
 
 /**
- * 네이버 예약 조회. 임원진이 "빈 방 찾기"를 누를 때만 부르고, 예약은 하지 않는다.
+ * 네이버 예약 조회. 누가 "빈 방 찾기"를 누를 때만 부르고, 예약은 하지 않는다.
  * 부담을 주지 않도록 한 번에 두 개씩만 묻고, 같은 방 · 날짜는 3분 동안 다시 묻지 않는다.
  * 막히면(403 · 429) 10분 동안 아예 묻지 않는다. 막힌 것을 피해 가는 시도는 하지 않는다.
  */

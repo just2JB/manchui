@@ -6,6 +6,7 @@
 
 .aPlace__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -529,10 +530,6 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
   .aRecord__download {
     margin-left: 0;
   }
-}
-
-.aPlace__head--embedded {
-  margin-bottom: 12px;
 }
 
 /* —— 금액 —— */

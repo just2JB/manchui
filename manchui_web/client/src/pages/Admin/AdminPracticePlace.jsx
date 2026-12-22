@@ -31,6 +31,7 @@ import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import AdminPracticeRecords from "./AdminPracticeRecords";
 import AdminPlaceCell from "./AdminPlaceCell";
 import RoomFinder from "./RoomFinder";
+import RoomSearch from "../../components/RoomSearch/RoomSearch";
 import StudioSettings from "./StudioSettings";
 import "./adminList.css";
 import "./AdminPracticePlace.css";
@@ -51,6 +52,12 @@ function formatDateHead(dateKey, todayKey) {
     rel,
     weekend: date.getDay() === 0 || date.getDay() === 6,
   };
+}
+
+/** 같은 곳을 다르게 적은 이름 맞추기 */
+function placeKey(place) {
+  const name = String(place ?? "").trim();
+  return name === "동아리방" ? "동방" : name;
 }
 
 function rangesOverlap(a, b) {
@@ -150,8 +157,7 @@ function PlacePicker({
   );
 }
 
-/** embedded: 팀 관리 안에 들어갈 때 (큰 제목 없이) */
-const AdminPracticePlace = ({ embedded = false }) => {
+const AdminPracticePlace = () => {
   const modal = useManchuiModal();
   const { toast, showToast } = useAdminToast();
   const queryClient = useQueryClient();
@@ -324,7 +330,7 @@ const AdminPracticePlace = ({ embedded = false }) => {
     return list.slice(0, 10);
   };
 
-  /** 같은 시간에 그 방을 이미 배정받은 다른 팀 */
+  /** 같은 시간에 그 방을 이미 배정받은 다른 팀. practice 는 { _id, dateKey, range } 만 있으면 된다 */
   const teamsUsing = (practice, place) => [
     ...new Set(
       upcoming
@@ -332,7 +338,7 @@ const AdminPracticePlace = ({ embedded = false }) => {
           (other) =>
             other._id !== practice._id &&
             other.dateKey === practice.dateKey &&
-            String(other.place ?? "").trim() === place &&
+            placeKey(other.place) === placeKey(place) &&
             rangesOverlap(other.range, practice.range),
         )
         .map((other) => other.teamName),
@@ -525,14 +531,8 @@ const AdminPracticePlace = ({ embedded = false }) => {
 
   return (
     <div className="aPlace">
-      <div
-        className={`aPlace__head${embedded ? " aPlace__head--embedded" : ""}`}
-      >
-        {embedded ? (
-          <span />
-        ) : (
-          <h1 className="admin-page-heading">연습실 예약</h1>
-        )}
+      <div className="aPlace__head">
+        <h1 className="admin-page-heading">연습실 예약</h1>
         <div className="aPlace__headTools">
           <div
             className="aPlace__views"
@@ -593,6 +593,12 @@ const AdminPracticePlace = ({ embedded = false }) => {
         )
       ) : (
         <>
+          <RoomSearch
+            todayKey={todayKey}
+            clubLink={() => "/admin/reservation"}
+            teamsUsing={teamsUsing}
+            onOpenStudios={() => setView("studios")}
+          />
           <div className="aList__tabs" role="tablist" aria-label="연습 보기">
             {[
               ["pending", "연습실 미정", pendingCount],
@@ -823,7 +829,7 @@ const AdminPracticePlace = ({ embedded = false }) => {
                               takenBy={(place) => teamsUsing(practice, place)}
                               onAssign={async (place) => {
                                 if (await assign([practice._id], place))
-                                  showToast(`${place} 배정. 네이버 예약은 따로 해 주세요`);
+                                  showToast(`${place} 배정. 연습실 예약은 따로 해 주세요`);
                               }}
                               onClose={() => setFinderId(null)}
                               onOpenStudios={() => {

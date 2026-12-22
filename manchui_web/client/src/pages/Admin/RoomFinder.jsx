@@ -1,56 +1,12 @@
 import { useEffect, useState } from "react";
-import { IoClose, IoOpenOutline } from "react-icons/io5";
+import { IoClose } from "react-icons/io5";
 import { findRooms } from "../../api/studioApi";
+import RoomResults from "../../components/RoomSearch/RoomResults";
+import { timeLabel } from "../../components/RoomSearch/roomTime";
 import "./RoomFinder.css";
-
-const STATUS_LABEL = {
-  free: "비어 있음",
-  busy: "예약 있음",
-  unknown: "확인 못 함",
-  unlinked: "네이버 연결 안 됨",
-};
-
-const won = (value) => `${value.toLocaleString("ko-KR")}원`;
-const timeLabel = ({ startHour, endHour }) => `${startHour}-${endHour}시`;
-
-function RoomRow({ room, busy, onAssign }) {
-  return (
-    <li className="roomFinder__row" data-status={room.status}>
-      <div className="roomFinder__name">
-        <strong>{room.place}</strong>
-        {room.note ? <small>{room.note}</small> : null}
-      </div>
-      <span className="roomFinder__meta">
-        {room.capacity ? `${room.capacity}명` : "정원 모름"}
-        {room.totalCost ? ` · ${won(room.totalCost)}` : ""}
-      </span>
-      <div className="roomFinder__state">
-        <span className="roomFinder__badge">{STATUS_LABEL[room.status]}</span>
-        {room.otherTimes.length > 0 ? (
-          <small>{room.otherTimes.map(timeLabel).join(", ")}는 비어 있음</small>
-        ) : null}
-        {room.takenBy.length > 0 ? <small>{room.takenBy.join(", ")} 배정됨</small> : null}
-      </div>
-      <div className="roomFinder__actions">
-        {room.bookingUrl ? (
-          <a className="roomFinder__link" href={room.bookingUrl} target="_blank" rel="noopener noreferrer">
-            예약 페이지
-            <IoOpenOutline aria-hidden />
-          </a>
-        ) : null}
-        {room.status !== "busy" ? (
-          <button type="button" className="aPlace__apply" onClick={() => onAssign(room.place)} disabled={busy}>
-            배정
-          </button>
-        ) : null}
-      </div>
-    </li>
-  );
-}
 
 /**
  * 연습 한 건의 날짜 · 시간 · 인원에 맞는 빈 방 찾기 (표에서 그 연습 바로 아래에 펼친다).
- * takenBy(place): 같은 시간에 그 방을 이미 배정받은 우리 팀 이름들
  */
 export default function RoomFinder({ practice, busy, takenBy, onAssign, onClose, onOpenStudios }) {
   const { dateKey, range, memberCount } = practice;
@@ -87,15 +43,8 @@ export default function RoomFinder({ practice, busy, takenBy, onAssign, onClose,
     };
   }, [dateKey, startHour, endHour, people]);
 
-  const { loading, data, error } = state;
-  // 추천 순서는 서버가 정한다. 같은 시간에 우리 다른 팀이 쓰는 방만 뒤로 보낸다
-  const rooms = (data?.rooms ?? [])
-    .map((room) => ({ ...room, takenBy: takenBy(room.place) }))
-    .sort((a, b) => Number(a.takenBy.length > 0) - Number(b.takenBy.length > 0));
-  const reasons = [...new Set(rooms.map((room) => room.reason).filter(Boolean))];
-
   return (
-    <section className="roomFinder" aria-label="빈 방 찾기" aria-busy={loading}>
+    <section className="roomFinder" aria-label="빈 방 찾기" aria-busy={state.loading}>
       <div className="roomFinder__head">
         <label className="roomFinder__people">
           인원
@@ -116,32 +65,15 @@ export default function RoomFinder({ practice, busy, takenBy, onAssign, onClose,
         </button>
       </div>
 
-      {error ? <p className="roomFinder__message roomFinder__message--error">{error}</p> : null}
-      {reasons.map((reason) => (
-        <p key={reason} className="roomFinder__message roomFinder__message--error">
-          {reason}
-        </p>
-      ))}
-      {loading && !data ? <p className="roomFinder__message">찾는 중…</p> : null}
-
-      {data?.studioCount === 0 ? (
-        <p className="roomFinder__message">
-          등록된 연습실이 없어요.
-          <button type="button" className="aPlace__textBtn" onClick={onOpenStudios}>
-            연습실 등록
-          </button>
-        </p>
-      ) : data && rooms.length === 0 ? (
-        <p className="roomFinder__message">{people}명이 들어가는 방이 없어요.</p>
-      ) : null}
-
-      {rooms.length > 0 ? (
-        <ul className="roomFinder__list" data-loading={loading || undefined}>
-          {rooms.map((room) => (
-            <RoomRow key={room.place} room={room} busy={busy} onAssign={onAssign} />
-          ))}
-        </ul>
-      ) : null}
+      <RoomResults
+        state={state}
+        people={people}
+        busy={busy}
+        takenBy={takenBy}
+        onAssign={onAssign}
+        onOpenStudios={onOpenStudios}
+        clubLink="/admin/reservation"
+      />
     </section>
   );
 }

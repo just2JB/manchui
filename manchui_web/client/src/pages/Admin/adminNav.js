@@ -5,6 +5,7 @@ import {
   IoGiftOutline,
   IoGridOutline,
   IoHomeOutline,
+  IoLocationOutline,
   IoMusicalNotesOutline,
   IoPeopleCircleOutline,
   IoPeopleOutline,
@@ -30,7 +31,8 @@ export const ADMIN_NAV_GROUPS = [
     key: "activity",
     label: "활동",
     items: [
-      { to: "/admin/team", label: "팀 · 연습실", short: "팀", Icon: IoPeopleCircleOutline },
+      { to: "/admin/team", label: "팀 관리", short: "팀", Icon: IoPeopleCircleOutline },
+      { to: "/admin/practice-place", label: "연습실 예약", short: "연습실", Icon: IoLocationOutline },
       { to: "/admin/formation", label: "대형", short: "대형", Icon: IoGridOutline },
       { to: "/admin/reservation", label: "동방 예약", short: "동방", Icon: IoCalendarOutline },
     ],
@@ -54,7 +56,7 @@ export const ADMIN_NAV_GROUPS = [
 export const ADMIN_NAV_ITEMS = ADMIN_NAV_GROUPS.flatMap((group) => group.items);
 
 /** 폰 아래 탭 (나머지는 '전체') */
-export const ADMIN_TABS = ["/admin", "/admin/team", "/admin/reservation", "/admin/archive"].map((to) =>
+export const ADMIN_TABS = ["/admin", "/admin/team", "/admin/practice-place", "/admin/reservation", "/admin/archive"].map((to) =>
   ADMIN_NAV_ITEMS.find((item) => item.to === to),
 );
 

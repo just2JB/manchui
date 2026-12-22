@@ -44,6 +44,12 @@ function findOtherTimes(slots, { startHour, endHour, earliestHour = 0, limit = 3
     .slice(0, limit);
 }
 
+/** 동아리방 예약(정시 칸의 시작 시각 목록) → 하루 시간표 */
+function slotsFromReservations(reservations) {
+  const busy = new Set(reservations.flatMap(({ time }) => time.map(Number)));
+  return Array.from({ length: 24 }, (_, hour) => ({ start: hour * HOUR, free: !busy.has(hour) }));
+}
+
 /** 켜 둔 방을 인원으로 나눈다. 정원을 모르는 방은 버리지 않고 뒤에 보여 준다 */
 function splitByCapacity(studios, people) {
   const fit = [];
@@ -60,11 +66,12 @@ function splitByCapacity(studios, people) {
 
 const STATUS_ORDER = { free: 0, busy: 1, unknown: 2, unlinked: 3 };
 
-/** 비어 있는 방 먼저, 그 안에서는 인원에 꼭 맞는(작은) 방 → 싼 방 순 */
+/** 비어 있는 방 먼저, 그 안에서는 동아리방(무료) → 인원에 꼭 맞는(작은) 방 → 싼 방 순 */
 function compareRooms(a, b) {
   const rank = (room) => STATUS_ORDER[room.status] + (room.status === "busy" && room.otherTimes.length === 0 ? 3 : 0);
   return (
     rank(a) - rank(b) ||
+    Number(b.source === "club") - Number(a.source === "club") ||
     (a.capacity || Infinity) - (b.capacity || Infinity) ||
     (a.hourlyRate || Infinity) - (b.hourlyRate || Infinity) ||
     a.place.localeCompare(b.place, "ko")
@@ -114,6 +121,7 @@ function mergeRooms(rooms, items) {
 }
 
 module.exports = {
+  slotsFromReservations,
   isRangeFree,
   findOtherTimes,
   splitByCapacity,

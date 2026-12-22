@@ -4,6 +4,8 @@ const Join = require("../models/Join");
 const User = require("../models/User");
 const Setting = require("../models/Setting");
 const requireExecutive = require("../middleware/requireExecutive");
+const { joinApplyLimiter, joinCheckLimiter } = require("../middleware/rateLimits");
+const { readApplication } = require("../utils/joinApplication");
 
 const HISTORY_MAX_YEARS = 60;
 const HISTORY_MAX_ITEMS = 30;
@@ -111,7 +113,7 @@ router.put("/config", requireExecutive, async (req, res) => {
   }
 });
 
-router.post("/apply", async (req, res) => {
+router.post("/apply", joinApplyLimiter, async (req, res) => {
   try {
     let setting = await Setting.findOne();
     if (!setting)
@@ -121,33 +123,14 @@ router.post("/apply", async (req, res) => {
         .status(403)
         .json({ message: "현재 가입 신청을 받고 있지 않습니다." });
     }
-    const currentGen = setting.currentGeneration ?? 1;
-    const {
-      name,
-      academicState,
-      college,
-      major,
-      grade,
-      studentId,
-      contact,
-      wish,
-    } = req.body;
-
-    const join = new Join({
-      name: String(name ?? "").slice(0, 50),
-      major: String(major ?? "").slice(0, 100),
-      academicState: String(academicState ?? "").slice(0, 50),
-      college: String(college ?? "").slice(0, 100),
-      grade: Number(grade),
-      studentId: Number(studentId),
-      contact: String(contact ?? "").slice(0, 50),
-      wish: String(wish ?? "").slice(0, 2000),
-      generation: currentGen,
-    });
-    await join.save();
+    const { application, message } = readApplication(req.body);
+    if (!application) {
+      return res.status(400).json({ message });
+    }
+    await Join.create({ ...application, generation: setting.currentGeneration ?? 1 });
     res.status(201).json({ message: "신청이 완료되었습니다." });
   } catch (error) {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
+    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
 
@@ -164,7 +147,7 @@ router.get("/:userId", requireExecutive, async (req, res) => {
   }
 });
 
-router.get("/check/:studentId", async (req, res) => {
+router.get("/check/:studentId", joinCheckLimiter, async (req, res) => {
   try {
     const studentId = Number(req.params.studentId);
     if (!Number.isInteger(studentId)) {

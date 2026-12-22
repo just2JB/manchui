@@ -156,11 +156,12 @@ export function analyzeOnsets(onset, fps) {
 }
 
 /**
+ * source: 이미 푼 음원(AudioBuffer) 또는 받을 주소.
  * range: { fromMs, toMs } 이 구간만 분석 (템포 구간별). offsetMs 는 곡 전체 기준 시각.
  * @returns {Promise<{ bpm: number, offsetMs: number } | null>}
  */
-export async function detectBeat(url, { fromMs = 0, toMs = Infinity } = {}) {
-  const buffer = await decode(url);
+export async function detectBeat(source, { fromMs = 0, toMs = Infinity } = {}) {
+  const buffer = typeof source === "string" ? await decode(source) : source;
   const mono = await toMono(buffer, fromMs / 1000, toMs / 1000);
   // 너무 짧으면(4초 미만) 템포를 믿을 수 없다
   if (mono.length < SR * 4) return null;
@@ -176,11 +177,13 @@ const peaksCache = new Map(); // url 은 매번 바뀌므로 음원 id 로 기�
 
 /**
  * 음원 전체를 10ms 칸마다 가장 큰 소리(0~1)로 줄인다.
+ * getSource: 이미 푼 음원(AudioBuffer) 또는 받을 주소를 준다 (기억해 둔 파형이 없을 때만 부른다)
  * @returns {Promise<{ peaks: Float32Array, durationMs: number }>}
  */
-export async function loadPeaks(assetId, url) {
+export async function loadPeaks(assetId, getSource) {
   if (peaksCache.has(assetId)) return peaksCache.get(assetId);
-  const buffer = await decode(url);
+  const source = await getSource();
+  const buffer = typeof source === "string" ? await decode(source) : source;
   const block = Math.max(1, Math.round(buffer.sampleRate / PEAKS_PER_SEC));
   const count = Math.ceil(buffer.length / block);
   const peaks = new Float32Array(count);

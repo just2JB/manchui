@@ -1,3 +1,15 @@
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** 서버 타임존과 무관하게 한국 날짜 기준 오늘 (YYYY-MM-DD) */
+function todayKeyKst(now = Date.now()) {
+  return new Date(now + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** 서버 타임존과 무관하게 한국 시각 기준 지금 몇 시인지 (0~23) */
+function currentHourKst(now = Date.now()) {
+  return new Date(now + KST_OFFSET_MS).getUTCHours();
+}
+
 /** API·캘린더용 YYYY-MM-DD 정규화 */
 function normalizeScheduleDate(raw) {
   if (raw == null) return null;
@@ -35,6 +47,9 @@ function isScheduleDateOnOrAfterYesterday(dateKey) {
 }
 
 module.exports = {
+  KST_OFFSET_MS,
+  todayKeyKst,
+  currentHourKst,
   normalizeScheduleDate,
   isScheduleDateOnOrAfterYesterday,
 };

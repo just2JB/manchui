@@ -49,7 +49,8 @@ function verifyEmailVerificationToken(token) {
   return decoded;
 }
 
-async function findRegisteredUserByEmail(email) {
+/** 대소문자를 무시하고 찾는다 (예전에 대문자로 저장된 이메일이 있다). 조회(Query)를 돌려준다 */
+function findRegisteredUserByEmail(email) {
   const normalized = normalizeEmail(email);
   return User.findOne({
     email: { $regex: new RegExp(`^${normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
@@ -178,3 +179,4 @@ router.post("/email/verify-code", emailVerifyLimiter, async (req, res) => {
 module.exports = router;
 module.exports.verifyEmailVerificationToken = verifyEmailVerificationToken;
 module.exports.normalizeEmail = normalizeEmail;
+module.exports.findRegisteredUserByEmail = findRegisteredUserByEmail;

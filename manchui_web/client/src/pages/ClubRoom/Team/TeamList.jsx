@@ -9,6 +9,7 @@ import {
 } from "../../../queries/useClubQueries";
 import TeamListCard from "./TeamListCard";
 import TeamListSkeleton from "./TeamListSkeleton";
+import TeamLoadError from "./TeamLoadError";
 import { isTeamLeader } from "./teamUtils";
 import "./Team.css";
 
@@ -44,6 +45,12 @@ const TeamList = () => {
 
       {loading ? (
         <TeamListSkeleton />
+      ) : teamsQuery.isLoadingError ? (
+        <TeamLoadError
+          message="팀 목록을 불러오지 못했어요"
+          onRetry={() => void teamsQuery.refetch()}
+          retrying={teamsQuery.isFetching}
+        />
       ) : teams.length === 0 ? (
         <div className="teamPage__empty">
           <span className="teamPage__emptyIconWrap" aria-hidden>

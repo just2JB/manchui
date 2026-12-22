@@ -37,6 +37,9 @@ const TeamUpcomingPractice = ({
   practices,
   members = [],
   isLeader = false,
+  /** 연습 목록을 못 불러왔을 때 '없음' 대신 다시 시도를 보여 준다 */
+  loadFailed = false,
+  onRetry,
   onPracticeClick,
   onAddPractice,
   /** 연습 일정 공유 페이지용 */
@@ -124,7 +127,14 @@ const TeamUpcomingPractice = ({
         </div>
       </div>
 
-      {!next ? (
+      {loadFailed ? (
+        <div role="alert">
+          <p className="teamUpcoming__empty">연습을 불러오지 못했어요.</p>
+          <button type="button" className="teamUpcoming__moreBtn" onClick={onRetry}>
+            다시 시도
+          </button>
+        </div>
+      ) : !next ? (
         <p className="teamUpcoming__empty">예정된 연습이 없습니다.</p>
       ) : (
         <>

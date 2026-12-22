@@ -34,6 +34,7 @@
   flex: 1;
 }
 .navbar .shortLogo {
+  display: block;
   height: 56px;
   width: fit-content;
   font-family: "Moderniz", sans-serif;
@@ -42,6 +43,7 @@
   color: #e0e0e0;
   line-height: 56px;
   letter-spacing: 0.08em;
+  text-decoration: none;
   cursor: pointer;
   transition-duration: 0.3s;
 }
@@ -184,7 +186,7 @@
   padding: 0 24px;
 }
 
-.navbar .navbar-top .mobile > div {
+.navbar .navbar-top .mobile > * {
   flex: 1;
   text-align: start;
 }
@@ -241,6 +243,7 @@
 
 .navbar .navbar-top .logo_long {
   height: 56px;
+  text-decoration: none;
 }
 .navbar .mobileShortLogo {
   display: inline-block;

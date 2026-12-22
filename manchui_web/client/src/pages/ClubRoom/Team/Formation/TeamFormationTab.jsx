@@ -21,18 +21,8 @@ import FormationCard from "./FormationCard";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
-import { TITLE_MAX, createInitialDoc } from "./formationModel";
+import { TITLE_MAX, createInitialDoc, uniqueTitle } from "./formationModel";
 import { parseShareFile } from "./formationShare";
-
-/** 겹치지 않는 이름: "새 대형", "새 대형 2", … */
-function uniqueTitle(base, list) {
-  const taken = new Set(list.map((item) => item.title));
-  if (!taken.has(base)) return base;
-  for (let i = 2; ; i += 1) {
-    const candidate = `${base} ${i}`.slice(0, TITLE_MAX);
-    if (!taken.has(candidate)) return candidate;
-  }
-}
 import "./Formation.css";
 
 

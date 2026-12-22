@@ -1,10 +1,11 @@
 import React, {
-  useCallback,
+  Fragment,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   IoCheckmark,
   IoClipboardOutline,
@@ -15,6 +16,12 @@ import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAdminToast } from "./useAdminToast";
 import {
+  UNSET_PLACE,
+  adminPracticesQuery,
+  isUnsetPlace as isUnset,
+  useAdminPractices,
+} from "./adminPractices";
+import {
   formatDateKey,
   formatPracticeTimeShort,
   normalizeDateKey,
@@ -23,16 +30,15 @@ import { parsePracticeHourRange } from "../ClubRoom/Team/practiceAvailabilityUti
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import AdminPracticeRecords from "./AdminPracticeRecords";
 import AdminPlaceCell from "./AdminPlaceCell";
+import RoomFinder from "./RoomFinder";
+import StudioSettings from "./StudioSettings";
 import "./adminList.css";
 import "./AdminPracticePlace.css";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
-const UNSET = "미확정";
-
-const isUnset = (place) => {
-  const value = String(place ?? "").trim();
-  return !value || value === UNSET;
-};
+const EMPTY = [];
+/** 서버가 한 번에 받는 연습 수 */
+const SAVE_LIMIT = 200;
 
 function formatDateHead(dateKey, todayKey) {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -148,57 +154,45 @@ function PlacePicker({
 const AdminPracticePlace = ({ embedded = false }) => {
   const modal = useManchuiModal();
   const { toast, showToast } = useAdminToast();
-  const [practices, setPractices] = useState([]);
-  const [places, setPlaces] = useState([]);
+  const queryClient = useQueryClient();
+  const query = useAdminPractices();
+  const practices = query.data?.practices ?? EMPTY;
+  const places = query.data?.places ?? EMPTY;
   /** 장소별 시간당 요금 [{ place, hourlyRate }] */
-  const [placeRates, setPlaceRates] = useState([]);
-  const [pinnedTeamIds, setPinnedTeamIds] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const placeRates = query.data?.placeRates ?? EMPTY;
+  const pinnedTeamIds = query.data?.pinnedTeamIds ?? EMPTY;
+  const loading = Boolean(serverUrl) && query.isPending;
+  // 다시 받기만 실패하면 보던 목록을 그대로 둔다
+  const error = !serverUrl
+    ? "서버 URL이 설정되지 않았습니다."
+    : query.isError && !query.data
+      ? query.error?.response?.data?.message || "연습 목록을 불러오지 못했습니다."
+      : "";
+  /** 저장한 내용을 받아 둔 목록에 바로 반영 (저장 전에 떠난 조회가 옛 값으로 덮지 않게 취소) */
+  const patchData = async (patch) => {
+    await queryClient.cancelQueries({ queryKey: adminPracticesQuery.queryKey });
+    queryClient.setQueryData(adminPracticesQuery.queryKey, (prev) =>
+      prev ? { ...prev, ...patch(prev) } : prev,
+    );
+  };
+  const patchPractices = (ids, patch) =>
+    patchData((prev) => ({
+      practices: prev.practices.map((practice) =>
+        ids.includes(practice._id) ? { ...practice, ...patch } : practice,
+      ),
+    }));
   const [filter, setFilter] = useState("pending");
   const [teamFilter, setTeamFilter] = useState("all");
   const [selected, setSelected] = useState(() => new Set());
   const [editingId, setEditingId] = useState(null);
+  /** 빈 방 찾기를 펼친 연습 */
+  const [finderId, setFinderId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [flashIds, setFlashIds] = useState(() => new Set());
-  /** 배정(앞으로 연습에 장소 정하기) / 기록(달별 표·시트) */
+  /** 배정(앞으로 연습에 장소 정하기) / 기록(달별 표·시트) / 연습실(빈 방 찾기에 쓸 지점 · 방) */
   const [view, setView] = useState("assign");
 
   const todayKey = formatDateKey(new Date());
-
-  const load = useCallback(async () => {
-    if (!serverUrl) {
-      setError("서버 URL이 설정되지 않았습니다.");
-      setLoading(false);
-      return;
-    }
-    setError("");
-    try {
-      const res = await apiClient.get(
-        "/api/team/admin/practices",
-      );
-      setPractices(
-        Array.isArray(res.data?.practices) ? res.data.practices : [],
-      );
-      setPlaces(Array.isArray(res.data?.places) ? res.data.places : []);
-      setPlaceRates(
-        Array.isArray(res.data?.placeRates) ? res.data.placeRates : [],
-      );
-      setPinnedTeamIds(
-        Array.isArray(res.data?.pinnedTeamIds) ? res.data.pinnedTeamIds : [],
-      );
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "연습 목록을 불러오지 못했습니다.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   // 날짜·시간 정리
   const enriched = useMemo(
@@ -330,6 +324,21 @@ const AdminPracticePlace = ({ embedded = false }) => {
     return list.slice(0, 10);
   };
 
+  /** 같은 시간에 그 방을 이미 배정받은 다른 팀 */
+  const teamsUsing = (practice, place) => [
+    ...new Set(
+      upcoming
+        .filter(
+          (other) =>
+            other._id !== practice._id &&
+            other.dateKey === practice.dateKey &&
+            String(other.place ?? "").trim() === place &&
+            rangesOverlap(other.range, practice.range),
+        )
+        .map((other) => other.teamName),
+    ),
+  ];
+
   /** 지정하면 생길 겹침 미리 확인 */
   const findNewConflicts = (ids, place) => {
     if (isUnset(place)) return [];
@@ -358,9 +367,10 @@ const AdminPracticePlace = ({ embedded = false }) => {
     return [...new Set(hits)];
   };
 
+  /** 장소 저장 → 저장됐는지 */
   const assign = async (ids, rawPlace) => {
     const place = String(rawPlace ?? "").trim();
-    if (ids.length === 0 || busy) return;
+    if (ids.length === 0 || busy) return false;
     const conflicts = findNewConflicts(ids, place);
     if (
       conflicts.length > 0 &&
@@ -369,41 +379,78 @@ const AdminPracticePlace = ({ embedded = false }) => {
         "confirm",
       ))
     ) {
-      return;
+      return false;
     }
     setBusy(true);
+    let saved = place || UNSET_PLACE;
+    /** 서버가 실제로 바꾼 연습 수 */
+    let count = 0;
     try {
-      const res = await apiClient.post(
-        "/api/team/admin/practices/place",
-        { practiceIds: ids, place },
-      );
-      const saved = res.data?.place ?? (place || UNSET);
-      const assignedAt = res.data?.placeAssignedAt ?? null;
-      const assignedBy = res.data?.placeAssignedBy ?? null;
-      setPractices((prev) =>
-        prev.map((practice) =>
-          ids.includes(practice._id)
-            ? {
-                ...practice,
-                place: saved,
-                placeAssignedAt: assignedAt,
-                placeAssignedBy: assignedBy,
-              }
-            : practice,
-        ),
-      );
-      if (!isUnset(saved) && !places.some((item) => item.place === saved)) {
-        setPlaces((prev) => [...prev, { place: saved, count: ids.length }]);
+      for (let i = 0; i < ids.length; i += SAVE_LIMIT) {
+        const chunk = ids.slice(i, i + SAVE_LIMIT);
+        const res = await apiClient.post(
+          "/api/team/admin/practices/place",
+          { practiceIds: chunk, place },
+        );
+        saved = res.data?.place ?? saved;
+        count += res.data?.updatedCount ?? chunk.length;
+        await patchPractices(chunk, {
+          place: saved,
+          placeAssignedAt: res.data?.placeAssignedAt ?? null,
+          placeAssignedBy: res.data?.placeAssignedBy ?? null,
+        });
       }
+      if (count > 0 && !isUnset(saved) && !places.some((item) => item.place === saved)) {
+        await patchData((prev) => ({
+          places: [...prev.places, { place: saved, count }],
+        }));
+      }
+      // 덜 바뀌었으면 그사이 지워진 연습일 수 있어 목록을 다시 받는다 (이미 미정이던 연습도 세지 않는다)
+      const missing = ids.length - count;
+      if (missing > 0)
+        void queryClient.invalidateQueries({
+          queryKey: adminPracticesQuery.queryKey,
+        });
+      if (!isUnset(saved) && count === 0) {
+        await modal("그사이 지워진 연습이라 배정하지 못했어요.");
+        return false;
+      }
+      if (isUnset(saved))
+        showToast(count > 0 ? `${count}건을 미정으로 되돌렸어요` : "이미 미정이에요");
+      else
+        showToast(
+          `${saved} · ${count}건 배정했어요${missing > 0 ? ` (지워진 연습 ${missing}건 빠짐)` : ""}`,
+        );
       setEditingId(null);
+      setFinderId(null);
       setSelected(new Set());
       setFlashIds(new Set(ids));
       window.setTimeout(() => setFlashIds(new Set()), 1400);
+      return true;
     } catch (err) {
-      await modal(err.response?.data?.message || "장소 지정에 실패했습니다.");
+      await modal(
+        `${count > 0 ? `${count}건까지만 저장했어요.\n` : ""}${err.response?.data?.message || "장소 지정에 실패했습니다."}`,
+      );
+      return false;
     } finally {
       setBusy(false);
     }
+  };
+
+  /** 여러 개 한 번에: 이미 정한 연습실을 지우게 되면 먼저 묻는다 */
+  const assignSelected = async (place) => {
+    const assigned = isUnset(place)
+      ? upcoming.filter((p) => selectedIds.includes(p._id) && !isUnset(p.place)).length
+      : 0;
+    if (
+      assigned > 0 &&
+      !(await modal(
+        `연습실을 정한 연습 ${assigned}건을 미정으로 되돌릴까요?\n누가 언제 배정했는지도 지워져요.`,
+        "confirm",
+      ))
+    )
+      return;
+    await assign(selectedIds, place);
   };
 
   const toggleSelect = (id) => {
@@ -495,6 +542,7 @@ const AdminPracticePlace = ({ embedded = false }) => {
             {[
               ["assign", "배정"],
               ["records", "기록"],
+              ["studios", "연습실"],
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -525,7 +573,9 @@ const AdminPracticePlace = ({ embedded = false }) => {
         </div>
       </div>
 
-      {view === "records" ? (
+      {view === "studios" ? (
+        <StudioSettings showToast={showToast} />
+      ) : view === "records" ? (
         loading ? (
           <p className="aPlace__status">불러오는 중…</p>
         ) : error ? (
@@ -537,16 +587,8 @@ const AdminPracticePlace = ({ embedded = false }) => {
             onAssignPlace={(id, place) => assign([id], place)}
             assignBusy={busy}
             placeRates={placeRates}
-            onRatesSaved={setPlaceRates}
-            onCostSaved={(ids, cost) =>
-              setPractices((prev) =>
-                prev.map((practice) =>
-                  ids.includes(practice._id)
-                    ? { ...practice, placeCost: cost }
-                    : practice,
-                ),
-              )
-            }
+            onRatesSaved={(rates) => patchData(() => ({ placeRates: rates }))}
+            onCostSaved={(ids, cost) => patchPractices(ids, { placeCost: cost })}
           />
         )
       ) : (
@@ -669,9 +711,10 @@ const AdminPracticePlace = ({ embedded = false }) => {
                     const newDay =
                       index > 0 &&
                       visible[index - 1].dateKey !== practice.dateKey;
+                    const finding = finderId === practice._id;
                     return (
+                      <Fragment key={practice._id}>
                       <tr
-                        key={practice._id}
                         data-newday={newDay || undefined}
                         data-selected={selected.has(practice._id) || undefined}
                         data-flash={flashIds.has(practice._id) || undefined}
@@ -732,6 +775,7 @@ const AdminPracticePlace = ({ embedded = false }) => {
                               onCancel={() => setEditingId(null)}
                             />
                           ) : (
+                            <span className="aPlace__cellRow">
                             <button
                               type="button"
                               className="aPlace__cellBtn"
@@ -756,9 +800,41 @@ const AdminPracticePlace = ({ embedded = false }) => {
                                 <em className="aPlace__byTeam">팀</em>
                               ) : null}
                             </button>
+                            {unset || conflict || finding ? (
+                              <button
+                                type="button"
+                                className="aPlace__find"
+                                aria-expanded={finding}
+                                onClick={() => setFinderId(finding ? null : practice._id)}
+                              >
+                                빈 방 찾기
+                              </button>
+                            ) : null}
+                            </span>
                           )}
                         </td>
                       </tr>
+                      {finding ? (
+                        <tr className="aPlace__finderRow">
+                          <td colSpan={6}>
+                            <RoomFinder
+                              practice={practice}
+                              busy={busy}
+                              takenBy={(place) => teamsUsing(practice, place)}
+                              onAssign={async (place) => {
+                                if (await assign([practice._id], place))
+                                  showToast(`${place} 배정. 네이버 예약은 따로 해 주세요`);
+                              }}
+                              onClose={() => setFinderId(null)}
+                              onOpenStudios={() => {
+                                setFinderId(null);
+                                setView("studios");
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ) : null}
+                      </Fragment>
                     );
                   })}
                 </tbody>
@@ -786,12 +862,11 @@ const AdminPracticePlace = ({ embedded = false }) => {
             </button>
           </div>
           <PlacePicker
-            key={selectedIds.join(",")}
             suggestions={bulkSuggestions}
             busy={busy}
             applyLabel={`${selectedIds.length}개에 지정`}
             autoFocus={false}
-            onApply={(place) => void assign(selectedIds, place)}
+            onApply={(place) => void assignSelected(place)}
           />
         </div>
       ) : null}

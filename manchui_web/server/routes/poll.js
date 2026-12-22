@@ -10,24 +10,15 @@ const requireAuth = require("../middleware/requireAuth");
 const optionalAuth = require("../middleware/optionalAuth");
 const { pollGuestLimiter } = require("../middleware/rateLimits");
 const { isTeamLeader } = require("../utils/teamRoles");
+const { isValidDateKey } = require("../utils/practiceInput");
+const { findTeam, teamsOf } = require("../utils/teamLookup");
+const { todayKeyKst } = require("../utils/scheduleDate");
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DATES = 31;
 const MAX_RESPONSES = 100;
 const GUEST_NAME_MAX = 20;
 const GUEST_PASSWORD_MIN = 4;
 const GUEST_PASSWORD_MAX = 64;
-
-function isValidDateKey(value) {
-  if (typeof value !== "string" || !DATE_RE.test(value)) return false;
-  const [y, m, d] = value.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  return (
-    date.getFullYear() === y &&
-    date.getMonth() === m - 1 &&
-    date.getDate() === d
-  );
-}
 
 function normalizeName(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ");
@@ -133,7 +124,7 @@ async function loadPollWithTeam(pollId) {
 router.post("/", requireAuth, async (req, res) => {
   try {
     const { teamId, title, dates, startHour, endHour } = req.body ?? {};
-    const team = teamId ? await Team.findById(teamId) : null;
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -190,7 +181,7 @@ router.post("/", requireAuth, async (req, res) => {
 /** 팀 상세: 팀의 투표 목록 (응답 포함) */
 router.get("/team/:teamId", requireAuth, async (req, res) => {
   try {
-    const team = await Team.findById(req.params.teamId);
+    const team = await findTeam(req.params.teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -208,9 +199,7 @@ router.get("/team/:teamId", requireAuth, async (req, res) => {
 router.get("/mine/open", requireAuth, async (req, res) => {
   try {
     const userKey = String(req.userId);
-    // members 는 ObjectId/문자열이 섞인 Mixed 배열이라 쿼리 대신 메모리에서 거른다
-    const teams = await Team.find().select("name teamColor members").lean();
-    const myTeams = teams.filter((team) => isTeamMemberId(team, userKey));
+    const myTeams = await teamsOf(userKey).select("name teamColor").lean();
     if (myTeams.length === 0) return res.json({ polls: [] });
 
     const teamById = new Map(myTeams.map((team) => [String(team._id), team]));
@@ -221,16 +210,12 @@ router.get("/mine/open", requireAuth, async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const y = yesterday.getFullYear();
-    const m = String(yesterday.getMonth() + 1).padStart(2, "0");
-    const d = String(yesterday.getDate()).padStart(2, "0");
-    const cutoff = `${y}-${m}-${d}`;
+    // 한국 날짜로 오늘 이후 후보일이 남은 것 (서버 시간대와 무관하게)
+    const today = todayKeyKst();
 
     res.json({
       polls: polls
-        .filter((poll) => (poll.dates ?? []).some((date) => date > cutoff))
+        .filter((poll) => (poll.dates ?? []).some((date) => date >= today))
         .map((poll) => {
           const team = teamById.get(String(poll.teamId));
           return {
@@ -383,7 +368,8 @@ router.post("/:pollId/guest", pollGuestLimiter, async (req, res) => {
     if (response) {
       const ok = await bcrypt.compare(creds.password, response.passwordHash || "");
       if (!ok) {
-        return res.status(401).json({
+        // 401 은 화면에서 로그인 만료로 보고 토큰을 다시 받으려 해서 이 안내가 사라진다
+        return res.status(403).json({
           message: "이미 사용 중인 이름이에요. 비밀번호가 맞지 않습니다.",
         });
       }
@@ -425,12 +411,17 @@ router.post("/:pollId/guest", pollGuestLimiter, async (req, res) => {
   }
 });
 
+/** 게스트 저장도 비밀번호를 확인하므로 게스트 입장과 같은 횟수로 센다 */
+function limitGuestSave(req, res, next) {
+  return req.body?.guest ? pollGuestLimiter(req, res, next) : next();
+}
+
 /**
  * 응답 저장.
  * - body.guest = { name, password } 이면 게스트로 저장
  * - 아니면 로그인한 만취 계정으로 저장하고, 팀원이 아니면 자동으로 팀에 합류
  */
-router.put("/:pollId/response", optionalAuth, async (req, res) => {
+router.put("/:pollId/response", limitGuestSave, optionalAuth, async (req, res) => {
   try {
     const { availability, guest } = req.body ?? {};
 
@@ -452,7 +443,7 @@ router.put("/:pollId/response", optionalAuth, async (req, res) => {
       }
       const ok = await bcrypt.compare(creds.password, response.passwordHash || "");
       if (!ok) {
-        return res.status(401).json({ message: "비밀번호가 맞지 않습니다." });
+        return res.status(403).json({ message: "비밀번호가 맞지 않습니다." });
       }
       await setResponseFields(poll._id, response._id, {
         availability: sanitizeAvailability(poll, availability),

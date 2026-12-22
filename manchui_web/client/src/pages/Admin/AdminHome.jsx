@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { IoChevronForward, IoPin } from "react-icons/io5";
 import apiClient, { serverUrl } from "../../api/apiClient";
@@ -6,6 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 import { fetchAllReservations } from "../../queries/clubFetchers";
 import { formatPracticeTimeShort, normalizeDateKey } from "../ClubRoom/Team/teamCalendarUtils";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
+import { adminPracticesQuery, isUnsetPlace } from "./adminPractices";
 import { ArchiveAround } from "./ArchiveFlow.jsx";
 import { categoryOf, generationKey, groupOf } from "./archiveCatalogData.js";
 import { todayKey } from "./archiveFlow.js";
@@ -14,15 +16,12 @@ import "./AdminHome.css";
 
 const pad = (n) => String(n).padStart(2, "0");
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
-const isUnsetPlace = (place) => {
-  const value = String(place ?? "").trim();
-  return !value || value === "미확정";
-};
 const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** 홈 요약: 각 요청은 따로 실패해도 나머지는 보이게 */
 const useHomeSummary = (userId) => {
   const [summary, setSummary] = useState(null);
+  const queryClient = useQueryClient();
   useEffect(() => {
     if (!serverUrl) return undefined;
     let alive = true;
@@ -31,7 +30,7 @@ const useHomeSummary = (userId) => {
       apiClient.get("/api/join/config"),
       userId ? apiClient.get(`/api/join/${userId}`, { withCredentials: true }) : Promise.reject(),
       fetchAllReservations(),
-      apiClient.get("/api/team/admin/practices"),
+      queryClient.fetchQuery(adminPracticesQuery),
       apiClient.get("/api/auth/admin/members"),
     ]).then(([config, join, reservations, practicesRes, members]) => {
       if (!alive) return;
@@ -45,10 +44,11 @@ const useHomeSummary = (userId) => {
       const resList = pick(reservations, (r) => r);
       const memberList = pick(members, (r) => (Array.isArray(r.data?.members) ? r.data.members : []));
       // 앞으로의 연습: 장소 미정 개수, 고정한 팀별 요약
-      const practiceData = pick(practicesRes, (r) => r.data);
+      const practiceData = pick(practicesRes, (r) => r);
       const upcoming = (Array.isArray(practiceData?.practices) ? practiceData.practices : [])
         .map((p) => ({ ...p, dateKey: normalizeDateKey(p.date) }))
-        .filter((p) => p.dateKey && p.dateKey >= today)
+        // 지운 팀의 연습은 기록으로만 남아 있다 (팀 관리 배지 · 배정 목록과 같게 뺀다)
+        .filter((p) => p.dateKey && p.dateKey >= today && !p.teamDeleted)
         .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || String(a.time).localeCompare(String(b.time)));
       const pinnedIds = Array.isArray(practiceData?.pinnedTeamIds) ? practiceData.pinnedTeamIds : [];
       const pinnedTeams = pinnedIds
@@ -82,7 +82,7 @@ const useHomeSummary = (userId) => {
     return () => {
       alive = false;
     };
-  }, [userId]);
+  }, [userId, queryClient]);
   return summary;
 };
 

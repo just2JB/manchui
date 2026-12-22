@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./AdminSetting.css";
 import apiClient, { serverUrl } from "../../api/apiClient";
+import { normalizeJoinConfigPayload } from "../../api/joinConfigApi";
 import { useAuth } from "../../context/AuthContext";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
@@ -10,9 +11,23 @@ import { DEFAULT_HISTORY } from "../MainPage/historyContent";
 import AdminHistoryEditor from "./AdminHistoryEditor";
 import { useAdminToast } from "./useAdminToast";
 
-const EMPTY_PRESIDENT = { name: "", contact: "", major: "" };
-
 const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
+
+/**
+ * 저장된 값에서 시작하는 입력값. 설정을 다시 받을 때마다 되돌리지 않고,
+ * 저장된 값이 실제로 바뀌었고 고치던 중이 아닐 때만 새 값으로 맞춘다.
+ */
+const useSavedDraft = (saved) => {
+  const savedKey = JSON.stringify(saved);
+  const syncedKey = useRef(savedKey);
+  const [draft, setDraft] = useState(saved);
+  useEffect(() => {
+    const before = syncedKey.current;
+    syncedKey.current = savedKey;
+    setDraft((current) => (JSON.stringify(current) === before ? JSON.parse(savedKey) : current));
+  }, [savedKey]);
+  return [draft, setDraft];
+};
 
 /** 왼쪽 제목·설명, 오른쪽 설정 (모바일은 위아래) */
 /** wide: 제목을 위에 두고 내용을 가로 전체로 (주요 행적처럼 넓게 쓰는 칸) */
@@ -32,20 +47,22 @@ const AdminSetting = () => {
   const { user } = useAuth();
   const modal = useManchuiModal();
   const { toast, showToast } = useAdminToast();
-  const { joinConfig, joinConfigLoading, refreshJoinConfig, ensureJoinConfigLoaded } =
+  const { joinConfig, joinConfigLoaded, refreshJoinConfig, ensureJoinConfigLoaded } =
     useAppSettings();
 
   const [assistantEnabled, setAssistantEnabled] = useState(true);
   const [savingAssistant, setSavingAssistant] = useState(false);
-  const [president, setPresident] = useState(EMPTY_PRESIDENT);
   const [savingPresident, setSavingPresident] = useState(false);
-  /** 동아리방 이용 수칙 (한 칸 = 한 항목) */
-  const [rules, setRules] = useState(CLUB_ROOM_RULES_ITEMS);
   const [savingRules, setSavingRules] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    void ensureJoinConfigLoaded();
+  const loadConfig = useCallback(async () => {
+    setLoadFailed(false);
+    setLoadFailed(!(await ensureJoinConfigLoaded()));
   }, [ensureJoinConfigLoaded]);
+  useEffect(() => {
+    void loadConfig();
+  }, [loadConfig]);
 
   const savedPresident = {
     name: joinConfig.president?.name ?? "",
@@ -56,21 +73,13 @@ const AdminSetting = () => {
     Array.isArray(joinConfig.clubRoomRules) && joinConfig.clubRoomRules.length > 0
       ? joinConfig.clubRoomRules
       : CLUB_ROOM_RULES_ITEMS;
+  const [president, setPresident] = useSavedDraft(savedPresident);
+  /** 동아리방 이용 수칙 (한 칸 = 한 항목) */
+  const [rules, setRules] = useSavedDraft(savedRules);
 
   useEffect(() => {
-    if (joinConfigLoading) return;
     setAssistantEnabled(joinConfig.assistantEnabled !== false);
-    setPresident({
-      name: joinConfig.president?.name ?? "",
-      contact: joinConfig.president?.contact ?? "",
-      major: joinConfig.president?.major ?? "",
-    });
-    setRules(
-      Array.isArray(joinConfig.clubRoomRules) && joinConfig.clubRoomRules.length > 0
-        ? joinConfig.clubRoomRules
-        : CLUB_ROOM_RULES_ITEMS,
-    );
-  }, [joinConfigLoading, joinConfig]);
+  }, [joinConfig]);
 
   const savedHistory = useMemo(
     () =>
@@ -120,7 +129,9 @@ const AdminSetting = () => {
     if (!serverUrl || !user?._id) return;
     setSavingPresident(true);
     try {
-      await putConfig({ president });
+      const res = await putConfig({ president });
+      const saved = normalizeJoinConfigPayload(res.data).president;
+      setPresident((current) => (current === president ? saved : current)); // 저장하는 사이 더 고쳤으면 그대로
       showToast("회장 정보를 저장했어요");
       void refreshJoinConfig();
     } catch (err) {
@@ -150,7 +161,9 @@ const AdminSetting = () => {
     }
     setSavingRules(true);
     try {
-      await putConfig({ clubRoomRules: cleanedRules });
+      const res = await putConfig({ clubRoomRules: cleanedRules });
+      const saved = normalizeJoinConfigPayload(res.data).clubRoomRules;
+      setRules((current) => (current === rules ? saved : current));
       showToast("이용 수칙을 저장했어요");
       void refreshJoinConfig();
     } catch (err) {
@@ -171,11 +184,21 @@ const AdminSetting = () => {
     }
   };
 
-  if (joinConfigLoading) {
+  // 설정을 한 번도 못 받았으면 기본값이 저장된 값처럼 보이므로 편집을 열지 않는다
+  if (!joinConfigLoaded) {
     return (
       <div className="aSet">
         <h1 className="admin-page-heading">웹페이지 설정</h1>
-        <p className="aSet__desc">{LOADING_TEXT}</p>
+        {loadFailed ? (
+          <>
+            <p className="aSet__desc" role="alert">설정을 불러오지 못했어요.</p>
+            <button type="button" className="aSet__ghost" onClick={() => void loadConfig()}>
+              다시 시도
+            </button>
+          </>
+        ) : (
+          <p className="aSet__desc">{LOADING_TEXT}</p>
+        )}
       </div>
     );
   }

@@ -7,6 +7,13 @@ import "./AdminReservationLimits.css";
 import { LOADING_TEXT } from "../../constants/loadingText";
 
 
+/** 0~99 정수. 빈 칸 · 소수 · 범위 밖은 null (빈 칸이 0 으로 저장되지 않게) */
+const parseLimit = (raw) => {
+  const text = String(raw).trim();
+  const n = Number(text);
+  return text !== "" && Number.isInteger(n) && n >= 0 && n <= 99 ? n : null;
+};
+
 const memberMatchesQuery = (u, rawQ) => {
   const q = rawQ.trim().toLowerCase();
   if (!q) return true;
@@ -76,8 +83,8 @@ const AdminReservationLimits = () => {
   );
 
   const handleSaveDefault = async () => {
-    const n = Number(defaultLimit);
-    if (!Number.isFinite(n) || n < 0 || n > 99 || !Number.isInteger(n)) {
+    const n = parseLimit(defaultLimit);
+    if (n === null) {
       await modal("기본 제한은 0~99 사이 정수로 입력해 주세요.", "alert");
       return;
     }
@@ -88,7 +95,16 @@ const AdminReservationLimits = () => {
         { limit: n },
       );
       showToast("기본 제한을 저장했어요");
-      await loadLimits();
+      // 전체를 다시 받으면 아직 저장하지 않은 회원별 입력이 사라지므로 바뀐 값만 고친다
+      setDefaultLimit(String(n));
+      setSavedDefaultLimit(String(n));
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.customLimit === null || u.customLimit === undefined
+            ? { ...u, effectiveLimit: n }
+            : u,
+        ),
+      );
     } catch (e) {
       await modal(
         e.response?.data?.message || "저장에 실패했습니다.",
@@ -102,7 +118,7 @@ const AdminReservationLimits = () => {
   const handleSaveUser = async (userId) => {
     const raw = draftByUser[String(userId)] ?? "";
     const trimmed = String(raw).trim();
-    if (trimmed !== "" && (!Number.isFinite(Number(trimmed)) || Number(trimmed) < 0 || Number(trimmed) > 99)) {
+    if (trimmed !== "" && parseLimit(trimmed) === null) {
       await modal("개별 제한은 0~99 정수이거나 비워 두세요.", "alert");
       return;
     }
@@ -110,12 +126,28 @@ const AdminReservationLimits = () => {
     try {
       const body =
         trimmed === "" ? { limit: null } : { limit: Number(trimmed) };
-      await apiClient.patch(
+      const { data } = await apiClient.patch(
         `/api/reservation/admin/limits/users/${userId}`,
         body,
       );
       showToast(trimmed === "" ? "기본 제한으로 돌렸어요" : "저장했어요");
-      await loadLimits();
+      const customLimit = data.customLimit ?? null;
+      setUsers((prev) =>
+        prev.map((u) =>
+          String(u._id) === String(userId)
+            ? {
+                ...u,
+                customLimit,
+                effectiveLimit: data.effectiveLimit,
+                currentCount: data.currentCount,
+              }
+            : u,
+        ),
+      );
+      setDraftByUser((prev) => ({
+        ...prev,
+        [String(userId)]: customLimit === null ? "" : String(customLimit),
+      }));
     } catch (e) {
       await modal(
         e.response?.data?.message || "저장에 실패했습니다.",

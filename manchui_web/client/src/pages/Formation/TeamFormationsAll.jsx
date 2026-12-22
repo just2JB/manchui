@@ -9,21 +9,12 @@ import { clubKeys } from "../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import StageMenu from "../ClubRoom/Team/Formation/StageMenu";
 import FormationCard from "../ClubRoom/Team/Formation/FormationCard";
-import { TITLE_MAX, createInitialDoc } from "../ClubRoom/Team/Formation/formationModel";
+import { TITLE_MAX, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
 import { getMemberDisplayName } from "../ClubRoom/Team/teamUtils";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import "../ClubRoom/Team/Formation/Formation.css";
 
 const myTeamsKey = ["formation", "my-teams"];
-
-function uniqueTitle(base, list) {
-  const taken = new Set(list.map((item) => item.title));
-  if (!taken.has(base)) return base;
-  for (let i = 2; ; i += 1) {
-    const candidate = `${base} ${i}`.slice(0, TITLE_MAX);
-    if (!taken.has(candidate)) return candidate;
-  }
-}
 
 /** 대형 서비스 홈 '팀 대형': 내가 속한 팀들의 대형을 한 목록에 (카드마다 팀 표시) */
 const TeamFormationsAll = () => {

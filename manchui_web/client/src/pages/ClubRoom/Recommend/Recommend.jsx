@@ -153,10 +153,13 @@ const Recommend = () => {
   const {
     data,
     isLoading,
+    isError,
     isPlaceholderData,
     isFetchingNextPage,
+    isFetchNextPageError,
     hasNextPage,
     fetchNextPage,
+    refetch,
   } = useRecommendationsInfiniteQuery(sort, debouncedQ);
 
   const items = useMemo(
@@ -166,6 +169,8 @@ const Recommend = () => {
   const loading = isLoading;
   const loadingMore = isFetchingNextPage;
   const hasMore = Boolean(hasNextPage);
+  /** 보여 줄 목록이 하나도 없을 때만. 뒤에서 새로 받다 실패한 것이면 있던 목록을 그대로 둔다 */
+  const loadFailed = isError && !data;
 
   const searchInputForApi = useMemo(
     () =>
@@ -183,7 +188,8 @@ const Recommend = () => {
 
   useEffect(() => {
     const el = loadMoreRef.current;
-    if (!el || !hasMore || loading || loadingMore) return undefined;
+    // 다음 장이 실패했으면 저절로 다시 받지 않는다 (끝없이 되풀이된다). '다시 시도'를 누르면 이어진다
+    if (!el || !hasMore || loading || loadingMore || isFetchNextPageError) return undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -196,7 +202,7 @@ const Recommend = () => {
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, loading, loadingMore, fetchNextPage, items.length]);
+  }, [hasMore, loading, loadingMore, isFetchNextPageError, fetchNextPage, items.length]);
 
   /** 지금 목록뿐 아니라 다른 정렬 · 검색 목록 캐시에도 같이 반영 (최신순에서 누르고 인기순으로 가도 그대로) */
   const patchItem = (id, patch) => patchRecommendationInLists(queryClient, id, patch);
@@ -381,8 +387,12 @@ const Recommend = () => {
     try {
       const res = await apiClient.get("/api/recommendations/random");
       if (res.data?.id) nav(`/club/recommend/${res.data.id}`, { state: { listCtx: { sort, q: debouncedQ } } });
-    } catch {
-      await modal("아직 추천이 없어요.");
+    } catch (e) {
+      await modal(
+        e?.response?.status === 404
+          ? "아직 추천이 없어요."
+          : "추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
     } finally {
       setRandomBusy(false);
     }
@@ -564,6 +574,13 @@ const Recommend = () => {
             <RecommendationCardSkeleton key={`sk-init-${i}`} />
           ))}
         </div>
+      ) : loadFailed ? (
+        <div className="recommend__empty" role="alert">
+          <p className="recommend__emptyTitle">추천을 불러오지 못했어요</p>
+          <button type="button" className="recommend__emptyBtn" onClick={() => void refetch()}>
+            다시 시도
+          </button>
+        </div>
       ) : items.length === 0 ? (
         <div className="recommend__empty">
           {hasFilter ? (
@@ -621,6 +638,14 @@ const Recommend = () => {
           ) : null}
         </div>
       )}
+      {hasMore && isFetchNextPageError && !loadingMore ? (
+        <div className="recommend__moreFailed" role="alert">
+          <p className="recommend__emptyText">추천을 더 불러오지 못했어요</p>
+          <button type="button" className="recommend__emptyBtn" onClick={() => void fetchNextPage()}>
+            다시 시도
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 };

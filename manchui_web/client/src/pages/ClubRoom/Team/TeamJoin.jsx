@@ -45,7 +45,6 @@ const TeamJoin = () => {
   const teamQuery = useTeamQuery(teamId);
   const team = teamQuery.data ?? null;
   const loading = Boolean(teamId) && teamQuery.isPending;
-  const notFound = !teamId || (teamQuery.isSuccess && !team);
   const [joining, setJoining] = useState(false);
   // 연습 목록은 못 불러와도 초대장은 보여준다
   const practicesQuery = useTeamPracticesQuery(teamId, { enabled: Boolean(team) });
@@ -78,21 +77,37 @@ const TeamJoin = () => {
     );
   }
 
-  if (notFound || !team) {
+  if (!team) {
+    const loadFailed = teamQuery.isLoadingError;
     return (
       <div className="teamPage teamPage--join">
         <article className="invite">
           <p className="invite__eyebrow">팀 초대</p>
-          <h1 className="invite__name invite__name--empty">초대 링크를 찾을 수 없어요</h1>
-          <p className="invite__comment">링크가 만료됐거나 팀이 삭제됐어요.</p>
+          <h1 className="invite__name invite__name--empty">
+            {loadFailed ? "초대장을 불러오지 못했어요" : "초대 링크를 찾을 수 없어요"}
+          </h1>
+          {loadFailed ? null : (
+            <p className="invite__comment">링크가 만료됐거나 팀이 삭제됐어요.</p>
+          )}
           <div className="invite__actions">
-            <button
-              type="button"
-              className="invite__btn invite__btn--outline"
-              onClick={() => nav("/club/team")}
-            >
-              팀 목록으로
-            </button>
+            {loadFailed ? (
+              <button
+                type="button"
+                className="invite__btn"
+                onClick={() => void teamQuery.refetch()}
+                disabled={teamQuery.isFetching}
+              >
+                {teamQuery.isFetching ? "불러오는 중…" : "다시 시도"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="invite__btn invite__btn--outline"
+                onClick={() => nav("/club/team")}
+              >
+                팀 목록으로
+              </button>
+            )}
           </div>
         </article>
       </div>
@@ -159,7 +174,11 @@ const TeamJoin = () => {
             다가오는 연습
           </h2>
           {shownPractices.length === 0 ? (
-            <p className="invite__empty">아직 잡힌 연습이 없어요.</p>
+            <p className="invite__empty">
+              {practicesQuery.isLoadingError
+                ? "연습을 불러오지 못했어요."
+                : "아직 잡힌 연습이 없어요."}
+            </p>
           ) : (
             <ul className="invite__practices">
               {shownPractices.map((practice) => {

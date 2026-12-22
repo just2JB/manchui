@@ -33,5 +33,15 @@ export const serializeSections = (sections) => {
   return parts.join("\n\n");
 };
 
+/** 본문 한도 (섹션 표시 줄까지 합친 글자 수, server/routes/archive.js 와 같은 값) */
+export const MAX_BODY = 20000;
+/** 한도를 넘으면 알릴 말, 괜찮으면 "" */
+export const bodyProblem = (body) => {
+  const length = String(body ?? "").length;
+  return length > MAX_BODY
+    ? `본문은 ${MAX_BODY.toLocaleString("ko-KR")}자까지 저장할 수 있어요. 지금 ${length.toLocaleString("ko-KR")}자예요.`
+    : "";
+};
+
 /** 섹션 표시 줄을 뺀 순수 글 (미리보기·검색 문맥용) */
 export const plainText = (body = "") => String(body).split("\n").filter((line) => !MARKER.test(line)).join("\n");

@@ -35,7 +35,7 @@
 | --- | --- |
 | 가입 신청 | 신청서 확인·처리 |
 | 멤버 / 팀 | 부원과 팀 관리 |
-| 예약 관리 | 연습실 예약 관리·결산, 예약 한도 설정, 연습 장소 배정 |
+| 예약 관리 | 연습실 예약 관리·결산, 예약 한도 설정, 연습 장소 배정, 외부 연습실 빈 방 찾기 |
 | 곡 추천 / 추첨 | 추천 곡 관리, 추첨 진행 |
 | 설정 | 사이트 설정 |
 | **아카이브** | 행사별로 그때 쓴 공지를 묶어 보관합니다. 다음 임원진이 "작년 MT 공지는 어떻게 했지?" 할 때 찾아보는 용도입니다. 분류 → 행사 묶음 → 기수별 기록 → 날짜 타임라인 순서로 들어가며, **그래프 보기**에서는 기록·갈래(공연진·곡장 등)·항목·태그·`[[위키링크]]`를 옵시디언처럼 연결해 보여 줍니다. |
@@ -66,9 +66,10 @@ manchui/
    └─ server/                 Express API
       ├─ index.js             앱 진입점, /api/* 라우터 등록
       ├─ routes/              auth · reservation · join · team · practice · recommendations
-      │                       lottery · poll · archive · assets
+      │                       lottery · poll · archive · assets · studio(빈 방 찾기)
       ├─ models/              Mongoose 스키마
       ├─ middleware/          requireExecutive 등 권한 확인
+      ├─ services/            외부 서비스 조회 (네이버 예약)
       ├─ utils/
       └─ scripts/             저장소 확인 · 개발용 시드 (1회용 이전 스크립트는 실행 후 지움, git 기록에 남음)
 ```
@@ -107,7 +108,7 @@ manchui/
 | 팀·연습 | `teams` (Team) | 팀 이름·색·소개, 곡장·부곡장, 멤버 |
 | | `practices` (Practice) | 팀 연습 일정 |
 | | `teampolls` (TeamPoll) | 일정 종합(가능한 시간 투표). 게스트 비밀번호는 해시만 |
-| | `schedules` (Schedule) | 멤버 개인 일정 (날짜별 가능 시간) |
+| | `schedules` (Schedule) | 예전 개인 일정 기능의 자료. 지금은 읽는 곳이 없고 탈퇴할 때만 지운다 (컬렉션 삭제는 백업 뒤 따로) |
 | | `assets` (Asset) | R2에 올린 파일 정보(팀 음원·프로필 사진): 경로, 원래 이름, 크기, 올린 사람, 상태 |
 | 동아리방 | `reservations` (Reservation) | 동아리방 예약 |
 | | `songrecommendations` (SongRecommendation) | 추천곡 (영상 주소, 미리보기 주소) |
@@ -156,7 +157,7 @@ node --test "src/**/*.test.mjs"     # 순수 로직 테스트 (아카이브 등)
 ```
 
 ### 데이터 스크립트 (`server/scripts/`)
-`checkStorage.js`(R2 연결 확인), `seedRecommendations.js`(개발용 추천곡). 1회용 데이터 이전 스크립트는 실행한 뒤 지웁니다(git 기록에 남음). 새로 만들 때는 **기본은 확인만 하고, `--yes`를 붙여야 실제 DB에 저장**하게 합니다. 운영 DB에 돌리기 전에는 반드시 확인 모드 결과를 먼저 보고, 실행 사실을 팀에 공유해 주세요.
+`checkStorage.js`(R2 연결 확인), `checkNaverBooking.js`(네이버 예약 조회 확인), `seedRecommendations.js`(개발용 추천곡). 1회용 데이터 이전 스크립트는 실행한 뒤 지웁니다(git 기록에 남음). 새로 만들 때는 **기본은 확인만 하고, `--yes`를 붙여야 실제 DB에 저장**하게 합니다. 운영 DB에 돌리기 전에는 반드시 확인 모드 결과를 먼저 보고, 실행 사실을 팀에 공유해 주세요.
 
 ---
 

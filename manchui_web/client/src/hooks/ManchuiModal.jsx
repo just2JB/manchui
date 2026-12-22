@@ -32,14 +32,27 @@ export const ModalProvider = ({ children }) => {
     setState({ isOpen: false, message: "", resolve: null });
   }, [resolveModal]);
 
+  const isConfirm = state.type === "confirm";
   useEffect(() => {
     if (!state.isOpen) return;
     const previousFocus = document.activeElement;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     dialogRef.current?.focus();
+    // 뒤에 있는 시트 · 상세 칸이 같은 키를 함께 받지 않게 먼저(capture) 처리한다.
+    // 화살표는 전파만 막는다 (긴 안내를 키보드로 내려 볼 수 있게)
     const onKeyDown = (event) => {
-      if (event.key === "Escape") handleClose(false);
+      if (["Escape", "ArrowUp", "ArrowDown"].includes(event.key)) event.stopPropagation();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        handleClose(false);
+      }
+      // 안내 창은 Enter 로도 닫는다 (확인 창은 실수로 '확인'되지 않게 버튼을 골라야 한다)
+      if (event.key === "Enter" && !isConfirm && document.activeElement === dialogRef.current) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleClose(false);
+      }
       if (event.key !== "Tab") return;
       const buttons = dialogRef.current?.querySelectorAll("button:not(:disabled)");
       if (!buttons?.length) return;
@@ -51,13 +64,13 @@ export const ModalProvider = ({ children }) => {
         event.preventDefault(); first.focus();
       }
     };
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
       document.body.style.overflow = overflow;
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
       if (previousFocus?.isConnected) previousFocus.focus();
     };
-  }, [state.isOpen, handleClose]);
+  }, [state.isOpen, isConfirm, handleClose]);
 
   return (
     <ModalContext.Provider value={modal}>

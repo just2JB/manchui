@@ -15,6 +15,7 @@ import {
   isAllMembersAvailable,
   isHourSelected,
   toggleHourInSelection,
+  withoutBookedHours,
 } from "./practiceAvailabilityUtils";
 import { getMemberDisplayName } from "./teamUtils";
 
@@ -44,15 +45,12 @@ const TeamPracticeAvailabilityGrid = ({
   /** 표를 그릴 날짜가 없을 때 왼쪽에 대신 보여줄 내용 */
   emptyMain = null,
 }) => {
-  // 이미 잡힌 연습 시간은 처음부터 선택하지 않는다 (?pick= 으로 들어온 경우)
-  const [selectionByDate, setSelectionByDate] = useState(() => {
-    const next = {};
-    for (const [dateKey, hours] of Object.entries(initialSelection ?? {})) {
-      const free = hours.filter((hour) => !bookedByDate?.[dateKey]?.[hour]);
-      if (free.length > 0) next[dateKey] = free;
-    }
-    return next;
-  });
+  const [pickedByDate, setSelectionByDate] = useState(() => initialSelection ?? {});
+  // 이미 잡힌 연습 시간은 고른 것에서 뺀다 (?pick= 으로 들어왔거나, 만들다 일부만 성공했을 때)
+  const selectionByDate = useMemo(
+    () => withoutBookedHours(pickedByDate, bookedByDate),
+    [pickedByDate, bookedByDate],
+  );
   const [showDawn, setShowDawn] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterMemberIds, setFilterMemberIds] = useState([]);

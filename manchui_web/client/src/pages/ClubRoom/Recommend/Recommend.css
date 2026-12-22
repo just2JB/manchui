@@ -296,6 +296,12 @@
   border-radius: var(--club-radius);
 }
 
+.recommend__moreFailed {
+  padding: 20px 16px;
+  text-align: center;
+  color: var(--text-more);
+}
+
 .recommend__loading {
   padding: 24px;
   text-align: center;

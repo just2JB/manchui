@@ -11,9 +11,14 @@ async function requireExecutive(req, res, next) {
   if (!token) {
     return res.status(401).json({ message: "로그인이 필요합니다." });
   }
+  let userId;
   try {
-    const decoded = verifyAccessToken(token);
-    const user = await User.findById(decoded.userId);
+    userId = verifyAccessToken(token).userId;
+  } catch (_) {
+    return res.status(401).json({ message: "유효하지 않은 토큰입니다." });
+  }
+  try {
+    const user = await User.findById(userId);
     if (!user) {
       return res.status(401).json({ message: "사용자를 찾을 수 없습니다." });
     }
@@ -21,10 +26,12 @@ async function requireExecutive(req, res, next) {
       return res.status(403).json({ message: "임원진만 접근할 수 있습니다." });
     }
     req.adminUserId = user._id;
-    next();
   } catch (e) {
-    return res.status(401).json({ message: "유효하지 않은 토큰입니다." });
+    // DB 문제는 로그인 만료(401)가 아니다
+    console.error("requireExecutive:", e?.message);
+    return res.status(503).json({ message: "서버에 잠시 문제가 있습니다. 잠시 후 다시 시도해 주세요." });
   }
+  next();
 }
 
 module.exports = requireExecutive;

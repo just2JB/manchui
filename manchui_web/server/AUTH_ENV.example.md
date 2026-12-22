@@ -137,4 +137,8 @@ refresh 쿠키가 iOS Safari 에서도 막히지 않아 액세스 토큰을 메�
 ## Token behavior
 
 - **Access token**: 15 minutes, returned in JSON and httpOnly cookie; client keeps it in memory (same-origin `/api`) or `localStorage` (API on another site).
-- **Refresh token**: 30 days, httpOnly cookie only; stored hashed in MongoDB with rotation on `/api/auth/refresh`.
+- **Refresh token**: httpOnly cookie only, stored hashed in MongoDB. Rules live in `utils/refreshPolicy.js`.
+  - 로그인 유지 켬(기본): 30일. 쓰는 동안 하루에 한 번 새 토큰으로 바뀌며 30일이 다시 시작된다.
+  - 로그인 유지 끔: 브라우저를 닫거나 12시간이 지나면 끝난다.
+  - 바뀐 토큰의 응답을 못 받아도 옛 토큰으로 이어진다. 새 토큰을 이미 쓰고 있는데 옛 토큰이 또 오면 그 기기의 로그인만 끊는다.
+  - 비밀번호를 바꾸면 다른 기기의 로그인이 모두 끊긴다.

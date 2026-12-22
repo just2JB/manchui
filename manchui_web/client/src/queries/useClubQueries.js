@@ -84,12 +84,13 @@ export function useUserTeamsQuery(userId) {
   });
 }
 
-export function usePracticesQuery(userId, teams) {
+/** enabled: 팀 목록을 받기 전에는 끈다 (빈 팀 목록으로 먼저 성공해 '연습 없음'이 잠깐 보인다) */
+export function usePracticesQuery(userId, teams, { enabled = true } = {}) {
   const idsKey = teamIdsKey(teams);
   return useQuery({
     queryKey: clubKeys.practices(userId, idsKey),
     queryFn: () => fetchPracticesForTeams(teams),
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && enabled,
     placeholderData: keepPreviousData,
   });
 }
@@ -143,7 +144,7 @@ export function useRecommendationsInfiniteQuery(sort, q) {
 export function useReservationMutations() {
   const queryClient = useQueryClient();
 
-  /** 전체·내 예약 모두 갱신 */
+  /** 전체·내 예약 모두 갱신 (이미 찬 시간 · 이미 지워진 예약이라 실패해도 현황을 새로 받는다) */
   const invalidate = () => {
     void queryClient.invalidateQueries({
       queryKey: [...clubKeys.all, "reservations"],
@@ -155,13 +156,13 @@ export function useReservationMutations() {
       apiClient.post("/api/reservation/make", payload, {
         withCredentials: true,
       }),
-    onSuccess: invalidate,
+    onSettled: invalidate,
   });
 
   const deleteReservation = useMutation({
     mutationFn: (id) =>
       apiClient.delete(`/api/reservation/${id}`, { withCredentials: true }),
-    onSuccess: invalidate,
+    onSettled: invalidate,
   });
 
   return { createReservation, deleteReservation, invalidate };
@@ -170,6 +171,11 @@ export function useReservationMutations() {
 /** 첫 로드만 true — 캐시가 있으면 스켈레톤 없이 이전 데이터 표시 */
 export function isClubInitialLoading(query) {
   return query.isLoading;
+}
+
+/** 처음부터 받지 못해 보여 줄 데이터가 없을 때만 true — 다시 받다 실패하면 받아 둔 데이터를 그대로 보여 준다 */
+export function isClubLoadFailed(query) {
+  return query.isLoadingError;
 }
 
 export function emptyReservationsMine() {
@@ -191,16 +197,6 @@ export function useTeamQuery(teamId) {
     staleTime: TEAM_STALE_TIME_MS,
     enabled: Boolean(teamId),
     select: selectTeam,
-  });
-}
-
-/** 팀 정보 + 멤버 일정 { team, memberSchedules } (같은 캐시를 씀) */
-export function useTeamDetailQuery(teamId) {
-  return useQuery({
-    queryKey: clubKeys.team(teamId),
-    queryFn: () => fetchTeamDetail(teamId),
-    staleTime: TEAM_STALE_TIME_MS,
-    enabled: Boolean(teamId),
   });
 }
 

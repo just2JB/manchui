@@ -46,8 +46,11 @@ const TeamListCard = ({ team, isLeader, isActive, onClick, onPrefetch, meta: met
     document.fonts?.ready?.then(() => {
       if (alive) measure();
     });
+    // 글꼴 CSS 를 화면을 막지 않고 받으므로, ready 뒤에 늦게 온 글꼴도 다시 잰다
+    document.fonts?.addEventListener?.("loadingdone", measure);
     return () => {
       alive = false;
+      document.fonts?.removeEventListener?.("loadingdone", measure);
     };
   }, [name]);
   const meta = metaOverride ?? [`멤버 ${memberCount}명`, isLeader ? "팀장" : null, isActive ? "연습 중" : null]

@@ -21,19 +21,10 @@ import { clubKeys } from "../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import StageMenu from "../ClubRoom/Team/Formation/StageMenu";
 import FormationCard from "../ClubRoom/Team/Formation/FormationCard";
-import { TITLE_MAX, createInitialDoc } from "../ClubRoom/Team/Formation/formationModel";
+import { TITLE_MAX, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
 import "../ClubRoom/Team/Formation/Formation.css";
 
 const personalListKey = ["choreography", "personal"];
-
-function uniqueTitle(base, list) {
-  const taken = new Set(list.map((item) => item.title));
-  if (!taken.has(base)) return base;
-  for (let i = 2; ; i += 1) {
-    const candidate = `${base} ${i}`.slice(0, TITLE_MAX);
-    if (!taken.has(candidate)) return candidate;
-  }
-}
 
 const shareUrl = (item) => `${window.location.origin}/formation/me/${item._id}?key=${encodeURIComponent(item.shareKey)}`;
 

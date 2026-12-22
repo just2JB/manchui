@@ -24,6 +24,7 @@ import { toVisibleTeamColor } from "./teamColorPresets";
 import TeamColorPicker from "./TeamColorPicker";
 import TeamListCard from "./TeamListCard";
 import TeamIdentityCard from "./TeamIdentityCard";
+import TeamLoadError from "./TeamLoadError";
 import { updateFormationEditPolicy } from "../../../api/choreographyApi";
 import "./Team.css";
 import "./TeamEditor.css";
@@ -317,7 +318,15 @@ const TeamSettings = () => {
         >
           ← 팀 목록
         </button>
-        <p className="teamPage__intro">이 팀의 설정에 접근할 수 없습니다.</p>
+        {teamQuery.isLoadingError ? (
+          <TeamLoadError
+            message="팀을 불러오지 못했어요"
+            onRetry={() => void teamQuery.refetch()}
+            retrying={teamQuery.isFetching}
+          />
+        ) : (
+          <p className="teamPage__intro">이 팀의 설정에 접근할 수 없습니다.</p>
+        )}
       </div>
     );
   }

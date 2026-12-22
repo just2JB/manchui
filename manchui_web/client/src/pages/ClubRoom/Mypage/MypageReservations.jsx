@@ -14,6 +14,7 @@ import ClubRoomRulesBar from "../Reservation/ClubRoomRulesBar";
 import {
   emptyReservationsMine,
   isClubInitialLoading,
+  isClubLoadFailed,
   useInvalidateClubReservations,
   useMyReservationsQuery,
 } from "../../../queries/useClubQueries";
@@ -35,6 +36,7 @@ const MypageReservations = () => {
   const myReservations = mineData.reservations;
   const limit = mineData.quota.limit;
   const loading = isClubInitialLoading(mineQuery);
+  const failed = isClubLoadFailed(mineQuery);
   const now = useReservationNow();
 
   const upcoming = useMemo(
@@ -66,17 +68,32 @@ const MypageReservations = () => {
       </header>
 
       {/* 예약 가능 건수: 한 줄 + 얇은 막대 */}
-      <section className="myRes__quota" aria-label="예약 가능 건수" aria-busy={loading}>
-        <span className="myRes__quotaText">
-          예약 <strong>{loading ? "–" : activeCount}/{limit}</strong>
-          {!loading ? <span> · {left > 0 ? `${left}건 남음` : "모두 사용"}</span> : null}
-        </span>
-        <span className="myRes__quotaBar" aria-hidden>
-          <span style={{ width: `${loading || !limit ? 0 : Math.min(100, (activeCount / limit) * 100)}%` }} />
-        </span>
-      </section>
+      {!failed ? (
+        <section className="myRes__quota" aria-label="예약 가능 건수" aria-busy={loading}>
+          <span className="myRes__quotaText">
+            예약 <strong>{loading ? "–" : activeCount}/{limit}</strong>
+            {!loading ? <span> · {left > 0 ? `${left}건 남음` : "모두 사용"}</span> : null}
+          </span>
+          <span className="myRes__quotaBar" aria-hidden>
+            <span style={{ width: `${loading || !limit ? 0 : Math.min(100, (activeCount / limit) * 100)}%` }} />
+          </span>
+        </section>
+      ) : null}
 
-      {loading ? (
+      {failed ? (
+        <section className="myRes__empty" role="alert">
+          <p className="myRes__emptyTitle">내 예약을 불러오지 못했어요</p>
+          <p className="myRes__emptyText">인터넷 연결을 확인하고 다시 시도해 주세요.</p>
+          <button
+            type="button"
+            className="myRes__primary"
+            onClick={() => void mineQuery.refetch()}
+            disabled={mineQuery.isFetching}
+          >
+            {mineQuery.isFetching ? "불러오는 중…" : "다시 시도"}
+          </button>
+        </section>
+      ) : loading ? (
         <div className="myRes__skeleton" aria-hidden>
           <div className="myRes__skelHero" />
           <div className="myRes__skelRow" />

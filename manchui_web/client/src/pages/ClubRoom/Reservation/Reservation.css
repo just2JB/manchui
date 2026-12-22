@@ -464,6 +464,17 @@
   padding: 8px 2px;
 }
 
+/* 불러오지 못했을 때: 문구 + 다시 시도 */
+.reservation__loadError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 2px;
+  font-size: 0.9rem;
+  color: var(--text-more);
+}
+
 .reservation__myList {
   list-style: none;
   display: flex;

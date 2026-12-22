@@ -88,9 +88,6 @@ body[data-club-theme="light"] .admin-layout {
   border-radius: 50%;
   background: currentColor;
 }
-.aTag--plain::before {
-  content: none;
-}
 :is(.aTag, .aToned)[data-tone="wait"] {
   background: var(--tone-wait-bg);
   color: var(--tone-wait);
@@ -121,35 +118,7 @@ body[data-club-theme="light"] .admin-layout {
 .aDot[data-tone="done"] { background: var(--tone-done); }
 .aDot[data-tone="danger"] { background: var(--tone-danger); }
 
-/* ---------- 주 버튼·선택 상태: 반전 ---------- */
-.admin-layout :is(
-    .adminJoinConfig .configSave,
-    .adminJoin .configSave,
-    .joinSetting .configSave
-  ) {
-  border: 0;
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
-}
-.admin-layout :is(
-    .adminJoinConfig .configSave,
-    .adminJoin .configSave,
-    .joinSetting .configSave
-  ):hover:not(:disabled) {
-  filter: none;
-  opacity: 0.88;
-}
-.admin-layout .adminJoinConfig .configToggle.on,
-.admin-layout .adminTeam__tab--active {
-  border-color: var(--admin-primary);
-  background: var(--admin-primary);
-  color: var(--admin-on-primary);
-}
-
 /* 빨간 장식 아이콘·포커스선 → 글자색 (빨강은 위험 동작에만) */
-.admin-layout .adminHome__linkIcon {
-  color: var(--text-primary);
-}
 .admin-layout :is(button, a, input, select, textarea):focus-visible {
   outline-color: var(--text-primary);
 }

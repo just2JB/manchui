@@ -2,7 +2,6 @@ const express = require("express");
 const router = express.Router();
 const User = require("../models/User");
 const Team = require("../models/Team");
-const Schedule = require("../models/Schedule");
 const Practice = require("../models/Practice");
 const Setting = require("../models/Setting");
 const requireExecutive = require("../middleware/requireExecutive");
@@ -15,6 +14,7 @@ const {
 } = require("../utils/teamCleanup");
 const { planTeamAfterRemoval, applyTeamPlan } = require("../utils/teamHandover");
 const { avatarVersionOf } = require("../utils/avatarFiles");
+const { findTeam, teamsOf } = require("../utils/teamLookup");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
 const PUBLIC_MEMBER_FIELDS = "username Identification position avatarKey";
@@ -184,15 +184,20 @@ router.put("/admin/place-rates", requireExecutive, async (req, res) => {
   }
 });
 
+const MAX_ADMIN_PRACTICE_IDS = 200;
+
 /** 임원진: 연습 금액 직접 정하기 (cost 가 null 이면 다시 자동 계산) */
 router.post("/admin/practices/cost", requireExecutive, async (req, res) => {
   try {
     const ids = (Array.isArray(req.body?.practiceIds) ? req.body.practiceIds : [])
       .map(String)
-      .filter((id) => /^[a-f0-9]{24}$/i.test(id))
-      .slice(0, 200);
+      .filter((id) => /^[a-f0-9]{24}$/i.test(id));
     if (ids.length === 0) {
       return res.status(400).json({ message: "연습을 골라 주세요." });
+    }
+    // 넘치는 것을 몰래 버리지 않는다 (화면은 200건씩 나눠 보낸다)
+    if (ids.length > MAX_ADMIN_PRACTICE_IDS) {
+      return res.status(400).json({ message: `한 번에 ${MAX_ADMIN_PRACTICE_IDS}건까지 바꿀 수 있어요.` });
     }
     const raw = req.body?.cost;
     const cost =
@@ -212,10 +217,13 @@ router.post("/admin/practices/place", requireExecutive, async (req, res) => {
   try {
     const ids = (Array.isArray(req.body?.practiceIds) ? req.body.practiceIds : [])
       .map(String)
-      .filter((id) => /^[a-f0-9]{24}$/i.test(id))
-      .slice(0, 200);
+      .filter((id) => /^[a-f0-9]{24}$/i.test(id));
     if (ids.length === 0) {
       return res.status(400).json({ message: "연습을 골라 주세요." });
+    }
+    // 넘치는 것을 몰래 버리지 않는다 (화면은 200건씩 나눠 보낸다)
+    if (ids.length > MAX_ADMIN_PRACTICE_IDS) {
+      return res.status(400).json({ message: `한 번에 ${MAX_ADMIN_PRACTICE_IDS}건까지 바꿀 수 있어요.` });
     }
     const place = String(req.body?.place ?? "").trim().slice(0, 40) || "미확정";
     const admin = await User.findById(req.adminUserId).select("username").lean();
@@ -241,7 +249,7 @@ router.post("/admin/practices/place", requireExecutive, async (req, res) => {
 
 router.get("/admin/:teamId", requireExecutive, async (req, res) => {
   try {
-    const teamDoc = await Team.findById(req.params.teamId);
+    const teamDoc = await findTeam(req.params.teamId);
     if (!teamDoc) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -283,7 +291,7 @@ router.get("/admin/:teamId", requireExecutive, async (req, res) => {
 
 router.get("/admin/:teamId/practices", requireExecutive, async (req, res) => {
   try {
-    const team = await Team.findById(req.params.teamId);
+    const team = await findTeam(req.params.teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -309,7 +317,7 @@ router.get("/admin/:teamId/practices", requireExecutive, async (req, res) => {
 router.delete("/admin/:teamId", requireExecutive, async (req, res) => {
   try {
     const { confirmName } = req.body ?? {};
-    const team = await Team.findById(req.params.teamId);
+    const team = await findTeam(req.params.teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -350,14 +358,15 @@ router.post("/create", requireAuth, async (req, res) => {
       message: "팀 생성이 완료되었습니다",
       team,
     });
-  } catch {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
 
 router.delete("/:id", requireAuth, async (req, res) => {
   try {
-    const team = await Team.findById(req.params.id);
+    const team = await findTeam(req.params.id);
     if (!team) {
       return res.status(404).json({ message: "없는 팀 입니다." });
     }
@@ -367,6 +376,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     await deleteTeamCompletely(team);
     res.json({ message: "팀이 삭제되었습니다." });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 에러 발생" });
   }
 });
@@ -379,19 +389,25 @@ router.post("/join", requireAuth, async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: "유저를 찾을 수 없습니다." });
     }
-    const team = await Team.findById(teamId);
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
+    // 401 은 화면에서 로그인 만료로 보고 토큰을 다시 받으니 쓰지 않는다
+    const alreadyJoined = () =>
+      res.status(409).json({ message: "이미 해당 팀에 가입되어 있습니다." });
     if (team.members.some((member) => String(member) === String(userId))) {
-      return res
-        .status(401)
-        .json({ message: "이미 해당 팀에 가입되어 있습니다." });
+      return alreadyJoined();
     }
-    team.members.push(user._id);
-    await team.save();
+    // 두 번 눌러 요청이 겹쳐도 한 번만 들어가게 (members 에는 문자열과 ObjectId 가 섞여 있다)
+    const { modifiedCount } = await Team.updateOne(
+      { _id: team._id, members: { $nin: [String(user._id), user._id] } },
+      { $push: { members: user._id } },
+    );
+    if (modifiedCount === 0) return alreadyJoined();
     return res.status(201).json({ message: "가입 완료되었습니다." });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });
@@ -400,7 +416,7 @@ router.post("/remove-member", requireAuth, async (req, res) => {
   try {
     const { teamId, memberId } = req.body;
     const leaderId = req.userId;
-    const team = await Team.findById(teamId);
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -436,6 +452,7 @@ router.post("/remove-member", requireAuth, async (req, res) => {
     );
     return res.status(201).json({ message: "멤버를 보냈습니다." });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });
@@ -444,7 +461,7 @@ router.post("/quit", requireAuth, async (req, res) => {
   try {
     const { teamId } = req.body;
     const userId = req.userId;
-    const team = await Team.findById(teamId);
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -470,39 +487,7 @@ router.post("/quit", requireAuth, async (req, res) => {
     }
     return res.status(201).json({ message: "팀에서 나왔어요." });
   } catch (error) {
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
-  }
-});
-
-router.post("/request-schedule", requireAuth, async (req, res) => {
-  try {
-    const { teamId } = req.body;
-    const date = String(req.body?.date ?? "").slice(0, 30);
-    const team = await Team.findById(teamId);
-    if (!team) {
-      return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
-    }
-    if (!isTeamMember(team, req.userId)) {
-      return res.status(403).json({ message: "팀원만 할 수 있습니다." });
-    }
-    if (team.requestSchedules.includes(date)) {
-      team.requestSchedules = team.requestSchedules.filter(
-        (item) => item !== date,
-      );
-      await team.save();
-      return res.status(201).json({
-        message: "업데이트 되었습니다",
-        newRequestSchedules: team.requestSchedules,
-      });
-    } else {
-      team.requestSchedules.push(date);
-      await team.save();
-      return res.status(201).json({
-        message: "업데이트 되었습니다",
-        newRequestSchedules: team.requestSchedules,
-      });
-    }
-  } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });
@@ -510,7 +495,7 @@ router.post("/request-schedule", requireAuth, async (req, res) => {
 router.post("/edit", requireAuth, async (req, res) => {
   try {
     const { teamId, name, comment, teamColor } = req.body;
-    const team = await Team.findById(teamId);
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -533,6 +518,7 @@ router.post("/edit", requireAuth, async (req, res) => {
       newRequestSchedules: team.requestSchedules,
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });
@@ -541,7 +527,7 @@ router.post("/change-leader", requireAuth, async (req, res) => {
   try {
     const { teamId, userId } = req.body;
     const leaderId = req.userId;
-    const team = await Team.findById(teamId);
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -564,6 +550,7 @@ router.post("/change-leader", requireAuth, async (req, res) => {
       message: "곡장이 위임되었습니다.",
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });
@@ -573,7 +560,7 @@ router.post("/set-co-leader", requireAuth, async (req, res) => {
   try {
     const { teamId, memberId, appoint } = req.body;
     const actorId = req.userId;
-    const team = await Team.findById(teamId);
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     }
@@ -615,58 +602,14 @@ router.post("/set-co-leader", requireAuth, async (req, res) => {
       coLeaderIds: team.coLeaderIds,
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
-  }
-});
-
-router.post("/add-goal", requireAuth, async (req, res) => {
-  try {
-    const { teamId, newGoal } = req.body;
-    const team = await Team.findById(teamId);
-    if (!team) {
-      return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
-    }
-    if (!isTeamMember(team, req.userId)) {
-      return res.status(403).json({ message: "팀원만 할 수 있습니다." });
-    }
-    if (!newGoal || typeof newGoal !== "object" || Array.isArray(newGoal)) {
-      return res.status(400).json({ message: "목표 내용을 확인해 주세요." });
-    }
-    newGoal._id = Date.now().toString();
-    team.goals.push(newGoal);
-
-    team.goals.sort((a, b) => new Date(a.date) - new Date(b.date));
-    await team.save();
-    return res.status(201).json({ message: "팀 목표가 추가 되었습니다." });
-  } catch (error) {
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
-  }
-});
-
-router.post("/delete-goal", requireAuth, async (req, res) => {
-  try {
-    const { teamId, goalId } = req.body;
-    const team = await Team.findById(teamId);
-    if (!team) {
-      return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
-    }
-    if (!isTeamMember(team, req.userId)) {
-      return res.status(403).json({ message: "팀원만 할 수 있습니다." });
-    }
-    const afterGoals = team.goals.filter(
-      (goal) => String(goal._id) !== String(goalId),
-    );
-    team.goals = afterGoals;
-    await team.save();
-    return res.status(201).json({ message: "팀 목표가 삭제 되었습니다." });
-  } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });
 
 router.get("/:teamId", requireAuth, async (req, res) => {
   try {
-    const team = await Team.findById(req.params.teamId);
+    const team = await findTeam(req.params.teamId);
     if (!team) {
       return res.status(404).json({ message: "팀 찾을 수 없습니다." });
     }
@@ -678,60 +621,51 @@ router.get("/:teamId", requireAuth, async (req, res) => {
       team,
       memberDetails.map((member) => String(member._id)),
     ).catch((err) => console.error("team repair:", err?.name));
-    const memberIds = team.members.map((m) => String(m));
-    const memberSchedules = await Schedule.find({
-      userId: { $in: memberIds },
-      category: { $ne: "temp" },
-    });
 
     const teamPayload = team.toObject();
     teamPayload.members = memberDetails.map((member) => {
       const { avatarKey, ...rest } = member.toObject();
       return { ...rest, avatarVersion: avatarVersionOf(avatarKey) };
     });
-    res.json({ team: teamPayload, memberSchedules });
+    res.json({ team: teamPayload });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });
 
 router.get("/user/:userId", requireAuth, async (req, res) => {
   try {
-    const user = await User.findById(req.params.userId);
-    if (!user) {
+    // 본인 팀만
+    if (String(req.params.userId) !== String(req.userId)) {
+      return res.status(403).json({ message: "본인 팀만 볼 수 있습니다." });
+    }
+    if (!(await User.exists({ _id: req.userId }))) {
       return res.status(404).json({ message: "사용자를 찾을 수 없습니다." });
     }
-    const teams = await Team.find();
-    const myTeam = teams.filter((team) =>
-      team.members.some((member) => String(member) === String(user._id)),
-    );
-    const practices = await Practice.find();
+    const myTeam = await teamsOf(req.userId);
+    const practices = await Practice.find({
+      teamId: { $in: myTeam.map((team) => String(team._id)) },
+    })
+      .select("teamId date")
+      .lean();
 
-    const activePractice = practices.filter(
-      (practice) =>
-        new Date(practice.date) >= new Date(Date.now()) ||
-        new Date(practice.date) >=
-          new Date(Date.now() - 24 * 60 * 60 * 1000 * 3),
+    // 사흘 전부터 앞으로 연습이 있으면 활동 중. 날짜 모양이 섞여 있어(예전 데이터) 쿼리로 거르지 않는다
+    const since = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    const activeTeamIds = new Set(
+      practices
+        .filter((practice) => new Date(practice.date) >= since)
+        .map((practice) => String(practice.teamId)),
     );
-
-    const activeTeam = myTeam.filter((team) => {
-      const teamPractices = activePractice.filter(
-        (practice) => String(practice.teamId) === String(team._id),
-      );
-      if (teamPractices.length > 0) {
-        return true;
-      } else {
-        return false;
-      }
-    });
 
     res.json({
-      myTeam: myTeam,
-      activeTeam: activeTeam.map((team) => {
-        return team._id;
-      }),
+      myTeam,
+      activeTeam: myTeam
+        .map((team) => team._id)
+        .filter((id) => activeTeamIds.has(String(id))),
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생했습니다." });
   }
 });

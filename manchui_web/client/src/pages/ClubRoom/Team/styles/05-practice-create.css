@@ -11,15 +11,6 @@
   letter-spacing: -0.02em;
   color: var(--club-text, var(--text-primary));
 }
-.practiceCreate__sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--text-more);
-}
 .practiceCreate__poll {
   padding: 2px 8px;
   border-radius: 999px;

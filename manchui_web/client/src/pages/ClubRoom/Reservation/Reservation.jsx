@@ -37,6 +37,7 @@ import {
 } from "./reservationTeamNameStore";
 import {
   isClubInitialLoading,
+  isClubLoadFailed,
   useAllReservationsQuery,
   useInvalidateClubReservations,
   useMyReservationsQuery,
@@ -147,6 +148,8 @@ const Reservation = () => {
   const slowLoading = useSlowFlag(loading);
   const mineLoading = isClubInitialLoading(mineQuery);
   const mineSlow = useSlowFlag(mineLoading);
+  const loadFailed = isClubLoadFailed(allQuery);
+  const mineFailed = isClubLoadFailed(mineQuery);
 
   const now = useReservationNow();
 
@@ -169,11 +172,21 @@ const Reservation = () => {
     [myReservations],
   );
 
-  const todayKey = useMemo(() => formatDateKey(new Date()), []);
-  const todayStart = useMemo(() => {
-    const n = new Date();
-    return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
-  }, []);
+  const todayKey = formatDateKey(now);
+  const todayStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+
+  /** 화면을 켜 둔 채 날짜가 바뀌면 지난 날에 머물지 않고 오늘로 옮긴다 */
+  useEffect(() => {
+    if (selectedDateKey >= todayKey) return;
+    setSheetOpen(false);
+    setHeadcount(1);
+    setSelectedDateKey(todayKey);
+    setViewMonth(startOfMonth(new Date()));
+  }, [selectedDateKey, todayKey]);
 
   const reservedOnSelected = useMemo(() => {
     if (!selectedDateKey) return new Set();
@@ -199,7 +212,9 @@ const Reservation = () => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e) => {
-      if (e.key === "Escape") setSheetOpen(false);
+      if (e.key !== "Escape") return;
+      setSheetOpen(false);
+      setHeadcount(1);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -232,7 +247,6 @@ const Reservation = () => {
 
   const openSheet = () => {
     if (!selectedDateKey || selectedHours.length === 0) return;
-    setHeadcount(1);
     setSheetOpen(true);
   };
 
@@ -243,6 +257,7 @@ const Reservation = () => {
 
   const closeSheet = () => {
     setSheetOpen(false);
+    setHeadcount(1);
     setViewingReservation(null);
   };
 
@@ -258,7 +273,8 @@ const Reservation = () => {
   const handleHourClick = async (h) => {
     if (isHourBlocked(h)) return;
 
-    if (selectedHours.length === 0) {
+    // 고른 시간이 그새 지났거나 찼으면 그 칸은 다시 눌러 지울 수 없으니 새로 고른다
+    if (selectedHours.length === 0 || selectedHours.some(isHourBlocked)) {
       setSelectedHours([h]);
       return;
     }
@@ -344,6 +360,11 @@ const Reservation = () => {
       setSelectedHours([]);
       setDoneInfo(summary);
     } catch (err) {
+      if (err.response?.status === 409) {
+        // 그새 찬 시간: 새로 받은 현황에서 다시 고르게 한다 (팀 이름 · 인원은 남겨 둔다)
+        setSheetOpen(false);
+        setSelectedHours([]);
+      }
       const msg =
         err.response?.data?.message || err.message || "예약에 실패했습니다.";
       await modal(msg, "alert");
@@ -530,7 +551,7 @@ const Reservation = () => {
                 ) : null}
               </h2>
               <span className="reservation__dayCount" key={loading ? "loading" : "ready"}>
-                {loading ? "" : `예약 ${selectedDayReservations.length}건`}
+                {loading || loadFailed ? "" : `예약 ${selectedDayReservations.length}건`}
               </span>
             </div>
 
@@ -539,18 +560,31 @@ const Reservation = () => {
               className={`reservation__dayBody${slowLoading ? " reservation__dayBody--loading" : ""}`}
               aria-busy={loading}
             >
-              <ReservationDayTimeline
-                reservations={loading ? [] : selectedDayReservations}
-                myIds={myReservationIds}
-                isToday={selectedDateKey === todayKey}
-                now={now}
-                onSelect={setViewingReservation}
-                selectable={!loading && !quotaFull}
-                selectedHours={selectedHours}
-                isHourBlocked={isHourBlocked}
-                onSelectHour={(h) => void handleHourClick(h)}
-                footer={reserveButton}
-              />
+              {loadFailed ? (
+                <div className="reservation__loadError">
+                  <p>예약 현황을 불러오지 못했어요.</p>
+                  <button
+                    type="button"
+                    className="reservation__todayBtn"
+                    onClick={() => void allQuery.refetch()}
+                  >
+                    다시 시도
+                  </button>
+                </div>
+              ) : (
+                <ReservationDayTimeline
+                  reservations={loading ? [] : selectedDayReservations}
+                  myIds={myReservationIds}
+                  isToday={selectedDateKey === todayKey}
+                  now={now}
+                  onSelect={setViewingReservation}
+                  selectable={!loading && !quotaFull}
+                  selectedHours={selectedHours}
+                  isHourBlocked={isHourBlocked}
+                  onSelectHour={(h) => void handleHourClick(h)}
+                  footer={reserveButton}
+                />
+              )}
             </div>
 
           </section>
@@ -566,7 +600,7 @@ const Reservation = () => {
               >
                 내 예약
               </h2>
-              {!mineLoading ? (
+              {!mineLoading && !mineFailed ? (
                 <span className="reservation__dayCount" aria-live="polite">
                   {myReservations.length}/{reservationLimit}건
                 </span>
@@ -574,6 +608,17 @@ const Reservation = () => {
             </div>
             {mineLoading ? (
               mineSlow ? <ReservationMyListSkeleton count={2} /> : null
+            ) : mineFailed ? (
+              <div className="reservation__loadError" role="status">
+                <p>내 예약을 불러오지 못했어요.</p>
+                <button
+                  type="button"
+                  className="reservation__todayBtn"
+                  onClick={() => void mineQuery.refetch()}
+                >
+                  다시 시도
+                </button>
+              </div>
             ) : myReservations.length === 0 ? (
               <p className="reservation__empty">예약 내역이 없습니다.</p>
             ) : (

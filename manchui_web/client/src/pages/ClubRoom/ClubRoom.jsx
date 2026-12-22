@@ -13,6 +13,7 @@ import {
   formatDateKey,
   formatPracticeTimeDisplay,
   formatUpcomingPracticeDate,
+  isPracticeEnded,
 } from "./Team/teamCalendarUtils";
 import {
   formatPollDatesSummary,
@@ -23,6 +24,7 @@ import ClubHomePracticeCarousel from "./Home/ClubHomePracticeCarousel";
 import ClubHomeRecentPlays from "./Home/ClubHomeRecentPlays";
 import "./Home/ClubHomeLayout.css";
 import "./Home/ClubHomeDark.css";
+import "./ClubRoomRetry.css";
 import {
   buildPracticeByDate,
   buildReservationByDate,
@@ -32,6 +34,7 @@ import {
 import {
   emptyReservationsMine,
   isClubInitialLoading,
+  isClubLoadFailed,
   useInvalidateClubHome,
   useMyOpenPollsQuery,
   useMyReservationsQuery,
@@ -73,6 +76,15 @@ function formatPlace(place) {
   return value || "미확정";
 }
 
+/** 카드 안: 빈 상태와 구분되는 실패 문구 + 다시 시도 */
+function LoadFailed({ children, onRetry }) {
+  return (
+    <p className="dCard__empty">
+      {children} · <button type="button" className="dHome__retry" onClick={onRetry}>다시 시도</button>
+    </p>
+  );
+}
+
 const ClubRoom = () => {
   const { user } = useAuth();
   const modal = useManchuiModal();
@@ -81,7 +93,9 @@ const ClubRoom = () => {
 
   const teamsQuery = useUserTeamsQuery(userId);
   const teams = teamsQuery.data?.teams ?? [];
-  const practicesQuery = usePracticesQuery(userId, teams);
+  const practicesQuery = usePracticesQuery(userId, teams, {
+    enabled: Boolean(teamsQuery.data),
+  });
   const openPollsQuery = useMyOpenPollsQuery(userId);
   const reservationsQuery = useMyReservationsQuery(userId);
 
@@ -109,6 +123,11 @@ const ClubRoom = () => {
         isClubInitialLoading(practicesQuery) ||
         isClubInitialLoading(openPollsQuery) ||
         isClubInitialLoading(reservationsQuery);
+
+  // 팀 목록을 못 받으면 연습 조회는 시작도 못 하므로 같이 실패로 본다
+  const practicesFailed = isClubLoadFailed(teamsQuery) || isClubLoadFailed(practicesQuery);
+  const pollsFailed = isClubLoadFailed(openPollsQuery);
+  const reservationsFailed = isClubLoadFailed(reservationsQuery);
 
   const now = useReservationNow();
 
@@ -141,8 +160,11 @@ const ClubRoom = () => {
   );
 
   const upcomingPractices = useMemo(
-    () => getHomeUpcomingPractices(practices, { limit: 0 }),
-    [practices],
+    () =>
+      getHomeUpcomingPractices(practices, { limit: 0 }).filter(
+        (practice) => !isPracticeEnded(practice, now),
+      ),
+    [practices, now],
   );
 
   const upcomingReservations = useMemo(
@@ -187,13 +209,25 @@ const ClubRoom = () => {
       </header>
 
       <div className="dHome__main">
-<ClubHomePracticeCarousel
-          practices={upcomingPractices}
-          teamsCount={teams.length}
-          formatWhen={(dateKey) => formatRelativeDay(todayKey, dateKey)}
-          formatTime={formatPracticeTimeDisplay}
-          formatPlace={formatPlace}
-        />
+        {practicesFailed ? (
+          <section className="dHero" aria-labelledby="dhero-title">
+            <div className="dHero__eyebrow">
+              <h2 id="dhero-title">다가오는 연습</h2>
+            </div>
+            <div className="dHero__empty">
+              <p className="dHero__time dHero__time--empty">연습을 불러오지 못했어요</p>
+              <button type="button" className="dHome__retry" onClick={invalidateHome}>다시 시도</button>
+            </div>
+          </section>
+        ) : (
+          <ClubHomePracticeCarousel
+            practices={upcomingPractices}
+            teamsCount={teams.length}
+            formatWhen={(dateKey) => formatRelativeDay(todayKey, dateKey)}
+            formatTime={formatPracticeTimeDisplay}
+            formatPlace={formatPlace}
+          />
+        )}
 
         <section className="dCard dCard--calendar" aria-label="캘린더">
           <ClubHomeCalendar selected={selected} onSelect={setSelected} practiceByDate={practiceByDate}
@@ -201,7 +235,9 @@ const ClubRoom = () => {
           <div className="dAgenda">
             <h2 className="dAgenda__title">{selected === todayKey ? "오늘" : formatUpcomingPracticeDate(selected)}</h2>
             {dayEntries.length + dayPolls.length === 0
-              ? <p className="dAgenda__empty">일정이 없어요</p>
+              ? <p className="dAgenda__empty">
+                {practicesFailed || pollsFailed || reservationsFailed ? "일정을 불러오지 못했어요" : "일정이 없어요"}
+              </p>
               : <ul className="dAgenda__list">
                 {dayEntries.map(entry => <li key={entry.key} style={entry.color ? { "--team": entry.color } : undefined}
                   data-kind={entry.kind}>
@@ -230,7 +266,9 @@ const ClubRoom = () => {
           <h2 id="dtodo-title" className="dCard__title">
             할 일 {pendingPolls.length > 0 && <span className="dBadge">{pendingPolls.length}</span>}
           </h2>
-          {sortedPolls.length === 0
+          {pollsFailed
+            ? <LoadFailed onRetry={invalidateHome}>일정 종합을 불러오지 못했어요</LoadFailed>
+            : sortedPolls.length === 0
             ? <p className="dCard__empty">응답할 일정 종합이 없어요</p>
             : <ul className="dList">
               {sortedPolls.map(poll => <li key={poll._id}>
@@ -252,7 +290,9 @@ const ClubRoom = () => {
             내 예약
             <Link className="dCard__more" to="/club/mypage/reservations">전체</Link>
           </h2>
-          {upcomingReservations.length === 0
+          {reservationsFailed
+            ? <LoadFailed onRetry={invalidateHome}>예약을 불러오지 못했어요</LoadFailed>
+            : upcomingReservations.length === 0
             ? <p className="dCard__empty">예약이 없어요 · <Link to="/club/reservation">예약하기</Link></p>
             : <ul className="dList">
               {upcomingReservations.map(reservation => <li key={reservation._id} className="dList__row dList__row--static">

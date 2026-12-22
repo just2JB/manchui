@@ -20,7 +20,7 @@ const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
 const { isTeamLeader } = require("../utils/teamRoles");
 const { avatarVersionOf } = require("../utils/avatarFiles");
-const { removeChoreography, deleteChoreographyAudio } = require("../utils/teamAssets");
+const { removeChoreography, deleteChoreographyAudio, sweepUnusedAssets } = require("../utils/teamAssets");
 const { LEFT_MEMBER } = require("../utils/userCleanup");
 const {
   EDIT_POLICIES,
@@ -483,6 +483,7 @@ async function purgeExpired() {
 const purgeTimer = setInterval(() => {
   if (mongoose.connection.readyState !== 1) return;
   purgeExpired().catch((err) => console.error("formation trash purge failed:", err?.message));
+  sweepUnusedAssets().catch((err) => console.error("asset sweep failed:", err?.message));
 }, 60 * 60 * 1000);
 purgeTimer.unref?.();
 

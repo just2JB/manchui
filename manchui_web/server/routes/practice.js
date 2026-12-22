@@ -2,38 +2,42 @@ const express = require("express");
 const router = express.Router();
 const Team = require("../models/Team");
 const Practice = require("../models/Practice");
-const User = require("../models/User");
 const { resolvePracticeMembers, ensureLeaderInPractice } = require("../utils/practiceMembers");
-const { getTeamLeaderIds } = require("../utils/teamRoles");
+const {
+  isValidDateKey,
+  isValidPracticeTime,
+  normalizePlace,
+  keepTeamMembers,
+} = require("../utils/practiceInput");
+const { isDbId, findTeam, teamsOf } = require("../utils/teamLookup");
+const { getTeamLeaderIds, isTeamLeader } = require("../utils/teamRoles");
 const requireAuth = require("../middleware/requireAuth");
 
-function isTeamMember(team, userId) {
-  if (!team || !userId) return false;
-  return (team.members || []).some((member) => String(member) === String(userId));
+/** 연습을 고치고 지우는 것은 곡장 · 부곡장만 (화면과 같게) */
+async function isPracticeTeamLeader(practice, userId) {
+  const team = await Team.findById(practice.teamId).select("leaderId coLeaderIds");
+  return isTeamLeader(team, userId);
 }
-
-async function assertPracticeTeamMember(practice, userId) {
-  const team = await Team.findById(practice.teamId).select("members");
-  return isTeamMember(team, userId);
-}
-const {
-  applyScheduleHoldbacks,
-  releaseScheduleHoldbacks,
-} = require("../utils/practiceScheduleHold");
 
 router.post("/create", requireAuth, async (req, res) => {
   try {
     const { teamId, date, time, members, memberByHour, place, guestNames, pollId } =
       req.body;
-    const team = await Team.findById(teamId);
+    const team = await findTeam(teamId);
     if (!team) {
       return res.status(404).json({ message: "존재하지 않는 팀입니다." });
     }
-    if (!isTeamMember(team, req.userId)) {
-      return res.status(403).json({ message: "팀원만 연습을 만들 수 있습니다." });
+    if (!isTeamLeader(team, req.userId)) {
+      return res.status(403).json({ message: "곡장·부곡장만 연습을 만들 수 있습니다." });
+    }
+    if (!isValidDateKey(date) || !isValidPracticeTime(time)) {
+      return res.status(400).json({ message: "연습 날짜와 시간을 확인해 주세요." });
     }
 
-    let resolved = resolvePracticeMembers({ members, memberByHour });
+    let resolved = keepTeamMembers(
+      resolvePracticeMembers({ members, memberByHour }),
+      team.members,
+    );
     for (const leaderId of getTeamLeaderIds(team)) {
       resolved = ensureLeaderInPractice({
         ...resolved,
@@ -42,12 +46,12 @@ router.post("/create", requireAuth, async (req, res) => {
     }
 
     const practice = new Practice({
-      teamId,
+      teamId: String(team._id),
       date,
       time,
       members: resolved.members,
       memberByHour: resolved.memberByHour,
-      place,
+      place: normalizePlace(place),
       guestNames: (Array.isArray(guestNames) ? guestNames : [])
         .map((name) => String(name ?? "").trim().slice(0, 20))
         .filter(Boolean)
@@ -55,58 +59,84 @@ router.post("/create", requireAuth, async (req, res) => {
       pollId: pollId ? String(pollId) : null,
     });
 
-    await applyScheduleHoldbacks(practice);
     await practice.save();
     res.status(201).json({ message: "연습 생성이 완료되었습니다" });
-  } catch {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
+
+/** 장소 바꾸기. 예전 화면이 같이 보내는 시간 · 참석 명단은 오래된 값일 수 있어 쓰지 않는다 */
 router.post("/edit", requireAuth, async (req, res) => {
   try {
-    const { practiceId, time, members, memberByHour, place } = req.body;
-    const practice = await Practice.findById(practiceId);
+    const { practiceId, prevPlace } = req.body;
+    const practice = isDbId(practiceId)
+      ? await Practice.findById(practiceId).select("teamId place placeAssignedBy").lean()
+      : null;
     if (!practice) {
       return res.status(404).json({ message: "연습을 찾을 수 없습니다." });
     }
-    if (!(await assertPracticeTeamMember(practice, req.userId))) {
-      return res.status(403).json({ message: "팀원만 연습을 고칠 수 있습니다." });
+    if (!(await isPracticeTeamLeader(practice, req.userId))) {
+      return res.status(403).json({ message: "곡장·부곡장만 연습을 고칠 수 있습니다." });
     }
 
-    const { members: resolvedMembers, memberByHour: resolvedMemberByHour } =
-      resolvePracticeMembers({ members, memberByHour });
-
-    practice.time = time;
-    practice.members = resolvedMembers;
-    practice.memberByHour = resolvedMemberByHour;
-    // 팀에서 장소를 바꾸면 임원진 배정 기록은 지운다 (기록 표에 '팀에서 입력'으로 보임)
-    if (String(practice.place ?? "").trim() !== String(place ?? "").trim()) {
-      practice.placeAssignedAt = null;
-      practice.placeAssignedBy = null;
+    const place = normalizePlace(req.body.place);
+    const currentPlace = normalizePlace(practice.place);
+    if (place !== currentPlace) {
+      const conflict = () =>
+        res.status(409).json({ message: "그 사이 장소가 바뀌었어요. 다시 확인해 주세요." });
+      // 화면을 연 뒤 임원진이 배정한 장소를 덮어쓰지 않는다 (예전 화면은 prevPlace 를 안 보낸다)
+      if (prevPlace !== undefined && normalizePlace(prevPlace) !== currentPlace) {
+        return conflict();
+      }
+      // 예전 화면은 연 뒤에 바뀐 것을 알 수 없으니, 임원진이 배정한 장소만은 새로 고친 뒤 바꾸게 한다
+      if (prevPlace === undefined && practice.placeAssignedBy) {
+        return res.status(409).json({ message: "임원진이 정한 장소예요. 화면을 새로 고친 뒤 다시 확인해 주세요." });
+      }
+      // 팀에서 장소를 바꾸면 임원진 배정 기록은 지운다 (기록 표에 '팀에서 입력'으로 보임)
+      const { matchedCount } = await Practice.updateOne(
+        { _id: practice._id, place: practice.place ?? null },
+        { $set: { place, placeAssignedAt: null, placeAssignedBy: null } },
+      );
+      if (matchedCount === 0) return conflict();
     }
-    practice.place = place;
-    await practice.save();
-    res.status(201).json({ message: "연습이 수정되었습니다" });
+    res.status(201).json({ message: "연습이 수정되었습니다", place });
   } catch (error) {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
+    console.error(error);
+    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
+
 router.get("/teamPractice/:teamId", requireAuth, async (req, res) => {
   try {
-    const practices = await Practice.find();
-    const team = await Team.findById(req.params.teamId);
+    const team = await findTeam(req.params.teamId);
     if (!team) {
       return res.status(404).json({ message: "존재하지 않는 팀입니다." });
     }
-    const teamPractice = practices.filter(
-      (practice) => String(practice.teamId) === String(req.params.teamId)
-    );
-    team.numberofPractice = teamPractice.length;
-    await team.save();
-
-    res.json({ teamPractice: teamPractice });
+    const teamPractice = await Practice.find({ teamId: String(team._id) })
+      .select("-scheduleHoldbacks")
+      .lean();
+    res.json({ teamPractice });
   } catch (error) {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
+    console.error(error);
+    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+  }
+});
+
+/** 홈: 내가 속한 모든 팀의 연습 */
+router.get("/mine", requireAuth, async (req, res) => {
+  try {
+    const teams = await teamsOf(req.userId).select("_id").lean();
+    const practices = await Practice.find({
+      teamId: { $in: teams.map((team) => String(team._id)) },
+    })
+      .select("-scheduleHoldbacks")
+      .lean();
+    res.json({ practices });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
 
@@ -134,120 +164,27 @@ router.get("/share/:teamId", async (req, res) => {
       })),
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 오류가 발생하였습니다." });
-  }
-});
-
-router.get("/:id", requireAuth, async (req, res) => {
-  try {
-    const practice = await Practice.findById(req.params.id);
-    const memberDetails = await User.find({
-      _id: { $in: practice.members },
-    }).select("username Identification position");
-    practice.members = memberDetails;
-    res.json({ practice: practice });
-  } catch (error) {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
-  }
-});
-// 로그인한 사람만 (전에는 로그인 없이 연습 목록 · 참석자 ID 가 나갔다)
-router.get("/", requireAuth, async (req, res) => {
-  try {
-    const practices = await Practice.find();
-    const teams = await Team.find();
-    const detailPractices = [];
-    const toMonth = new Date();
-    const lastMonth = new Date();
-    lastMonth.setMonth(toMonth.getMonth() - 1);
-    lastMonth.setDate(1);
-    const nextMonth = new Date();
-    nextMonth.setMonth(toMonth.getMonth() + 2);
-    nextMonth.setDate(0);
-
-    const monthFiltered = practices.filter(
-      (prac) =>
-        lastMonth < new Date(prac.date) && new Date(prac.date) < nextMonth
-    );
-
-    monthFiltered.forEach((practice) => {
-      const team = teams.find((t) => String(t._id) === practice.teamId);
-      if (!team) {
-      } else {
-        detailPractices.push({
-          _id: practice._id,
-          time: practice.time,
-          date: practice.date,
-          place: practice.place,
-          members: practice.members,
-          teamName: team.name,
-          teamColor: team.teamColor,
-        });
-      }
-    });
-    res.json({ practices: detailPractices });
-  } catch (error) {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
-  }
-});
-
-router.get("/today/:userId", requireAuth, async (req, res) => {
-  try {
-    // 본인 일정만
-    if (String(req.params.userId) !== String(req.userId)) {
-      return res.status(403).json({ message: "본인 일정만 볼 수 있습니다." });
-    }
-    const practices = await Practice.find();
-    const teams = await Team.find();
-    const detailPractices = [];
-    const toDate = new Date();
-    const lastDate = new Date();
-    lastDate.setDate(toDate.getDate() - 2);
-
-    const nextDate = new Date();
-    nextDate.setDate(toDate.getDate() + 2);
-
-    const monthFiltered = practices
-      .filter(
-        (prac) =>
-          lastDate < new Date(prac.date) && new Date(prac.date) < nextDate
-      )
-      .filter((prac) => prac.members.includes(req.params.userId));
-
-    monthFiltered.forEach((practice) => {
-      const team = teams.find((t) => String(t._id) === practice.teamId);
-      if (!team) {
-      } else {
-        detailPractices.push({
-          _id: practice._id,
-          time: practice.time,
-          date: practice.date,
-          place: practice.place,
-          members: practice.members,
-          teamName: team.name,
-          teamColor: team.teamColor,
-        });
-      }
-    });
-    res.json({ practices: detailPractices });
-  } catch (error) {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
   }
 });
 
 router.delete("/:id", requireAuth, async (req, res) => {
   try {
-    const practice = await Practice.findById(req.params.id);
+    const practice = isDbId(req.params.id)
+      ? await Practice.findById(req.params.id).select("teamId").lean()
+      : null;
     if (!practice) {
       return res.status(404).json({ message: "없는 연습 입니다." });
     }
-    if (!(await assertPracticeTeamMember(practice, req.userId))) {
-      return res.status(403).json({ message: "팀원만 연습을 지울 수 있습니다." });
+    if (!(await isPracticeTeamLeader(practice, req.userId))) {
+      return res.status(403).json({ message: "곡장·부곡장만 연습을 지울 수 있습니다." });
     }
 
-    await releaseScheduleHoldbacks(practice);
     await Practice.findByIdAndDelete(req.params.id);
     res.json({ message: "연습이 삭제되었습니다." });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "서버 에러 발생" });
   }
 });

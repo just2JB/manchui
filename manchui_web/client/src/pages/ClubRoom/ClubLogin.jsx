@@ -18,7 +18,8 @@ import {
   resolveKakaoSignupPayload,
   loadKakaoSignupSession,
 } from "../../api/auth";
-import { setAccessToken } from "../../api/tokenStorage";
+import { getKeepLogin } from "../../api/keepLogin";
+import KeepLoginCheck from "../../components/KeepLoginCheck";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 import DotField from "../../components/DotField/DotField";
@@ -76,7 +77,7 @@ function KakaoIcon() {
 }
 
 const ClubLogin = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { setUser, user, sessionReady } = useAuth();
   const manchuiModal = useManchuiModal();
@@ -95,6 +96,7 @@ const ClubLogin = () => {
   const [showSignUpPw, setShowSignUpPw] = useState(false);
   const [showSignUpPw2, setShowSignUpPw2] = useState(false);
 
+  const [keepLogin, setKeepLogin] = useState(getKeepLogin);
   const [loginForm, setLoginForm] = useState({
     email: "",
     password: "",
@@ -126,7 +128,6 @@ const ClubLogin = () => {
   const paged = isSignUpMode && !isKakaoSignupMode && !wide;
   const sideRef = useRef(null);
   const panelRef = useRef(null);
-  const nextButtonRef = useRef(null);
   const wizardNavKeyRef = useRef(null);
   const loginEmailRef = useRef(null);
   const loginPasswordRef = useRef(null);
@@ -215,7 +216,9 @@ const ClubLogin = () => {
       const stored = loadKakaoSignupSession();
       if (stored.signupToken) {
         const payload = parseKakaoSignupToken(stored.signupToken);
-        if (payload?.purpose === "kakao_signup") {
+        if (payload?.exp && payload.exp * 1000 < Date.now()) {
+          clearKakaoSignupSession();
+        } else if (payload?.purpose === "kakao_signup") {
           setIsKakaoSignupMode(true);
           setKakaoSignupToken(stored.signupToken);
           setKakaoEmail(stored.email || payload.email || "");
@@ -499,8 +502,7 @@ const ClubLogin = () => {
     try {
       setLoading(true);
       const { email, password } = getLoginFieldValues();
-      const data = await loginClubRoom({ email, password });
-      setAccessToken(data.accessToken || data.token);
+      const data = await loginClubRoom({ email, password, remember: keepLogin });
       setUser(data.user);
       navigate(redirectTo, { replace: true });
     } catch (error) {
@@ -508,6 +510,24 @@ const ClubLogin = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  /** 카카오 가입을 그만두고 로그인 화면으로. 저장값 · 주소를 먼저 지워야 위 effect 가 다시 가입 화면을 열지 않는다 */
+  const leaveKakaoSignup = () => {
+    clearKakaoSignupSession();
+    if (searchParams.has("signupToken") || searchParams.has("kakaoSignup")) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("kakaoSignup");
+      nextParams.delete("signupToken");
+      setSearchParams(nextParams, { replace: true });
+    }
+    setIsKakaoSignupMode(false);
+    setKakaoSignupToken("");
+    setKakaoEmail("");
+    setKakaoSignupForm({ nickname: "", Identification: "" });
+    setFormStep(0);
+    setFieldError(null);
+    setInlineError(null);
   };
 
   const runKakaoSignup = async () => {
@@ -523,6 +543,7 @@ const ClubLogin = () => {
 
       if (!payload.signupToken) {
         manchuiModal("카카오 가입 세션이 만료되었습니다. 다시 카카오 로그인을 시도해 주세요.");
+        leaveKakaoSignup();
         return;
       }
       if (!payload.nickname) {
@@ -542,20 +563,21 @@ const ClubLogin = () => {
         Identification: payload.Identification,
       });
       clearKakaoSignupSession();
-      setAccessToken(data.accessToken || data.token);
       setUser(data.user);
       navigate(redirectTo, { replace: true });
     } catch (error) {
       manchuiModal(
         error?.response?.data?.message || "카카오 회원가입에 실패했습니다.",
       );
+      // 401 은 가입 시간이 지난 것: 카카오 로그인을 다시 누를 수 있게 로그인 화면으로
+      if (error?.response?.status === 401) leaveKakaoSignup();
     } finally {
       setLoading(false);
     }
   };
 
   const startKakaoLogin = () => {
-    window.location.href = getKakaoLoginUrl(redirectTo);
+    window.location.href = getKakaoLoginUrl(redirectTo, keepLogin);
   };
 
   const runSignup = async () => {
@@ -584,8 +606,8 @@ const ClubLogin = () => {
         const data = await loginClubRoom({
           email: getSignUpEmailValue(),
           password: signUpForm.password,
+          remember: keepLogin,
         });
-        setAccessToken(data.accessToken || data.token);
         setUser(data.user);
         navigate(redirectTo, { replace: true });
         return;
@@ -804,18 +826,14 @@ const ClubLogin = () => {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === "Backspace") return;
-      if (e.key === "Enter") {
-        if (e.isComposing) return;
-        e.preventDefault();
-        nextButtonRef.current?.click();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        if (formStep > 0) {
-          setFormStep((s) => s - 1);
-          setFieldError(null);
-          setInlineError(null);
-        }
+      if (e.key !== "Escape") return;
+      // 안내 창이 떠 있으면 Escape 는 그 창을 닫는 데만 쓴다
+      if (document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      if (formStep > 0) {
+        setFormStep((s) => s - 1);
+        setFieldError(null);
+        setInlineError(null);
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -1055,20 +1073,26 @@ const ClubLogin = () => {
         </div>
       </div>
 
+      {/* noValidate: 빈 칸 안내는 handleNext 가 한다 (숨은 칸의 required 때문에 '다음'이 막히지 않게) */}
       <form
+        id="club-login-form"
         ref={formRef}
         className="clubLoginForm__form"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           handleNext(e);
         }}
       >
         <div ref={nextBlockRef} className="clubLoginForm__nextBlock">
+          {!isSignUpMode && !isKakaoSignupMode ? (
+            <KeepLoginCheck checked={keepLogin} onChange={setKeepLogin} disabled={loading} />
+          ) : null}
+          {/* 넓은 화면에서는 이 묶음이 form 밖(오른쪽 칸)으로 옮겨져서 form 을 적어 둔다 */}
           <button
-            ref={nextButtonRef}
-            type="button"
+            type="submit"
+            form="club-login-form"
             className="clubLoginForm__nextButton"
-            onClick={handleNext}
             disabled={loading}
           >
             {nextButtonLabel}
@@ -1096,16 +1120,29 @@ const ClubLogin = () => {
               </button>
             </div>
           ) : null}
-          <button
-            type="button"
-            className="clubLoginForm__modeSwitch"
-            onClick={toggleSignUpMode}
-            hidden={isKakaoSignupMode}
-          >
-            {isSignUpMode
-              ? "이미 계정이 있나요? 로그인"
-              : "계정이 없나요? 회원가입"}
-          </button>
+          {isKakaoSignupMode ? (
+            <button
+              type="button"
+              className="clubLoginForm__modeSwitch"
+              onClick={() => {
+                leaveKakaoSignup();
+                requestAnimationFrame(() => loginEmailRef.current?.focus());
+              }}
+              disabled={loading}
+            >
+              로그인으로 돌아가기
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="clubLoginForm__modeSwitch"
+              onClick={toggleSignUpMode}
+            >
+              {isSignUpMode
+                ? "이미 계정이 있나요? 로그인"
+                : "계정이 없나요? 회원가입"}
+            </button>
+          )}
         </div>
 
         {isKakaoSignupMode ? (

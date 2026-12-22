@@ -10,7 +10,18 @@ import {
   splitCurve,
   swapSelection,
   alignSelection,
+  uniqueTitle,
+  TITLE_MAX,
 } from "./formationModel.js";
+
+test("겹치지 않는 이름: 번호를 붙이고, 긴 이름도 번호가 잘리지 않는다", () => {
+  const list = (...titles) => titles.map((title) => ({ title }));
+  assert.equal(uniqueTitle("새 대형", list("다른 이름")), "새 대형");
+  assert.equal(uniqueTitle("새 대형", list("새 대형")), "새 대형 2");
+  assert.equal(uniqueTitle("새 대형", list("새 대형", "새 대형 2")), "새 대형 3");
+  const long = "가".repeat(TITLE_MAX);
+  assert.equal(uniqueTitle(long, list(long)), `${"가".repeat(TITLE_MAX - 2)} 2`);
+});
 
 test("두 명 자리 바꾸기", () => {
   const doc = createInitialDoc("곡", [{ name: "가" }, { name: "나" }, { name: "다" }]);

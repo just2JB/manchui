@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import FormationMark from "../../pages/Formation/FormationMark";
 import {
@@ -131,9 +131,10 @@ const RESTRICTED_PAGES = [{ name: "가입", nameEn: "JOIN", path: "/join" }];
 const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const mobileMenuRef = useRef(null);
+  const menuButtonRef = useRef(null);
 
   const location = useLocation();
-  const nav = useNavigate();
   const modal = useManchuiModal();
 
   const showPreparingOnly = assistantEnabled === false;
@@ -150,6 +151,41 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // 휴대폰의 뒤로 가기로 페이지가 바뀌면 메뉴도 닫는다
+  useEffect(() => {
+    setMobileMenu(false);
+  }, [location.key]);
+
+  // 모바일 메뉴가 열려 있는 동안: 포커스를 메뉴 안에 두고, Esc 로 닫고, 닫히면 열기 버튼으로 되돌린다
+  useEffect(() => {
+    if (!mobileMenu) return undefined;
+    const opener = menuButtonRef.current;
+    // 열린 사이 설정을 받아 메뉴 항목이 바뀔 수 있어, 처음 · 끝 버튼은 누를 때마다 다시 찾는다
+    const controls = () => [...(mobileMenuRef.current?.querySelectorAll("a[href], button") ?? [])];
+    controls()[0]?.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (e.key === "Escape") setMobileMenu(false);
+      if (e.key !== "Tab") return;
+      const list = controls();
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (!first) return;
+      const inside = mobileMenuRef.current?.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [mobileMenu]);
 
   const pages = siteRestricted ? RESTRICTED_PAGES : ALL_PAGES;
 
@@ -175,12 +211,11 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
     scrollWindowTopAfterNav(page.path, location);
   };
 
-  const toMainPage = () => {
-    if (isSameLinkDestination("/", location)) {
-      smoothScrollTop();
-      return;
-    }
-    nav("/");
+  /** 홈에서 로고를 다시 누르면 맨 위로 */
+  const handleLogoClick = (e) => {
+    if (!isSameLinkDestination("/", location)) return;
+    e.preventDefault();
+    smoothScrollTop();
   };
   return (
     <div className="navbar">
@@ -195,9 +230,9 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
       >
         <div className="desktop">
           <div className="logoBox">
-            <div className="shortLogo" onClick={() => toMainPage()}>
+            <Link to="/" className="shortLogo" aria-label="MANCHUI 홈으로" onClick={handleLogoClick}>
               MANCHUI
-            </div>
+            </Link>
           </div>
           <div className="menu">
             {pages.map((page) => (
@@ -240,11 +275,12 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
           </div>
         </div>
         <div className="mobile">
-          <div className="logo_long" onClick={() => toMainPage()}>
+          <Link to="/" className="logo_long" aria-label="MANCHUI 홈으로" onClick={handleLogoClick}>
             <span className="shortLogo mobileShortLogo">MANCHUI</span>
-          </div>
+          </Link>
           <div className="mobile-actions">
             <button
+              ref={menuButtonRef}
               type="button"
               className="menu_btn"
               onClick={() => setMobileMenu(true)}
@@ -258,6 +294,7 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
           </div>
         </div>
         <div
+          ref={mobileMenuRef}
           className={`mobileMenu ${mobileMenu ? "menuOn" : ""}`}
           role="dialog"
           aria-modal="true"

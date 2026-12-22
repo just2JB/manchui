@@ -4,14 +4,6 @@
   margin: 0;
 }
 
-.admin-reservation__lead {
-  margin: 0 0 1rem;
-  padding: 0 2px;
-  font-size: 0.92rem;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.72);
-}
-
 .admin-reservation__listSection {
   margin-bottom: 1.25rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -20,55 +12,11 @@
   padding: 12px 12px 14px;
 }
 
-.admin-reservation__block {
-  margin-top: 1rem;
-}
-
-.admin-reservation__block:first-of-type {
-  margin-top: 0;
-}
-
-.admin-reservation__block--executive {
-  margin-top: 1.35rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.admin-reservation__subTitle {
-  margin: 0 0 0.35rem;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.admin-reservation__subHint {
-  margin: 0 0 0.75rem;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.55);
-}
-
 .admin-reservation__emptyBlock {
   margin: 0;
   padding: 10px 0 4px;
   font-size: 0.9rem;
   color: rgba(255, 255, 255, 0.45);
-}
-
-.admin-reservation__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.admin-reservation__toolbarRight {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .admin-reservation__listTitle {
@@ -146,16 +94,6 @@
   cursor: wait;
 }
 
-.admin-reservation__quotaNote {
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(179, 0, 0, 0.12);
-  font-size: 0.88rem;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.88);
-}
-
 .admin-reservation__calendarSection {
   margin-bottom: 1rem;
   padding: 14px 14px 18px;
@@ -163,10 +101,6 @@
 
 .admin-reservation--manage .reservation__monthNav {
   margin-bottom: 14px;
-}
-
-.admin-reservation--manage .reservation__monthTitle {
-  font-size: 1.12rem;
 }
 
 .admin-reservation--manage .reservation__weekRow {
@@ -219,23 +153,6 @@
   .admin-reservation--manage .reservation__dayNum {
     font-size: 1.12rem;
   }
-}
-
-.admin-reservation__calendarHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.admin-reservation__calendarHeadActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .admin-reservation__toggle {
@@ -301,25 +218,6 @@
 
 .admin-reservation--manage .reservation__day--past.reservation__day--selected {
   background: rgba(232, 162, 74, 0.1);
-}
-
-.admin-reservation__daySection,
-.admin-reservation__addSection {
-  margin-bottom: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  background: var(--box-1, #1e1e1e);
-  padding: 12px 12px 14px;
-}
-
-.admin-reservation__dayTitle {
-  margin: 0 0 0.75rem;
-  font-size: 1.02rem;
-  font-weight: 600;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 
 .admin-reservation__dayTitleTag {
@@ -400,11 +298,4 @@
 .admin-reservation__typeBadge--admin {
   background: rgba(179, 0, 0, 0.22);
   color: #f0b0b0;
-}
-
-.admin-reservation__addSection .reservation__form,
-.admin-reservation__addSection .reservation__field,
-.admin-reservation__addSection .reservation__hourTrack {
-  width: 100%;
-  max-width: none;
 }

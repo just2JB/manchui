@@ -75,6 +75,7 @@ const practiceSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  /** 예전 개인 일정 기능의 기록. 새로 쓰지 않고, 사람이 빠지거나 팀이 지워질 때 비운다 */
   scheduleHoldbacks: {
     type: [
       {
@@ -87,6 +88,8 @@ const practiceSchema = new mongoose.Schema({
     default: [],
   },
 });
+
+practiceSchema.index({ teamId: 1, date: 1 });
 
 const Practice = mongoose.model("Practice", practiceSchema);
 module.exports = Practice;

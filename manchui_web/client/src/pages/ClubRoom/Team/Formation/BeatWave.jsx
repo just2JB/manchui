@@ -1,5 +1,4 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { fetchAudioUrl } from "../../../../api/assetsApi";
 import { PEAKS_PER_SEC, loadPeaks } from "./beatDetect";
 import { gridCount, gridIndexAt, gridSectionAt, gridTime } from "./formationModel";
 
@@ -28,8 +27,9 @@ const DRAG_SLOP = 4;
  * - 그 밖을 끌기: 파형을 밀어 재생 위치 이동 · 짧게 누르기: 그 자리로 이동
  * 보이는 범위는 재생 위치를 따라간다 (재생 위치가 왼쪽 1/3).
  * grid: tempoGrid() 결과 (템포 구간 포함, 없으면 null)
+ * getSource: 파형을 그릴 음원 (useChoreoAudio)
  */
-const BeatWave = ({ assetId, grid, timeMs, onSeek, onShift, onMoveBoundary }) => {
+const BeatWave = ({ assetId, getSource, grid, timeMs, onSeek, onShift, onMoveBoundary }) => {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const dragRef = useRef(null);
@@ -44,14 +44,13 @@ const BeatWave = ({ assetId, grid, timeMs, onSeek, onShift, onMoveBoundary }) =>
     if (!assetId) return undefined;
     let alive = true;
     setWave({ status: "loading", peaks: null });
-    fetchAudioUrl(assetId)
-      .then((url) => loadPeaks(assetId, url))
+    loadPeaks(assetId, getSource)
       .then((result) => alive && setWave({ status: "ready", peaks: result.peaks }))
       .catch(() => alive && setWave({ status: "error", peaks: null }));
     return () => {
       alive = false;
     };
-  }, [assetId]);
+  }, [assetId, getSource]);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;

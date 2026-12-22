@@ -14,7 +14,7 @@ import { clubKeys } from "../../../queries/clubQueryKeys";
 import AvatarCropper from "../../../components/UserAvatar/AvatarCropper";
 
 const EditProfile = () => {
-  const { user, setUser, logout, verifySession } = useAuth();
+  const { user, setUser, clearSession, verifySession } = useAuth();
   const manchuiModal = useManchuiModal();
   const nav = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -147,7 +147,7 @@ const EditProfile = () => {
         {},
         { withCredentials: true },
       );
-      logout();
+      clearSession();
       await manchuiModal(response.data.message);
       nav("/club");
     } catch (error) {

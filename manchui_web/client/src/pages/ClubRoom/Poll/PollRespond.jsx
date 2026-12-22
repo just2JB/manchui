@@ -53,6 +53,8 @@ const PollRespond = () => {
   const [showAllPractices, setShowAllPractices] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  /** 불러오기에 실패한 뒤 '다시 시도'를 누른 횟수 */
+  const [attempt, setAttempt] = useState(0);
 
   const [identity, setIdentity] = useState(null);
   const [mySlots, setMySlots] = useState(() => new Set());
@@ -122,7 +124,7 @@ const PollRespond = () => {
         }
       }
     })();
-  }, [sessionReady, load, pollId, user]);
+  }, [sessionReady, load, pollId, user, attempt]);
 
   const hours = useMemo(() => getPollHours(poll), [poll]);
   const heatmap = useMemo(() => buildPollHeatmap(poll), [poll]);
@@ -267,6 +269,27 @@ const PollRespond = () => {
     return (
       <div className="pollPage">
         <Loading overlay={false} />
+      </div>
+    );
+  }
+
+  // 없는 링크(404)가 아니라 서버 오류 · 연결 끊김으로 못 받은 경우
+  if (!poll && !notFound) {
+    return (
+      <div className="pollPage">
+        <div className="pollCard pollCard--empty" role="alert">
+          <p className="pollCard__title">일정 종합을 불러오지 못했어요</p>
+          <button
+            type="button"
+            className="pollBtn pollBtn--ghost"
+            onClick={() => {
+              setLoading(true);
+              setAttempt((count) => count + 1);
+            }}
+          >
+            다시 시도
+          </button>
+        </div>
       </div>
     );
   }

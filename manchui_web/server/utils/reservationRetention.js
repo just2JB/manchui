@@ -1,9 +1,11 @@
+const { KST_OFFSET_MS } = require("./scheduleDate");
+
 /** 예약 종료 시각 이후 보관 개월 수 (이후 자동 삭제) */
 const RETENTION_MONTHS_AFTER_END = 6;
 
 /**
  * @param {{ date?: string, time?: unknown[] }} reservation
- * @returns {Date | null} 예약 종료 시각 (마지막 슬롯 시작 + 1시)
+ * @returns {Date | null} 예약 종료 시각 (마지막 슬롯 시작 + 1시, 서버 타임존과 무관하게 한국 시각 기준)
  */
 function getReservationEndAt(reservation) {
   const { date, time } = reservation || {};
@@ -16,7 +18,7 @@ function getReservationEndAt(reservation) {
   const [y, m, d] = String(date).split("-").map(Number);
   if (!y || !m || !d) return null;
 
-  return new Date(y, m - 1, d, endHour, 0, 0, 0);
+  return new Date(Date.UTC(y, m - 1, d, endHour) - KST_OFFSET_MS);
 }
 
 /**
@@ -27,9 +29,9 @@ function getRetentionExpiresAt(reservation) {
   const endAt = getReservationEndAt(reservation);
   if (!endAt) return null;
 
-  const expires = new Date(endAt);
-  expires.setMonth(expires.getMonth() + RETENTION_MONTHS_AFTER_END);
-  return expires;
+  const expires = new Date(endAt.getTime() + KST_OFFSET_MS);
+  expires.setUTCMonth(expires.getUTCMonth() + RETENTION_MONTHS_AFTER_END);
+  return new Date(expires.getTime() - KST_OFFSET_MS);
 }
 
 /** 예약 종료 시각이 지났는지 (건수 제한·시간 중복 검사용) */

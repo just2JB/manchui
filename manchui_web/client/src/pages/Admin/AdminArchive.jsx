@@ -9,6 +9,7 @@ import { ArchiveRecordFlow } from "./ArchiveFlow.jsx";
 import { flowTable, missingSteps, recordFlow, sameStepItems, stepNameOf } from "./archiveFlow.js";
 import { buildWikiIndex } from "./archiveGraphData.js";
 import { noticeTagsOf } from "./archiveNoticeTags.js";
+import { bodyProblem } from "./archiveSections.js";
 import { branchOf, branchOptions, inferBranch } from "./archiveBranches.js";
 import { readArchiveLocation, archiveSearchParams } from "./archiveNavigation.js";
 import { CATEGORIES, PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE, categoryOf, groupOf, generationKey } from "./archiveCatalogData.js";
@@ -70,14 +71,22 @@ const Highlight = ({ text, query }) => {
 };
 
 const ArchiveSheet = ({ title, fields, value, onChange, onClose, onSubmit, submitting, submitLabel }) => {
+  const modal = useManchuiModal();
+  /** 열었을 때 값 (달라졌으면 닫기 전에 묻는다) */
+  const [initial] = useState(() => JSON.stringify(value));
+  const requestClose = async () => {
+    if (submitting) return;
+    if (JSON.stringify(value) !== initial && !(await modal("작성한 내용을 버릴까요?", "confirm"))) return;
+    onClose();
+  };
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => e.key === "Escape" && void requestClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  });
   return createPortal(
     <div className="archiveSheet" role="presentation">
-      <button type="button" className="archiveSheet__backdrop" aria-label="닫기" tabIndex={-1} onClick={onClose} />
+      <button type="button" className="archiveSheet__backdrop" aria-label="닫기" tabIndex={-1} onClick={() => void requestClose()} />
       <form
         className="archiveSheet__panel"
         role="dialog"
@@ -90,7 +99,7 @@ const ArchiveSheet = ({ title, fields, value, onChange, onClose, onSubmit, submi
       >
         <div className="archiveSheet__head">
           <h2 className="archiveSheet__title">{title}</h2>
-          <button type="button" className="archiveSheet__close" onClick={onClose} aria-label="닫기">
+          <button type="button" className="archiveSheet__close" onClick={() => void requestClose()} aria-label="닫기">
             <IoCloseOutline aria-hidden />
           </button>
         </div>
@@ -156,7 +165,7 @@ const ArchiveSheet = ({ title, fields, value, onChange, onClose, onSubmit, submi
           ))}
         </div>
         <div className="archiveSheet__foot">
-          <button type="button" className="aList__btn" onClick={onClose}>
+          <button type="button" className="aList__btn" onClick={() => void requestClose()}>
             취소
           </button>
           <button type="submit" className="aBar__save" disabled={submitting}>
@@ -186,7 +195,7 @@ const NOTICE_FIELDS = [
   { name: "branch", label: "갈래 (누구에게)", placeholder: "예: 공연진, 곡장", maxLength: 30, half: true,
     hint: (v) => (!String(v.branch ?? "").trim() && inferBranch(v.title) ? `비워 두면 「${inferBranch(v.title)}」` : "") },
   { name: "step", label: "단계 (기수끼리 맞출 이름)", placeholder: "예: 곡장 모집", maxLength: 40, half: true },
-  { name: "body", label: "본문", placeholder: "단톡방·인스타에 올렸던 공지 내용을 그대로 붙여넣기", multiline: true, rows: 12, maxLength: 20000 },
+  { name: "body", label: "본문", placeholder: "단톡방·인스타에 올렸던 공지 내용을 그대로 붙여넣기", multiline: true, rows: 12 },
 ];
 
 const AdminArchive = () => {
@@ -397,6 +406,11 @@ const AdminArchive = () => {
     }
     if (!String(v.title ?? "").trim()) {
       await modal(sheet.kind === "event" ? "행사 이름을 입력해 주세요." : "제목을 입력해 주세요.");
+      return;
+    }
+    const problem = sheet.kind === "notice" ? bodyProblem(v.body) : "";
+    if (problem) {
+      await modal(problem);
       return;
     }
     setSubmitting(true);

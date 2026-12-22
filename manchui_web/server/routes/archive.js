@@ -27,6 +27,13 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 const MAX_NOTICES = 200;
+const MAX_BODY = 20000;
+
+/** 본문이 한도를 넘으면 알릴 말, 괜찮으면 "" (잘라서 저장하지 않는다) */
+const bodyProblem = (text) =>
+  (text ?? "").length > MAX_BODY
+    ? `본문은 ${MAX_BODY.toLocaleString("ko-KR")}자까지 저장할 수 있어요. 지금 ${text.length.toLocaleString("ko-KR")}자예요.`
+    : "";
 
 /** 실제 있는 날짜인지 (2026-02-31 같은 값 거르기) */
 const isRealDate = (d) => {
@@ -74,7 +81,7 @@ const normalizeNotice = (raw) => {
   const body = raw && typeof raw === "object" ? raw : {};
   const out = {};
   if (body.title !== undefined) out.title = String(body.title ?? "").trim().slice(0, 120);
-  if (body.body !== undefined) out.body = String(body.body ?? "").slice(0, 20000);
+  if (body.body !== undefined) out.body = String(body.body ?? "");
   if (body.date !== undefined) {
     const d = String(body.date ?? "").trim();
     out.date = isRealDate(d) ? d : "";
@@ -259,6 +266,8 @@ router.post("/:id/notices", async (req, res) => {
   if (!isId(req.params.id)) return res.status(404).json({ message: "행사를 찾을 수 없습니다." });
   const data = normalizeNotice(req.body);
   if (!data.title) return res.status(400).json({ message: "공지 제목을 입력해 주세요." });
+  const problem = bodyProblem(data.body);
+  if (problem) return res.status(400).json({ message: problem });
   try {
     const author = await User.findById(req.adminUserId).select("username").lean();
     const event = await ArchiveEvent.findById(req.params.id);
@@ -282,6 +291,8 @@ router.patch("/:id/notices/:nid", async (req, res) => {
   if (data.title !== undefined && !data.title) {
     return res.status(400).json({ message: "공지 제목을 입력해 주세요." });
   }
+  const problem = bodyProblem(data.body);
+  if (problem) return res.status(400).json({ message: problem });
   try {
     const event = await ArchiveEvent.findById(id);
     const notice = event?.notices.id(nid);
@@ -309,7 +320,7 @@ router.post("/:id/notices/:nid/split", async (req, res) => {
     if (event.notices.length >= MAX_NOTICES) {
       return res.status(400).json({ message: `공지는 행사당 ${MAX_NOTICES}개까지 저장할 수 있습니다.` });
     }
-    const text = typeof req.body?.body === "string" ? req.body.body.slice(0, 20000) : notice.body ?? "";
+    const text = typeof req.body?.body === "string" ? req.body.body : notice.body ?? "";
     const at = req.body?.at;
     const valid = Number.isInteger(at) && at > 0 && at < text.length;
     const head = valid ? text.slice(0, at).replace(/\s+$/, "") : "";
@@ -317,6 +328,8 @@ router.post("/:id/notices/:nid/split", async (req, res) => {
     if (!head || !tail) {
       return res.status(400).json({ message: "나눌 위치에 커서를 두세요. 앞뒤에 모두 내용이 있어야 합니다." });
     }
+    const problem = bodyProblem(head) || bodyProblem(tail);
+    if (problem) return res.status(400).json({ message: problem });
     const title = String(req.body?.title ?? "").trim().slice(0, 120) || titleFromBody(tail, `${notice.title} (이어서)`).slice(0, 120);
     const index = event.notices.findIndex((n) => String(n._id) === String(nid));
     notice.body = head;
@@ -352,7 +365,7 @@ router.post("/:id/notices/:nid/merge", async (req, res) => {
     if (!source || !target) return res.status(404).json({ message: "공지를 찾을 수 없습니다." });
     const sourceBody = typeof req.body?.body === "string" ? req.body.body : source.body ?? "";
     const merged = [target.body ?? "", sourceBody].map((s) => s.trim()).filter(Boolean).join("\n\n");
-    if (merged.length > 20000) return res.status(400).json({ message: "합친 본문이 너무 깁니다." });
+    if (merged.length > MAX_BODY) return res.status(400).json({ message: "합친 본문이 너무 깁니다." });
     target.body = merged;
     source.deleteOne();
     await event.save();

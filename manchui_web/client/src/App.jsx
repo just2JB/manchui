@@ -6,29 +6,33 @@ import { ModalProvider } from "./hooks/ManchuiModal";
 import { AppSettingsProvider } from "./context/AppSettingsContext";
 import { AuthProvider } from "./context/AuthContext";
 
-import MainPage from "./pages/MainPage/MainPage";
-import MainLayout from "./layouts/MainLayout";
 import ClubRoomLayout from "./layouts/ClubRoomLayout";
 import ProtectedRoute from "./layouts/ProtectedRoute";
 import FormationLayout from "./layouts/FormationLayout";
 import AdminRoute from "./layouts/AdminRoute";
+import RouteError from "./layouts/RouteError";
 
 /**
  * 페이지 코드는 들어갈 때 받는다 (첫 화면 번들을 줄임).
  * 라우터가 다음 화면 코드를 받는 동안 지금 화면을 그대로 보여 줘서 로딩 화면이 깜빡이지 않는다.
  */
-const page = (load) => async () => ({ Component: (await load()).default });
+import { lazyPage as page } from "./layouts/lazyPage";
 
 /** 주소로 바로 들어왔을 때 첫 화면 코드를 받는 짧은 순간: 스피너 없이 배경만 */
 const routeFallback = <div className="routeFallback" aria-hidden />;
 
+/** 어느 화면에서 오류가 나도 앱 전체가 라우터의 영어 오류 화면으로 바뀌지 않게 */
+const routeError = <RouteError />;
+
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <MainLayout />,
+    // 공개 페이지에서만 쓰는 코드(motion · 3D 배경)와 CSS 를 동아리방 · 대형 · 관리자에서는 받지 않게 나눈다
+    lazy: page(() => import("./layouts/MainLayout")),
     hydrateFallbackElement: routeFallback,
+    errorElement: routeError,
     children: [
-      { index: true, element: <MainPage /> },
+      { index: true, lazy: page(() => import("./pages/MainPage/MainPage")) },
       { path: "/contact", lazy: page(() => import("./pages/Contact/Contact")) },
       { path: "/privacy", lazy: page(() => import("./pages/Privacy/Privacy")) },
       { path: "/terms", lazy: page(() => import("./pages/Terms/Terms")) },
@@ -42,6 +46,7 @@ const router = createBrowserRouter([
     path: "/club",
     element: <ClubRoomLayout />,
     hydrateFallbackElement: routeFallback,
+    errorElement: routeError,
     children: [
       { path: "login", lazy: page(() => import("./pages/ClubRoom/ClubLogin")) },
       { path: "auth/kakao/callback", lazy: page(() => import("./pages/ClubRoom/KakaoAuthCallback")) },
@@ -96,6 +101,7 @@ const router = createBrowserRouter([
     path: "/formation",
     element: <FormationLayout />,
     hydrateFallbackElement: routeFallback,
+    errorElement: routeError,
     children: [
       { path: "login", lazy: page(() => import("./pages/Formation/FormationLogin")) },
       {
@@ -121,6 +127,7 @@ const router = createBrowserRouter([
     path: "/admin",
     element: <AdminRoute />,
     hydrateFallbackElement: routeFallback,
+    errorElement: routeError,
     children: [
       {
         lazy: page(() => import("./pages/Admin/AdminLayout")),
@@ -148,7 +155,12 @@ const router = createBrowserRouter([
       },
     ],
   },
-  { path: "*", hydrateFallbackElement: routeFallback, lazy: page(() => import("./pages/NotFound/NotFound")) },
+  {
+    path: "*",
+    hydrateFallbackElement: routeFallback,
+    errorElement: routeError,
+    lazy: page(() => import("./pages/NotFound/NotFound")),
+  },
 ]);
 
 function App() {

@@ -399,6 +399,18 @@ export function createInitialDoc(title, people = []) {
   return { title, stage, dancers, formations: [createFormation("", positions)] };
 }
 
+/** 겹치지 않는 이름: "새 대형", "새 대형 2", … (list: 이미 있는 대형들) */
+export function uniqueTitle(base, list) {
+  const taken = new Set(list.map((item) => item.title));
+  if (!taken.has(base)) return base;
+  for (let i = 2; ; i += 1) {
+    // 이름이 길면 번호가 잘리지 않게 앞쪽을 줄인다
+    const suffix = ` ${i}`;
+    const candidate = `${base.slice(0, TITLE_MAX - suffix.length)}${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
 /** 저장·비교에 쓰는 편집 대상만 */
 export function pickDoc(choreo) {
   return {

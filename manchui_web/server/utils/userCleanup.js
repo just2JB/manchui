@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Team = require("../models/Team");
 const Schedule = require("../models/Schedule");
+const TeamPoll = require("../models/TeamPoll");
 const Reservation = require("../models/Reservation");
 const SongRecommendation = require("../models/SongRecommendation");
 const { planTeamAfterRemoval, applyTeamPlan } = require("./teamHandover");
@@ -21,7 +22,7 @@ function idsOf(list) {
  * 계정을 지운 뒤(본인 탈퇴 · 임원진 강제 탈퇴) 남은 것을 정리한다.
  * - 팀: 빠지고, 곡장이었으면 부곡장 → 없으면 먼저 들어온 팀원에게 넘긴다. 혼자였던 팀은 지운다
  *   (연습실이 배정된 연습은 결산 기록으로 남김).
- * - 연습 가능 시간(취합): 지운다.
+ * - 연습 가능 시간(일정 종합 응답 · 예전 개인 일정): 지운다.
  * - 예약: 아직 안 끝난 일반 예약은 취소해 자리를 비운다. 지난 예약 · 관리자 예약은 기록으로 남긴다.
  * - 곡 추천: 글은 남기고 글쓴이를 '탈퇴한 부원'으로. 누른 좋아요 · 스크랩은 숫자에서 뺀다.
  * - 개인 대형 · 개인 파일: 지운다 (팀 대형 · 대형 메모는 팀 것이라 남김).
@@ -63,6 +64,14 @@ async function cleanupDeletedUser(user) {
       await dropFromUpcomingPractices(team._id, id);
     }
     return { teams: teams.length, handed, removed };
+  });
+
+  await step("pollResponses", async () => {
+    const result = await TeamPoll.updateMany(
+      { "responses.userId": id },
+      { $pull: { responses: { userId: id } } },
+    );
+    return result.modifiedCount;
   });
 
   await step("schedules", async () => (await Schedule.deleteMany({ userId: id })).deletedCount);

@@ -22,46 +22,14 @@
 .adminArchive__new svg {
   font-size: 1.05rem;
 }
-
-.adminArchive__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-@media (min-width: 900px) {
-  .adminArchive__grid {
-    grid-template-columns: 320px minmax(0, 1fr);
-    align-items: start;
-  }
-  .adminArchive__side {
-    position: sticky;
-    top: 20px;
-    max-height: calc(100dvh - 40px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .adminArchive__back {
-    display: none !important;
-  }
-}
 /* 모바일: 고르면 상세만 */
 @media (max-width: 899px) {
-  .adminArchive--detail .adminArchive__side,
-  .adminArchive--detail .adminArchive__head {
-    display: none;
-  }
   .adminArchive:not(.adminArchive--detail) .adminArchive__main {
     display: none;
   }
 }
 
 /* ---------- 목록 ---------- */
-.adminArchive__side {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  min-width: 0;
-}
 .adminArchive__search {
   display: flex;
   align-items: center;
@@ -84,72 +52,6 @@
   font-size: 0.85rem;
   outline: none;
 }
-.adminArchive__group {
-  display: grid;
-  gap: 6px;
-}
-.adminArchive__year {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 0;
-  padding: 0 4px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-more, #9a9a9a);
-  font-variant-numeric: tabular-nums;
-}
-.adminArchive__year span {
-  font-weight: 500;
-  opacity: 0.7;
-}
-.adminArchive__list {
-  display: grid;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-radius: 12px;
-  background: var(--box-1, #121212);
-}
-.adminArchive__list li + li {
-  border-top: 1px solid var(--admin-line, rgba(255, 255, 255, 0.07));
-}
-.adminArchive__item {
-  display: grid;
-  gap: 3px;
-  width: 100%;
-  padding: 11px 14px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.adminArchive__item:hover {
-  background: var(--admin-hover, rgba(255, 255, 255, 0.05));
-}
-.adminArchive__item[aria-current="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
-}
-.adminArchive__item:focus-visible {
-  outline: 2px solid var(--admin-primary, #fff);
-  outline-offset: -2px;
-}
-.adminArchive__itemTitle {
-  overflow: hidden;
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.adminArchive__itemMeta {
-  font-size: 0.75rem;
-  opacity: 0.6;
-  font-variant-numeric: tabular-nums;
-}
 .adminArchive__tags {
   display: flex;
   flex-wrap: wrap;
@@ -164,11 +66,6 @@
   font-size: 0.7rem;
   font-weight: 600;
 }
-.adminArchive__item[aria-current="true"] .adminArchive__tag {
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  color: inherit;
-  opacity: 0.75;
-}
 .adminArchive mark {
   padding: 0 1px;
   border-radius: 3px;
@@ -182,35 +79,6 @@
   align-content: start;
   gap: 14px;
   min-width: 0;
-}
-.adminArchive__placeholder {
-  display: grid;
-  place-items: center;
-  min-height: 240px;
-  padding: 24px;
-  border: 1px dashed var(--admin-line, rgba(255, 255, 255, 0.12));
-  border-radius: 12px;
-  color: var(--text-more, #9a9a9a);
-  font-size: 0.875rem;
-  text-align: center;
-}
-.adminArchive__placeholder p {
-  margin: 0;
-}
-.adminArchive__back {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 2px;
-  height: 32px;
-  padding: 0 10px 0 6px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary, #b4b4b4);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
 }
 .adminArchive__eventHead {
   display: flex;
@@ -247,54 +115,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.adminArchive__noticesTitle {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.adminArchive__noticesTitle span {
-  margin-left: 2px;
-  color: var(--text-more, #9a9a9a);
-  font-weight: 500;
-}
-.adminArchive__notices {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 /* 공지 한 장: 게시글처럼 */
-.adminArchive__notice {
-  padding: 14px 16px 16px;
-  border-radius: 12px;
-  background: var(--box-1, #121212);
-}
 .adminArchive__noticeHead {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-}
-.adminArchive__noticeTitle {
-  margin: 0;
-  font-size: 0.975rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.adminArchive__noticeMeta {
-  margin: 3px 0 0;
-  font-size: 0.75rem;
-  color: var(--text-more, #9a9a9a);
-}
-.adminArchive__noticeBody {
-  margin: 12px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--admin-line, rgba(255, 255, 255, 0.07));
-  font-size: 0.875rem;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 @media (max-width: 599px) {
   .adminArchive__noticeHead,
@@ -451,93 +277,7 @@
   }
 }
 
-/* ---------- 왼쪽 목록: 세로 타임라인 (선 + 점) ---------- */
-.adminArchive__list--tl {
-  position: relative;
-  overflow: visible;
-  gap: 6px;
-  padding-left: 22px;
-  background: transparent;
-  border-radius: 0;
-}
-.adminArchive__list--tl::before {
-  content: "";
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: 6px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--admin-line, rgba(255, 255, 255, 0.1));
-}
-.adminArchive__list--tl li {
-  position: relative;
-}
-.adminArchive__list--tl li + li {
-  border-top: 0;
-}
-.adminArchive__list--tl li::before {
-  content: "";
-  position: absolute;
-  top: 16px;
-  left: -20px;
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--text-more, #9a9a9a);
-  border-radius: 50%;
-  background: var(--background-dark, var(--club-bg, #050505));
-}
-.adminArchive__list--tl li:has([aria-current="true"])::before {
-  border-color: var(--admin-primary, #fff);
-  background: var(--admin-primary, #fff);
-}
-.adminArchive__item--tl {
-  border-radius: 10px;
-  background: var(--box-1, #121212);
-}
-
 /* ---------- 상세: 행사 타임라인 ---------- */
-.adminArchive__timeline {
-  position: relative;
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.adminArchive__timeline::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 5px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--admin-line, rgba(255, 255, 255, 0.1));
-}
-.adminArchive__tlItem {
-  position: relative;
-  display: grid;
-  grid-template-columns: 136px minmax(0, 1fr);
-  gap: 6px 14px;
-  padding-left: 26px;
-}
-.adminArchive__tlDot {
-  position: absolute;
-  top: 6px;
-  left: 0;
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--text-more, #9a9a9a);
-  border-radius: 50%;
-  background: var(--background-dark, var(--club-bg, #050505));
-}
-.adminArchive__tlWhen {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  padding-top: 2px;
-}
 .adminArchive__tlRel {
   justify-self: start;
   padding: 1px 7px;
@@ -547,210 +287,6 @@
   font-size: 0.72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-.adminArchive__tlDate {
-  white-space: nowrap;
-  font-size: 0.78rem;
-  color: var(--text-more, #9a9a9a);
-  font-variant-numeric: tabular-nums;
-}
-/* 행사 기간 표시: 반전 */
-.adminArchive__tlItem--event .adminArchive__tlDot {
-  top: 4px;
-  left: -2px;
-  width: 12px;
-  height: 12px;
-  border-color: var(--admin-primary, #fff);
-  background: var(--admin-primary, #fff);
-}
-.adminArchive__tlItem--event .adminArchive__tlRel {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
-}
-.adminArchive__tlEvent {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  padding: 10px 14px;
-  border: 1px solid var(--admin-primary, #fff);
-  border-radius: 12px;
-  font-size: 0.9rem;
-}
-.adminArchive__tlEvent span {
-  font-size: 0.78rem;
-  color: var(--text-more, #9a9a9a);
-}
-@media (max-width: 599px) {
-  /* 모바일: 날짜는 카드 위에 한 줄 */
-  .adminArchive__tlItem {
-    grid-template-columns: minmax(0, 1fr);
-    padding-left: 22px;
-  }
-  .adminArchive__tlWhen {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-}
-
-/* ---------- 기수 탭 · 항목 종류 ---------- */
-.adminArchive__gens {
-  margin-top: -4px;
-}
-.adminArchive__kind {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 1px 7px;
-  border-radius: 6px;
-  background: var(--box-2, #1c1c1c);
-  color: var(--text-secondary, #b4b4b4);
-  font-size: 0.7rem;
-  font-weight: 700;
-  vertical-align: 2px;
-}
-/* 공지(올린 글)만 반전해서 눈에 띄게, 나머지는 테두리로 구분 */
-.adminArchive__kind[data-kind="공지"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
-}
-.adminArchive__kind[data-kind="회의"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--text-more, #9a9a9a);
-}
-.adminArchive__kind[data-kind="할 일"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--admin-line, rgba(255, 255, 255, 0.2));
-  color: var(--text-more, #9a9a9a);
-}
-
-/* ---------- 행사 안: 가로 타임라인 + 고른 항목 크게 ---------- */
-.adminArchive__htlWrap {
-  overflow-x: auto;
-  margin: 0 -4px;
-  padding: 4px 4px 8px;
-  scrollbar-width: thin;
-  overscroll-behavior-x: contain;
-}
-.adminArchive__htl {
-  position: relative;
-  display: flex;
-  width: max-content;
-  min-width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* 가로선: 점 높이(라벨 22px + 점 중심) */
-.adminArchive__htl::before {
-  content: "";
-  position: absolute;
-  top: 31px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--admin-line, rgba(255, 255, 255, 0.1));
-}
-.adminArchive__htlItem {
-  position: relative;
-  flex: none;
-  width: 128px;
-}
-.adminArchive__htlBtn {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 0 6px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-}
-.adminArchive__htlBtn:focus-visible {
-  outline: 2px solid var(--admin-primary, #fff);
-  outline-offset: 2px;
-}
-.adminArchive__htlRel {
-  height: 18px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--box-2, #1c1c1c);
-  color: var(--text-secondary, #b4b4b4);
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.adminArchive__htlDot {
-  position: relative;
-  z-index: 1;
-  width: 12px;
-  height: 12px;
-  margin: 1px 0;
-  border: 2px solid var(--text-more, #9a9a9a);
-  border-radius: 50%;
-  background: var(--background-dark, var(--club-bg, #050505));
-  transition: transform 0.15s ease;
-}
-.adminArchive__htlDate {
-  font-size: 0.75rem;
-  color: var(--text-more, #9a9a9a);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.adminArchive__htlTitle {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--text-secondary, #b4b4b4);
-  overflow-wrap: anywhere;
-}
-.adminArchive__htlTitle .adminArchive__kind {
-  margin-right: 4px;
-  vertical-align: 1px;
-}
-.adminArchive__htlBtn:hover .adminArchive__htlTitle {
-  color: var(--text-primary, #fff);
-}
-.adminArchive__htlBtn:hover .adminArchive__htlDot {
-  transform: scale(1.2);
-}
-/* 고른 항목 */
-.adminArchive__htlBtn[aria-pressed="true"] {
-  background: var(--box-1, #121212);
-}
-.adminArchive__htlBtn[aria-pressed="true"] .adminArchive__htlDot {
-  border-color: var(--admin-primary, #fff);
-  background: var(--admin-primary, #fff);
-  transform: scale(1.25);
-}
-.adminArchive__htlBtn[aria-pressed="true"] .adminArchive__htlTitle {
-  color: var(--text-primary, #fff);
-}
-/* 행사 기간 지점 */
-.adminArchive__htlItem--event .adminArchive__htlRel {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
-}
-.adminArchive__htlItem--event .adminArchive__htlDot {
-  width: 16px;
-  height: 16px;
-  margin: -1px 0;
-  border-color: var(--admin-primary, #fff);
-  background: var(--admin-primary, #fff);
-}
-.adminArchive__htlItem--event .adminArchive__htlTitle {
-  color: var(--text-primary, #fff);
 }
 
 /* 아래 크게 보기 */
@@ -779,18 +315,6 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.adminArchive__focusTitle .adminArchive__kind {
-  vertical-align: 3px;
-}
-.adminArchive__focusBody {
-  margin: 14px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--admin-line, rgba(255, 255, 255, 0.07));
-  font-size: 0.95rem;
-  line-height: 1.8;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .archiveSheet__check {
   display: inline-flex;
   align-items: center;
@@ -803,266 +327,14 @@
   height: 18px;
   accent-color: var(--admin-primary, #fff);
 }
-@media (prefers-reduced-motion: reduce) {
-  .adminArchive__htlDot {
-    transition: none;
-  }
-}
-
-/* ---------- 간격 선 (카드 줄 위) ---------- */
-.gapLine {
-  display: grid;
-  gap: 4px;
-  padding: 0 6px;
-}
-.gapLine__track {
-  position: relative;
-  height: 34px;
-}
-/* 가로선 */
-.gapLine__track::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 8px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--admin-line, rgba(255, 255, 255, 0.14));
-}
-.gapLine__tick {
-  position: absolute;
-  top: 0;
-  bottom: 4px;
-  padding-left: 4px;
-  border-left: 1px dashed var(--admin-line, rgba(255, 255, 255, 0.12));
-  font-size: 0.65rem;
-  color: var(--text-more, #9a9a9a);
-  white-space: nowrap;
-}
-.gapLine__today {
-  position: absolute;
-  bottom: 2px;
-  width: 2px;
-  height: 14px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--brand-red, #ff5c5c);
-}
-/* 항목 점 (기간 있으면 짧은 막대) */
-.gapLine__pt {
-  position: absolute;
-  bottom: 5px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  padding: 0;
-  border: 2px solid var(--text-more, #9a9a9a);
-  border-radius: 50%;
-  background: var(--background-dark, var(--club-bg, #050505));
-  cursor: pointer;
-}
-.gapLine__pt--range {
-  min-width: 8px;
-  margin-left: 0;
-  border-radius: 4px;
-}
-.gapLine__pt--notice {
-  border-color: var(--text-primary, #fff);
-}
-.gapLine__pt:hover {
-  transform: scale(1.3);
-}
-.gapLine__pt[aria-pressed="true"] {
-  z-index: 1;
-  border-color: var(--admin-primary, #fff);
-  background: var(--admin-primary, #fff);
-  transform: scale(1.4);
-  box-shadow: 0 0 0 3px var(--background-dark, #050505);
-}
-.gapLine__pt:focus-visible {
-  outline: 2px solid var(--admin-primary, #fff);
-  outline-offset: 2px;
-}
-.gapLine__ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.68rem;
-  color: var(--text-more, #9a9a9a);
-  font-variant-numeric: tabular-nums;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .gapLine__pt {
-    transition: transform 0.15s ease;
-  }
-}
-
-/* ---------- 왼쪽: 촘촘한 목록 ---------- */
-.adminArchive__list--compact {
-  gap: 0;
-}
-.adminArchive__row {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.adminArchive__row:hover {
-  background: var(--admin-hover, rgba(255, 255, 255, 0.05));
-}
-.adminArchive__row[aria-current="true"] {
-  background: var(--admin-primary, #fff);
-  color: var(--admin-on-primary, #000);
-}
-.adminArchive__row:focus-visible {
-  outline: 2px solid var(--admin-primary, #fff);
-  outline-offset: -2px;
-}
-.adminArchive__rowDate {
-  font-size: 0.75rem;
-  opacity: 0.6;
-  font-variant-numeric: tabular-nums;
-}
-.adminArchive__rowTitle {
-  overflow: hidden;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.adminArchive__rowMeta {
-  font-size: 0.72rem;
-  opacity: 0.55;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
 /* ---------- 선택 = 컬러 (로고 레드) ----------
    기간 막대(회색) · 행사 기간(흰색)과 헷갈리지 않게 고른 것만 색으로 */
 .adminArchive {
   --archive-pick: var(--club-data, #ff3b3b);
 }
-.gapLine__pt[aria-pressed="true"] {
-  transform: scale(1.5);
-}
-.adminArchive__htlBtn[aria-pressed="true"] .adminArchive__htlDot {
-  border-color: var(--archive-pick);
-  background: var(--archive-pick);
-}
-/* 오늘 표시는 빨강 대신 흰 점선 (선택 색과 겹치지 않게) */
-.gapLine__today {
-  width: 0;
-  margin-left: 0;
-  border-left: 2px dotted var(--text-primary, #fff);
-  border-radius: 0;
-  background: none;
-}
-
-/* 행사 타임라인 간격 선: 기간은 채운 막대 대신 선 한 줄 + 양 끝 눈금 (안에 일정이 있는 것처럼 보이지 않게) */
-.gapLine__pt--range {
-  height: 10px;
-  bottom: 4px;
-  border: 0;
-  border-left: 2px solid var(--text-more, #9a9a9a);
-  border-right: 2px solid var(--text-more, #9a9a9a);
-  border-radius: 0;
-  background: transparent;
-  box-sizing: border-box;
-}
-.gapLine__pt--range::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 4px;
-  height: 2px;
-  background: var(--text-more, #9a9a9a);
-}
-.gapLine__pt--range.gapLine__pt--notice,
-.gapLine__pt--range.gapLine__pt--notice::before {
-  border-color: var(--text-primary, #fff);
-}
-.gapLine__pt--range.gapLine__pt--notice::before {
-  background: var(--text-primary, #fff);
-}
-.gapLine__pt--range:hover {
-  transform: none;
-}
-.gapLine__pt--range[aria-pressed="true"] {
-  border-color: var(--archive-pick);
-  background: transparent;
-  transform: none;
-  box-shadow: none;
-}
-.gapLine__pt--range[aria-pressed="true"]::before {
-  background: var(--archive-pick);
-}
-/* 기간 선은 축 위 한 줄 띄워서 (축과 겹쳐 안 보이지 않게) */
-.gapLine__track {
-  height: 44px;
-}
-.gapLine__pt--range {
-  bottom: 16px;
-}
-
-/* '행사' 태그 (실제 행사 당일): 공지(흰 칠)와 구분되게 흰 테두리 */
-.adminArchive__kind[data-kind="행사"] {
-  margin-right: 4px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--text-primary, #fff);
-  color: var(--text-primary, #fff);
-}
-/* 행사 당일 카드: 위 시점 칸은 비워 두되 높이는 유지 (점 줄 맞춤) */
-.adminArchive__htlRel--blank {
-  visibility: hidden;
-}
 
 /* ---------- 행사 카테고리 ---------- */
-.adminArchive__cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.adminArchive__cat {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--admin-line, rgba(255, 255, 255, 0.1));
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary, #b4b4b4);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.adminArchive__cat span {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.6;
-}
-.adminArchive__cat:hover:not(:disabled) {
-  background: var(--admin-hover, rgba(255, 255, 255, 0.05));
-}
-.adminArchive__cat[aria-selected="true"] {
-  border-color: transparent;
-  background: var(--box-2, #1c1c1c);
-  color: var(--text-primary, #fff);
-}
-.adminArchive__cat:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
 .adminArchive__eventMeta {
   display: flex;
   flex-wrap: wrap;
@@ -1077,7 +349,6 @@
   font-size: 0.72rem;
   font-weight: 700;
 }
-.adminArchive__kind[data-kind="공연"] { background: transparent; color: var(--archive-pick); box-shadow: inset 0 0 0 1px currentColor; }
 .archiveTagEditor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .archiveTagEditor button { min-height: 32px; padding: 4px 10px; border: 1px solid var(--admin-line, #ffffff24); border-radius: 6px; background: transparent; color: var(--text-more, #9a9a9a); font: inherit; font-size: .75rem; cursor: pointer; }
 .archiveTagEditor button[aria-pressed="true"] { background: var(--admin-primary, #fff); color: var(--admin-on-primary, #000); border-color: transparent; }
@@ -1085,8 +356,6 @@
 .archiveTagEditor button:disabled { opacity: .5; cursor: wait; }
 .archiveTagEditor > span { font-size: .75rem; color: var(--text-more, #9a9a9a); }
 .archiveEditor { margin-top: 10px; }
-.archiveEditor__surface { border: 1px solid var(--admin-line, #ffffff1a); border-radius: 8px; overflow: hidden; background: var(--box-1, #121212); }
-.archiveEditor__surface .archiveEditor__body { min-height: 88px; padding: 12px; font-size: .9rem; line-height: 1.65; }
 .admin-layout .archiveEditor .archiveEditor__body:focus,
 .admin-layout .archiveEditor .archiveEditor__body:focus-visible { outline: none; box-shadow: none; border: 0; background: transparent; }
 .archiveEditor__body { display: block; box-sizing: border-box; width: 100%; min-height: 56px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-primary, #fff); font: inherit; font-size: .95rem; line-height: 1.65; resize: none; overflow: hidden; }

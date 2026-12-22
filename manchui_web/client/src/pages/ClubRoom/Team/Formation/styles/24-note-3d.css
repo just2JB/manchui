@@ -117,6 +117,14 @@
   min-height: 200px;
   touch-action: none;
 }
+.fm3d--failed {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: var(--club-text-muted, var(--text-more));
+  font-size: 0.875rem;
+  text-align: center;
+}
 /* 꾹 눌러 영역 고르기 준비됨: 누른 자리 표시 */
 .fmStage__armed {
   fill: rgba(var(--club-accent-rgb), 0.15);

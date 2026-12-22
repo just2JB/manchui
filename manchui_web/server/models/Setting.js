@@ -32,7 +32,7 @@ const settingSchema = new mongoose.Schema({
     min: 0,
     max: 99,
   },
-  /** 관리자 화면에서 맨 위에 고정해 둔 팀 (임원진 공용) */
+  /** 연습실을 배정할 팀 (임원진 공용). 예전 "고정한 팀" 자리를 이어 쓴다 */
   pinnedTeamIds: {
     type: [String],
     default: [],

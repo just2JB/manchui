@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { IoChevronForward, IoPin } from "react-icons/io5";
+import { IoAddCircleOutline, IoChevronForward } from "react-icons/io5";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useAuth } from "../../context/AuthContext";
 import { fetchAllReservations } from "../../queries/clubFetchers";
@@ -43,15 +43,15 @@ const useHomeSummary = (userId) => {
       const today = dateKey(new Date());
       const resList = pick(reservations, (r) => r);
       const memberList = pick(members, (r) => (Array.isArray(r.data?.members) ? r.data.members : []));
-      // 앞으로의 연습: 장소 미정 개수, 고정한 팀별 요약
+      // 앞으로의 연습: 연습실을 배정하기로 고른 팀만 (메뉴 숫자 · 배정 목록과 같게)
       const practiceData = pick(practicesRes, (r) => r);
+      const targetIds = Array.isArray(practiceData?.pinnedTeamIds) ? practiceData.pinnedTeamIds : [];
       const upcoming = (Array.isArray(practiceData?.practices) ? practiceData.practices : [])
         .map((p) => ({ ...p, dateKey: normalizeDateKey(p.date) }))
         // 지운 팀의 연습은 기록으로만 남아 있다 (팀 관리 배지 · 배정 목록과 같게 뺀다)
-        .filter((p) => p.dateKey && p.dateKey >= today && !p.teamDeleted)
+        .filter((p) => p.dateKey && p.dateKey >= today && !p.teamDeleted && targetIds.includes(p.teamId))
         .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || String(a.time).localeCompare(String(b.time)));
-      const pinnedIds = Array.isArray(practiceData?.pinnedTeamIds) ? practiceData.pinnedTeamIds : [];
-      const pinnedTeams = pinnedIds
+      const targetTeams = targetIds
         .filter((id) => !practiceData?.teams || practiceData.teams.some((t) => t._id === id))
         .map((id) => {
         const list = upcoming.filter((p) => p.teamId === id);
@@ -74,7 +74,7 @@ const useHomeSummary = (userId) => {
         upcomingRes: resList?.filter((r) => r.date >= today).length ?? null,
         unsetPractices: practiceData ? upcoming.filter((p) => isUnsetPlace(p.place)).length : null,
         upcomingPractices: practiceData ? upcoming.length : null,
-        pinnedTeams: practiceData ? pinnedTeams : null,
+        targetTeams: practiceData ? targetTeams : null,
         members: memberList?.length ?? null,
         execs: memberList?.filter((m) => m.position === "임원진").length ?? null,
       });
@@ -182,13 +182,13 @@ const AdminHome = () => {
       </section>
 
       <div className="adminHome__grid">
-        {/* 왼쪽: 오늘 할 일 (고정한 팀 · 오늘 동방 예약) / 오른쪽: 작년 이맘때 (아카이브) */}
+        {/* 왼쪽: 오늘 할 일 (연습실 배정 팀 · 오늘 동방 예약) / 오른쪽: 작년 이맘때 (아카이브) */}
         <div className="adminHome__col">
-        {/* 고정한 팀: 장소 미정 연습 개수 · 다음 연습 */}
-        <section className="adminHome__panel" aria-labelledby="admin-home-pinned">
+        {/* 연습실 배정 팀: 장소 미정 연습 개수 · 다음 연습 */}
+        <section className="adminHome__panel" aria-labelledby="admin-home-targets">
           <div className="adminHome__panelHead">
-            <h2 id="admin-home-pinned" className="adminHome__panelTitle">
-              고정한 팀
+            <h2 id="admin-home-targets" className="adminHome__panelTitle">
+              연습실 배정 팀
             </h2>
             <Link to="/admin/practice-place" className="adminHome__more">
               연습실 예약 <IoChevronForward aria-hidden />
@@ -196,13 +196,13 @@ const AdminHome = () => {
           </div>
           {!s ? (
             <p className="adminHome__empty">불러오는 중…</p>
-          ) : !s.pinnedTeams || s.pinnedTeams.length === 0 ? (
+          ) : !s.targetTeams || s.targetTeams.length === 0 ? (
             <p className="adminHome__empty">
-              팀 관리에서 <IoPin aria-hidden /> 를 눌러 자주 보는 팀을 고정해 보세요.
+              팀 관리에서 <IoAddCircleOutline aria-hidden /> 배정을 눌러 연습실을 배정할 팀을 골라 주세요.
             </p>
           ) : (
-            <ul className="adminHome__pinList">
-              {s.pinnedTeams.map((team) => {
+            <ul className="adminHome__targetList">
+              {s.targetTeams.map((team) => {
                 const next = team.next;
                 const nextLabel = next
                   ? (() => {
@@ -213,13 +213,13 @@ const AdminHome = () => {
                   : "잡힌 연습 없음";
                 return (
                   <li key={team.id}>
-                    <Link to="/admin/practice-place" className="adminHome__pinItem" style={{ "--team": team.color }}>
+                    <Link to="/admin/practice-place" className="adminHome__targetItem" style={{ "--team": team.color }}>
                       <i aria-hidden />
-                      <span className="adminHome__pinText">
+                      <span className="adminHome__targetText">
                         <strong>{team.name}</strong>
                         <small>다음 {nextLabel}</small>
                       </span>
-                      <span className="adminHome__pinCount" data-zero={team.unset === 0 || undefined}>
+                      <span className="adminHome__targetCount" data-zero={team.unset === 0 || undefined}>
                         {team.unset > 0 ? `미정 ${team.unset}` : "모두 배정"}
                       </span>
                     </Link>

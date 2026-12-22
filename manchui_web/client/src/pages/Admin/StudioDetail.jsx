@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { IoChevronBack, IoImageOutline, IoLockClosedOutline, IoTrashOutline } from "react-icons/io5";
+import { useState } from "react";
+import { IoChevronBack, IoLockClosedOutline, IoTrashOutline } from "react-icons/io5";
 import {
   deleteStudio,
   deleteStudioPhoto,
@@ -9,7 +9,7 @@ import {
   uploadStudioPhoto,
 } from "../../api/studioApi";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
-import { shrinkPhoto } from "../../utils/shrinkPhoto";
+import StudioPhotoField from "./StudioPhotoField";
 import "./StudioSettings.css";
 
 const errorText = (err, fallback) => err.response?.data?.message || fallback;
@@ -21,7 +21,12 @@ const SHOES = [
 /** 문자 예약을 고르면 먼저 채워 두는 양식. "이젠 중앙" → "… 중앙 {방} …" */
 const defaultBookingText = (shortName) =>
   `{날짜} {시간} ${shortName.trim().split(/\s+/).at(-1)} {방} {인원}명`;
-const emptyRoom = () => ({ name: "", bizItemId: null, capacity: null, hourlyRate: 0, note: "", enabled: true });
+const emptyRoom = () => ({ name: "", enabled: true });
+/** 방의 사진 · 정원 · 비밀번호 …는 방 화면에서 고친다. 여기서 보내지 않은 칸은 저장된 값이 그대로 남는다 */
+const toPayload = (draft) => ({
+  ...draft,
+  rooms: draft.rooms.map(({ key, name, enabled }) => ({ key, name, enabled })),
+});
 
 function RoomFields({ room, index, linked, onChange, onRemove }) {
   const set = (patch) => onChange({ ...room, ...patch });
@@ -33,7 +38,7 @@ function RoomFields({ room, index, linked, onChange, onRemove }) {
           type="checkbox"
           checked={room.enabled}
           onChange={(event) => set({ enabled: event.target.checked })}
-          aria-label={`${label} 추천에 쓰기`}
+          aria-label={`${label} 쓰기`}
         />
       </td>
       <td>
@@ -43,36 +48,6 @@ function RoomFields({ room, index, linked, onChange, onRemove }) {
           maxLength={40}
           onChange={(event) => set({ name: event.target.value })}
           aria-label={`${index + 1}번째 방 이름`}
-        />
-      </td>
-      <td>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          value={room.capacity ?? ""}
-          onChange={(event) => set({ capacity: Math.max(0, Number(event.target.value)) || null })}
-          aria-label={`${label} 정원`}
-        />
-      </td>
-      <td>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          step={1000}
-          value={room.hourlyRate || ""}
-          onChange={(event) => set({ hourlyRate: Math.max(0, Number(event.target.value)) || 0 })}
-          aria-label={`${label} 시간당 요금`}
-        />
-      </td>
-      <td>
-        <input
-          type="text"
-          value={room.note}
-          maxLength={60}
-          onChange={(event) => set({ note: event.target.value })}
-          aria-label={`${label} 메모`}
         />
       </td>
       {linked ? <td className="studioCard__link">{room.bizItemId ? "연결됨" : "없음"}</td> : null}
@@ -85,13 +60,11 @@ function RoomFields({ room, index, linked, onChange, onRemove }) {
   );
 }
 
-/** 연습실 하나의 사진 · 정보 · 방 */
+/** 지점 정보: 방들이 함께 쓰는 예약 방법 · 위치 · 비밀번호, 그리고 어떤 방을 쓸지 */
 export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showToast }) {
   const modal = useManchuiModal();
   const [draft, setDraft] = useState(studio);
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef(null);
-  const photo = studioPhotoSrc(studio);
   const dirty = draft !== studio;
   const kakao = /pf\.kakao\.com/i.test(draft.bookingUrl);
   const naverLinked = studio.source === "naver";
@@ -117,14 +90,14 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
 
   const save = () =>
     run(async () => {
-      apply(await saveStudio(draft));
+      apply(await saveStudio(toPayload(draft)));
       showToast("저장했어요");
     }, "저장하지 못했습니다.");
 
   /** 고친 내용이 있으면 먼저 저장하고 방 목록을 받는다 */
   const sync = () =>
     run(async () => {
-      const saved = dirty ? await saveStudio(draft) : studio;
+      const saved = dirty ? await saveStudio(toPayload(draft)) : studio;
       if (dirty) apply(saved);
       const { studio: synced, found } = await syncStudio(saved._id);
       apply(synced);
@@ -136,30 +109,6 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
     const next = { ...studio, photoVersion };
     setDraft((prev) => (prev === studio ? next : { ...prev, photoVersion }));
     onSaved(next);
-  };
-
-  const pickPhoto = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = ""; // 같은 사진을 다시 골라도 동작하게
-    if (!file) return;
-    void run(async () => {
-      let blob;
-      try {
-        blob = await shrinkPhoto(file);
-      } catch (err) {
-        await modal(err.message);
-        return;
-      }
-      setPhoto(await uploadStudioPhoto(studio._id, blob));
-    }, "사진을 올리지 못했습니다.");
-  };
-
-  const removePhoto = async () => {
-    if (!(await modal("사진을 지울까요?", "confirm"))) return;
-    await run(async () => {
-      await deleteStudioPhoto(studio._id);
-      setPhoto(null);
-    }, "사진을 지우지 못했습니다.");
   };
 
   const back = async () => {
@@ -185,20 +134,21 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
       </div>
 
       <div className="studioDetail__top">
-        <div className="studioDetail__photo">
-          <div className="studioPhoto">{photo ? <img src={photo} alt="" /> : <IoImageOutline aria-hidden />}</div>
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
-          <div className="studioDetail__photoActions">
-            <button type="button" className="aPlace__copy" onClick={() => fileRef.current?.click()}>
-              {photo ? "사진 바꾸기" : "사진 넣기"}
-            </button>
-            {photo ? (
-              <button type="button" className="aPlace__textBtn" onClick={() => void removePhoto()}>
-                지우기
-              </button>
-            ) : null}
-          </div>
-        </div>
+        <StudioPhotoField
+          src={studioPhotoSrc(studio)}
+          own={Boolean(studio.photoVersion)}
+          hint="사진이 없는 방에 대신 보여요."
+          modal={modal}
+          onUpload={(blob) =>
+            run(async () => setPhoto(await uploadStudioPhoto(studio._id, blob)), "사진을 올리지 못했습니다.")
+          }
+          onRemove={() =>
+            run(async () => {
+              await deleteStudioPhoto(studio._id);
+              setPhoto(null);
+            }, "사진을 지우지 못했습니다.")
+          }
+        />
 
       <div className="studioCard__fields">
         <label>
@@ -282,7 +232,7 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
             <IoLockClosedOutline aria-hidden /> 관리자만 볼 수 있어요
           </p>
           <label>
-            비밀번호
+            지점 비밀번호
             <textarea
               rows={2}
               value={draft.password}
@@ -293,7 +243,7 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
             />
           </label>
           <label>
-            메모
+            지점 메모
             <textarea
               rows={2}
               value={draft.adminMemo}
@@ -310,11 +260,8 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
           <table className="aRecord__table studioCard__table">
             <thead>
               <tr>
-                <th scope="col">추천</th>
+                <th scope="col">쓰기</th>
                 <th scope="col">방</th>
-                <th scope="col">정원</th>
-                <th scope="col">시간당 요금</th>
-                <th scope="col">메모</th>
                 {naverLinked ? <th scope="col">네이버</th> : null}
                 <th scope="col" aria-label="빼기" />
               </tr>
@@ -322,7 +269,7 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
             <tbody>
               {draft.rooms.map((room, index) => (
                 <RoomFields
-                  key={room.bizItemId ?? `row-${index}`}
+                  key={room.key ?? `row-${index}`}
                   room={room}
                   index={index}
                   linked={naverLinked}
@@ -340,7 +287,7 @@ export default function StudioDetail({ studio, onSaved, onDeleted, onBack, showT
           방 추가
         </button>
         <button type="button" className="aPlace__textBtn" onClick={() => void remove()}>
-          연습실 지우기
+          지점 지우기
         </button>
         <span className="studioCard__spacer" />
         {kakao ? null : (

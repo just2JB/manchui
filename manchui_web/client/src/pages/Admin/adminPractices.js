@@ -22,9 +22,21 @@ export const adminPracticesQuery = {
 export const useAdminPractices = () =>
   useQuery({ ...adminPracticesQuery, enabled: Boolean(serverUrl), refetchInterval: 5 * 60_000 });
 
-/** 연습실을 아직 못 정한 다가오는 연습 수 */
-export const countUnsetPractices = (practices, todayKey = formatDateKey(new Date())) =>
+/**
+ * 연습실을 배정할 팀 저장 (임원진 공용). 서버에는 예전 이름(pinnedTeamIds)으로 들어 있다.
+ * 메뉴 숫자 · 홈 · 배정 목록이 함께 바뀌게 받아 둔 목록도 고친다.
+ */
+export async function saveTargetTeams(queryClient, teamIds) {
+  const { data } = await apiClient.put("/api/team/admin/pins", { teamIds });
+  const saved = Array.isArray(data?.pinnedTeamIds) ? data.pinnedTeamIds : teamIds;
+  await queryClient.cancelQueries({ queryKey: adminPracticesQuery.queryKey });
+  queryClient.setQueryData(adminPracticesQuery.queryKey, (prev) => (prev ? { ...prev, pinnedTeamIds: saved } : prev));
+  return saved;
+}
+
+/** 연습실을 아직 못 정한 다가오는 연습 수. 배정하기로 고른 팀만 센다 */
+export const countUnsetPractices = (practices, targetTeamIds, todayKey = formatDateKey(new Date())) =>
   practices.filter((practice) => {
     const key = normalizeDateKey(practice.date);
-    return key && key >= todayKey && !practice.teamDeleted && isUnsetPlace(practice.place);
+    return key && key >= todayKey && !practice.teamDeleted && targetTeamIds.includes(practice.teamId) && isUnsetPlace(practice.place);
   }).length;

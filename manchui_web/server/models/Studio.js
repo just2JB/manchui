@@ -19,19 +19,28 @@ const studioSchema = new mongoose.Schema(
     address: { type: String, default: "" },
     /** 실내화가 있는지. null 은 모름 */
     indoorShoes: { type: String, enum: ["yes", "no", null], default: null },
-    /** 임원진만 보는 정보. 실수로 나가지 않게 select("+password +adminMemo") 로 고를 때만 읽힌다 */
+    /** 임원진만 보는 정보. 실수로 나가지 않게 STUDIO_ADMIN_FIELDS(utils/studioRooms.js) 로 고를 때만 읽힌다 */
     password: { type: String, default: "", select: false },
     adminMemo: { type: String, default: "", select: false },
     rooms: {
       type: [
         {
           _id: false,
+          /** 방을 가리키는 값. 이름은 바뀔 수 있어서 따로 둔다. 예전 방은 비어 있다 (utils/studioRooms.js) */
+          key: { type: String },
           name: { type: String, required: true },
           bizItemId: { type: String, default: null },
           capacity: { type: Number, default: null },
           hourlyRate: { type: Number, default: 0 },
           note: { type: String, default: "" },
+          /** 쓰는 방. 꺼 두면 관리 화면과 빈 방 찾기에 나오지 않는다 */
           enabled: { type: Boolean, default: true },
+          /** 비어 있으면 지점 사진 · 지점 실내화를 쓴다 */
+          photoKey: { type: String, default: null },
+          indoorShoes: { type: String, enum: ["yes", "no", null], default: null },
+          /** 임원진만 보는 정보 (지점의 password 와 같은 규칙) */
+          password: { type: String, default: "", select: false },
+          adminMemo: { type: String, default: "", select: false },
         },
       ],
       default: [],

@@ -9,17 +9,33 @@ function whole(value, max) {
   return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0;
 }
 
+const shoes = (value) => (["yes", "no"].includes(value) ? value : null);
+
 /** 나중에 생긴 정보. 보내지 않은 칸(예전 화면)은 저장된 값을 지우지 않게 뺀다 */
 function readStudioInfo(body) {
   const info = {};
   if (body?.bookingText !== undefined) info.bookingText = text(body.bookingText, 300);
   if (body?.address !== undefined) info.address = text(body.address, 100);
   if (body?.indoorShoes !== undefined) {
-    info.indoorShoes = ["yes", "no"].includes(body.indoorShoes) ? body.indoorShoes : null;
+    info.indoorShoes = shoes(body.indoorShoes);
   }
   if (body?.password !== undefined) info.password = text(body.password, 200);
   if (body?.adminMemo !== undefined) info.adminMemo = text(body.adminMemo, 500);
   return info;
+}
+
+/** 방 하나. 보내지 않은 칸은 저장된 값을 지우지 않게 뺀다 */
+function readRoomInput(body) {
+  const room = {};
+  if (body?.name !== undefined) room.name = text(body.name, 40);
+  if (body?.capacity !== undefined) room.capacity = whole(body.capacity, 500) || null;
+  if (body?.hourlyRate !== undefined) room.hourlyRate = whole(body.hourlyRate, 1_000_000);
+  if (body?.note !== undefined) room.note = text(body.note, 60);
+  if (body?.enabled !== undefined) room.enabled = body.enabled !== false;
+  if (body?.indoorShoes !== undefined) room.indoorShoes = shoes(body.indoorShoes);
+  if (body?.password !== undefined) room.password = text(body.password, 200);
+  if (body?.adminMemo !== undefined) room.adminMemo = text(body.adminMemo, 500);
+  return room;
 }
 
 /** 화면에서 온 값 → 저장할 값. 문제가 있으면 { error } */
@@ -39,14 +55,14 @@ function readStudioInput(body) {
   }
   const rooms = (Array.isArray(body?.rooms) ? body.rooms : [])
     .slice(0, MAX_ROOMS)
-    .map((room) => ({
-      name: text(room?.name, 40),
-      bizItemId: /^\d{1,12}$/.test(String(room?.bizItemId ?? "")) ? String(room.bizItemId) : null,
-      capacity: whole(room?.capacity, 500) || null,
-      hourlyRate: whole(room?.hourlyRate, 1_000_000),
-      note: text(room?.note, 60),
-      enabled: room?.enabled !== false,
-    }))
+    .map((room) => {
+      const value = readRoomInput(room);
+      if (room?.key) value.key = text(room.key, 40);
+      if (room?.bizItemId !== undefined) {
+        value.bizItemId = /^\d{1,12}$/.test(String(room.bizItemId ?? "")) ? String(room.bizItemId) : null;
+      }
+      return value;
+    })
     .filter((room) => room.name);
   return {
     value: {
@@ -61,4 +77,4 @@ function readStudioInput(body) {
   };
 }
 
-module.exports = { MAX_ROOMS, whole, readStudioInput };
+module.exports = { MAX_ROOMS, whole, readRoomInput, readStudioInput };

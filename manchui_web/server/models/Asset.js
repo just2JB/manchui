@@ -37,6 +37,8 @@ const assetSchema = new mongoose.Schema(
         return this.scope === "studio";
       },
     },
+    /** 연습실 방 하나의 사진이면 그 방의 key. 지점 사진이면 null */
+    roomKey: { type: String, default: null },
     objectKey: { type: String, required: true, unique: true },
     originalName: { type: String, required: true, maxlength: 200 },
     title: { type: String, default: "", maxlength: 100 },

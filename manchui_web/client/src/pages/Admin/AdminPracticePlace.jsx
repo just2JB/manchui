@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import {
   IoCheckmark,
   IoClipboardOutline,
@@ -148,7 +149,8 @@ const AdminPracticePlace = () => {
   const practices = query.data?.practices ?? EMPTY;
   /** 장소별 시간당 요금 [{ place, hourlyRate }] */
   const placeRates = query.data?.placeRates ?? EMPTY;
-  const pinnedTeamIds = query.data?.pinnedTeamIds ?? EMPTY;
+  /** 연습실을 배정하기로 고른 팀 (팀 관리에서 고른다) */
+  const targetTeamIds = query.data?.pinnedTeamIds ?? EMPTY;
   const loading = Boolean(serverUrl) && query.isPending;
   // 다시 받기만 실패하면 보던 목록을 그대로 둔다
   const error = !serverUrl
@@ -196,7 +198,8 @@ const AdminPracticePlace = () => {
     [practices],
   );
 
-  const upcoming = useMemo(
+  /** 모든 팀의 다가오는 연습. 겹치는 시간은 배정 대상이 아닌 팀까지 봐야 한다 */
+  const allUpcoming = useMemo(
     () =>
       enriched
         .filter((practice) => practice.dateKey >= todayKey && !practice.teamDeleted)
@@ -208,11 +211,17 @@ const AdminPracticePlace = () => {
     [enriched, todayKey],
   );
 
+  /** 이 화면에서 연습실을 배정할 연습: 고른 팀만 */
+  const upcoming = useMemo(
+    () => allUpcoming.filter((practice) => targetTeamIds.includes(practice.teamId)),
+    [allUpcoming, targetTeamIds],
+  );
+
   // 같은 날 같은 장소, 시간이 겹치는 연습
   const conflictsById = useMemo(() => {
     const map = new Map();
     const byDate = new Map();
-    for (const practice of upcoming) {
+    for (const practice of allUpcoming) {
       if (isUnset(practice.place)) continue;
       const list = byDate.get(practice.dateKey) ?? [];
       list.push(practice);
@@ -231,7 +240,7 @@ const AdminPracticePlace = () => {
       }
     }
     return map;
-  }, [upcoming]);
+  }, [allUpcoming]);
 
   const teams = useMemo(() => {
     const map = new Map();
@@ -243,14 +252,9 @@ const AdminPracticePlace = () => {
           color: practice.color,
         });
     }
-    const rank = (team) => {
-      const index = pinnedTeamIds.indexOf(team.id);
-      return index === -1 ? Infinity : index;
-    };
-    return [...map.values()]
-      .map((team) => ({ ...team, pinned: pinnedTeamIds.includes(team.id) }))
-      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "ko"));
-  }, [upcoming, pinnedTeamIds]);
+    // 팀 관리에서 고른 순서대로
+    return [...map.values()].sort((a, b) => targetTeamIds.indexOf(a.id) - targetTeamIds.indexOf(b.id));
+  }, [upcoming, targetTeamIds]);
 
   const pendingCount = upcoming.filter((practice) =>
     isUnset(practice.place),
@@ -287,7 +291,7 @@ const AdminPracticePlace = () => {
   /** 같은 시간에 그 방을 이미 배정받은 다른 팀. practice 는 { _id, dateKey, range } 만 있으면 된다 */
   const teamsUsing = (practice, place) => [
     ...new Set(
-      upcoming
+      allUpcoming
         .filter(
           (other) =>
             other._id !== practice._id &&
@@ -303,7 +307,7 @@ const AdminPracticePlace = () => {
   const findNewConflicts = (ids, place) => {
     if (isUnset(place)) return [];
     const targets = upcoming.filter((practice) => ids.includes(practice._id));
-    const others = upcoming.filter(
+    const others = allUpcoming.filter(
       (practice) =>
         !ids.includes(practice._id) &&
         String(practice.place ?? "").trim() === place,
@@ -598,7 +602,6 @@ const AdminPracticePlace = () => {
                   }}
                 >
                   <i aria-hidden />
-                  {team.pinned ? "📌 " : ""}
                   {team.name}
                 </button>
               ))}
@@ -609,6 +612,13 @@ const AdminPracticePlace = () => {
             <p className="aPlace__status">불러오는 중…</p>
           ) : error ? (
             <p className="aPlace__status aPlace__status--error">{error}</p>
+          ) : targetTeamIds.length === 0 ? (
+            <div className="aPlace__done">
+              <p>연습실을 배정할 팀을 아직 고르지 않았어요.</p>
+              <Link to="/admin/team" className="aPlace__copy">
+                팀 관리에서 고르기
+              </Link>
+            </div>
           ) : groups.length === 0 ? (
             <div className="aPlace__done">
               <IoCheckmark aria-hidden />

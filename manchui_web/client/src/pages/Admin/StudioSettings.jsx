@@ -1,31 +1,82 @@
 import { useEffect, useState } from "react";
 import { IoAdd, IoImageOutline } from "react-icons/io5";
-import { addPresetStudios, fetchStudios, saveStudio, studioPhotoSrc } from "../../api/studioApi";
+import { addPresetStudios, fetchStudios, saveStudio, saveStudioRoom, studioPhotoSrc } from "../../api/studioApi";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import StudioDetail from "./StudioDetail";
+import StudioRoomDetail from "./StudioRoomDetail";
 import "./StudioSettings.css";
 
 const errorText = (err, fallback) => err.response?.data?.message || fallback;
 
-function StudioTile({ studio, onOpen }) {
-  const photo = studioPhotoSrc(studio);
+function RoomTile({ studio, room, onOpen }) {
+  const photo = studioPhotoSrc({ _id: studio._id, photoVersion: room.photoVersion || studio.photoVersion });
+  const shoes = room.indoorShoes ?? studio.indoorShoes;
   const facts = [
-    `방 ${studio.rooms.length}개`,
-    studio.indoorShoes ? `실내화 ${studio.indoorShoes === "yes" ? "있음" : "없음"}` : null,
-    studio.bookingText ? "문자 예약" : studio.source ? null : "예약 주소 없음",
+    room.capacity ? `${room.capacity}명` : null,
+    room.hourlyRate ? `시간당 ${room.hourlyRate.toLocaleString("ko-KR")}원` : null,
+    shoes ? `실내화 ${shoes === "yes" ? "있음" : "없음"}` : null,
   ].filter(Boolean);
   return (
     <button type="button" className="studioTile" onClick={onOpen}>
       <span className="studioPhoto">
         {photo ? <img src={photo} alt="" loading="lazy" /> : <IoImageOutline aria-hidden />}
       </span>
-      <strong>{studio.name}</strong>
-      <small>{facts.join(" · ")}</small>
+      <strong>{room.name}</strong>
+      {facts.length > 0 ? <small>{facts.join(" · ")}</small> : null}
     </button>
   );
 }
 
-/** 연습실 갤러리. 누르면 사진 · 정보 · 방을 고친다 */
+/** 지점 하나: 켜 둔 방 갤러리 + 접어 둔 꺼진 방 */
+function StudioSection({ studio, busy, onOpenStudio, onOpenRoom, onTurnOn }) {
+  const on = studio.rooms.filter((room) => room.enabled);
+  const off = studio.rooms.filter((room) => !room.enabled);
+  return (
+    <section className="studioSection" aria-label={studio.name}>
+      <div className="studioSection__head">
+        <h2>{studio.name}</h2>
+        <button type="button" className="aPlace__copy" onClick={onOpenStudio}>
+          지점 정보
+        </button>
+      </div>
+      {on.length > 0 ? (
+        <ul className="studioGallery">
+          {on.map((room) => (
+            <li key={room.key}>
+              <RoomTile studio={studio} room={room} onOpen={() => onOpenRoom(room.key)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="studioSection__empty">
+          {off.length > 0 ? "켜 둔 방이 없어요." : "지점 정보에서 방을 추가해 주세요."}
+        </p>
+      )}
+      {off.length > 0 ? (
+        <details className="studioSection__off">
+          <summary>꺼 둔 방 {off.length}개</summary>
+          <div>
+            {off.map((room) => (
+              <button
+                key={room.key}
+                type="button"
+                className="aPlace__copy"
+                disabled={busy}
+                onClick={() => onTurnOn(room)}
+                aria-label={`${room.name} 켜기`}
+              >
+                <IoAdd aria-hidden /> {room.name}
+                {room.note ? <small>{room.note}</small> : null}
+              </button>
+            ))}
+          </div>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+/** 연습실 갤러리: 켜 둔 방만 보인다. 방을 누르면 그 방의 사진 · 정보를 고친다 */
 export default function StudioSettings({ showToast }) {
   const modal = useManchuiModal();
   const [studios, setStudios] = useState(null);
@@ -34,8 +85,8 @@ export default function StudioSettings({ showToast }) {
   const [name, setName] = useState("");
   /** 추가 요청이 가는 중 (연타로 같은 연습실이 여러 번 생기지 않게) */
   const [adding, setAdding] = useState(false);
-  /** 열어 둔 연습실 */
-  const [openId, setOpenId] = useState(null);
+  /** 고치는 중인 곳: { studioId, roomKey(없으면 지점 정보) } */
+  const [open, setOpen] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -59,7 +110,7 @@ export default function StudioSettings({ showToast }) {
       const saved = await saveStudio({ name: name.trim(), rooms: [] });
       setStudios((prev) => [...prev, saved]);
       setName("");
-      setOpenId(saved._id);
+      setOpen({ studioId: saved._id });
     } catch (err) {
       await modal(errorText(err, "추가하지 못했습니다."));
     } finally {
@@ -83,18 +134,45 @@ export default function StudioSettings({ showToast }) {
   if (!studios) return <p className="aPlace__status">불러오는 중…</p>;
   const missingPresets = presets.filter((preset) => !studios.some((studio) => studio.name === preset));
 
-  const opened = studios.find((studio) => studio._id === openId);
+  const replace = (saved) => setStudios((prev) => prev.map((item) => (item._id === saved._id ? saved : item)));
+  const turnOn = async (studio, room) => {
+    if (adding) return;
+    setAdding(true);
+    try {
+      replace(await saveStudioRoom(studio._id, room.key, { enabled: true }));
+      showToast(`${room.name}을(를) 켰어요`);
+    } catch (err) {
+      await modal(errorText(err, "켜지 못했습니다."));
+    } finally {
+      setAdding(false);
+    }
+  };
 
-  if (opened) {
+  const opened = studios.find((studio) => studio._id === open?.studioId);
+  const openedRoom = open?.roomKey ? opened?.rooms.find((room) => room.key === open.roomKey) : null;
+
+  if (openedRoom) {
+    return (
+      <StudioRoomDetail
+        key={openedRoom.key}
+        studio={opened}
+        room={openedRoom}
+        showToast={showToast}
+        onBack={() => setOpen(null)}
+        onSaved={replace}
+      />
+    );
+  }
+  if (opened && !open.roomKey) {
     return (
       <StudioDetail
         key={opened._id}
         studio={opened}
         showToast={showToast}
-        onBack={() => setOpenId(null)}
-        onSaved={(saved) => setStudios((prev) => prev.map((item) => (item._id === saved._id ? saved : item)))}
+        onBack={() => setOpen(null)}
+        onSaved={replace}
         onDeleted={(id) => {
-          setOpenId(null);
+          setOpen(null);
           setStudios((prev) => prev.filter((item) => item._id !== id));
         }}
       />
@@ -103,15 +181,16 @@ export default function StudioSettings({ showToast }) {
 
   return (
     <div className="studioList">
-      {studios.length > 0 ? (
-        <ul className="studioGallery">
-          {studios.map((studio) => (
-            <li key={studio._id}>
-              <StudioTile studio={studio} onOpen={() => setOpenId(studio._id)} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {studios.map((studio) => (
+        <StudioSection
+          key={studio._id}
+          studio={studio}
+          busy={adding}
+          onOpenStudio={() => setOpen({ studioId: studio._id })}
+          onOpenRoom={(roomKey) => setOpen({ studioId: studio._id, roomKey })}
+          onTurnOn={(room) => void turnOn(studio, room)}
+        />
+      ))}
       <form className="studioList__add" onSubmit={add}>
         <input
           type="text"

@@ -66,3 +66,20 @@ test("시간대별 요금: 시간대만 적으면 모든 인원, 시간이 덜 �
     { people: 1, startHour: 22, endHour: 6, hourlyRate: 15000 },
   ]);
 });
+
+test("요일별 요금: 요일만 적으면 모든 인원, 모르는 요일은 매일", () => {
+  const { tiers } = readRoomInput({
+    tiers: [
+      { days: "weekend", people: null, hourlyRate: 9000 },
+      { days: "weekday", people: null, hourlyRate: 8500 },
+      { days: "holiday", people: 2, hourlyRate: 7000 },
+      { days: "weekend", people: 1, startHour: 22, endHour: 24, hourlyRate: 12000 },
+    ],
+  });
+  assert.deepEqual(tiers, [
+    { people: 2, hourlyRate: 7000 },
+    { people: 1, days: "weekday", hourlyRate: 8500 },
+    { people: 1, days: "weekend", hourlyRate: 9000 },
+    { people: 1, days: "weekend", startHour: 22, endHour: 24, hourlyRate: 12000 },
+  ]);
+});

@@ -354,13 +354,13 @@ const AdminPracticeRecords = ({
             ? "미정"
             : String(practice.place).trim();
           const memberCount = practice.memberCount ?? 0;
-          // 장소별로 직접 넣은 요금이 먼저, 없으면 등록한 방의 요금표 (시간대 · 인원)
+          // 장소별로 직접 넣은 요금이 먼저, 없으면 등록한 방의 요금표 (요일 · 시간대 · 인원)
           const [startHour, startMinute = 0] = start.split(":").map(Number);
           const from = startHour * 60 + startMinute;
           const autoCost = rateByPlace.has(place)
             ? Math.round(rateByPlace.get(place) * hours)
-            : costFor(roomByPlace.get(place) ?? {}, from, from + Math.round(hours * 60), memberCount) || null;
-          // 시간대마다 다르면 평균
+            : costFor(roomByPlace.get(place) ?? {}, practice.dateKey, from, from + Math.round(hours * 60), memberCount) || null;
+          // 시간마다 다르면 평균
           const rate = rateByPlace.get(place) ?? (autoCost ? Math.round(autoCost / hours) : null);
           const costManual = typeof practice.placeCost === "number";
           const cost = costManual ? practice.placeCost : autoCost;

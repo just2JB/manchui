@@ -204,7 +204,7 @@ function koreaNow() {
 }
 
 async function checkRoom({ studio, room }, { date, startHour, endHour, earliestHour, people, withMessage }) {
-  const totalCost = costFor(room, startHour * 60, endHour * 60, people);
+  const totalCost = costFor(room, date, startHour * 60, endHour * 60, people);
   const result = {
     place: placeName(studio, room),
     studio: studio.name,
@@ -215,7 +215,7 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
     address: studio.address ?? "",
     indoorShoes: room.indoorShoes ?? studio.indoorShoes ?? null,
     capacity: room.capacity,
-    /** 시간대마다 다르면 평균 */
+    /** 시간마다 다르면 평균 */
     hourlyRate: Math.round(totalCost / (endHour - startHour)),
     totalCost,
     source: studio.kakaoChannelId ? "kakao" : "naver",

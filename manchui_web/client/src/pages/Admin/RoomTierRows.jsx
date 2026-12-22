@@ -2,9 +2,9 @@ import { IoAdd, IoTrashOutline } from "react-icons/io5";
 
 const MAX_TIERS = 24;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-const EMPTY = { people: null, startHour: null, endHour: null, hourlyRate: null };
+const EMPTY = { people: null, days: null, startHour: null, endHour: null, hourlyRate: null };
 
-/** 시간대나 인원마다 요금이 다른 방의 요금표. 저장할 때 요금이 없는 줄은 버려지고 시간 · 인원 순으로 정리된다 */
+/** 요일 · 시간대 · 인원마다 요금이 다른 방의 요금표. 저장할 때 요금이 없는 줄은 버려지고 요일 · 시간 · 인원 순으로 정리된다 */
 export default function RoomTierRows({ tiers, onChange }) {
   const patch = (index, value) => onChange(tiers.map((tier, i) => (i === index ? { ...tier, ...value } : tier)));
   const count = (value) => Math.max(0, Number(value)) || null;
@@ -17,17 +17,26 @@ export default function RoomTierRows({ tiers, onChange }) {
   };
 
   const add = () => {
-    // 같은 시간대에 인원만 바꿔 잇달아 넣기 쉽게 바로 윗줄의 시간대를 이어받는다
-    const { startHour = null, endHour = null } = tiers.at(-1) ?? {};
-    onChange([...tiers, { ...EMPTY, startHour, endHour }]);
+    // 인원만 바꿔 잇달아 넣기 쉽게 바로 윗줄의 요일과 시간대를 이어받는다
+    const { days = null, startHour = null, endHour = null } = tiers.at(-1) ?? {};
+    onChange([...tiers, { ...EMPTY, days, startHour, endHour }]);
   };
 
   return (
-    <div className="studioCard__field studioCard__url" role="group" aria-label="시간대 · 인원별 요금">
-      시간대 · 인원별 시간당 요금 (다를 때만)
+    <div className="studioCard__field studioCard__url" role="group" aria-label="요일 · 시간대 · 인원별 요금">
+      요일 · 시간대 · 인원별 시간당 요금 (다를 때만)
       {tiers.map((tier, index) => (
         <div key={index} className="studioTier">
           <span className="studioTier__time">
+            <select
+              value={tier.days ?? ""}
+              onChange={(e) => patch(index, { days: e.target.value || null })}
+              aria-label={`${index + 1}번째 줄 요일`}
+            >
+              <option value="">매일</option>
+              <option value="weekday">평일</option>
+              <option value="weekend">주말</option>
+            </select>
             <select
               value={tier.startHour ?? ""}
               onChange={(e) => setStart(index, e.target.value)}
@@ -63,7 +72,7 @@ export default function RoomTierRows({ tiers, onChange }) {
               type="number"
               inputMode="numeric"
               min={1}
-              placeholder={tier.startHour != null ? "1" : ""}
+              placeholder={tier.days || tier.startHour != null ? "1" : ""}
               value={tier.people ?? ""}
               onChange={(e) => patch(index, { people: count(e.target.value) })}
               aria-label={`${index + 1}번째 줄 시작 인원`}

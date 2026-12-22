@@ -1,6 +1,7 @@
 /**
- * 시간대와 인원에 맞는 요금 계산. 서버의 utils/roomRate.js 와 같은 규칙이다.
- * tiers: [{ people(몇 명부터), startHour, endHour, hourlyRate }]
+ * 요일 · 시간대 · 인원에 맞는 요금 계산. 서버의 utils/roomRate.js 와 같은 규칙이다.
+ * tiers: [{ people(몇 명부터), days, startHour, endHour, hourlyRate }]
+ *   days 는 "weekday"(월~금) · "weekend"(토 · 일). 비어 있으면 매일. 공휴일은 따로 보지 않는다.
  *   startHour 가 비어 있으면 모든 시간. endHour 가 startHour 보다 작으면 다음 날까지 (22 → 6).
  */
 const isTimed = (tier) => Number.isInteger(tier.startHour) && Number.isInteger(tier.endHour);
@@ -10,21 +11,28 @@ const covers = ({ startHour, endHour }, hour) =>
 const fitting = (tiers, people) =>
   tiers.filter((tier) => tier.people <= people).reduce((best, tier) => (best && best.people > tier.people ? best : tier), null);
 
-/** 그 시각(0~23시)의 시간당 요금: 시간대가 맞는 줄 → 모든 시간 줄 → 기본 요금 → 인원이 모자라도 첫 줄. 모르면 0 */
-export function rateAt({ hourlyRate, tiers }, hour, people) {
-  const timed = (tiers ?? []).filter((tier) => isTimed(tier) && covers(tier, hour));
-  const always = (tiers ?? []).filter((tier) => !isTimed(tier));
-  const tier = fitting(timed, people) ?? fitting(always, people);
-  return tier?.hourlyRate || hourlyRate || timed[0]?.hourlyRate || always[0]?.hourlyRate || 0;
+/** 그 요일(0=일)과 시각(0~23시)의 시간당 요금. 더 자세히 적은 줄이 먼저다:
+ * 요일+시간대 → 시간대 → 요일 → 매일 모든 시간 → 기본 요금 → 인원이 모자라도 맞는 첫 줄. 모르면 0 */
+export function rateAt({ hourlyRate, tiers }, { day, hour }, people) {
+  const days = day === 0 || day === 6 ? "weekend" : "weekday";
+  const matching = (tiers ?? []).filter((tier) => (!tier.days || tier.days === days) && (!isTimed(tier) || covers(tier, hour)));
+  const groups = [[true, true], [false, true], [true, false], [false, false]].map(([byDay, timed]) =>
+    matching.filter((tier) => Boolean(tier.days) === byDay && isTimed(tier) === timed),
+  );
+  const tier = groups.map((group) => fitting(group, people)).find(Boolean);
+  return tier?.hourlyRate || hourlyRate || groups.flat()[0]?.hourlyRate || 0;
 }
 
-/** 시작~끝(분)의 금액. 요금을 모르는 시간이 섞여 있으면 0 (일부만 더한 금액을 보여 주지 않게) */
-export function costFor(room, startMinute, endMinute, people) {
+/** date("YYYY-MM-DD")의 시작~끝(분) 금액. 자정을 넘긴 시간은 다음 날 요일로 본다.
+ * 요금을 모르는 시간이 섞여 있으면 0 (일부만 더한 금액을 보여 주지 않게) */
+export function costFor(room, date, startMinute, endMinute, people) {
+  const firstDay = new Date(`${date}T00:00:00Z`).getUTCDay();
   let cost = 0;
   let at = startMinute;
   while (at < endMinute) {
     const next = Math.min(endMinute, (Math.floor(at / 60) + 1) * 60);
-    const rate = rateAt(room, Math.floor(at / 60) % 24, people);
+    const when = { day: (firstDay + Math.floor(at / 1440)) % 7, hour: Math.floor(at / 60) % 24 };
+    const rate = rateAt(room, when, people);
     if (!rate) return 0;
     cost += (rate * (next - at)) / 60;
     at = next;
@@ -34,7 +42,7 @@ export function costFor(room, startMinute, endMinute, people) {
 
 const won = (value) => value.toLocaleString("ko-KR");
 
-/** "시간당 10,000원" · 인원이나 시간대마다 다르면 "시간당 12,000~20,000원" · 모르면 "" */
+/** "시간당 10,000원" · 인원 · 시간대 · 요일마다 다르면 "시간당 12,000~20,000원" · 모르면 "" */
 export function rateLabel({ hourlyRate, tiers }) {
   const rates = [hourlyRate, ...(tiers ?? []).map((item) => item.hourlyRate)].filter(Boolean);
   if (rates.length === 0) return "";

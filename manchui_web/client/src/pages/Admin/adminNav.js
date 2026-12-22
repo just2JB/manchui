@@ -55,10 +55,11 @@ export const ADMIN_NAV_GROUPS = [
 
 export const ADMIN_NAV_ITEMS = ADMIN_NAV_GROUPS.flatMap((group) => group.items);
 
-/** 폰 아래 탭 (나머지는 '전체') */
-export const ADMIN_TABS = ["/admin", "/admin/team", "/admin/practice-place", "/admin/reservation", "/admin/archive"].map((to) =>
-  ADMIN_NAV_ITEMS.find((item) => item.to === to),
-);
+/** 폰 아래 탭 (나머지는 '전체'). 모집 중에는 가입 신청도 나온다 */
+export const adminTabs = (joinOpen) =>
+  ["/admin", ...(joinOpen ? ["/admin/join"] : []), "/admin/team", "/admin/practice-place", "/admin/reservation", "/admin/archive"].map(
+    (to) => ADMIN_NAV_ITEMS.find((item) => item.to === to),
+  );
 
 /** 지금 주소의 메뉴 (가장 길게 맞는 것) */
 export const currentAdminItem = (pathname) =>

@@ -84,6 +84,18 @@ test("요일별 요금: 요일만 적으면 모든 인원, 모르는 요일은 �
   ]);
 });
 
+test("추천 인원: 숫자로 바꾸고, 거꾸로 적으면 바로잡고, 보내지 않으면 건드리지 않는다", () => {
+  const read = (body) => {
+    const { recommendFrom, recommendTo } = readRoomInput(body);
+    return [recommendFrom, recommendTo];
+  };
+  assert.deepEqual(read({ recommendFrom: "5", recommendTo: 8 }), [5, 8]);
+  assert.deepEqual(read({ recommendFrom: 8, recommendTo: 5 }), [5, 8]);
+  assert.deepEqual(read({ recommendFrom: null, recommendTo: 4 }), [null, 4]);
+  assert.deepEqual(read({ recommendFrom: null, recommendTo: null }), [null, null]);
+  assert.equal("recommendFrom" in readRoomInput({ note: "x" }), false);
+});
+
 test("제휴 가격: 숫자로 바꾸고 빈칸은 없는 것으로", () => {
   assert.equal(readRoomInput({ partnerRate: "8000" }).partnerRate, 8000);
   assert.equal(readRoomInput({ partnerRate: null }).partnerRate, 0);

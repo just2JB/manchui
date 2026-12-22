@@ -50,14 +50,20 @@ function slotsFromReservations(reservations) {
   return Array.from({ length: 24 }, (_, hour) => ({ start: hour * HOUR, free: !busy.has(hour) }));
 }
 
-/** 켜 둔 방을 인원으로 나눈다. 정원을 모르는 방은 버리지 않고 뒤에 보여 준다 */
+/** 관리자가 이 인원에 추천한 방인가 */
+function isRecommended({ recommendFrom, recommendTo }, people) {
+  if (!recommendFrom && !recommendTo) return false;
+  return people >= (recommendFrom || 1) && people <= (recommendTo || Infinity);
+}
+
+/** 켜 둔 방을 인원으로 나눈다. 정원을 모르는 방은 버리지 않고 뒤에 보여 준다. 추천한 인원이면 정원보다 많아도 남긴다 */
 function splitByCapacity(studios, people) {
   const fit = [];
   let tooSmall = 0;
   for (const studio of studios) {
     for (const room of studio.rooms) {
       if (!room.enabled) continue;
-      if (room.capacity && room.capacity < people) tooSmall += 1;
+      if (room.capacity && room.capacity < people && !isRecommended(room, people)) tooSmall += 1;
       else fit.push({ studio, room });
     }
   }
@@ -66,11 +72,12 @@ function splitByCapacity(studios, people) {
 
 const STATUS_ORDER = { free: 0, busy: 1, unknown: 2, unlinked: 3 };
 
-/** 비어 있는 방 먼저, 그 안에서는 동아리방(무료) → 인원에 꼭 맞는(작은) 방 → 싼 방 순 */
+/** 비어 있는 방 먼저, 그 안에서는 추천한 방 → 동아리방(무료) → 인원에 꼭 맞는(작은) 방 → 싼 방 순 */
 function compareRooms(a, b) {
   const rank = (room) => STATUS_ORDER[room.status] + (room.status === "busy" && room.otherTimes.length === 0 ? 3 : 0);
   return (
     rank(a) - rank(b) ||
+    Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)) ||
     Number(b.source === "club") - Number(a.source === "club") ||
     (a.capacity || Infinity) - (b.capacity || Infinity) ||
     (a.hourlyRate || Infinity) - (b.hourlyRate || Infinity) ||
@@ -124,6 +131,7 @@ module.exports = {
   slotsFromReservations,
   isRangeFree,
   findOtherTimes,
+  isRecommended,
   splitByCapacity,
   compareRooms,
   roomCode,

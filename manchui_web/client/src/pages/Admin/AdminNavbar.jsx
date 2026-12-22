@@ -2,19 +2,19 @@ import React, { useEffect, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   IoAlbumsOutline,
-  IoChevronBack,
-  IoChevronForward,
   IoClose,
   IoGridOutline,
   IoLogOutOutline,
   IoMoonOutline,
   IoSunnyOutline,
 } from "react-icons/io5";
+import { TbLayoutSidebarLeftCollapse, TbLayoutSidebarLeftExpand } from "react-icons/tb";
 import apiClient from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { useAppSettings } from "../../context/AppSettingsContext";
 import { useAuth } from "../../context/AuthContext";
 import { countUnsetPractices, useAdminPractices } from "./adminPractices";
-import { ADMIN_NAV_GROUPS, ADMIN_TABS, currentAdminItem } from "./adminNav";
+import { ADMIN_NAV_GROUPS, adminTabs, currentAdminItem } from "./adminNav";
 import "./AdminNavbar.css";
 
 /**
@@ -31,8 +31,21 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
   const { data: practiceData } = useAdminPractices();
   /** 메뉴 옆 빨간 숫자: 연습실을 아직 못 정한 다가오는 연습 */
   const alerts = { "/admin/practice-place": countUnsetPractices(practiceData?.practices ?? [], practiceData?.pinnedTeamIds ?? []) };
+  /** 가입 폼이 열려 있으면 메뉴에 표시한다. 가입 신청에서 열고 닫으면 바로 따라 바뀐다 */
+  const { joinConfig, joinConfigLoaded, refreshJoinConfig } = useAppSettings();
+  useEffect(() => {
+    void refreshJoinConfig();
+  }, [refreshJoinConfig]);
+  const joinOpen = joinConfigLoaded && joinConfig.formOpen;
+  const isOpen = (to) => to === "/admin/join" && joinOpen;
+  const tabs = adminTabs(joinOpen);
+  const stateLabel = (to) => (alerts[to] > 0 ? `, 연습실 미정 ${alerts[to]}개` : isOpen(to) ? ", 모집 중" : "");
   const alertBadge = (to) =>
-    alerts[to] > 0 ? (
+    isOpen(to) ? (
+      <b className="adminNav__open">
+        모집<span className="adminNav__openMore"> 중</span>
+      </b>
+    ) : alerts[to] > 0 ? (
       <b className="adminNav__alert">
         <span aria-hidden>{alerts[to] > 99 ? "99+" : alerts[to]}</span>
         <span className="adminNav__srOnly">연습실 미정 {alerts[to]}개</span>
@@ -74,7 +87,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
             end={Boolean(end)}
             onClick={onPick}
             title={compact ? label : undefined}
-            aria-label={compact ? `${label}${alerts[to] > 0 ? `, 연습실 미정 ${alerts[to]}개` : ""}` : undefined}
+            aria-label={compact ? `${label}${stateLabel(to)}` : undefined}
             className={({ isActive }) => `adminNav__link${isActive ? " adminNav__link--active" : ""}`}
           >
             <Icon className="adminNav__icon" aria-hidden />
@@ -134,7 +147,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
               aria-label={collapsed ? "메뉴 펼치기" : "메뉴 접기"}
               title={collapsed ? "메뉴 펼치기" : "메뉴 접기"}
             >
-              {collapsed ? <IoChevronForward aria-hidden /> : <IoChevronBack aria-hidden />}
+              {collapsed ? <TbLayoutSidebarLeftExpand aria-hidden /> : <TbLayoutSidebarLeftCollapse aria-hidden />}
             </button>
           ) : null}
         </div>
@@ -153,7 +166,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
         {themeButton}
       </header>
       <nav className="adminTabs" aria-label="관리자 메뉴">
-        {ADMIN_TABS.map(({ to, short, end, Icon }) => (
+        {tabs.map(({ to, short, end, Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -167,7 +180,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
         ))}
         <button
           type="button"
-          className={`adminTabs__tab${sheetOpen || (current && !ADMIN_TABS.includes(current)) ? " adminTabs__tab--active" : ""}`}
+          className={`adminTabs__tab${sheetOpen || (current && !tabs.includes(current)) ? " adminTabs__tab--active" : ""}`}
           aria-expanded={sheetOpen}
           onClick={() => setSheetOpen(true)}
         >

@@ -64,6 +64,12 @@ function readRoomInput(body) {
   if (body?.basePeople !== undefined) room.basePeople = whole(body.basePeople, 500) || null;
   if (body?.extraRate !== undefined) room.extraRate = whole(body.extraRate, 1_000_000);
   if (body?.partnerRate !== undefined) room.partnerRate = whole(body.partnerRate, 1_000_000);
+  if (body?.recommendFrom !== undefined || body?.recommendTo !== undefined) {
+    const from = whole(body.recommendFrom, 500) || null;
+    const to = whole(body.recommendTo, 500) || null;
+    // 거꾸로 적었으면 바로잡는다
+    [room.recommendFrom, room.recommendTo] = from && to && from > to ? [to, from] : [from, to];
+  }
   if (body?.note !== undefined) room.note = text(body.note, 60);
   if (body?.enabled !== undefined) room.enabled = body.enabled !== false;
   if (body?.indoorShoes !== undefined) room.indoorShoes = shoes(body.indoorShoes);

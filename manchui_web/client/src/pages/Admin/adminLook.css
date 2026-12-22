@@ -1,128 +1,129 @@
 /* 관리자 페이지 색: 오래 보며 일하기 편하게, 동아리방과 따로 정한다 (다크 · 라이트는 useClubTheme 와 같은 설정).
    화면 밖에 뜨는 창(portal)까지 같은 색이 되도록 body[data-admin-shell](AdminLayout) 에 정의한다.
    - 바탕은 차분한 회색, 층은 밝기 단계로만(바탕 → 카드 → 카드 안)
-   - 진한 파랑(--admin-primary): 저장 · 추가 같은 실행 버튼. 옅은 파랑(--admin-select): 지금 고른 메뉴 · 탭
-   - 상태 색(--tone-*): 기다림(노랑) → 진행(파랑) → 끝(초록). 빨강은 경고 · 삭제에만 */
+   - 글자색으로 채운 버튼(--admin-primary): 저장 · 추가 같은 실행 버튼. 한 단계 진한 회색(--admin-select): 지금 고른 메뉴 · 탭
+   - 상태 색(--tone-*): 기다림(노랑) → 진행(보라) → 끝(초록). 빨강은 경고 · 삭제에만
+   - 파랑은 쓰지 않는다 */
 
 body[data-club-theme][data-club-look="next"][data-admin-shell] {
-  --background-dark: #16181c;
-  --box-1: #1f2227;
-  --box-2: #2a2e34;
-  --box-3: #343940;
-  --box-4: #3f454d;
-  --primary-200: #343940;
-  --text-primary: #e9ebee;
-  --text-gray: #d3d7dc;
-  --text-secondary: #b9bfc7;
-  --text-more: #9ea6b0;
+  --background-dark: #181818;
+  --box-1: #222222;
+  --box-2: #2e2e2e;
+  --box-3: #393939;
+  --box-4: #444444;
+  --primary-200: #393939;
+  --text-primary: #ebebeb;
+  --text-gray: #d7d7d7;
+  --text-secondary: #bebebe;
+  --text-more: #a5a5a5;
   --brand-red: #ff8a84;
-  --accent-200: #93b7ff;
-  --admin-primary: #3a70e0;
-  --admin-primary-hover: #4b7eea;
-  --admin-on-primary: #ffffff;
-  --admin-link: #93b7ff;
-  --admin-select: #28395c;
-  --admin-on-select: #c3d7ff;
+  --accent-200: #ebebeb;
+  --admin-primary: #ebebeb;
+  --admin-primary-hover: #ffffff;
+  --admin-on-primary: #181818;
+  --admin-link: #ebebeb;
+  --admin-select: #4c4c4c;
+  --admin-on-select: #ffffff;
   --admin-line: rgba(255, 255, 255, 0.1);
   --admin-hover: rgba(255, 255, 255, 0.06);
   --tone-wait: #f0b95a;
   --tone-wait-bg: #3a3020;
-  --tone-progress: #8db4ff;
-  --tone-progress-bg: #25324a;
+  --tone-progress: #c3a6ff;
+  --tone-progress-bg: #352b4a;
   --tone-done: #5fcb98;
   --tone-done-bg: #1f3a2f;
   --tone-danger: #ff8a84;
   --tone-danger-bg: #43282a;
   /* 같이 쓰는 동아리방 부품(예약 달력 · 시간 막대 · 시트)도 같은 색으로 */
-  --club-bg: #16181c;
-  --club-sidebar-bg: #1f2227;
-  --club-surface: #1f2227;
-  --club-surface-hi: #1f2227;
-  --club-surface-2: #2a2e34;
-  --club-ink-rgb: 233, 235, 238;
-  --club-border: #3f454d;
-  --club-hover: #343940;
-  --club-text: #e9ebee;
-  --club-text-muted: #b9bfc7;
-  --club-primary: #3a70e0;
-  --club-primary-hover: #4b7eea;
-  --club-on-primary: #ffffff;
-  --club-accent: #3a70e0;
-  --club-accent-hover: #4b7eea;
-  --club-on-accent: #ffffff;
-  --club-accent-rgb: 58, 112, 224;
-  --club-action: #3a70e0;
-  --club-action-hover: #4b7eea;
-  --club-on-action: #ffffff;
-  --club-active-bg: #28395c;
-  --club-active-bg-strong: #28395c;
-  --club-secondary: #93b7ff;
+  --club-bg: #181818;
+  --club-sidebar-bg: #222222;
+  --club-surface: #222222;
+  --club-surface-hi: #222222;
+  --club-surface-2: #2e2e2e;
+  --club-ink-rgb: 235, 235, 235;
+  --club-border: #444444;
+  --club-hover: #393939;
+  --club-text: #ebebeb;
+  --club-text-muted: #bebebe;
+  --club-primary: #ebebeb;
+  --club-primary-hover: #ffffff;
+  --club-on-primary: #181818;
+  --club-accent: #ebebeb;
+  --club-accent-hover: #ffffff;
+  --club-on-accent: #181818;
+  --club-accent-rgb: 235, 235, 235;
+  --club-action: #ebebeb;
+  --club-action-hover: #ffffff;
+  --club-on-action: #181818;
+  --club-active-bg: #4c4c4c;
+  --club-active-bg-strong: #4c4c4c;
+  --club-secondary: #ebebeb;
   --club-danger: #ff8a84;
   --club-danger-rgb: 255, 138, 132;
   --club-ok: #5fcb98;
   --club-warning: #f0b95a;
-  --club-data: #93b7ff;
+  --club-data: #ebebeb;
   color-scheme: dark;
 }
 
 body[data-club-theme="light"][data-club-look="next"][data-admin-shell] {
-  --background-dark: #f3f4f6;
+  --background-dark: #f4f4f4;
   --box-1: #ffffff;
-  --box-2: #eceef1;
-  --box-3: #e0e3e8;
-  --box-4: #d3d7dd;
-  --primary-200: #e0e3e8;
-  --text-primary: #1c2025;
-  --text-gray: #30353c;
-  --text-secondary: #474e58;
-  --text-more: #5c6470;
+  --box-2: #eeeeee;
+  --box-3: #e3e3e3;
+  --box-4: #d7d7d7;
+  --primary-200: #e3e3e3;
+  --text-primary: #202020;
+  --text-gray: #353535;
+  --text-secondary: #4d4d4d;
+  --text-more: #636363;
   --brand-red: #b42318;
-  --accent-200: #2052bd;
-  --admin-primary: #2459c9;
-  --admin-primary-hover: #1d4aaa;
+  --accent-200: #202020;
+  --admin-primary: #202020;
+  --admin-primary-hover: #404040;
   --admin-on-primary: #ffffff;
-  --admin-link: #2052bd;
-  --admin-select: #dfe9fd;
-  --admin-on-select: #1a459f;
-  --admin-line: rgba(28, 32, 37, 0.13);
-  --admin-hover: rgba(28, 32, 37, 0.05);
+  --admin-link: #202020;
+  --admin-select: #d4d4d4;
+  --admin-on-select: #202020;
+  --admin-line: rgba(32, 32, 32, 0.13);
+  --admin-hover: rgba(32, 32, 32, 0.05);
   --tone-wait: #855000;
   --tone-wait-bg: #fdf0d5;
-  --tone-progress: #1f55c0;
-  --tone-progress-bg: #e3ecfd;
+  --tone-progress: #6b3fb8;
+  --tone-progress-bg: #eee6fb;
   --tone-done: #17693f;
   --tone-done-bg: #dff3e7;
   --tone-danger: #b42318;
   --tone-danger-bg: #fde7e5;
   /* 같이 쓰는 동아리방 부품(예약 달력 · 시간 막대 · 시트)도 같은 색으로 */
-  --club-bg: #f3f4f6;
+  --club-bg: #f4f4f4;
   --club-sidebar-bg: #ffffff;
   --club-surface: #ffffff;
   --club-surface-hi: #ffffff;
-  --club-surface-2: #eceef1;
-  --club-ink-rgb: 28, 32, 37;
-  --club-border: #cdd2d9;
-  --club-hover: #e0e3e8;
-  --club-text: #1c2025;
-  --club-text-muted: #474e58;
-  --club-primary: #2459c9;
-  --club-primary-hover: #1d4aaa;
+  --club-surface-2: #eeeeee;
+  --club-ink-rgb: 32, 32, 32;
+  --club-border: #d1d1d1;
+  --club-hover: #e3e3e3;
+  --club-text: #202020;
+  --club-text-muted: #4d4d4d;
+  --club-primary: #202020;
+  --club-primary-hover: #404040;
   --club-on-primary: #ffffff;
-  --club-accent: #2459c9;
-  --club-accent-hover: #1d4aaa;
+  --club-accent: #202020;
+  --club-accent-hover: #404040;
   --club-on-accent: #ffffff;
-  --club-accent-rgb: 36, 89, 201;
-  --club-action: #2459c9;
-  --club-action-hover: #1d4aaa;
+  --club-accent-rgb: 32, 32, 32;
+  --club-action: #202020;
+  --club-action-hover: #404040;
   --club-on-action: #ffffff;
-  --club-active-bg: #dfe9fd;
-  --club-active-bg-strong: #dfe9fd;
-  --club-secondary: #2052bd;
+  --club-active-bg: #d4d4d4;
+  --club-active-bg-strong: #d4d4d4;
+  --club-secondary: #202020;
   --club-danger: #b42318;
   --club-danger-rgb: 180, 35, 24;
   --club-ok: #17693f;
   --club-warning: #855000;
-  --club-data: #2052bd;
+  --club-data: #202020;
   color-scheme: light;
 }
 
@@ -254,7 +255,7 @@ body[data-club-theme="light"][data-club-look="next"][data-admin-shell] {
   }
 }
 
-/* 예약 관리 상단 탭(예약 관리 / 예약 건수 제한): 옅은 파랑 알약 */
+/* 예약 관리 상단 탭(예약 관리 / 예약 건수 제한): 진한 회색 알약 */
 .admin-layout .admin-reservation-layout__tab {
   border-color: var(--admin-line);
   background: transparent;

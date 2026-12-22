@@ -67,7 +67,10 @@ function RoomCard({ room, people, time, busy, onAssign, pickedPlace, clubLink })
       </div>
       <div className="roomFinder__body">
         <div className="roomFinder__title">
-          <strong>{room.place}</strong>
+          <strong>
+            {room.place}
+            {room.recommended ? <span className="roomFinder__pick">추천</span> : null}
+          </strong>
           <span className="roomFinder__badge">{room.status === "unlinked" && room.bookingMessage ? "문자로 확인" : STATUS_LABEL[room.status]}</span>
         </div>
         <span className="roomFinder__meta">

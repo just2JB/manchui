@@ -34,7 +34,7 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
 
   const save = () =>
     run(async () => {
-      const { name, capacity, hourlyRate, tiers, basePeople, extraRate, partnerRate, note, indoorShoes, password, adminMemo } = draft;
+      const { name, capacity, hourlyRate, tiers, basePeople, extraRate, partnerRate, recommendFrom, recommendTo, note, indoorShoes, password, adminMemo } = draft;
       const saved = await saveStudioRoom(studio._id, room.key, {
         name,
         capacity,
@@ -43,6 +43,8 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
         basePeople,
         extraRate,
         partnerRate,
+        recommendFrom,
+        recommendTo,
         note,
         indoorShoes,
         password,
@@ -133,6 +135,28 @@ export default function StudioRoomDetail({ studio, room, onSaved, onBack, showTo
               onChange={(e) => set({ hourlyRate: Math.max(0, Number(e.target.value)) || 0 })}
             />
           </label>
+          <div className="studioCard__field studioCard__url" role="group" aria-label="추천 인원">
+            추천 인원 (이 인원으로 찾으면 맨 앞에 추천으로 나와요)
+            <div className="studioTier">
+              {[
+                ["recommendFrom", "명부터", "추천 인원 시작"],
+                ["recommendTo", "명까지", "추천 인원 끝"],
+              ].map(([key, unit, label]) => (
+                <span key={key} className="studioTier__rate">
+                  <input
+                    className="studioTier__people"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={draft[key] ?? ""}
+                    onChange={(e) => set({ [key]: Math.max(0, Number(e.target.value)) || null })}
+                    aria-label={label}
+                  />
+                  <span>{unit}</span>
+                </span>
+              ))}
+            </div>
+          </div>
           <RoomTierRows tiers={draft.tiers} onChange={(tiers) => set({ tiers })} />
           <div className="studioCard__field studioCard__url" role="group" aria-label="인원 추가 요금">
             인원 추가 요금 (있을 때만)

@@ -103,6 +103,7 @@
   background: var(--admin-primary);
 }
 .aSet__switch[data-on]::after {
+  background: var(--admin-on-primary);
   transform: translateX(20px);
 }
 

@@ -115,6 +115,17 @@
   font-size: 0.9rem;
   word-break: keep-all;
 }
+.roomFinder__pick {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--background-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: 1px;
+}
 .roomFinder__row small {
   word-break: keep-all;
   color: var(--text-more);

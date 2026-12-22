@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { IoChevronBack, IoChevronForward, IoClose, IoCubeOutline } from "react-icons/io5";
 import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "./FormationStage";
+import Formation3DBoundary from "./Formation3DBoundary";
 import {
   SPACING_PRESETS,
   assignSpots,
@@ -162,7 +163,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
             <section className="fmPs__preview" aria-label="미리보기">
               <div className="fmPs__stage fmPreset__stage">
                 {show3d ? (
-                  <React.Suspense fallback={<div className="fm3d" />}>
+                  <Formation3DBoundary>
                     <Formation3D
                       stage={doc.stage}
                       dancers={doc.dancers}
@@ -171,7 +172,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                       selectedIds={selected}
                       onSelect={(id) => setCenterId(id && joinedIds.has(id) ? id : null)}
                     />
-                  </React.Suspense>
+                  </Formation3DBoundary>
                 ) : (
                   <FormationStage
                     stage={doc.stage}

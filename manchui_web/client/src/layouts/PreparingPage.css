@@ -141,6 +141,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-decoration: none;
+  cursor: pointer;
   border-radius: 12px;
   transition:
     transform 0.15s ease,

@@ -55,19 +55,25 @@ async function deleteUserAvatars(userId, { keep = [], olderThan } = {}) {
     ...(olderThan ? { createdAt: { $lt: olderThan } } : {}),
   }).select("objectKey");
   if (assets.length === 0) return;
+  const left = new Set();
   if (storage.isStorageConfigured()) {
     await Promise.all(
       assets.map((a) =>
         storage.deleteObject(a.objectKey).catch((err) => {
           console.error("Avatar delete failed:", a.objectKey, err?.name);
+          left.add(String(a._id));
         }),
       ),
     );
   }
-  await Asset.updateMany(
-    { _id: { $in: assets.map((a) => a._id) } },
-    { $set: { status: "deleted", deletedAt: new Date() } },
-  );
+  const removed = assets.filter((a) => !left.has(String(a._id))).map((a) => a._id);
+  if (removed.length > 0) {
+    await Asset.updateMany({ _id: { $in: removed } }, { $set: { status: "deleted", deletedAt: new Date() } });
+  }
+  // 저장소에서 못 지운 사진은 failed 로 남겨 한 시간마다 도는 정리(sweepUnusedAssets)가 다시 지운다
+  if (left.size > 0) {
+    await Asset.updateMany({ _id: { $in: [...left] } }, { $set: { status: "failed" } });
+  }
 }
 
 module.exports = {

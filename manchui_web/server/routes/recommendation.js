@@ -1,9 +1,11 @@
 const express = require("express");
+const { createKeyedQueue } = require("../utils/serialQueue");
 const mongoose = require("mongoose");
 const SongRecommendation = require("../models/SongRecommendation");
 const User = require("../models/User");
 const optionalAuth = require("../middleware/optionalAuth");
 const requireAuth = require("../middleware/requireAuth");
+const { linkPreviewLimiter } = require("../middleware/rateLimits");
 const {
   parseHashtagString,
   normalizeTagArray,
@@ -308,7 +310,7 @@ router.get("/", optionalAuth, async (req, res) => {
 });
 
 /** 등록 화면: 링크를 붙이면 제목 · 썸네일을 미리 가져온다 (+ 같은 링크가 이미 올라왔는지) */
-router.get("/preview", requireAuth, async (req, res) => {
+router.get("/preview", requireAuth, linkPreviewLimiter, async (req, res) => {
   try {
     const url = String(req.query.url || "").trim();
     if (!isHttpUrl(url) || url.length > 2000) {
@@ -438,74 +440,66 @@ router.get("/:id", optionalAuth, async (req, res) => {
   }
 });
 
-router.post("/:id/like", requireAuth, async (req, res) => {
-  try {
-    const recId = req.params.id;
-    if (!mongoose.Types.ObjectId.isValid(recId)) {
-      return res.status(400).json({ message: "잘못된 ID입니다." });
-    }
-    const rec = await SongRecommendation.findById(recId);
-    if (!rec) {
-      return res.status(404).json({ message: "추천을 찾을 수 없습니다." });
-    }
-    const user = await User.findById(req.userId);
-    if (!user) {
-      return res.status(404).json({ message: "사용자를 찾을 수 없습니다." });
-    }
-    const has = user.recommendationLikes.some(
-      (id) => String(id) === String(recId),
-    );
-    if (has) {
-      user.recommendationLikes = user.recommendationLikes.filter(
-        (id) => String(id) !== String(recId),
-      );
-      rec.likeCount = Math.max(0, (rec.likeCount || 0) - 1);
-    } else {
-      user.recommendationLikes.push(recId);
-      rec.likeCount = (rec.likeCount || 0) + 1;
-    }
-    await Promise.all([user.save(), rec.save()]);
-    res.json({
-      liked: !has,
-      likeCount: rec.likeCount,
-    });
-  } catch (e) {
-    res.status(500).json({ message: "처리에 실패했습니다." });
-  }
-});
+/**
+ * 좋아요 · 스크랩 켜고 끄기. listField: 사용자 문서의 목록, countField: 글의 숫자.
+ * 읽어서 고친 값을 통째로 저장하면 동시에 누를 때 하나가 사라지므로 DB 안에서 바로 바꾸고,
+ * 사용자 목록이 정말 바뀌었을 때만 글의 숫자를 바꾼다.
+ */
+/**
+ * 같은 사람의 좋아요 · 스크랩은 한 번에 하나씩 (서버 1대 전제).
+ * 누르기와 취소가 겹치면 회원 목록과 글의 숫자를 고치는 순서가 엇갈려 숫자가 어긋날 수 있다
+ */
+const oneAtATime = createKeyedQueue();
 
-router.post("/:id/scrap", requireAuth, async (req, res) => {
+const toggleReaction = (listField, countField, toBody) => async (req, res) => {
   try {
     const recId = req.params.id;
     if (!mongoose.Types.ObjectId.isValid(recId)) {
       return res.status(400).json({ message: "잘못된 ID입니다." });
     }
-    const rec = await SongRecommendation.findById(recId);
-    if (!rec) {
-      return res.status(404).json({ message: "추천을 찾을 수 없습니다." });
-    }
-    const user = await User.findById(req.userId);
-    if (!user) {
-      return res.status(404).json({ message: "사용자를 찾을 수 없습니다." });
-    }
-    const has = user.recommendationScraps.some(
-      (id) => String(id) === String(recId),
-    );
-    if (has) {
-      user.recommendationScraps = user.recommendationScraps.filter(
-        (id) => String(id) !== String(recId),
-      );
-      rec.scrapCount = Math.max(0, (rec.scrapCount || 0) - 1);
-    } else {
-      user.recommendationScraps.push(recId);
-      rec.scrapCount = (rec.scrapCount || 0) + 1;
-    }
-    await Promise.all([user.save(), rec.save()]);
-    res.json({ scraped: !has, scrapCount: rec.scrapCount });
+    const result = await oneAtATime(String(req.userId), async () => {
+      const rec = await SongRecommendation.findById(recId).select(countField).lean();
+      if (!rec) return { status: 404, message: "추천을 찾을 수 없습니다." };
+      const user = await User.findById(req.userId).select(listField).lean();
+      if (!user) return { status: 404, message: "사용자를 찾을 수 없습니다." };
+      const has = (user[listField] || []).some((id) => String(id) === String(rec._id));
+      const { modifiedCount } = has
+        ? await User.updateOne(
+            { _id: user._id, [listField]: rec._id },
+            { $pull: { [listField]: rec._id } },
+          )
+        : await User.updateOne(
+            { _id: user._id, [listField]: { $ne: rec._id } },
+            { $addToSet: { [listField]: rec._id } },
+          );
+      if (modifiedCount > 0) {
+        await SongRecommendation.updateOne(
+          has ? { _id: rec._id, [countField]: { $gt: 0 } } : { _id: rec._id },
+          { $inc: { [countField]: has ? -1 : 1 } },
+        );
+      }
+      const latest = await SongRecommendation.findById(rec._id).select(countField).lean();
+      return { body: toBody(!has, latest?.[countField] ?? 0) };
+    });
+    if (result.status) return res.status(result.status).json({ message: result.message });
+    res.json(result.body);
   } catch (e) {
+    console.error(e);
     res.status(500).json({ message: "처리에 실패했습니다." });
   }
-});
+};
+
+router.post(
+  "/:id/like",
+  requireAuth,
+  toggleReaction("recommendationLikes", "likeCount", (liked, likeCount) => ({ liked, likeCount })),
+);
+
+router.post(
+  "/:id/scrap",
+  requireAuth,
+  toggleReaction("recommendationScraps", "scrapCount", (scraped, scrapCount) => ({ scraped, scrapCount })),
+);
 
 function isHttpUrl(value) {
   try {
@@ -559,6 +553,18 @@ router.post("/", requireAuth, async (req, res) => {
   }
 });
 
+/** 링크가 그대로인 글: 응답을 기다리게 하지 않고 뒤에서 썸네일을 새로 받고, 받았을 때만 바꾼다 */
+async function refreshThumbnail(recId, videoUrl) {
+  try {
+    const thumbnailUrl = await fetchOpenGraphImage(videoUrl);
+    if (thumbnailUrl) {
+      await SongRecommendation.updateOne({ _id: recId, videoUrl }, { $set: { thumbnailUrl } });
+    }
+  } catch {
+    /* 못 받으면 있던 썸네일 그대로 */
+  }
+}
+
 router.patch("/:id", requireAuth, async (req, res) => {
   try {
     const recId = req.params.id;
@@ -577,16 +583,21 @@ router.patch("/:id", requireAuth, async (req, res) => {
     }
     const { title, videoUrl, body, tagLine, tags: tagsBody } = req.body;
     if (title !== undefined) rec.title = String(title).trim();
+    let sameLink = false;
     if (videoUrl !== undefined) {
       const v = String(videoUrl).trim();
       if (!isHttpUrl(v)) {
         return res.status(400).json({ message: "영상 링크는 http(s) 주소여야 합니다." });
       }
-      rec.videoUrl = v;
-      try {
-        rec.thumbnailUrl = (await fetchOpenGraphImage(v)) || null;
-      } catch {
-        rec.thumbnailUrl = null;
+      // 수정 화면은 링크를 안 바꿔도 늘 보낸다: 태그만 고쳤는데 썸네일이 지워지지 않게
+      sameLink = v === rec.videoUrl;
+      if (!sameLink) {
+        rec.videoUrl = v;
+        try {
+          rec.thumbnailUrl = (await fetchOpenGraphImage(v)) || null;
+        } catch {
+          rec.thumbnailUrl = null;
+        }
       }
     }
     if (body !== undefined) rec.body = String(body ?? "");
@@ -604,6 +615,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
     }
     await rec.save();
     res.json({ recommendation: rec });
+    if (sameLink) void refreshThumbnail(rec._id, rec.videoUrl);
   } catch (e) {
     res.status(500).json({ message: "수정에 실패했습니다." });
   }

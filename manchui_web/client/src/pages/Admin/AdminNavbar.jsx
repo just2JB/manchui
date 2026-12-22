@@ -40,17 +40,8 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
   const handleLogout = async () => {
     setSheetOpen(false);
     if (!(await manchuiModal("로그아웃 하시겠습니까?", "confirm"))) return;
-    let message = "로그아웃 되었습니다.";
-    try {
-      const res = await apiClient.post("/api/auth/logout", {}, { withCredentials: true });
-      if (res?.data?.message) message = res.data.message;
-    } catch (e) {
-      console.log(e);
-    } finally {
-      await manchuiModal(message);
-      logout();
-      nav("/");
-    }
+    await logout();
+    nav("/");
   };
 
   const themeLabel = theme === "dark" ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기";

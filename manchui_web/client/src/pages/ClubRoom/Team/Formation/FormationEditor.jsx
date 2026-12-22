@@ -37,7 +37,7 @@ import {
   IoTrashOutline,
 } from "react-icons/io5";
 import { fetchChoreography, saveChoreography, deleteChoreography } from "../../../../api/choreographyApi";
-import { downloadAudio, fetchAudioUrl } from "../../../../api/assetsApi";
+import { downloadAudio } from "../../../../api/assetsApi";
 import { setFormationShareKey } from "../../../../api/apiClient";
 import { detectBeat } from "./beatDetect";
 import BeatModal from "./BeatModal";
@@ -73,6 +73,7 @@ import MarkBar from "./MarkBar";
 import StageMenu, { MarkIcon } from "./StageMenu";
 import AddFormationMenu from "./AddFormationMenu";
 import PresetModal from "./PresetModal";
+import Formation3DBoundary from "./Formation3DBoundary";
 import {
   COUNTDOWN_OPTIONS,
   COUNT_5678,
@@ -153,6 +154,7 @@ import EditorSheet from "./EditorSheet";
 import FocusOverlay from "./FocusOverlay";
 import BeatDock from "./BeatDock";
 import useEditorShortcuts from "./useEditorShortcuts";
+import { flushSaves, hasUnsaved } from "./saveFlow";
 import { forgetRecentPlay, recordRecentPlay } from "./recentPlays";
 import { useAuth } from "../../../../context/AuthContext";
 import "./Formation.css";
@@ -181,6 +183,22 @@ const SAVE_LABEL = {
   conflict: "다른 사람이 수정함",
   readonly: "보기 전용",
 };
+
+/** 다시 보내도 같은 결과인 저장 실패: 이유를 보여 준다 (그 밖의 실패는 null → '저장 실패') */
+function saveErrorOf(error) {
+  const status = error?.response?.status;
+  if (status === 413) {
+    return {
+      short: "너무 커서 저장 실패",
+      long: "대형이 너무 커서 저장하지 못했어요. 대형 수나 메모를 줄인 뒤 다시 저장해 주세요.",
+    };
+  }
+  const message = error?.response?.data?.message;
+  if (status === 400 && typeof message === "string" && message) {
+    return { short: "저장 실패", long: message };
+  }
+  return null;
+}
 
 const LAND_QUERY = "(orientation: landscape) and (max-height: 500px)";
 const SELECTION_KEEP = '.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]';
@@ -253,6 +271,8 @@ const FormationEditor = () => {
     });
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [saveState, setSaveState] = useState("saved");
+  /** 저장 실패 이유 (다시 눌러도 안 되는 실패만): { short, long } */
+  const [saveError, setSaveError] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [sheet, setSheet] = useState(null); // "dancers" | "stage" | null
   const [dancerMenu, setDancerMenu] = useState(null); // { ids, x, y }
@@ -336,7 +356,9 @@ const FormationEditor = () => {
 
   const versionRef = useRef(0);
   const savedDocRef = useRef(null);
-  const savingRef = useRef(false);
+  const savePromiseRef = useRef(null); // 가는 중인 저장 (끝나면 성공 여부)
+  const leavingRef = useRef(false); // 나가려고 저장을 기다리는 중
+  const leftRef = useRef(false); // 이미 화면을 떠났다
   const failedDocRef = useRef(null);
   const dragRef = useRef(null);
   const holdBeforeRef = useRef(null);
@@ -408,28 +430,35 @@ const FormationEditor = () => {
 
   /* ───────── 저장 ───────── */
   const saveNow = useCallback(
-    async (target) => {
-      if (!canEdit || savingRef.current || !target || target === savedDocRef.current) return true;
-      savingRef.current = true;
-      setSaveState("saving");
-      try {
-        const result = await saveChoreography(choreoId, { ...target, version: versionRef.current });
-        versionRef.current = result.version;
-        savedDocRef.current = target;
-        setSaveState("saved");
-        void queryClient.invalidateQueries({ queryKey: listKey });
-        return true;
-      } catch (error) {
-        if (error.response?.status === 409) {
-          setSaveState("conflict");
-        } else {
-          failedDocRef.current = target;
-          setSaveState("error");
+    (target) => {
+      // 겹쳐 보내지 않는다. 그사이 고친 것은 자동 저장이나 flushSave 가 이어서 보낸다
+      if (savePromiseRef.current) return savePromiseRef.current;
+      if (!canEdit || !target || target === savedDocRef.current) return Promise.resolve(true);
+      const send = async () => {
+        setSaveState("saving");
+        try {
+          const result = await saveChoreography(choreoId, { ...target, version: versionRef.current });
+          versionRef.current = result.version;
+          savedDocRef.current = target;
+          setSaveError(null);
+          setSaveState("saved");
+          void queryClient.invalidateQueries({ queryKey: listKey });
+          return true;
+        } catch (error) {
+          if (error.response?.status === 409) {
+            setSaveState("conflict");
+          } else {
+            failedDocRef.current = target;
+            setSaveError(saveErrorOf(error));
+            setSaveState("error");
+          }
+          return false;
+        } finally {
+          savePromiseRef.current = null;
         }
-        return false;
-      } finally {
-        savingRef.current = false;
-      }
+      };
+      savePromiseRef.current = send();
+      return savePromiseRef.current;
     },
     [canEdit, choreoId, queryClient, listKey],
   );
@@ -452,20 +481,25 @@ const FormationEditor = () => {
     return () => window.clearTimeout(timer);
   }, [doc, canEdit, loadState, saveState, saveNow, dragging]);
 
-  // 뒤로 가기 제스처 등으로 화면을 떠날 때 남은 변경을 마저 보낸다
   const latestRef = useRef({ doc: null, canEdit: false, saveState: "saved" });
   latestRef.current = { doc, canEdit, saveState };
-  useEffect(
-    () => () => {
-      const { doc: last, canEdit: editable, saveState: state } = latestRef.current;
-      if (!editable || !last || last === savedDocRef.current || state === "conflict") return;
-      if (savingRef.current) return;
-      void saveChoreography(choreoId, { ...last, version: versionRef.current })
-        .then(() => queryClient.invalidateQueries({ queryKey: listKey }))
-        .catch(() => {});
-    },
-    [choreoId, queryClient, listKey],
+  /** 가는 중인 저장까지 기다려 남은 변경을 모두 저장한다 (last 를 안 주면 그때의 최신 문서) */
+  const flushSave = useCallback(
+    (last) => flushSaves(() => savePromiseRef.current, () => saveNow(last ?? latestRef.current.doc)),
+    [saveNow],
   );
+  const needsFlush = useCallback(
+    () => hasUnsaved({ ...latestRef.current, savedDoc: savedDocRef.current, saving: Boolean(savePromiseRef.current) }),
+    [],
+  );
+  // 뒤로 가기 제스처 등으로 화면을 떠날 때 남은 변경을 마저 보낸다
+  useEffect(() => {
+    leftRef.current = false;
+    return () => {
+      leftRef.current = true;
+      if (needsFlush()) void flushSave(latestRef.current.doc);
+    };
+  }, [flushSave, needsFlush]);
 
   // 저장 안 된 채로 창을 닫으려 하면 경고
   useEffect(() => {
@@ -496,14 +530,20 @@ const FormationEditor = () => {
   }, [saveState, modal, load]);
 
   const goBack = useCallback(async () => {
-    if (dirty && canEdit && saveState !== "conflict") {
-      const ok = await saveNow(doc);
+    // 저장을 기다리는 동안 또 눌러도 한 번만 나간다
+    if (leavingRef.current) return;
+    if (needsFlush()) {
+      leavingRef.current = true;
+      const ok = await flushSave();
+      leavingRef.current = false;
+      // 기다리는 사이 브라우저 뒤로 가기로 먼저 떠났으면 그 화면을 그대로 둔다
+      if (leftRef.current) return;
       if (!ok && !(await modal("저장하지 못한 변경이 있어요. 그래도 나갈까요?", "confirm"))) return;
       // 나가기로 했으면 떠날 때 다시 보내지 않게 한다
-      if (!ok) savedDocRef.current = doc;
+      if (!ok) savedDocRef.current = latestRef.current.doc;
     }
     nav(backTo, { replace: true });
-  }, [dirty, canEdit, saveState, saveNow, doc, modal, nav, backTo]);
+  }, [needsFlush, flushSave, modal, nav, backTo]);
 
   /* ───────── 시간 · 재생 ───────── */
   const audioInfo = useChoreoAudio(doc?.audioAssetId ?? null);
@@ -787,8 +827,19 @@ const FormationEditor = () => {
     countdownTimerRef.current = null;
     setCountdown(null);
   }, []);
-  // 음원을 바꾸면 세던 카운트도 멈춘다
-  useEffect(() => stopCountdown, [audioAssetId, stopCountdown]);
+  /** 재생 위치를 옮긴 뒤 다시 틀려고 예약해 둔 것을 취소한다 */
+  const cancelScrub = useCallback(() => {
+    window.clearTimeout(scrubRef.current.timer);
+    scrubRef.current.active = false;
+  }, []);
+  // 음원을 바꾸거나 화면을 떠나면 세던 카운트와 다시 틀기 예약도 멈춘다
+  useEffect(
+    () => () => {
+      stopCountdown();
+      cancelScrub();
+    },
+    [audioAssetId, stopCountdown, cancelScrub],
+  );
 
   useEffect(
     () => () => {
@@ -935,6 +986,7 @@ const FormationEditor = () => {
       return;
     }
     if (playing) {
+      cancelScrub();
       audio?.pause();
       setPlaying(false);
       if (countInRef.current) {
@@ -973,7 +1025,7 @@ const FormationEditor = () => {
       return;
     }
     countBySeconds(start);
-  }, [playing, audio, audioInfo.status, clampedTime, endMs, loop, countdownSec, startPlayback, stopCountdown, planCountIn, countBySeconds, setWaiting]);
+  }, [playing, audio, audioInfo.status, clampedTime, endMs, loop, countdownSec, startPlayback, stopCountdown, cancelScrub, planCountIn, countBySeconds, setWaiting]);
   // 기다리던 음원이 준비되면(또는 못 불러오면) 그때 재생
   const togglePlayRef = useRef(togglePlay);
   togglePlayRef.current = togglePlay;
@@ -1076,7 +1128,11 @@ const FormationEditor = () => {
     setPlayerMenuOpen(false);
     setShowNext(next !== "edit");
     setShowGhost(false);
-    setSearchParams(next === "edit" ? { mode: "edit" } : {}, { replace: true });
+    // 돌아갈 곳(back)은 주소를 바꿔도 이어 준다
+    setSearchParams(next === "edit" ? { mode: "edit" } : {}, {
+      replace: true,
+      state: stateBack ? { back: stateBack } : null,
+    });
   };
 
   const formationCount = doc?.formations.length ?? 0;
@@ -1276,6 +1332,12 @@ const FormationEditor = () => {
 
   const commit = history.commit;
 
+  /** 음원 연결 바꾸기. 올리기가 끝난 뒤에 불리기도 해서, 그사이 고친 최신 문서에 넣는다 */
+  const changeAsset = (id) => {
+    const latest = latestRef.current.doc;
+    if (latest) commit({ ...latest, audioAssetId: id });
+  };
+
   /* ───────── 박자 (BPM · 첫 박 · 메트로놈) ───────── */
   const changeMetronome = (on) => {
     setMetronome(on);
@@ -1319,6 +1381,7 @@ const FormationEditor = () => {
   };
   const stopTapPlayback = () => {
     if (!playing) return;
+    cancelScrub();
     audio?.pause();
     setPlaying(false);
   };
@@ -1422,8 +1485,7 @@ const FormationEditor = () => {
     const toMs = changes[i]?.atMs ?? Infinity;
     setBeatTask({ analyzing: true, message: "" });
     try {
-      const url = await fetchAudioUrl(assetId);
-      const result = await detectBeat(url, { fromMs, toMs });
+      const result = await detectBeat(await audioInfo.getSource(), { fromMs, toMs });
       if (!result) throw new Error("no beat");
       // 분석하는 몇 초 사이 문서가 바뀌었을 수 있어 최신 문서에 넣는다
       const latest = latestRef.current.doc;
@@ -1451,7 +1513,9 @@ const FormationEditor = () => {
         message: `${result.bpm} BPM으로 잡았어요. 박이 2배·절반으로 느껴지면 ×2 · ÷2, 첫 박은 − + 로 맞춰 주세요.`,
       });
     } catch {
-      setBeatTask({ analyzing: false, message: "음원을 분석하지 못했어요. BPM을 직접 넣어 주세요." });
+      // 기다리는 사이 음원이 바뀌었으면 알릴 것이 없다
+      const changed = latestRef.current.doc?.audioAssetId !== assetId;
+      setBeatTask({ analyzing: false, message: changed ? "" : "음원을 분석하지 못했어요. BPM을 직접 넣어 주세요." });
     }
   };
   // 무대 위 카운트 표시: 첫 박 이후에만
@@ -1502,6 +1566,7 @@ const FormationEditor = () => {
         onRemoveSection: removeSection,
         onTapStop: stopTapPlayback,
         assetId: doc.audioAssetId ?? null,
+        getSource: audioInfo.getSource,
         timeMs: clampedTime,
         onSeek: handleScrub,
         onListen: listenBeat,
@@ -2093,7 +2158,7 @@ const FormationEditor = () => {
         <main className="fmPlayer__main">
           <div className={`fmStageWrap fmPlayer__stage${beatFlash ? " fmStageWrap--one" : ""}`}>
             {view3d ? (
-              <React.Suspense fallback={<div className="fm3d" />}>
+              <Formation3DBoundary>
                 <Formation3D
                   stage={doc.stage}
                   dancers={doc.dancers}
@@ -2110,7 +2175,7 @@ const FormationEditor = () => {
                   facingRing={facingRing}
                   facingPanel={selDocked ? null : facingPanel}
                 />
-              </React.Suspense>
+              </Formation3DBoundary>
             ) : (
               <FormationStage
                 focused={stageFocus}
@@ -2281,7 +2346,10 @@ const FormationEditor = () => {
           onRewind={rewind}
           timeMs={clampedTime}
           durationMs={endMs}
-          onChangeAsset={(id) => commit({ ...doc, audioAssetId: id })}
+          onChangeAsset={changeAsset}
+          onAssetDeleted={(id) => {
+            if (latestRef.current.doc?.audioAssetId === id) changeAsset(null);
+          }}
           rate={rate}
           onRate={changeRate}
           loop={loop}
@@ -2356,8 +2424,12 @@ const FormationEditor = () => {
         >
           <IoPlayCircleOutline aria-hidden /> 재생
         </button>
-        <span className={`fmBar__status fmBar__status--${saveState}`} aria-live="polite">
-          {SAVE_LABEL[saveState]}
+        <span
+          className={`fmBar__status fmBar__status--${saveState}`}
+          aria-live="polite"
+          title={saveState === "error" && saveError ? saveError.long : undefined}
+        >
+          {saveState === "error" && saveError ? saveError.short : SAVE_LABEL[saveState]}
         </span>
         {saveState === "error" ? (
           <button type="button" className="fmBtn fmBtn--small fmBar__saveAct" onClick={() => void saveNow(doc)}>
@@ -2407,7 +2479,11 @@ const FormationEditor = () => {
             type="button"
             className="fmIconBtn fmCmtBtn"
             onClick={() => setSheet("backups")}
-            aria-label={saveState === "error" || saveState === "conflict" ? `백업 · 되돌리기 (${SAVE_LABEL[saveState]})` : "백업 · 되돌리기"}
+            aria-label={
+              saveState === "error" || saveState === "conflict"
+                ? `백업 · 되돌리기 (${saveState === "error" && saveError ? saveError.short : SAVE_LABEL[saveState]})`
+                : "백업 · 되돌리기"
+            }
             title="백업 · 되돌리기"
           >
             <IoTimeOutline aria-hidden />
@@ -2475,7 +2551,7 @@ const FormationEditor = () => {
 
           <div className={`fmStageWrap${beatFlash ? " fmStageWrap--one" : ""}`}>
             {view3d ? (
-              <React.Suspense fallback={<div className="fm3d" />}>
+              <Formation3DBoundary>
                 <Formation3D
                   stage={doc.stage}
                   dancers={doc.dancers}
@@ -2495,7 +2571,7 @@ const FormationEditor = () => {
                   curve={stageEditable && !markMode ? curve3d : null}
                   onSelectArea={(ids) => handleStageSelection(new Set([...visibleSelection, ...ids]))}
                 />
-              </React.Suspense>
+              </Formation3DBoundary>
             ) : (
               <FormationStage
                 zoomTarget={narrow && !stageFocus ? zoomSlot : null}
@@ -2780,7 +2856,9 @@ const FormationEditor = () => {
         >
           {sheet === "backups" && (saveState === "error" || saveState === "conflict") ? (
             <div className="fmSaveAlert" role="alert">
-              <span>{saveState === "conflict" ? "다른 사람이 먼저 수정했어요." : "저장하지 못했어요."}</span>
+              <span>
+                {saveState === "conflict" ? "다른 사람이 먼저 수정했어요." : saveError?.long ?? "저장하지 못했어요."}
+              </span>
               {saveState === "conflict" ? (
                 <button type="button" className="fmBtn fmBtn--small" onClick={() => void load()}>
                   최신본 불러오기
@@ -2797,14 +2875,7 @@ const FormationEditor = () => {
               choreoId={choreoId}
               canEdit={canEdit}
               modal={modal}
-              flushSave={async () => {
-                // 저장이 진행 중이면 끝날 때까지 잠깐 기다린 뒤 남은 변경을 마저 보낸다
-                for (let i = 0; i < 50 && savingRef.current; i += 1) {
-                  await new Promise((resolve) => window.setTimeout(resolve, 100));
-                }
-                if (savingRef.current) return false;
-                return saveNow(latestRef.current.doc);
-              }}
+              flushSave={flushSave}
               getVersion={() => versionRef.current}
               onRestored={(choreo) => {
                 const restored = pickDoc(choreo);

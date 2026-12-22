@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
@@ -9,13 +10,14 @@ import {
   IoPin,
   IoPinOutline,
 } from "react-icons/io5";
-import {
-  formatDateKey,
-  normalizeDateKey,
-} from "../ClubRoom/Team/teamCalendarUtils";
 import TeamListCard from "../ClubRoom/Team/TeamListCard";
 import AdminPracticePlace from "./AdminPracticePlace";
 import AdminPanel from "./AdminPanel";
+import {
+  adminPracticesQuery,
+  countUnsetPractices,
+  useAdminPractices,
+} from "./adminPractices";
 import "./adminList.css";
 import "./AdminTeam.css";
 
@@ -64,33 +66,11 @@ const AdminTeam = () => {
   const [searchQuery, setSearchQuery] = useState("");
   /** 맨 위에 고정한 팀 id (임원진 공용, 고정한 순서) */
   const [pinnedTeamIds, setPinnedTeamIds] = useState([]);
-  /** 연습실을 아직 못 정한 다가오는 연습 수 (전환 카드에 표시) */
-  const [unsetPracticeCount, setUnsetPracticeCount] = useState(null);
+  const queryClient = useQueryClient();
+  /** 연습실을 아직 못 정한 다가오는 연습 수 (전환 카드에 표시, 배정하면 바로 줄어든다) */
+  const { data: practiceData } = useAdminPractices();
+  const unsetPracticeCount = countUnsetPractices(practiceData?.practices ?? []);
 
-  useEffect(() => {
-    if (!serverUrl) return undefined;
-    let alive = true;
-    const today = formatDateKey(new Date());
-    apiClient
-      .get("/api/team/admin/practices")
-      .then((res) => {
-        if (!alive) return;
-        const list = Array.isArray(res.data?.practices)
-          ? res.data.practices
-          : [];
-        setUnsetPracticeCount(
-          list.filter((p) => {
-            const key = normalizeDateKey(p.date);
-            const place = String(p.place ?? "").trim();
-            return key && key >= today && (!place || place === "미확정");
-          }).length,
-        );
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [view]);
   const [detailTeamId, setDetailTeamId] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
@@ -237,6 +217,7 @@ const AdminTeam = () => {
       });
       await manchuiModal("팀이 삭제되었습니다.");
       closeDetail();
+      void queryClient.invalidateQueries({ queryKey: adminPracticesQuery.queryKey });
       await fetchTeams();
     } catch (err) {
       await manchuiModal(

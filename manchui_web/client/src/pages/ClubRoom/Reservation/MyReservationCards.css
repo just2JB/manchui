@@ -327,8 +327,15 @@
 }
 .myRes__primary {
   padding: 0 22px;
+  border: 0;
   background: var(--club-primary, #fff);
   color: var(--club-on-primary, #000);
+  font-family: inherit;
+  cursor: pointer;
+}
+.myRes__primary:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .myRes__empty {
   display: grid;

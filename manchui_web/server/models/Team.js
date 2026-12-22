@@ -19,6 +19,7 @@ const teamSchema = new mongoose.Schema({
     type: String,
     default: "작성해 주세요.",
   },
+  /** 예전 일정 요청 날짜. 새로 쌓이지 않고 관리자 화면(활동 여부)에서만 읽는다 */
   requestSchedules: {
     type: Array,
     default: [],
@@ -26,14 +27,6 @@ const teamSchema = new mongoose.Schema({
   teamColor: {
     type: String,
     default: "#ffffff",
-  },
-  numberofPractice: {
-    type: Number,
-    default: 0,
-  },
-  goals: {
-    type: Array,
-    default: [],
   },
   /** 대형 편집 권한: leaders(곡장·부곡장만) / members(팀원 모두) */
   formationEditPolicy: {
@@ -48,6 +41,8 @@ const teamSchema = new mongoose.Schema({
     default: 30,
   },
 });
+
+teamSchema.index({ members: 1 });
 
 const Team = mongoose.model("Team", teamSchema);
 module.exports = Team;

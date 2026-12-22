@@ -74,12 +74,7 @@ const FormationHeader = () => {
                   className="fmAppBar__menuItem fmAppBar__menuItem--danger"
                   onClick={async () => {
                     setOpen(false);
-                    try {
-                      await apiClient.post("/api/auth/logout", {}, { withCredentials: true });
-                    } catch {
-                      /* 서버에서 못 지워도 이 기기에서는 나간다 */
-                    }
-                    logout();
+                    await logout();
                     nav("/formation/login", { replace: true });
                   }}
                 >

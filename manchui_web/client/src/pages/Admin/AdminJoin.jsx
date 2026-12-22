@@ -5,8 +5,10 @@ import apiClient, { serverUrl } from "../../api/apiClient";
 import { useAuth } from "../../context/AuthContext";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { LOADING_TEXT } from "../../constants/loadingText";
+import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPanel, { PanelRows } from "./AdminPanel";
 import { joinStatusTone } from "./adminStatus";
+import { csvCell, csvPhoneCell, singleCellText, toCsv, toTsv } from "./sheetCells";
 
 const STATUS_OPTIONS = ["신청", "입금확인", "톡방초대완료"];
 const SORT_OPTIONS = [
@@ -45,10 +47,6 @@ const toSheetCells = (d) => [
   d.major || "",
   d.phone || d.kakaoId || d.contact || "",
 ];
-const toTsv = (rows) =>
-  rows
-    .map((cells) => cells.map((c) => String(c).replace(/[\t\r\n]+/g, " ")).join("\t"))
-    .join("\n");
 
 const writeClipboard = async (text) => {
   try {
@@ -66,20 +64,6 @@ const writeClipboard = async (text) => {
     ta.remove();
     return ok;
   }
-};
-
-/** CSV 필드 이스케이프 (쉼표·줄바꿈·따옴표 포함 시 따옴표로 감싸기) */
-const escapeCsvField = (val) => {
-  const s = String(val ?? "");
-  if (
-    s.includes(",") ||
-    s.includes('"') ||
-    s.includes("\n") ||
-    s.includes("\r")
-  ) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
 };
 
 /** 전화번호가 있는지 (phone 또는 레거시 contact가 숫자로 시작하면 전화번호로 간주) */
@@ -127,7 +111,6 @@ const toDomesticPhone = (phone) => {
  * 구글 주소록 가져오기용 CSV. 헤더는 'Mobile' 하나로 줄여서 구글이 휴대폰 번호로 인식하게 함. 010- 형식 사용.
  */
 const buildPhoneContactsCsv = (list, generation) => {
-  const BOM = "\uFEFF";
   const headers = ["Name", "Given Name", "Family Name", "Mobile", "Notes"];
   const genLabel = `${generation ?? ""}기 가두모집`;
   const rows = list.filter(hasPhone).map((d) => {
@@ -138,53 +121,14 @@ const buildPhoneContactsCsv = (list, generation) => {
     const familyName = rawName.length > 0 ? rawName.slice(0, 1) : "";
     const notes = `만취 ${d.generation ?? generation ?? ""}기 / 학번: ${d.studentId ?? ""} / ${d.major ?? ""}`;
     return [
-      escapeCsvField(name),
-      escapeCsvField(givenName),
-      escapeCsvField(familyName),
-      escapeCsvField(toDomesticPhone(phone)),
-      escapeCsvField(notes),
+      csvCell(name),
+      csvCell(givenName),
+      csvCell(familyName),
+      csvPhoneCell(toDomesticPhone(phone)),
+      csvCell(notes),
     ].join(",");
   });
-  return BOM + [headers.join(","), ...rows].join("\r\n");
-};
-
-/** 카카오ID 연락처 CSV - 카카오ID 있는 사람만 (이름, 카카오ID, 학번, 전공 등) */
-const buildKakaoIdCsv = (list, generation) => {
-  const BOM = "\uFEFF";
-  const headers = ["이름", "카카오ID", "학번", "전공", "비고"];
-  const genLabel = `${generation ?? ""}기 가두모집`;
-  const rows = list
-    .filter((d) => (d.kakaoId || "").trim())
-    .map((d) => {
-      const rawName = (d.name || "").trim();
-      const name = rawName ? `${rawName} (${genLabel})` : genLabel;
-      const kakaoId = (d.kakaoId || "").trim();
-      const notes = `만취 ${d.generation ?? generation ?? ""}기`;
-      return [
-        escapeCsvField(name),
-        escapeCsvField(kakaoId),
-        escapeCsvField(String(d.studentId ?? "")),
-        escapeCsvField(d.major ?? ""),
-        escapeCsvField(notes),
-      ].join(",");
-    });
-  return BOM + [headers.join(","), ...rows].join("\r\n");
-};
-
-const downloadCsv = (content, filename) => {
-  if (!content || content.length < 10) return;
-  const blob = new Blob([content], {
-    type: "text/csv;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 500);
+  return [headers.join(","), ...rows].join("\r\n");
 };
 
 const AdminJoin = () => {
@@ -194,8 +138,10 @@ const AdminJoin = () => {
   const [joinData, setJoinData] = useState([]);
   const [formOpen, setFormOpen] = useState(false);
   const [currentGeneration, setCurrentGeneration] = useState(1);
-  /** 서버에 저장된 값 (변경 여부·현재 상태 표시용) */
-  const [savedConfig, setSavedConfig] = useState({ formOpen: false, generation: 1 });
+  /** 서버에 저장된 값 (변경 여부·현재 상태 표시용). 못 불러왔으면 null */
+  const [savedConfig, setSavedConfig] = useState(null);
+  /** 목록에서 고른 기수 (null 이면 모집 기수) */
+  const [viewGeneration, setViewGeneration] = useState(null);
   const [configLoading, setConfigLoading] = useState(true);
   const [listLoading, setListLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -210,6 +156,14 @@ const AdminJoin = () => {
   const [picked, setPicked] = useState(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
 
+  const applyConfig = (data) => {
+    const open = Boolean(data.formOpen);
+    const gen = Number(data.currentGeneration) || 1;
+    setFormOpen(open);
+    setCurrentGeneration(gen);
+    setSavedConfig({ formOpen: open, generation: gen });
+  };
+
   const fetchConfig = async () => {
     if (!serverUrl) {
       setConfigLoading(false);
@@ -218,13 +172,9 @@ const AdminJoin = () => {
     setConfigLoading(true);
     try {
       const res = await apiClient.get("/api/join/config");
-      const open = Boolean(res.data.formOpen);
-      const gen = Number(res.data.currentGeneration) || 1;
-      setFormOpen(open);
-      setCurrentGeneration(gen);
-      setSavedConfig({ formOpen: open, generation: gen });
+      applyConfig(res.data);
     } catch {
-      // 설정 로드 실패해도 페이지는 표시
+      setSavedConfig(null); // 설정 칸에만 오류를 보이고 목록은 그대로 쓴다
     } finally {
       setConfigLoading(false);
     }
@@ -259,18 +209,17 @@ const AdminJoin = () => {
   }, [user?._id]);
 
   const handleSaveConfig = async () => {
-    if (!serverUrl || !user?._id) return;
+    if (!serverUrl || !user?._id || !savedConfig) return;
     setSaving(true);
-    const gen = Number(currentGeneration);
-    const roundedGen = gen >= 1 ? Math.round(gen * 2) / 2 : 1;
     try {
-      await apiClient.put("/api/join/config", {
+      // 바뀐 것만 보낸다 (스위치만 켰는데 기수까지 덮어쓰지 않게)
+      const res = await apiClient.put("/api/join/config", {
         userId: user._id,
-        formOpen,
-        currentGeneration: roundedGen,
+        ...(formOpen !== savedConfig.formOpen ? { formOpen } : {}),
+        ...(currentGeneration !== savedConfig.generation ? { currentGeneration } : {}),
       });
       notify("저장했어요");
-      fetchConfig();
+      applyConfig(res.data);
       void refreshJoinConfig();
     } catch (err) {
       manchuiModal(err.response?.data?.message || "설정 저장에 실패했습니다.");
@@ -328,9 +277,11 @@ const AdminJoin = () => {
       manchuiModal("전화번호가 있는 신청자가 없습니다.");
       return;
     }
-    const csv = buildPhoneContactsCsv(sortedList, currentGeneration);
-    const filename = `${currentGeneration}기 가두모집_만취_${currentGeneration}기_전화번호_${new Date().toISOString().slice(0, 10)}.csv`;
-    downloadCsv(csv, filename);
+    const csv = buildPhoneContactsCsv(sortedList, listGeneration);
+    downloadCsv(
+      `${listGeneration}기 가두모집_만취_${listGeneration}기_전화번호_${new Date().toISOString().slice(0, 10)}.csv`,
+      csv,
+    );
     manchuiModal(
       `전화번호 연락처 ${withPhone.length}명이 CSV로 저장되었습니다. 구글 주소록에서 '가져오기'로 불러와 연동할 수 있습니다.`,
     );
@@ -342,29 +293,23 @@ const AdminJoin = () => {
       manchuiModal("카카오ID가 있는 신청자가 없습니다.");
       return;
     }
-    const csv =
-      "\uFEFF" +
-      ["이름", "카카오ID", "학번", "전공", "비고"].join(",") +
-      "\r\n" +
-      listWithKakao
-        .map((d) => {
-          const genLabel = `${currentGeneration ?? ""}기 가두모집`;
-          const rawName = (d.name || "").trim();
-          const name = rawName ? `${rawName} (${genLabel})` : genLabel;
-          const kakaoValue = (d.kakaoId || d.contact || "").trim();
-          const notes = `만취 ${d.generation ?? currentGeneration ?? ""}기`;
-          return [
-            escapeCsvField(name),
-            escapeCsvField(kakaoValue),
-            escapeCsvField(String(d.studentId ?? "")),
-            escapeCsvField(d.major ?? ""),
-            escapeCsvField(notes),
-          ].join(",");
-        })
-        .join("\r\n");
-    const filename = `${currentGeneration}기_가두모집_카카오ID_${new Date().toISOString().slice(0, 10)}.csv`;
+    const genLabel = `${listGeneration}기 가두모집`;
+    const csv = toCsv([
+      ["이름", "카카오ID", "학번", "전공", "비고"],
+      ...listWithKakao.map((d) => {
+        const rawName = (d.name || "").trim();
+        return [
+          rawName ? `${rawName} (${genLabel})` : genLabel,
+          (d.kakaoId || d.contact || "").trim(),
+          d.studentId,
+          d.major,
+          `만취 ${d.generation ?? listGeneration}기`,
+        ];
+      }),
+    ]);
+    const filename = `${listGeneration}기_가두모집_카카오ID_${new Date().toISOString().slice(0, 10)}.csv`;
     try {
-      downloadCsv(csv, filename);
+      downloadCsv(filename, csv);
       manchuiModal(
         `카카오ID 연락처 ${listWithKakao.length}명이 CSV로 저장되었습니다.`,
       );
@@ -373,14 +318,16 @@ const AdminJoin = () => {
     }
   };
 
+  /** 신청이 있는 기수와 모집 기수, 최근 기수부터 (기수가 없는 예전 신청은 1기) */
+  const generations = useMemo(() => {
+    const all = [...joinData.map((d) => d.generation ?? 1), savedConfig?.generation, viewGeneration];
+    return [...new Set(all)].filter(Boolean).sort((a, b) => b - a);
+  }, [joinData, savedConfig, viewGeneration]);
+  const listGeneration = viewGeneration ?? savedConfig?.generation ?? generations[0] ?? 1;
+
   const baseList = useMemo(
-    () =>
-      joinData.filter(
-        (d) =>
-          d.generation === currentGeneration ||
-          (d.generation == null && currentGeneration === 1),
-      ),
-    [joinData, currentGeneration],
+    () => joinData.filter((d) => (d.generation ?? 1) === listGeneration),
+    [joinData, listGeneration],
   );
 
   const filteredList = useMemo(() => {
@@ -482,7 +429,7 @@ const AdminJoin = () => {
   /** 칸 클릭 = 그 칸 텍스트 복사 (드래그로 고르는 중이면 건너뜀) */
   const copyCell = (text) => {
     if (window.getSelection()?.toString()) return;
-    void copyText(text, `복사됨 · ${text}`);
+    void copyText(singleCellText(text), `복사됨 · ${text}`);
   };
   /** 클릭 복사용 속성 (칸 안의 텍스트 하나 단위) */
   const copyProps = (text) => ({
@@ -535,6 +482,15 @@ const AdminJoin = () => {
           <p className="adminJoin__loading" aria-live="polite">
             {LOADING_TEXT}
           </p>
+        ) : !savedConfig ? (
+          <>
+            <p className="adminJoin__loading" role="alert">
+              모집 설정을 불러오지 못했어요.
+            </p>
+            <button type="button" className="joinConfigBar__save" onClick={() => void fetchConfig()}>
+              다시 시도
+            </button>
+          </>
         ) : (
           <>
             <div className="joinConfigBar__state">
@@ -627,7 +583,7 @@ const AdminJoin = () => {
         {/* 머리: 제목·인원 + CSV 내보내기 */}
         <div className="joinList__head">
           <h3 className="joinList__title">
-            {currentGeneration}기 신청 <span>{baseList.length}명</span>
+            {listGeneration}기 신청 <span>{baseList.length}명</span>
           </h3>
           <div className="joinList__exports">
             <button
@@ -691,6 +647,20 @@ const AdminJoin = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
+          {generations.length > 1 ? (
+            <select
+              value={listGeneration}
+              onChange={(e) => setViewGeneration(Number(e.target.value))}
+              title="목록에 볼 기수 (모집 기수는 바뀌지 않아요)"
+              aria-label="목록에 볼 기수"
+            >
+              {generations.map((gen) => (
+                <option key={gen} value={gen}>
+                  {gen}기
+                </option>
+              ))}
+            </select>
+          ) : null}
           <select
             value={contactFilter}
             onChange={(e) => setContactFilter(e.target.value)}
@@ -864,7 +834,7 @@ const AdminJoin = () => {
             return (
               <AdminPanel
                 title={detailData.name}
-                sub={`${detailData.generation ?? currentGeneration}기 신청 · ${formatDate(detailData.applyAt)}`}
+                sub={`${detailData.generation ?? 1}기 신청 · ${formatDate(detailData.applyAt)}`}
                 onClose={() => setDetailData(null)}
                 onPrev={index > 0 ? () => setDetailData(sortedList[index - 1]) : null}
                 onNext={index >= 0 && index < sortedList.length - 1 ? () => setDetailData(sortedList[index + 1]) : null}
@@ -894,7 +864,7 @@ const AdminJoin = () => {
                 <section className="aPanel__section">
                   <h3>정보 · 누르면 복사</h3>
                   <PanelRows
-                    onCopy={(text) => void copyText(text, `복사됨 · ${text}`)}
+                    onCopy={(text) => void copyText(singleCellText(text), `복사됨 · ${text}`)}
                     rows={[
                       ["학번", detailData.studentId],
                       ["학적 · 학년", [detailData.academicState, detailData.grade ? `${detailData.grade}학년` : ""].filter(Boolean).join(" · ")],

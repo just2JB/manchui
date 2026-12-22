@@ -3,22 +3,17 @@ const Team = require("../models/Team");
 const User = require("../models/User");
 const Practice = require("../models/Practice");
 const TeamPoll = require("../models/TeamPoll");
-const {
-  releaseScheduleHoldbacks,
-  releaseScheduleHoldbacksForPractices,
-} = require("./practiceScheduleHold");
-const { normalizeScheduleDate } = require("./scheduleDate");
+const { normalizeScheduleDate, todayKeyKst } = require("./scheduleDate");
 const { deleteTeamAssets, deleteTeamChoreographies } = require("./teamAssets");
 const { planTeamAfterRemoval, applyTeamPlan } = require("./teamHandover");
 
 /**
  * 팀을 지울 때 연습 정리: 연습실이 배정된 연습은 결산 기록으로 남기고(팀 이름·색 저장),
- * 연습실이 없는 연습만 지운다. 멤버 일정에서 비워 둔 시간은 모두 되돌린다.
+ * 연습실이 없는 연습만 지운다.
  */
 async function removeTeamPracticesKeepingPlaceRecords(team) {
   const teamId = String(team._id);
   const teamPractices = await Practice.find({ teamId });
-  await releaseScheduleHoldbacksForPractices(teamPractices);
   const hasPlace = (practice) => {
     const place = String(practice.place ?? "").trim();
     return place && place !== "미확정";
@@ -80,15 +75,7 @@ async function repairTeamMembers(team, existingIds) {
   return true;
 }
 
-/** 오늘 (한국 시간) YYYY-MM-DD */
-function todayKeyKst(now = Date.now()) {
-  return new Date(now + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
-
-/**
- * 팀에서 빠진 사람을 그 팀의 오늘 이후 연습 명단에서 빼고,
- * 그 연습 때문에 비워 둔 본인 일정도 되돌린다. 지난 연습은 기록으로 남긴다.
- */
+/** 팀에서 빠진 사람을 그 팀의 오늘 이후 연습 명단에서 뺀다. 지난 연습은 기록으로 남긴다. */
 async function dropFromUpcomingPractices(teamId, userId) {
   const id = String(userId);
   const today = todayKeyKst();
@@ -102,11 +89,8 @@ async function dropFromUpcomingPractices(teamId, userId) {
       typeof slot.toObject === "function" ? slot.toObject() : { ...slot },
     );
     const inSlots = slots.some((slot) => (slot.members || []).some((member) => String(member) === id));
-    const holds = (practice.scheduleHoldbacks || []).filter((hold) => String(hold.userId) === id);
-    if (!listed && !inSlots && holds.length === 0) continue;
-    if (holds.length > 0) {
-      await releaseScheduleHoldbacks({ _id: practice._id, scheduleHoldbacks: holds });
-    }
+    const held = (practice.scheduleHoldbacks || []).some((hold) => String(hold.userId) === id);
+    if (!listed && !inSlots && !held) continue;
     await Practice.updateOne(
       { _id: practice._id },
       {

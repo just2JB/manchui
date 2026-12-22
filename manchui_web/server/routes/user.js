@@ -4,15 +4,17 @@ const bcrypt = require("bcrypt");
 const User = require("../models/User");
 const { getAccessToken, getRefreshToken } = require("../utils/getToken");
 const {
-  issueTokenPair,
+  signAccessToken,
   setAuthCookies,
   clearAuthCookies,
-  rotateRefreshToken,
+  continueSession,
   revokeRefreshToken,
   revokeAllRefreshTokens,
+  revokeOtherSessions,
   verifyAccessToken,
   sanitizeUser,
   buildAuthResponse,
+  sendLogin,
 } = require("../utils/tokens");
 const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
@@ -31,15 +33,21 @@ const { loginLimiter, loginAccountLimiter, signupLimiter } = require("../middlew
 const {
   verifyEmailVerificationToken,
   normalizeEmail,
+  findRegisteredUserByEmail,
 } = require("./emailVerification");
 
 router.use(kakaoAuthRouter);
 router.use(emailVerificationRouter);
 
-async function sendAuthSuccess(res, user) {
-  const { accessToken, refreshToken } = await issueTokenPair(user);
-  setAuthCookies(res, accessToken, refreshToken);
-  res.json(buildAuthResponse(user, accessToken));
+/** 로그인할 계정: 입력 그대로 → 소문자 → 대소문자 무시 순으로 찾는다 */
+async function findLoginUser(email) {
+  const normalized = normalizeEmail(email);
+  const exact = await User.find({ email: { $in: [email, normalized] } }).select("+password");
+  return (
+    exact.find((user) => user.email === email) ??
+    exact[0] ??
+    findRegisteredUserByEmail(normalized).select("+password")
+  );
 }
 
 router.post("/signup", signupLimiter, async (req, res) => {
@@ -63,7 +71,7 @@ router.post("/signup", signupLimiter, async (req, res) => {
       const payload = verifyEmailVerificationToken(emailVerificationToken);
       verifiedEmail = normalizeEmail(payload.email);
     } catch (_) {
-      return res.status(401).json({
+      return res.status(400).json({
         message: "이메일 인증이 만료되었습니다. 인증번호를 다시 요청해 주세요.",
       });
     }
@@ -75,13 +83,14 @@ router.post("/signup", signupLimiter, async (req, res) => {
       });
     }
 
-    const existingUser = await User.findOne({ email: normalizedInputEmail });
+    // 예전 가입자는 대문자가 섞여 저장돼 있을 수 있다
+    const existingUser = await findRegisteredUserByEmail(normalizedInputEmail);
     if (existingUser) {
-      return res.status(401).json({ message: "이미 가입된 이메일 입니다." });
+      return res.status(409).json({ message: "이미 가입된 이메일 입니다." });
     }
     const existingIdentification = await User.findOne({ Identification });
     if (existingIdentification) {
-      return res.status(401).json({ message: "중복되는 아이디 입니다." });
+      return res.status(409).json({ message: "중복되는 아이디 입니다." });
     }
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = new User({
@@ -109,7 +118,7 @@ router.post("/login", loginLimiter, loginAccountLimiter, async (req, res) => {
         .status(401)
         .json({ message: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
-    const user = await User.findOne({ email }).select("+password");
+    const user = await findLoginUser(email);
     if (!user) {
       return res
         .status(401)
@@ -133,68 +142,30 @@ router.post("/login", loginLimiter, loginAccountLimiter, async (req, res) => {
       return res.status(401).json({ message: "비밀번호가 틀렸습니다." });
     }
 
-    await sendAuthSuccess(res, user);
+    // 값을 안 보내는 예전 화면은 지금까지처럼 로그인 유지로 본다
+    await sendLogin(res, user, { remember: req.body?.remember !== false });
   } catch (error) {
     console.log("서버 오류:", error.message);
     res.status(501).json({ message: "서버 오류가 발생했습니다." });
   }
 });
 
-router.post("/refresh", async (req, res) => {
+/** refresh 쿠키로 로그인을 잇는다. /session 은 캐시에 남은 예전 화면이 부르는 주소 */
+router.post(["/refresh", "/session"], async (req, res) => {
   try {
-    const refreshToken = getRefreshToken(req);
-    const rotation = await rotateRefreshToken(refreshToken);
-    if (!rotation) {
-      clearAuthCookies(res);
-      return res.status(401).json({ message: "유효하지 않은 refresh 토큰입니다." });
-    }
-
-    const user = await User.findById(rotation.userId);
+    const session = await continueSession(getRefreshToken(req));
+    const user = session ? await User.findById(session.userId) : null;
     if (!user) {
       clearAuthCookies(res);
-      return res.status(401).json({ message: "사용자를 찾을 수 없습니다." });
+      return res.status(401).json({ message: "로그인이 필요합니다." });
     }
-
-    const { accessToken, refreshToken: newRefreshToken } =
-      await issueTokenPair(user);
-    setAuthCookies(res, accessToken, newRefreshToken);
-    res.json({
-      accessToken,
-      token: accessToken,
-      user: sanitizeUser(user),
-    });
+    const accessToken = signAccessToken(user);
+    setAuthCookies(res, { ...session, accessToken });
+    res.json(buildAuthResponse(user, { ...session, accessToken }));
   } catch (error) {
+    // 서버 · DB 문제일 때는 쿠키를 지우지 않는다 (잠시 뒤 다시 이어지게)
     console.log("refresh 오류:", error.message);
-    res.status(500).json({ message: "토큰 갱신에 실패했습니다." });
-  }
-});
-
-router.post("/session", async (req, res) => {
-  try {
-    const refreshToken = getRefreshToken(req);
-    if (!refreshToken) {
-      return res.status(401).json({ message: "세션 쿠키가 없습니다." });
-    }
-
-    const rotation = await rotateRefreshToken(refreshToken);
-    if (!rotation) {
-      clearAuthCookies(res);
-      return res.status(401).json({ message: "유효하지 않은 세션입니다." });
-    }
-
-    const user = await User.findById(rotation.userId);
-    if (!user) {
-      clearAuthCookies(res);
-      return res.status(401).json({ message: "사용자를 찾을 수 없습니다." });
-    }
-
-    const { accessToken, refreshToken: newRefreshToken } =
-      await issueTokenPair(user);
-    setAuthCookies(res, accessToken, newRefreshToken);
-    res.json(buildAuthResponse(user, accessToken));
-  } catch (error) {
-    console.log("session 오류:", error.message);
-    res.status(500).json({ message: "세션 확인에 실패했습니다." });
+    res.status(500).json({ message: "로그인 확인에 실패했습니다." });
   }
 });
 
@@ -250,9 +221,16 @@ router.post("/verify-token", async (req, res) => {
   if (!token) {
     return res.status(401).json({ isVaild: false, message: "토큰이 없습니다" });
   }
+  let userId;
   try {
-    const decoded = verifyAccessToken(token);
-    const user = await User.findById(decoded.userId);
+    userId = verifyAccessToken(token).userId;
+  } catch (_) {
+    return res
+      .status(401)
+      .json({ isVaild: false, message: "유효하지 않은 토큰" });
+  }
+  try {
+    const user = await User.findById(userId);
     if (!user) {
       return res
         .status(401)
@@ -263,9 +241,9 @@ router.post("/verify-token", async (req, res) => {
       user: sanitizeUser(user),
     });
   } catch (error) {
-    return res
-      .status(401)
-      .json({ isVaild: false, message: "유효하지 않은 토큰" });
+    // DB 문제는 로그인 만료(401)가 아니다
+    console.log("verify-token 오류:", error.message);
+    return res.status(503).json({ message: "로그인 확인에 실패했습니다." });
   }
 });
 
@@ -298,16 +276,17 @@ router.post("/edit/:data", requireAuth, async (req, res) => {
       );
 
       if (!isValidPassword) {
-        return res.status(401).json({ message: "비밀번호가 틀렸습니다." });
+        return res.status(400).json({ message: "비밀번호가 틀렸습니다." });
       }
       if (checkPassword !== changePassword) {
         return res
-          .status(401)
+          .status(400)
           .json({ message: "변경될 비밀번호와 확인 비밀번호가 다릅니다." });
       }
       const hashedPassword = await bcrypt.hash(changePassword, 10);
       user.password = hashedPassword;
       await user.save();
+      await revokeOtherSessions(user._id, getRefreshToken(req));
       res.status(201).json({ message: "수정되었습니다" });
       return;
     }
@@ -319,7 +298,7 @@ router.post("/edit/:data", requireAuth, async (req, res) => {
     if (dataName === "Identification") {
       const existingIdentification = await User.findOne({ Identification: nextValue });
       if (existingIdentification && String(existingIdentification._id) !== String(user._id)) {
-        return res.status(401).json({ message: "중복되는 아이디 입니다." });
+        return res.status(409).json({ message: "중복되는 아이디 입니다." });
       }
     }
 
@@ -439,4 +418,3 @@ router.delete("/admin/members/:id", requireExecutive, async (req, res) => {
 });
 
 module.exports = router;
-module.exports.sendAuthSuccess = sendAuthSuccess;

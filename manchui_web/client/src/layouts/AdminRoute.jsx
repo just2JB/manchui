@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTopOnRoute";
 import { useManchuiModal } from "../hooks/ManchuiModal";
 import { useAuth } from "../context/AuthContext";
+import { loadTeamCardFonts } from "./teamCardFonts";
 import "./AdminRoute.css";
 
 const AdminRoute = () => {
@@ -12,6 +13,8 @@ const AdminRoute = () => {
 
   const { user, sessionReady } = useAuth();
   const [routeStatus, setRouteStatus] = useState(null);
+
+  useEffect(loadTeamCardFonts, []);
 
   useEffect(() => {
     if (!sessionReady) return;

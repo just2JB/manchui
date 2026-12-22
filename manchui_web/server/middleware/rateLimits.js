@@ -64,6 +64,25 @@ const emailVerifyLimiter = makeLimiter({
 /** 일정 투표 게스트 로그인: 실패 30번 / 15분 */
 const pollGuestLimiter = makeLimiter({ limit: 30, failedOnly: true });
 
+/** 가입 신청: 100번 / 15분. 모집 행사장에서는 여러 명이 같은 와이파이로 신청하므로 넉넉히 둔다 */
+const joinApplyLimiter = makeLimiter({
+  limit: 100,
+  message: "신청이 한꺼번에 몰리고 있어요. 잠시 후 다시 시도해 주세요.",
+});
+
+/** 가입 확인: 실패(없는 학번) 60번 / 15분. 학번을 차례로 넣어 신청자를 찾아내는 것을 막는다 */
+const joinCheckLimiter = makeLimiter({
+  limit: 60,
+  failedOnly: true,
+  message: "확인 요청이 너무 많아요. 15분 뒤 다시 시도해 주세요.",
+});
+
+/** 곡 추천 링크 미리보기: 한 사람이 60번 / 15분 (서버가 바깥 사이트에 대신 요청한다). requireAuth 뒤에 둔다 */
+const linkPreviewLimiter = makeLimiter({
+  limit: 60,
+  keyGenerator: (req) => `preview:${req.userId}`,
+});
+
 module.exports = {
   loginLimiter,
   loginAccountLimiter,
@@ -72,4 +91,7 @@ module.exports = {
   emailSendLimiter,
   emailVerifyLimiter,
   pollGuestLimiter,
+  joinApplyLimiter,
+  joinCheckLimiter,
+  linkPreviewLimiter,
 };

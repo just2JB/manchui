@@ -1,4 +1,4 @@
-import { getMemberDisplayName } from "./teamUtils";
+import { getMemberDisplayName } from "./teamUtils.js";
 
 const WEEK_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -143,6 +143,24 @@ export function getUpcomingPractices(practices, { limit = 6, now = new Date() } 
   return limit > 0 ? list.slice(0, limit) : list;
 }
 
+/**
+ * 연습이 끝났는지 ("14:00–17:00" 의 끝 시각 기준, "00:00" 은 그날 24시).
+ * 시간을 읽을 수 없으면 날짜가 지나야 끝난 것으로 본다.
+ */
+export function isPracticeEnded(practice, now = new Date()) {
+  const dateKey = normalizeDateKey(practice?.date);
+  if (!dateKey) return false;
+  const match = String(practice?.time ?? "").match(
+    /(\d{1,2}):(\d{2})\s*[-–~]\s*(\d{1,2}):(\d{2})/,
+  );
+  if (!match) return dateKey < formatDateKey(now);
+  const [startHour, startMinute, endHour, endMinute] = match.slice(1).map(Number);
+  const crossesMidnight = endHour * 60 + endMinute <= startHour * 60 + startMinute;
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const endAt = new Date(y, m - 1, d, endHour + (crossesMidnight ? 24 : 0), endMinute);
+  return now >= endAt;
+}
+
 /** 연습 생성 URL 쿼리 → 정렬·중복 제거된 날짜 키 배열 */
 export function parsePracticeDateKeys(searchParams) {
   const multi = searchParams?.get?.("dates");
@@ -159,12 +177,6 @@ export function parsePracticeDateKeys(searchParams) {
 
   const single = normalizeDateKey(searchParams?.get?.("date"));
   return single ? [single] : [];
-}
-
-export function formatPracticeDatesSummary(dateKeys) {
-  if (!Array.isArray(dateKeys) || dateKeys.length === 0) return "";
-  if (dateKeys.length === 1) return formatUpcomingPracticeDate(dateKeys[0]);
-  return `${formatUpcomingPracticeDate(dateKeys[0])} – ${formatUpcomingPracticeDate(dateKeys[dateKeys.length - 1])} (${dateKeys.length}일)`;
 }
 
 function buildPracticeMemberIdSet(practice) {

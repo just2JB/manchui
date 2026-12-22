@@ -6,9 +6,9 @@ import ClubPageSkeleton from "../ClubPageSkeleton";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import {
   useInvalidateClubTeams,
-  useTeamDetailQuery,
   useTeamPollsQuery,
   useTeamPracticesQuery,
+  useTeamQuery,
 } from "../../../queries/useClubQueries";
 import { fetchPoll } from "../../../api/pollApi";
 import TeamPracticeAvailabilityGrid from "./TeamPracticeAvailabilityGrid";
@@ -23,11 +23,8 @@ import {
   buildBookedHoursByDate,
   formatHourRangeLabel,
 } from "./practiceAvailabilityUtils";
-import {
-  formatDateKey,
-  formatPracticeDatesSummary,
-  parsePracticeDateKeys,
-} from "./teamCalendarUtils";
+import { formatDateKey } from "./teamCalendarUtils";
+import TeamLoadError from "./TeamLoadError";
 import { isTeamLeader, getTeamLeaderIds } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
 import "./Team.css";
@@ -150,22 +147,9 @@ const TeamPracticeCreate = () => {
   const invalidateTeams = useInvalidateClubTeams(user?._id);
 
   const pick = searchParams.get("pick");
-  /** 팀 캘린더에서 날짜를 골라 들어온 경우: 일정 종합 대신 팀원 개인 일정 */
-  const queryDateKeys = useMemo(
-    () => parsePracticeDateKeys(searchParams),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [searchParams.toString()],
-  );
-  const dateMode = queryDateKeys.length > 0;
-
-  const detailQuery = useTeamDetailQuery(teamId);
-  const fetchedTeam = detailQuery.data?.team ?? null;
-  const forbidden =
-    !teamId ||
-    detailQuery.isError ||
-    (detailQuery.isSuccess && !isTeamLeader(fetchedTeam, user?._id));
-  const team = forbidden ? null : fetchedTeam;
-  const memberSchedules = detailQuery.data?.memberSchedules ?? NO_ITEMS;
+  const teamQuery = useTeamQuery(teamId);
+  const fetchedTeam = teamQuery.data ?? null;
+  const team = isTeamLeader(fetchedTeam, user?._id) ? fetchedTeam : null;
 
   // 기존 연습·일정 종합은 못 불러와도 페이지는 쓸 수 있게 둔다
   const practicesQuery = useTeamPracticesQuery(teamId, { enabled: Boolean(team) });
@@ -179,10 +163,12 @@ const TeamPracticeCreate = () => {
       ...polls.filter((item) => !isPollActive(item)),
     ];
   }, [pollsQuery.data]);
+  // 연습 · 일정 종합은 처음 받을 때만 기다린다. 실패한 뒤 다시 받는 동안 화면을 내리면 고른 시간이 지워진다
+  const firstLoad = (query) => query.isPending && !query.errorUpdatedAt;
   const loading =
     Boolean(teamId) &&
-    (detailQuery.isPending ||
-      (Boolean(team) && (practicesQuery.isPending || pollsQuery.isPending)));
+    (teamQuery.isPending ||
+      (Boolean(team) && (firstLoad(practicesQuery) || firstLoad(pollsQuery))));
 
   /** 고른 일정 종합 id. null = 아직 안 정함 → 전체 선택 */
   const [pickedPollIds, setSelectedPollIds] = useState(null);
@@ -194,15 +180,13 @@ const TeamPracticeCreate = () => {
   const [pollCache, setPollCache] = useState({});
   const [selectedEntries, setSelectedEntries] = useState([]);
   const [manualEntries, setManualEntries] = useState([]);
+  /** 여러 개를 만들다 중간에 실패했을 때 이미 만들어진 것 [{ date, time }] */
+  const [createdPractices, setCreatedPractices] = useState(NO_ITEMS);
   const [submitting, setSubmitting] = useState(false);
 
   // 고른 일정 종합 중 아직 응답을 안 불러온 것만 가져온다
-  const activePollIds = useMemo(
-    () => (dateMode ? [] : (selectedPollIds ?? [])),
-    [dateMode, selectedPollIds],
-  );
   useEffect(() => {
-    const missing = activePollIds.filter((id) => !(id in pollCache));
+    const missing = selectedPollIds.filter((id) => !(id in pollCache));
     if (missing.length === 0) return;
     let cancelled = false;
     void Promise.all(
@@ -228,23 +212,26 @@ const TeamPracticeCreate = () => {
     return () => {
       cancelled = true;
     };
-  }, [activePollIds, pollCache, teamId]);
+  }, [selectedPollIds, pollCache, teamId]);
 
-  const pollsLoading = activePollIds.some((id) => !(id in pollCache));
+  const pollsLoading = selectedPollIds.some((id) => !(id in pollCache));
   const selectedPolls = useMemo(
-    () => activePollIds.map((id) => pollCache[id]).filter(Boolean),
-    [activePollIds, pollCache],
+    () => selectedPollIds.map((id) => pollCache[id]).filter(Boolean),
+    [selectedPollIds, pollCache],
+  );
+  const teamMemberIds = useMemo(
+    () =>
+      (Array.isArray(team?.members) ? team.members : []).map((member) =>
+        String(member?._id ?? member),
+      ),
+    [team?.members],
   );
   const pollGrid = useMemo(
-    () => mergePracticeGridData(selectedPolls),
-    [selectedPolls],
+    () => mergePracticeGridData(selectedPolls, teamMemberIds),
+    [selectedPolls, teamMemberIds],
   );
 
-  const dateKeys = dateMode
-    ? queryDateKeys
-    : pollGrid
-      ? pollGrid.dateKeys
-      : NO_DATES;
+  const dateKeys = pollGrid?.dateKeys ?? NO_DATES;
 
   const togglePoll = (id) => {
     setSelectedPollIds((prev) => {
@@ -253,28 +240,10 @@ const TeamPracticeCreate = () => {
     });
   };
   const allSelected =
-    teamPolls.length > 0 && (selectedPollIds ?? []).length === teamPolls.length;
-
-  const teamMemberIds = useMemo(
-    () =>
-      (Array.isArray(team?.members) ? team.members : []).map((member) =>
-        String(member?._id ?? member),
-      ),
-    [team?.members],
-  );
+    teamPolls.length > 0 && selectedPollIds.length === teamPolls.length;
 
   // 매 렌더 새 배열이면 그리드 선택 계산 → onSelectionChange → 재렌더가 무한 반복된다
   const leaderIds = useMemo(() => (team ? getTeamLeaderIds(team) : []), [team]);
-
-  const memberIds = pollGrid && !dateMode ? pollGrid.memberIds : teamMemberIds;
-  const gridMembers =
-    pollGrid && !dateMode
-      ? pollGrid.members
-      : Array.isArray(team?.members)
-        ? team.members
-        : [];
-  const gridSchedules =
-    pollGrid && !dateMode ? pollGrid.memberSchedules : memberSchedules;
 
   const guestNameById = useMemo(
     () =>
@@ -287,8 +256,8 @@ const TeamPracticeCreate = () => {
   );
 
   const bookedByDate = useMemo(
-    () => buildBookedHoursByDate(practices, dateKeys),
-    [practices, dateKeys],
+    () => buildBookedHoursByDate([...practices, ...createdPractices], dateKeys),
+    [practices, createdPractices, dateKeys],
   );
 
   /** ?pick=YYYY-MM-DD:14-17 → 14,15,16시 선택 */
@@ -323,6 +292,8 @@ const TeamPracticeCreate = () => {
     if (!team || totalCount === 0 || submitting) return;
 
     setSubmitting(true);
+    const created = [];
+    const createdManualIds = new Set();
     try {
       for (const entry of selectedEntries) {
         // 게스트(계정 없는 응답자)는 멤버 id 대신 이름으로 따로 저장
@@ -347,10 +318,11 @@ const TeamPracticeCreate = () => {
             })),
             place: "미확정",
             guestNames,
-            pollId: dateMode ? null : pollIdForDate(entry.dateKey),
+            pollId: pollIdForDate(entry.dateKey),
           },
           { withCredentials: true },
         );
+        created.push({ date: entry.dateKey, time: entry.time });
       }
       // 직접 입력: 팀원 전체 참석으로 만든다 (곡장·부곡장은 서버가 항상 포함)
       for (const entry of manualEntries) {
@@ -359,12 +331,13 @@ const TeamPracticeCreate = () => {
         for (let hour = entry.startHour; hour <= entry.endHour; hour += 1) {
           memberByHour.push({ hour, time: formatHourRangeLabel(hour, hour), members });
         }
+        const time = formatHourRangeLabel(entry.startHour, entry.endHour);
         await apiClient.post(
           "/api/practice/create",
           {
             teamId,
             date: entry.dateKey,
-            time: formatHourRangeLabel(entry.startHour, entry.endHour),
+            time,
             members,
             memberByHour,
             place: "미확정",
@@ -373,6 +346,8 @@ const TeamPracticeCreate = () => {
           },
           { withCredentials: true },
         );
+        created.push({ date: entry.dateKey, time });
+        createdManualIds.add(entry.id);
       }
       await modal(
         totalCount === 1
@@ -382,7 +357,16 @@ const TeamPracticeCreate = () => {
       invalidateTeams();
       nav(`/club/team/${teamId}`, { replace: true });
     } catch (error) {
-      await modal(error.response?.data?.message ?? "연습 생성에 실패했습니다.");
+      // 이미 만들어진 것은 고른 목록에서 빼서, 다시 눌러도 두 번 만들지 않는다
+      setCreatedPractices((prev) => [...prev, ...created]);
+      setManualEntries((prev) => prev.filter((entry) => !createdManualIds.has(entry.id)));
+      invalidateTeams();
+      const reason = error.response?.data?.message;
+      await modal(
+        created.length > 0
+          ? `연습 ${totalCount}개 중 ${created.length}개만 만들었어요.\n${reason ?? "남은 연습은 다시 시도해 주세요."}`
+          : (reason ?? "연습 생성에 실패했습니다."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -407,20 +391,28 @@ const TeamPracticeCreate = () => {
     );
   }
 
-  if (forbidden || !team) {
+  if (!team) {
     return (
       <div className="teamPage teamPage--practiceCreate">
         {backButton("팀으로")}
-        <p className="teamPage__intro">연습을 생성할 권한이 없습니다.</p>
+        {teamQuery.isLoadingError ? (
+          <TeamLoadError
+            message="팀을 불러오지 못했어요"
+            onRetry={() => void teamQuery.refetch()}
+            retrying={teamQuery.isFetching}
+          />
+        ) : (
+          <p className="teamPage__intro">연습을 생성할 권한이 없습니다.</p>
+        )}
       </div>
     );
   }
 
   const accent = toVisibleTeamColor(team.teamColor);
-  const failedCount = activePollIds.filter((id) => pollCache[id] === false).length;
+  const failedCount = selectedPollIds.filter((id) => pollCache[id] === false).length;
 
   let emptyMain = null;
-  if (!dateMode && dateKeys.length === 0) {
+  if (dateKeys.length === 0) {
     emptyMain = pollsLoading ? (
       <ClubPageSkeleton variant="grid" />
     ) : (
@@ -443,17 +435,14 @@ const TeamPracticeCreate = () => {
 
       <header className="practiceCreate__head">
         <h1 className="practiceCreate__title">연습 추가</h1>
-        {dateMode ? (
-          <p className="practiceCreate__sub">{formatPracticeDatesSummary(dateKeys)}</p>
-        ) : null}
       </header>
 
       {/* 시간 가져올 일정 종합: 여러 개 고르면 한 표로 합친다 (기본 전체 선택) */}
-      {!dateMode && teamPolls.length > 0 ? (
+      {teamPolls.length > 0 ? (
         <div className="practiceCreate__sourcesWrap">
           <div className="practiceCreate__sourcesHead">
             <span className="practiceCreate__sourcesLabel">
-              일정 종합 {(selectedPollIds ?? []).length}/{teamPolls.length}
+              일정 종합 {selectedPollIds.length}/{teamPolls.length}
             </span>
             <button
               type="button"
@@ -467,7 +456,7 @@ const TeamPracticeCreate = () => {
           </div>
           <div className="practiceCreate__sources" role="group" aria-label="일정 종합 고르기">
             {teamPolls.map((item) => {
-              const on = (selectedPollIds ?? []).includes(item._id);
+              const on = selectedPollIds.includes(item._id);
               const active = isPollActive(item);
               return (
                 <button
@@ -504,14 +493,14 @@ const TeamPracticeCreate = () => {
       ) : null}
 
       <TeamPracticeAvailabilityGrid
-        key={dateMode ? queryDateKeys.join(",") : activePollIds.join(",")}
+        key={selectedPollIds.join(",")}
         dateKeys={dateKeys}
-        memberIds={memberIds}
-        members={gridMembers}
-        memberSchedules={gridSchedules}
+        memberIds={pollGrid?.memberIds ?? NO_ITEMS}
+        members={pollGrid?.members ?? NO_ITEMS}
+        memberSchedules={pollGrid?.memberSchedules ?? NO_ITEMS}
         leaderIds={leaderIds}
         onSelectionChange={handleSelectionChange}
-        hours={pollGrid && !dateMode ? pollGrid.hours : null}
+        hours={pollGrid?.hours ?? null}
         initialSelection={initialSelection}
         bookedByDate={bookedByDate}
         manualEntries={manualEntries}

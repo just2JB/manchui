@@ -8,14 +8,10 @@ import apiClient from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
+import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset } from "./adminPractices";
+import { toCsv } from "./sheetCells";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
-const UNSET = "미확정";
-
-const isUnset = (place) => {
-  const value = String(place ?? "").trim();
-  return !value || value === UNSET;
-};
 
 const won = (value) =>
   value == null ? "—" : `${Math.round(value).toLocaleString("ko-KR")}원`;
@@ -48,16 +44,6 @@ function formatAssignedAt(raw) {
   if (Number.isNaN(date.getTime())) return "";
   const pad = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** CSV 칸: 쉼표·따옴표·줄바꿈이 있으면 따옴표로 감싼다 */
-function csvCell(value) {
-  const text = String(value ?? "");
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function toCsv(rows) {
-  return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
 }
 
 function summarize(rows, keyOf) {
@@ -210,10 +196,11 @@ function RateEditor({ placeNames, rates, onSaved }) {
   );
 }
 
-/** 금액 칸: 누르면 이 연습만 금액 직접 입력, 비우고 저장하면 자동 계산으로 */
+/** 금액 칸: 누르면 이 연습만 금액 직접 입력, 비우고 저장하면 자동 계산으로 (onSave → 저장됐는지) */
 function CostCell({ row, onSave }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
 
   if (!editing) {
     return (
@@ -247,9 +234,12 @@ function CostCell({ row, onSave }) {
     );
   }
 
-  const commit = (value) => {
-    setEditing(false);
-    onSave(value === "" ? null : Number(value));
+  const commit = async (value) => {
+    if (saving) return;
+    setSaving(true);
+    const saved = await onSave(value === "" ? null : Number(value));
+    setSaving(false);
+    if (saved) setEditing(false);
   };
 
   return (
@@ -259,13 +249,14 @@ function CostCell({ row, onSave }) {
         inputMode="numeric"
         className="aRate__input"
         value={draft}
+        readOnly={saving}
         autoFocus
         onChange={(event) =>
           setDraft(event.target.value.replace(/[^0-9]/g, "").slice(0, 8))
         }
         onKeyDown={(event) => {
-          if (event.key === "Enter") commit(draft);
-          if (event.key === "Escape") setEditing(false);
+          if (event.key === "Enter") void commit(draft);
+          if (event.key === "Escape" && !saving) setEditing(false);
         }}
         placeholder={row.autoCost != null ? String(row.autoCost) : "금액"}
         aria-label="이 연습 금액"
@@ -273,7 +264,8 @@ function CostCell({ row, onSave }) {
       <button
         type="button"
         className="aRecord__costOk"
-        onClick={() => commit(draft)}
+        onClick={() => void commit(draft)}
+        disabled={saving}
       >
         {draft === "" ? "자동" : "저장"}
       </button>
@@ -458,15 +450,18 @@ const AdminPracticeRecords = ({
     });
   };
 
+  /** 금액 저장 → 저장됐는지 */
   const saveCost = async (id, cost) => {
     try {
       const res = await apiClient.post(
         "/api/team/admin/practices/cost",
         { practiceIds: [id], cost },
       );
-      onCostSaved([id], res.data?.placeCost ?? null);
+      await onCostSaved([id], res.data?.placeCost ?? null);
+      return true;
     } catch (err) {
       await modal(err.response?.data?.message || "금액을 저장하지 못했습니다.");
+      return false;
     }
   };
 
@@ -791,8 +786,8 @@ const AdminPracticeRecords = ({
                           }
                           busy={assignBusy}
                           onSave={async (place) => {
-                            await onAssignPlace?.(row.id, place);
-                            setEditingPlaceId(null);
+                            if (await onAssignPlace(row.id, place))
+                              setEditingPlaceId(null);
                           }}
                           onCancel={() => setEditingPlaceId(null)}
                         />
@@ -824,7 +819,7 @@ const AdminPracticeRecords = ({
                     <td className="aRecord__num">
                       <CostCell
                         row={row}
-                        onSave={(cost) => void saveCost(row.id, cost)}
+                        onSave={(cost) => saveCost(row.id, cost)}
                       />
                     </td>
                     <td className="aRecord__muted">

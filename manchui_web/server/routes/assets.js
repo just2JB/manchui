@@ -17,6 +17,8 @@ const { choreographyAccess, isExecutive } = require("../utils/choreographyAccess
 const requireAuth = require("../middleware/requireAuth");
 const requireExecutive = require("../middleware/requireExecutive");
 const { isTeamLeader } = require("../utils/teamRoles");
+const { isTeamMember } = require("../utils/choreography");
+const { deleteAssets } = require("../utils/teamAssets");
 const path = require("path");
 const storage = require("../services/storage");
 const {
@@ -50,11 +52,6 @@ const MAX_PENDING_PER_USER = 5;
 const MAX_CHOREO_AUDIO_FILES = 5;
 
 const isId = (id) => mongoose.isValidObjectId(id);
-
-function isTeamMember(team, userId) {
-  if (!team || !userId) return false;
-  return (team.members || []).some((member) => String(member) === String(userId));
-}
 
 function serializeAsset(asset) {
   return {
@@ -424,15 +421,8 @@ router.delete("/:id", requireAuth, async (req, res) => {
     }
     if (!(await checkAssetAccess(req, res, asset, "edit"))) return;
 
-    asset.status = "deleted";
-    asset.deletedAt = new Date();
-    await asset.save();
-    // 저장소 삭제가 실패해도 목록에서는 빠진다. 남은 파일은 정리 스크립트로 지운다.
-    if (storage.isStorageConfigured()) {
-      await storage.deleteObject(asset.objectKey).catch((err) => {
-        console.error("Storage delete failed:", asset.objectKey, err?.name);
-      });
-    }
+    // 저장소 삭제가 실패해도 목록에서는 빠진다. 남은 파일은 나중에 다시 지운다
+    await deleteAssets({ _id: asset._id });
     res.json({ message: "삭제했어요." });
   } catch (err) {
     console.error(err);

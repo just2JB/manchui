@@ -1,4 +1,4 @@
-import { normalizeDateKey, WEEK_LABELS } from "./teamCalendarUtils";
+import { normalizeDateKey, WEEK_LABELS } from "./teamCalendarUtils.js";
 
 export const PRACTICE_DAWN_HOUR_START = 0;
 export const PRACTICE_DAWN_HOUR_END = 7;
@@ -357,6 +357,16 @@ export function clearHourRange(hours, startHour, endHour) {
     remove.add(hour);
   }
   return list.filter((hour) => !remove.has(hour));
+}
+
+/** 고른 시간에서 이미 잡힌 연습 시간을 뺀다 → { [dateKey]: hours } (남은 게 없는 날은 빠진다) */
+export function withoutBookedHours(selectionByDate, bookedByDate) {
+  const next = {};
+  for (const [dateKey, hours] of Object.entries(selectionByDate ?? {})) {
+    const free = hours.filter((hour) => !bookedByDate?.[dateKey]?.[hour]);
+    if (free.length > 0) next[dateKey] = free;
+  }
+  return next;
 }
 
 export function getHoursInRange(startHour, endHour) {

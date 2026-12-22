@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { patchRecommendationInLists } from "../../../queries/useClubQueries";
+import {
+  patchRecommendationInLists,
+  useInvalidateClubRecommendations,
+} from "../../../queries/useClubQueries";
 import apiClient, { serverUrl } from "../../../api/apiClient";
 import { clubKeys } from "../../../queries/clubQueryKeys";
 import RecommendCardThumb from "./RecommendCardThumb";
@@ -77,7 +80,8 @@ const RecommendDetail = () => {
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
   const manageMenuRef = useRef(null);
 
-  const load = useCallback(async () => {
+  /** signal: 다른 글로 넘어가면 끊긴다. 늦게 온 이전 글의 응답이 지금 글을 덮어쓰지 않게 */
+  const load = useCallback(async (signal) => {
     if (!serverUrl || !id) {
       setLoading(false);
       setError("잘못된 경로입니다.");
@@ -91,7 +95,9 @@ const RecommendDetail = () => {
     try {
       const res = await apiClient.get(`/api/recommendations/${id}`, {
         withCredentials: true,
+        signal,
       });
+      if (signal.aborted) return;
       const it = res.data?.item;
       if (!it) {
         setError("추천을 찾을 수 없습니다.");
@@ -101,16 +107,21 @@ const RecommendDetail = () => {
       setItem(it);
       if (switching) window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
+      if (signal.aborted) return;
       setItem(null);
       setError(e?.response?.data?.message || "추천을 불러오지 못했습니다.");
     } finally {
-      setLoading(false);
-      setSwitching(false);
+      if (!signal.aborted) {
+        setLoading(false);
+        setSwitching(false);
+      }
     }
   }, [id]);
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   useEffect(() => {
@@ -136,10 +147,26 @@ const RecommendDetail = () => {
   }, [manageMenuOpen]);
 
   const queryClient = useQueryClient();
-  /** 상세에서 누른 좋아요 · 스크랩도 목록 캐시에 같이 반영 */
-  const patchItem = (patch) => {
-    setItem((prev) => (prev ? { ...prev, ...patch } : prev));
-    if (id) patchRecommendationInLists(queryClient, id, patch);
+  const invalidateRecommendations = useInvalidateClubRecommendations();
+  /** 상세에서 누른 좋아요 · 스크랩도 목록 캐시에 같이 반영. 응답이 오기 전에 다른 글로 넘어갔으면 화면은 그대로 둔다 */
+  const patchItem = (targetId, patch) => {
+    setItem((prev) => (prev?._id === targetId ? { ...prev, ...patch } : prev));
+    patchRecommendationInLists(queryClient, targetId, patch);
+  };
+  /** 지운 글을 목록 캐시에서 바로 빼고, 다음에 열 때 새로 받게 한다 */
+  const removeFromLists = (targetId) => {
+    queryClient.setQueriesData({ queryKey: [...clubKeys.all, "recommendations"] }, (old) =>
+      old?.pages
+        ? {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              items: page.items.filter((it) => it._id !== targetId),
+            })),
+          }
+        : old,
+    );
+    invalidateRecommendations();
   };
 
   const handleToggleLike = async () => {
@@ -150,7 +177,7 @@ const RecommendDetail = () => {
     if (!item?._id) return;
     const snapshot = reactionSnapshot(item);
     const optimistic = optimisticLikePatch(item);
-    patchItem(optimistic);
+    patchItem(item._id, optimistic);
     setBusyAction("like");
     try {
       const res = await apiClient.post(
@@ -158,9 +185,9 @@ const RecommendDetail = () => {
         {},
         { withCredentials: true },
       );
-      patchItem(likePatchFromResponse(res, { ...item, ...optimistic }));
+      patchItem(item._id, likePatchFromResponse(res, { ...item, ...optimistic }));
     } catch (e) {
-      patchItem({
+      patchItem(item._id, {
         likedByMe: snapshot.likedByMe,
         likeCount: snapshot.likeCount,
       });
@@ -178,7 +205,7 @@ const RecommendDetail = () => {
     if (!item?._id) return;
     const snapshot = reactionSnapshot(item);
     const optimistic = optimisticScrapPatch(item);
-    patchItem(optimistic);
+    patchItem(item._id, optimistic);
     setBusyAction("scrap");
     try {
       const res = await apiClient.post(
@@ -186,9 +213,9 @@ const RecommendDetail = () => {
         {},
         { withCredentials: true },
       );
-      patchItem(scrapPatchFromResponse(res, { ...item, ...optimistic }));
+      patchItem(item._id, scrapPatchFromResponse(res, { ...item, ...optimistic }));
     } catch (e) {
-      patchItem({
+      patchItem(item._id, {
         scrapedByMe: snapshot.scrapedByMe,
         scrapCount: snapshot.scrapCount,
       });
@@ -205,7 +232,9 @@ const RecommendDetail = () => {
       await apiClient.delete(`/api/recommendations/${item._id}`, {
         withCredentials: true,
       });
-      nav("/club/recommend");
+      removeFromLists(item._id);
+      // 뒤로 가기로 지운 글에 돌아가지 않게 이 자리를 목록으로 바꾼다
+      nav("/club/recommend", { replace: true });
     } catch (e) {
       await modal(e?.response?.data?.message || "삭제에 실패했습니다.");
     }

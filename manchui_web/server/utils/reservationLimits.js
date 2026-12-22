@@ -2,6 +2,7 @@ const Setting = require("../models/Setting");
 const User = require("../models/User");
 const Reservation = require("../models/Reservation");
 const { isPastReservationEnd } = require("./reservationRetention");
+const { todayKeyKst } = require("./scheduleDate");
 
 const DEFAULT_RESERVATION_LIMIT = 3;
 const MIN_LIMIT = 0;
@@ -21,17 +22,18 @@ function clampLimit(n) {
   return Math.min(MAX_LIMIT, Math.max(MIN_LIMIT, x));
 }
 
-/** 기본값 설정용: 0~99 정수만 허용 */
+/** 입력값용: 0~99 정수만 허용. 빈 값·소수·범위 밖은 고쳐 쓰지 않고 null */
 function parseRequiredLimit(value) {
-  const parsed = clampLimit(value);
-  if (parsed === null) return null;
-  return parsed;
+  const n =
+    typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  if (!Number.isInteger(n) || n < MIN_LIMIT || n > MAX_LIMIT) return null;
+  return n;
 }
 
 /** 사용자별 null/빈 값 = 기본값 사용 */
 function parseOptionalUserLimit(value) {
   if (value === null || value === undefined || value === "") return null;
-  return clampLimit(value);
+  return parseRequiredLimit(value);
 }
 
 async function getDefaultReservationLimit() {
@@ -72,6 +74,7 @@ async function countGeneralReservations(userId) {
   const list = await Reservation.find({
     userId,
     bookingType: { $ne: "admin" },
+    date: { $gte: todayKeyKst() },
   })
     .select("date time")
     .lean();
@@ -94,9 +97,9 @@ async function assertCanCreateGeneralReservation(userId) {
   return { ok: true, limit, count };
 }
 
-async function getQuotaForUser(userId) {
-  const limit = await resolveUserReservationLimit(userId);
-  const count = await countGeneralReservations(userId);
+/** @param {number} count 이미 읽어 둔, 아직 종료되지 않은 일반 예약 건수 */
+async function getQuotaForUser(userId, count) {
+  const defaultLimit = await getDefaultReservationLimit();
   const user = await User.findById(userId).select("reservationLimit").lean();
   const customLimit =
     user &&
@@ -105,7 +108,7 @@ async function getQuotaForUser(userId) {
       ? clampLimit(user.reservationLimit)
       : null;
   return {
-    limit,
+    limit: customLimit ?? defaultLimit,
     count,
     customLimit,
     usesDefault: customLimit === null,
@@ -121,6 +124,7 @@ async function buildAdminLimitsPayload() {
 
   const generalReservations = await Reservation.find({
     bookingType: { $ne: "admin" },
+    date: { $gte: todayKeyKst() },
   })
     .select("userId date time")
     .lean();

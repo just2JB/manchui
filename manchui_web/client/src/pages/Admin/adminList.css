@@ -113,24 +113,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.aList__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.aList__title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.aList__title span {
-  margin-left: 4px;
-  color: var(--text-more, #9a9a9a);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
 .aList__tabs {
   display: flex;
   gap: 4px;

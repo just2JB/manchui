@@ -40,5 +40,8 @@ const reservationSchema = new mongoose.Schema({
   },
 });
 
+reservationSchema.index({ date: 1 });
+reservationSchema.index({ userId: 1, date: 1 });
+
 const Reservation = mongoose.model("Reservation", reservationSchema);
 module.exports = Reservation;

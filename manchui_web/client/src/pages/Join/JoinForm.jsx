@@ -516,6 +516,10 @@ const JoinForm = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     clearError(name);
+    if (name === "studentId") {
+      setFormData((prev) => ({ ...prev, studentId: value.replace(/\D/g, "").slice(0, 10) }));
+      return;
+    }
     if (name === "contact") {
       const digits = value.replace(/\D/g, "");
       const looksLikePhone = digits.length > 0 && digits[0] === "0" && /^\d+$/.test(digits);
@@ -713,10 +717,12 @@ const JoinForm = () => {
   /** 선택칸 하나 (누르면 선택창을 연다) */
   const SelectField = ({ field, className, label, value, column }) => (
     <div className={`${className} inputbox`}>
-      <label className={`label ${sheet === field ? "activeLabel" : ""}`}>{label}</label>
+      <label id={`join-${className}-label`} className={`label ${sheet === field ? "activeLabel" : ""}`}>{label}</label>
       <button
         type="button"
+        id={`join-${className}`}
         className={`select ${value ? "" : "select--empty"}`}
+        aria-labelledby={`join-${className}-label join-${className}`}
         aria-expanded={sheet === field}
         onClick={() => {
           if (sheet === field) {

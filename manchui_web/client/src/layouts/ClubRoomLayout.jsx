@@ -11,6 +11,7 @@ import PreparingPage from "./PreparingPage";
 import { useAppSettings } from "../context/AppSettingsContext";
 import { useAuth } from "../context/AuthContext";
 import InstallAppNotice from "../components/InstallAppNotice/InstallAppNotice";
+import { loadTeamCardFonts } from "./teamCardFonts";
 
 /** 공개 예약 공유 링크만 어시스턴트 비활성화 시에도 표시 */
 function isReservationSharePath(pathname) {
@@ -71,11 +72,14 @@ const ClubRoomLayout = () => {
   /** 일정 종합 · 연습 생성 화면: 모바일 하단 탭바만 숨김 (PC 사이드바는 그대로) */
   const hideMobileTabBar = pollPage || isPracticeCreatePath(location.pathname);
 
+  // 공유 링크는 설정을 받지 않고 바로 연다. 단, 저장해 둔 값이 '준비 중'이면 이미 풀렸을 수 있어 새로 받는다
   useEffect(() => {
-    if (!shareOnly) {
+    if (!shareOnly || siteRestricted) {
       void ensureJoinConfigLoaded();
     }
-  }, [shareOnly, ensureJoinConfigLoaded]);
+  }, [shareOnly, siteRestricted, ensureJoinConfigLoaded]);
+
+  useEffect(loadTeamCardFonts, []);
 
   /** 홈과 같은 룩(clubLookNext.css)을 쓰는 페이지: body 에 표시해서 모달·시트(portal)까지 같이 바뀌게 한다 */
   const nextLook = !shareOnly && isNextLookPath(location.pathname);

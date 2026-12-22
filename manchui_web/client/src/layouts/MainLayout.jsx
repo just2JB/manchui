@@ -28,11 +28,16 @@ const MainLayout = () => {
     (p) => location.pathname === p || location.pathname.startsWith(p + "/"),
   );
 
+  // 어느 페이지로 들어와도 한 번은 새 설정을 받는다: 저장해 둔 '준비 중'이 공개 뒤에도 남지 않게.
+  // (못 받았으면 가입 쪽으로 갈 때 다시 받는다)
   useEffect(() => {
-    if (isJoinPath) {
-      void ensureJoinConfigLoaded();
-    }
+    void ensureJoinConfigLoaded();
   }, [isJoinPath, ensureJoinConfigLoaded]);
+
+  // 다른 공개 페이지로 먼저 들어왔어도 홈으로는 바로 넘어가게 미리 받아 둔다
+  useEffect(() => {
+    void import("../pages/MainPage/MainPage").catch(() => {});
+  }, []);
 
   const showPreparing =
     joinConfigLoaded && joinConfig.siteRestricted && !isJoinPath;

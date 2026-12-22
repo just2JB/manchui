@@ -13,6 +13,26 @@ const refreshTokenSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    /** 같은 기기에서 이어진 토큰 묶음. 로그아웃은 이 묶음만 지운다 (예전 토큰에는 없음) */
+    familyId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    /** 로그인 유지를 골랐는지. 아니면 브라우저를 닫을 때 끝난다 */
+    remember: {
+      type: Boolean,
+      default: true,
+    },
+    lastUsedAt: {
+      type: Date,
+      default: null,
+    },
+    /** 새 토큰으로 바꾼 시각. 응답을 못 받은 기기를 위해 바로 지우지 않고 남겨 둔다 */
+    rotatedAt: {
+      type: Date,
+      default: null,
+    },
     expiresAt: {
       type: Date,
       required: true,

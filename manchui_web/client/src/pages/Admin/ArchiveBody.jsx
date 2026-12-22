@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { IoAddOutline, IoTrashOutline } from "react-icons/io5";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
-import { DEFAULT_ICON, SECTION_ICONS, parseSections, serializeSections } from "./archiveSections.js";
+import { DEFAULT_ICON, SECTION_ICONS, bodyProblem, parseSections, serializeSections } from "./archiveSections.js";
 import { splitWikiLinks } from "./archiveGraphData.js";
 
 const Highlight = ({ text, query }) => {
@@ -60,6 +60,7 @@ const SectionEditor = ({ initial, value, onDraft, onSave, onCancel, onSplitNotic
   const areas = useRef([]);
   const busy = useRef(false);
   const text = serializeSections(sections);
+  const problem = bodyProblem(text);
 
   useEffect(() => { areas.current.forEach(autosize); }, [sections]);
   useEffect(() => {
@@ -99,10 +100,17 @@ const SectionEditor = ({ initial, value, onDraft, onSave, onCancel, onSplitNotic
     busy.current = true;
     setStatus("저장 중…");
     try { await action(); setStatus(""); return true; }
-    catch { setStatus("저장하지 못했어요. 작성한 내용은 유지됩니다. 다시 저장해 주세요."); return false; }
+    catch (err) {
+      const reason = err.response?.data?.message;
+      setStatus(reason ? `${reason} 작성한 내용은 그대로 있어요.` : "저장하지 못했어요. 작성한 내용은 유지됩니다. 다시 저장해 주세요.");
+      return false;
+    }
     finally { busy.current = false; }
   };
-  const save = () => (text === value ? onCancel() : run(() => onSave(text)));
+  const save = () => {
+    if (problem) return undefined;
+    return text === value ? onCancel() : run(() => onSave(text));
+  };
   const cancel = async () => {
     if (text !== value && !(await modal("저장하지 않은 수정 내용을 버릴까요?", "confirm"))) return;
     onCancel(true);
@@ -121,7 +129,7 @@ const SectionEditor = ({ initial, value, onDraft, onSave, onCancel, onSplitNotic
   return <div className="archiveBody archiveBody--editing">
     {sections.map((s, i) => {
       const area = <textarea ref={(el) => { areas.current[i] = el; }} className="archiveEditor__body"
-        aria-label={s.icon === null ? "머리말" : `섹션 ${i}`} maxLength={20000} value={s.text}
+        aria-label={s.icon === null ? "머리말" : `섹션 ${i}`} value={s.text}
         placeholder={s.icon === null ? "내용을 작성하세요…" : "섹션 내용…"}
         onChange={(e) => setText(i, e.target.value)} onKeyDown={keys} />;
       const tools = <div className="archiveSectionTools">
@@ -146,11 +154,11 @@ const SectionEditor = ({ initial, value, onDraft, onSave, onCancel, onSplitNotic
     })}
     <button type="button" className="archiveBody__add" onClick={addSection}><IoAddOutline aria-hidden />섹션 추가</button>
     <div className="archiveEditor__foot">
-      <span role="status">{status || (text !== value ? "저장하지 않은 변경사항 · Ctrl+Enter 저장 · Esc 취소" : "수정 중")}</span>
+      <span role="status">{problem || status || (text !== value ? "저장하지 않은 변경사항 · Ctrl+Enter 저장 · Esc 취소" : "수정 중")}</span>
       <div className="archiveEditor__actions">
         {onMergeNotice ? <button type="button" className="aList__btn" title={mergeLabel} onClick={() => void run(() => onMergeNotice(text))}>앞 항목과 합치기</button> : null}
         <button type="button" className="aList__btn" onClick={() => void cancel()}>취소</button>
-        <button type="button" className="aBar__save archiveEditor__saveBtn" onClick={() => void save()}>저장</button>
+        <button type="button" className="aBar__save archiveEditor__saveBtn" onClick={() => void save()} disabled={Boolean(problem)}>저장</button>
       </div>
     </div>
   </div>;

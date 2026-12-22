@@ -1,5 +1,5 @@
 import { useRefreshOnFocus } from "../../hooks/useRefreshOnFocus";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { createPortal } from "react-dom";
 import { IoCloseOutline, IoMapOutline } from "react-icons/io5";
@@ -252,10 +252,10 @@ const AdminReservation = () => {
       setAllReservations(Array.isArray(res.data) ? res.data : []);
     } catch (e) {
       console.error(e);
+      // 다시 받다 실패하면 이미 받아 둔 목록은 그대로 둔다
       setListError(
         e.response?.data?.message || "예약 목록을 불러오지 못했습니다.",
       );
-      setAllReservations([]);
     }
   }, []);
 
@@ -283,11 +283,12 @@ const AdminReservation = () => {
     [allReservations, now],
   );
 
-  const todayKey = useMemo(() => formatDateKey(new Date()), []);
-  const todayStart = useMemo(() => {
-    const n = new Date();
-    return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
-  }, []);
+  const todayKey = formatDateKey(now);
+  const todayStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
 
   const reservedOnSelected = useMemo(() => {
     if (!selectedDateKey) return new Set();
@@ -341,6 +342,18 @@ const AdminReservation = () => {
     }
   };
 
+  /** 화면을 켜 둔 채 날짜가 바뀌면 오늘을 보고 있었을 때만 새 오늘로 옮긴다 (일부러 연 지난 날은 그대로) */
+  const lastTodayKeyRef = useRef(todayKey);
+  useEffect(() => {
+    const lastTodayKey = lastTodayKeyRef.current;
+    lastTodayKeyRef.current = todayKey;
+    if (lastTodayKey !== todayKey && selectedDateKey === lastTodayKey) {
+      selectDate(todayKey);
+    }
+    // 날짜가 바뀐 순간에만 본다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayKey]);
+
   const isHourBlocked = (h) => {
     if (reservedOnSelected.has(h)) return true;
     if (selectedDateKey === todayKey) {
@@ -355,7 +368,8 @@ const AdminReservation = () => {
     if (!canCreateReservation) return;
     if (isHourBlocked(h)) return;
 
-    if (selectedHours.length === 0) {
+    // 고른 시간이 그새 지났거나 찼으면 그 칸은 다시 눌러 지울 수 없으니 새로 고른다
+    if (selectedHours.length === 0 || selectedHours.some(isHourBlocked)) {
       setSelectedHours([h]);
       return;
     }
@@ -436,6 +450,12 @@ const AdminReservation = () => {
       setHeadcount(1);
       await loadList();
     } catch (err) {
+      if (err.response?.status === 409) {
+        // 그새 찬 시간: 새로 받은 현황에서 다시 고르게 한다 (팀 이름 · 인원은 남겨 둔다)
+        setSheetOpen(false);
+        setSelectedHours([]);
+      }
+      void loadList();
       const msg =
         err.response?.data?.message || err.message || "예약에 실패했습니다.";
       await modal(msg, "alert");
@@ -456,6 +476,7 @@ const AdminReservation = () => {
       showToast("삭제했어요");
       await loadList();
     } catch (err) {
+      void loadList();
       const msg =
         err.response?.data?.message || err.message || "삭제에 실패했습니다.";
       await modal(msg, "alert");

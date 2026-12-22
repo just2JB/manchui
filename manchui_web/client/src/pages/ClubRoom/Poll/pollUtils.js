@@ -1,4 +1,4 @@
-import { normalizeDateKey, WEEK_LABELS } from "../Team/teamCalendarUtils";
+import { normalizeDateKey, WEEK_LABELS } from "../Team/teamCalendarUtils.js";
 
 export const POLL_DEFAULT_START_HOUR = 10;
 export const POLL_DEFAULT_END_HOUR = 24;
@@ -159,9 +159,14 @@ export function isGuestMemberId(memberId) {
 /**
  * 투표 응답을 TeamPracticeAvailabilityGrid 가 쓰는 형태
  * ({ userId, date, times[48] }) 로 바꾼다.
+ * 팀을 나간 사람의 응답은 뺀다 (teamMemberIds: 지금 팀원, 게스트는 그대로).
  */
-export function pollToPracticeGridData(poll) {
-  const respondents = getRespondents(poll);
+export function pollToPracticeGridData(poll, teamMemberIds) {
+  const teamMembers = new Set(teamMemberIds.map(String));
+  const respondents = getRespondents(poll).filter((response) => {
+    const id = getRespondentMemberId(response);
+    return isGuestMemberId(id) || teamMembers.has(id);
+  });
   const members = respondents.map((response) => ({
     _id: getRespondentMemberId(response),
     username:
@@ -263,8 +268,10 @@ export function storeGuestCredentials(pollId, creds) {
  * 여러 일정 종합을 한 표로 합친다 (연습 추가에서 다중 선택).
  * 날짜·시간대는 합집합, 같은 사람의 같은 날 응답은 가능 시간을 합친다.
  */
-export function mergePracticeGridData(polls) {
-  const grids = (Array.isArray(polls) ? polls : []).filter(Boolean).map(pollToPracticeGridData);
+export function mergePracticeGridData(polls, teamMemberIds) {
+  const grids = (Array.isArray(polls) ? polls : [])
+    .filter(Boolean)
+    .map((poll) => pollToPracticeGridData(poll, teamMemberIds));
   if (grids.length === 0) return null;
   if (grids.length === 1) return grids[0];
 

@@ -15,6 +15,9 @@ const {
   setUserReservationLimit,
 } = require("../utils/reservationLimits");
 const { validateTeamName } = require("../utils/reservationTeamName");
+const { validateDateAndHours } = require("../utils/reservationSlot");
+const { todayKeyKst } = require("../utils/scheduleDate");
+const { createSerialQueue } = require("../utils/serialQueue");
 const {
   isPastReservationEnd,
   isRetentionExpired,
@@ -23,13 +26,11 @@ const {
   purgeExpiredReservations,
 } = require("../utils/reservationRetention");
 
-const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-
-/** 서버 타임존과 무관하게 한국 날짜 기준 오늘 (YYYY-MM-DD) */
-function todayKeyKst() {
-  return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10);
-}
+/**
+ * 건수 · 겹침 확인과 저장을 한 예약씩 차례로 한다 (동시에 보내도 같은 시간에 두 건이 저장되지 않게).
+ * API 서버가 한 대라 프로세스 안에서 줄 세우는 것으로 충분하다. 여러 대로 늘리면 DB 쪽에서 막아야 한다.
+ */
+const runBooking = createSerialQueue();
 
 function getUserIdFromReq(req) {
   const token = getAccessToken(req);
@@ -42,8 +43,19 @@ function getUserIdFromReq(req) {
   }
 }
 
-async function purgePastReservations() {
-  return purgeExpiredReservations(Reservation);
+const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+let lastPurgeAt = 0;
+
+/** 보관 기간이 지난 예약 정리: 전체를 읽는 일이라 하루 한 번만 (응답에서는 매번 따로 거른다) */
+async function purgePastReservationsDaily() {
+  if (Date.now() - lastPurgeAt < PURGE_INTERVAL_MS) return;
+  lastPurgeAt = Date.now();
+  try {
+    await purgeExpiredReservations(Reservation);
+  } catch (error) {
+    lastPurgeAt = 0;
+    throw error;
+  }
 }
 
 async function hasReservedTimeOverlap(date, timeArray) {
@@ -57,32 +69,6 @@ async function hasReservedTimeOverlap(date, timeArray) {
     }
   }
   return false;
-}
-
-/**
- * 날짜·시간 형식 검증 (클라이언트 값을 그대로 믿지 않고 서버에서 한 번 더 확인)
- * @returns {{ ok: true, hours: number[] } | { ok: false, message: string }}
- */
-function validateDateAndHours(date, time) {
-  if (typeof date !== "string" || !DATE_KEY_RE.test(date)) {
-    return { ok: false, message: "날짜 형식이 올바르지 않습니다." };
-  }
-  if (date < todayKeyKst()) {
-    return { ok: false, message: "지난 날짜는 예약할 수 없습니다." };
-  }
-  if (!Array.isArray(time) || time.length === 0 || time.length > 24) {
-    return { ok: false, message: "예약할 시간을 선택해 주세요." };
-  }
-  const hours = [...new Set(time.map(Number))].sort((a, b) => a - b);
-  if (hours.some((h) => !Number.isInteger(h) || h < 0 || h > 23)) {
-    return { ok: false, message: "시간 형식이 올바르지 않습니다." };
-  }
-  for (let i = 1; i < hours.length; i++) {
-    if (hours[i] !== hours[i - 1] + 1) {
-      return { ok: false, message: "연속된 시간만 예약할 수 있습니다." };
-    }
-  }
-  return { ok: true, hours };
 }
 
 function parseHeadcount(headcount) {
@@ -126,30 +112,36 @@ async function createReservationHandler(req, res, bookingType) {
       return res.status(400).json({ message: "인원수는 1~99 사이로 입력해 주세요." });
     }
 
-    await purgePastReservations();
+    await purgePastReservationsDaily();
 
-    if (bookingType === "general") {
-      const quotaCheck = await assertCanCreateGeneralReservation(userId);
-      if (!quotaCheck.ok) {
-        return res.status(403).json({ message: quotaCheck.message });
+    const result = await runBooking(async () => {
+      if (bookingType === "general") {
+        const quotaCheck = await assertCanCreateGeneralReservation(userId);
+        if (!quotaCheck.ok) {
+          return { status: 403, message: quotaCheck.message };
+        }
       }
-    }
 
-    if (await hasReservedTimeOverlap(date, slot.hours)) {
-      return res
-        .status(409)
-        .json({ message: "해당 시간은 이미 예약 되었습니다." });
-    }
+      if (await hasReservedTimeOverlap(date, slot.hours)) {
+        return { status: 409, message: "해당 시간은 이미 예약 되었습니다." };
+      }
 
-    const reservation = new Reservation({
-      date,
-      teamName: team.name,
-      time: slot.hours,
-      userId,
-      headcount: hc,
-      bookingType,
+      const doc = new Reservation({
+        date,
+        teamName: team.name,
+        time: slot.hours,
+        userId,
+        headcount: hc,
+        bookingType,
+      });
+      await doc.save();
+      return { reservation: doc };
     });
-    await reservation.save();
+
+    const { reservation } = result;
+    if (!reservation) {
+      return res.status(result.status).json({ message: result.message });
+    }
     res.status(201).json({
       message: "예약이 완료되었습니다.",
       reservationId: reservation._id,
@@ -202,10 +194,12 @@ router.post("/admin/make", requireExecutive, async (req, res) => {
 
 router.get("/", async (req, res) => {
   try {
-    await purgePastReservations();
+    await purgePastReservationsDaily();
     const now = new Date();
     const list = filterActiveForUserDisplay(
-      await Reservation.find().populate("userId", "username").lean(),
+      await Reservation.find({ date: { $gte: todayKeyKst() } })
+        .populate("userId", "username")
+        .lean(),
       now,
     );
     res.json(sortByDateThenStart(list).map(toPublicReservation));
@@ -244,17 +238,18 @@ router.get("/mine", async (req, res) => {
     if (!userId) {
       return res.status(401).json({ message: "로그인이 필요합니다." });
     }
-    await purgePastReservations();
+    await purgePastReservationsDaily();
     const now = new Date();
     /** 일반 예약만: 종료 시각이 지난 건은 UI에 노출하지 않음 (DB에는 6개월 보관) */
     const list = filterActiveForUserDisplay(
       await Reservation.find({
         userId,
         bookingType: { $ne: "admin" },
+        date: { $gte: todayKeyKst() },
       }).lean(),
       now,
     );
-    const quota = await getQuotaForUser(userId);
+    const quota = await getQuotaForUser(userId, list.length);
     res.json({
       reservations: sortByDateThenStart(list),
       quota: {
@@ -272,7 +267,7 @@ router.get("/mine", async (req, res) => {
 /** 임원진: 예약 건수 제한(기본·회원별) 조회 */
 router.get("/admin/limits", requireExecutive, async (req, res) => {
   try {
-    await purgePastReservations();
+    await purgePastReservationsDaily();
     const payload = await buildAdminLimitsPayload();
     res.json(payload);
   } catch (error) {
@@ -335,7 +330,7 @@ router.patch("/admin/limits/users/:userId", requireExecutive, async (req, res) =
 /** 임원진: 전체 예약 목록 (예약자 정보 포함) */
 router.get("/admin/list", requireExecutive, async (req, res) => {
   try {
-    await purgePastReservations();
+    await purgePastReservationsDaily();
     const now = new Date();
     const raw = filterActiveForAdminDisplay(
       await Reservation.find()
@@ -352,7 +347,7 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
 /** 임원진: 보관 기간(예약 종료 후 6개월)이 지난 예약 일괄 삭제 */
 router.post("/admin/delete-past", requireExecutive, async (req, res) => {
   try {
-    const result = await purgePastReservations();
+    const result = await purgeExpiredReservations(Reservation);
     res.json({
       message: "처리되었습니다.",
       deletedCount: result.deletedCount,

@@ -3,17 +3,12 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const User = require("../models/User");
-const {
-  issueTokenPair,
-  setAuthCookies,
-  buildAuthResponse,
-  cookieOptions,
-  verifyAccessToken,
-} = require("../utils/tokens");
+const { sendLogin, cookieOptions, verifyAccessToken } = require("../utils/tokens");
 const { getAccessToken } = require("../utils/getToken");
 
 const requireAuth = require("../middleware/requireAuth");
 const { kakaoSignupLimiter } = require("../middleware/rateLimits");
+const { normalizeEmail } = require("./emailVerification");
 
 function getSignupSecret() {
   return process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
@@ -44,13 +39,14 @@ function safeFromPath(raw, fallback = "/club") {
 }
 
 /** → { state, nonce }. nonce 는 state 안에도 넣고, 시작한 브라우저의 쿠키에도 둔다 (콜백에서 둘을 맞춰 본다) */
-function signOAuthState({ fromPath, purpose = "kakao_oauth", userId }) {
+function signOAuthState({ fromPath, purpose = "kakao_oauth", userId, remember = true }) {
   const nonce = crypto.randomBytes(16).toString("hex");
   const state = jwt.sign(
     {
       purpose,
       nonce,
       from: safeFromPath(fromPath),
+      remember,
       ...(userId ? { userId: String(userId) } : {}),
     },
     getSignupSecret(),
@@ -69,9 +65,7 @@ function setOAuthNonce(res, nonce) {
 }
 
 function clearOAuthNonce(res) {
-  // eslint-disable-next-line no-unused-vars
-  const { maxAge, ...opts } = cookieOptions(0, OAUTH_NONCE_PATH);
-  res.clearCookie(OAUTH_NONCE_COOKIE, opts);
+  res.clearCookie(OAUTH_NONCE_COOKIE, cookieOptions(undefined, OAUTH_NONCE_PATH));
 }
 
 function oauthNonceMatches(req, nonce) {
@@ -172,9 +166,9 @@ async function findUserByEmail(email) {
   });
 }
 
-function signKakaoSignupToken({ kakaoId, email, nickname }) {
+function signKakaoSignupToken({ kakaoId, email, nickname, remember }) {
   return jwt.sign(
-    { purpose: "kakao_signup", kakaoId, email, nickname },
+    { purpose: "kakao_signup", kakaoId, email, nickname, remember },
     getSignupSecret(),
     { expiresIn: "5m" },
   );
@@ -188,11 +182,12 @@ function verifyKakaoSignupToken(token) {
   return decoded;
 }
 
-function signKakaoLoginTicket(userId) {
+function signKakaoLoginTicket(userId, remember) {
   return jwt.sign(
     {
       purpose: "kakao_login_ticket",
       userId: String(userId),
+      remember,
       nonce: crypto.randomBytes(12).toString("hex"),
     },
     getSignupSecret(),
@@ -205,7 +200,7 @@ function verifyKakaoLoginTicket(ticket) {
   if (decoded.purpose !== "kakao_login_ticket" || !decoded.userId) {
     throw new Error("Invalid login ticket");
   }
-  return decoded.userId;
+  return { userId: decoded.userId, remember: decoded.remember !== false };
 }
 
 async function exchangeKakaoCode(code) {
@@ -334,7 +329,7 @@ async function linkKakaoToUser(user, kakaoId, kakaoEmail) {
           "카카오 이메일로 가입된 다른 계정이 있어 이메일을 변경할 수 없습니다. 해당 계정으로 로그인해 주세요.";
         throw err;
       }
-      user.email = trimmedKakaoEmail;
+      user.email = normalizeEmail(trimmedKakaoEmail);
       emailUpdated = Boolean(currentEmail);
     }
   }
@@ -346,12 +341,12 @@ async function linkKakaoToUser(user, kakaoId, kakaoEmail) {
   return { user, emailUpdated, alreadyLinked: false };
 }
 
-async function loginExistingUser(res, user, fromPath) {
+async function loginExistingUser(res, user, fromPath, remember = true) {
   const clientUrl = getClientUrl();
   if (!clientUrl) {
     throw new Error("CLIENT_URL is not configured");
   }
-  const ticket = signKakaoLoginTicket(user._id);
+  const ticket = signKakaoLoginTicket(user._id, remember);
   const params = new URLSearchParams({
     from: fromPath || "/club",
     kakaoTicket: ticket,
@@ -374,7 +369,11 @@ router.get("/kakao", (req, res) => {
   }
 
   const from = typeof req.query.from === "string" ? req.query.from : "/club";
-  const { state, nonce } = signOAuthState({ fromPath: from, purpose: "kakao_oauth" });
+  const { state, nonce } = signOAuthState({
+    fromPath: from,
+    purpose: "kakao_oauth",
+    remember: req.query.remember !== "0",
+  });
 
   setOAuthNonce(res, nonce);
   return res.redirect(buildKakaoAuthorizeUrl(state));
@@ -388,8 +387,9 @@ router.post("/kakao/exchange", async (req, res) => {
     }
 
     let userId;
+    let remember;
     try {
-      userId = verifyKakaoLoginTicket(ticket);
+      ({ userId, remember } = verifyKakaoLoginTicket(ticket));
     } catch {
       return res.status(401).json({
         message: "카카오 로그인이 만료되었습니다. 다시 시도해 주세요.",
@@ -401,9 +401,7 @@ router.post("/kakao/exchange", async (req, res) => {
       return res.status(401).json({ message: "사용자를 찾을 수 없습니다." });
     }
 
-    const { accessToken, refreshToken } = await issueTokenPair(user);
-    setAuthCookies(res, accessToken, refreshToken);
-    res.json(buildAuthResponse(user, accessToken));
+    await sendLogin(res, user, { remember });
   } catch (error) {
     console.error("Kakao exchange error:", error.message);
     res.status(500).json({ message: "카카오 로그인 처리 중 오류가 발생했습니다." });
@@ -517,6 +515,7 @@ router.get("/kakao/callback", async (req, res) => {
     const nickname = extractKakaoNickname(profile);
 
     const fromPath = safeFromPath(statePayload.from);
+    const remember = statePayload.remember !== false;
 
     if (statePayload.purpose === "kakao_link") {
       const user = await User.findById(statePayload.userId);
@@ -562,7 +561,7 @@ router.get("/kakao/callback", async (req, res) => {
     try {
       const kakaoOwner = await resolveKakaoOAuthLogin(kakaoId, email);
       if (kakaoOwner) {
-        return loginExistingUser(res, kakaoOwner, fromPath);
+        return loginExistingUser(res, kakaoOwner, fromPath, remember);
       }
     } catch (loginErr) {
       return redirectWithError(
@@ -578,7 +577,7 @@ router.get("/kakao/callback", async (req, res) => {
       );
     }
 
-    const signupToken = signKakaoSignupToken({ kakaoId, email, nickname });
+    const signupToken = signKakaoSignupToken({ kakaoId, email, nickname, remember });
     const clientUrl = getClientUrl();
     const params = new URLSearchParams({
       kakaoSignup: "1",
@@ -614,6 +613,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
     }
 
     const { kakaoId, email, nickname: kakaoNickname } = payload;
+    const remember = payload.remember !== false;
     const finalUsername =
       (nickname || "").trim() ||
       (kakaoNickname || "").trim();
@@ -624,9 +624,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
 
     const existingKakao = await findUserByKakaoId(kakaoId);
     if (existingKakao) {
-      const { accessToken, refreshToken } = await issueTokenPair(existingKakao);
-      setAuthCookies(res, accessToken, refreshToken);
-      return res.json(buildAuthResponse(existingKakao, accessToken));
+      return await sendLogin(res, existingKakao, { remember });
     }
 
     const existingEmail = await findUserByEmail(email);
@@ -637,17 +635,13 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
           kakaoId,
           email,
         );
-        const { accessToken, refreshToken } = await issueTokenPair(linkedUser);
-        setAuthCookies(res, accessToken, refreshToken);
-        return res.json(buildAuthResponse(linkedUser, accessToken));
+        return await sendLogin(res, linkedUser, { remember });
       } catch (linkErr) {
         const owner = await findUserByKakaoId(kakaoId);
         if (owner) {
-          const { accessToken, refreshToken } = await issueTokenPair(owner);
-          setAuthCookies(res, accessToken, refreshToken);
-          return res.json(buildAuthResponse(owner, accessToken));
+          return await sendLogin(res, owner, { remember });
         }
-        return res.status(401).json({
+        return res.status(409).json({
           message: linkErr.message || "카카오 연동에 실패했습니다.",
         });
       }
@@ -657,7 +651,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
       Identification: Identification.trim(),
     });
     if (existingIdentification) {
-      return res.status(401).json({ message: "중복되는 아이디 입니다." });
+      return res.status(409).json({ message: "중복되는 아이디 입니다." });
     }
 
     const randomPassword = crypto.randomBytes(32).toString("hex");
@@ -666,7 +660,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
     const user = new User({
       username: finalUsername,
       Identification: Identification.trim(),
-      email,
+      email: normalizeEmail(email),
       password: hashedPassword,
       kakaoId,
       authProvider: "kakao",
@@ -674,9 +668,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
     });
     await user.save();
 
-    const { accessToken, refreshToken } = await issueTokenPair(user);
-    setAuthCookies(res, accessToken, refreshToken);
-    res.status(201).json(buildAuthResponse(user, accessToken));
+    await sendLogin(res, user, { remember, status: 201 });
   } catch (error) {
     console.error("Kakao complete-signup error:", error.message);
     res.status(500).json({ message: "회원가입 처리 중 오류가 발생했습니다." });

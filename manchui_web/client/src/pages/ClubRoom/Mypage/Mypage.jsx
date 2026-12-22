@@ -29,21 +29,8 @@ const Mypage = () => {
 
   const handleLogout = async () => {
     if (!(await manchuiModal("로그아웃 하시겠습니까?", "confirm"))) return;
-    let message = "로그아웃 되었습니다.";
-    try {
-      const res = await apiClient.post(
-        "/api/auth/logout",
-        {},
-        { withCredentials: true },
-      );
-      if (res?.data?.message) message = res.data.message;
-    } catch (e) {
-      console.log(e);
-    } finally {
-      await manchuiModal(message);
-      logout();
-      nav("/club");
-    }
+    await logout();
+    nav("/club");
   };
 
   return (

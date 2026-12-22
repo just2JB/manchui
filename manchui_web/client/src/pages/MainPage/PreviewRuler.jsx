@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { RULER_SCRIPT } from "./previewRulerScript";
 
 const WIDTH = 200;
-const PAGE =
-  '<script>const tell = () => parent.postMessage(innerWidth, "*"); addEventListener("resize", tell); tell();</script>';
+const PAGE = `<script>${RULER_SCRIPT}</script>`;
 /** 휴대폰이라고 말하지만 컴퓨터에서 돌고 있으면 개발자 도구의 휴대폰 보기다 */
 const isPhonePreview = () =>
   /Android|iPhone|iPad/.test(navigator.userAgent) && /^(Win|Mac|Linux x86)/.test(navigator.platform);

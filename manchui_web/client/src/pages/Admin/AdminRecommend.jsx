@@ -37,6 +37,8 @@ const AdminRecommend = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  /** 열었을 때 값 (달라졌으면 닫기 전에 묻는다) */
+  const [initialForm, setInitialForm] = useState(form);
   const [saving, setSaving] = useState(false);
 
   const loadMoreRef = useRef(null);
@@ -146,14 +148,23 @@ const AdminRecommend = () => {
     return () => observer.disconnect();
   }, [hasMore, loading, loadingMore, fetchPage, items.length]);
 
-  const openEdit = (it) => {
-    setEditingId(it._id);
-    setForm({
+  /** 고치던 내용이 있으면 버려도 되는지 묻는다 → 넘어가도 되는지 */
+  const confirmDiscard = async () =>
+    !formOpen ||
+    Object.keys(form).every((key) => form[key] === initialForm[key]) ||
+    (await modal("작성한 내용을 버릴까요?", "confirm"));
+
+  const openEdit = async (it) => {
+    if (saving || !(await confirmDiscard())) return;
+    const next = {
       title: it.title || "",
       videoUrl: it.videoUrl || "",
       body: it.body || "",
       tagLine: tagsToTagLine(it.tags),
-    });
+    };
+    setEditingId(it._id);
+    setForm(next);
+    setInitialForm(next);
     setFormOpen(true);
   };
 
@@ -161,6 +172,9 @@ const AdminRecommend = () => {
     setFormOpen(false);
     setEditingId(null);
     setForm(emptyForm());
+  };
+  const requestClose = async () => {
+    if (!saving && (await confirmDiscard())) closeForm();
   };
 
   const handleSubmit = async (e) => {
@@ -203,7 +217,7 @@ const AdminRecommend = () => {
     <AdminPanel
       title="추천 수정"
       sub={editing ? `${editing.authorName || "작성자 없음"} · 좋아요 ${editing.likeCount ?? 0}` : ""}
-      onClose={closeForm}
+      onClose={() => void requestClose()}
       footer={
         <>
           {editing ? (
@@ -331,7 +345,7 @@ const AdminRecommend = () => {
                           <button
                             type="button"
                             className="adminRecommend__mini"
-                            onClick={() => openEdit(it)}
+                            onClick={() => void openEdit(it)}
                           >
                             수정
                           </button>

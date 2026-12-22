@@ -32,7 +32,7 @@ function formatClock(ms) {
  * 박자 카운트 설정 모달 (부가기능). 탭: 박 맞추기(템포 + 첫 박) · 표시 · 소리(카운트 모양 · 소리)
  * beat: { enabled, onEnabled, bpm, offsetMs, canEdit, metronome, onMetronome, musicOff, onMusicOff,
  *         clickVolume, onClickVolume, onBpm, onMarkOne, onNudge, playing, onListen, onTapStop,
- *         assetId, timeMs, onSeek,
+ *         assetId, getSource, timeMs, onSeek,
  *         display, onDisplay, flashOne, onFlashOne, now, onAnalyze, analyzing, canAnalyze, message }
  */
 const BeatModal = ({ beat, onClose }) => {
@@ -313,6 +313,7 @@ const BeatModal = ({ beat, onClose }) => {
               </p>
               <BeatWave
                 assetId={beat.assetId}
+                getSource={beat.getSource}
                 grid={beat.grid}
                 onMoveBoundary={(i, atMs) => {
                   beat.onMoveSection(i, atMs);

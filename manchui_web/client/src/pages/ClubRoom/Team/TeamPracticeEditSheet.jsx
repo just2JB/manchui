@@ -42,14 +42,19 @@ const TeamPracticeEditSheet = ({
   onClose,
   onSaved,
   onDeleted,
+  /** 그 사이 다른 곳에서 장소가 바뀌어 저장하지 못했을 때 */
+  onConflict,
 }) => {
   const modal = useManchuiModal();
   const [place, setPlace] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (open && practice) setPlace(initialPlaceValue(practice.place));
+  }, [open, practice]);
+
+  useEffect(() => {
     if (!open || !practice) return undefined;
-    setPlace(initialPlaceValue(practice.place));
     const onKey = (event) => {
       if (event.key === "Escape" && !busy) onClose();
     };
@@ -75,34 +80,32 @@ const TeamPracticeEditSheet = ({
   const dateLabel = dateKey ? formatUpcomingPracticeDate(dateKey) : "—";
   const timeLabel = formatPracticeTimeDisplay(practice.time);
 
+  const placeChanged = place.trim() !== initialPlaceValue(practice.place);
+
   const handleSave = async () => {
-    if (busy || !practice._id) return;
+    if (busy || !practice._id || !placeChanged) return;
 
     const nextPlace = place.trim() || "미확정";
     setBusy(true);
     try {
-      await apiClient.post(
+      const res = await apiClient.post(
         "/api/practice/edit",
         {
           practiceId: practice._id,
-          time: practice.time,
-          members: practiceMemberIds(practice.members),
-          memberByHour: Array.isArray(practice.memberByHour)
-            ? practice.memberByHour
-            : [],
           place: nextPlace,
+          prevPlace: practice.place ?? "",
         },
         { withCredentials: true },
       );
       await modal("연습 정보를 저장했습니다.");
-      onSaved?.({
-        ...practice,
-        place: nextPlace,
-        date: practice.date ?? dateKey,
-      });
+      onSaved?.({ _id: practice._id, place: res.data?.place ?? nextPlace });
       onClose();
     } catch (error) {
       await modal(error.response?.data?.message ?? "연습 수정에 실패했습니다.");
+      if (error.response?.status === 409) {
+        onConflict?.();
+        onClose();
+      }
     } finally {
       setBusy(false);
     }
@@ -189,6 +192,7 @@ const TeamPracticeEditSheet = ({
                 }
               }}
               placeholder="비워 두면 미확정"
+              maxLength={40}
               autoComplete="off"
               disabled={busy}
             />
@@ -247,7 +251,7 @@ const TeamPracticeEditSheet = ({
               type="button"
               className="teamPracticeEdit__save"
               onClick={() => void handleSave()}
-              disabled={busy}
+              disabled={busy || !placeChanged}
             >
               {busy ? "저장 중…" : "저장"}
             </button>

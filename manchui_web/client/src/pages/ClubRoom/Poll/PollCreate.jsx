@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   IoChevronBack,
@@ -6,8 +6,8 @@ import {
   IoCheckmarkCircle,
   IoShareOutline,
 } from "react-icons/io5";
-import apiClient from "../../../api/apiClient";
 import { createPoll } from "../../../api/pollApi";
+import { useTeamQuery } from "../../../queries/useClubQueries";
 import { useAuth } from "../../../context/AuthContext";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import ClubPageSkeleton from "../ClubPageSkeleton";
@@ -17,6 +17,7 @@ import {
   parsePracticeDateKeys,
   WEEK_LABELS,
 } from "../Team/teamCalendarUtils";
+import TeamLoadError from "../Team/TeamLoadError";
 import { isTeamLeader } from "../Team/teamUtils";
 import {
   POLL_DEFAULT_END_HOUR,
@@ -51,9 +52,8 @@ const PollCreate = () => {
   const modal = useManchuiModal();
   const { user } = useAuth();
 
-  const [team, setTeam] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [forbidden, setForbidden] = useState(false);
+  const teamQuery = useTeamQuery(teamId);
+  const team = teamQuery.data ?? null;
 
   const todayKey = formatDateKey(new Date());
   const initialDates = useMemo(
@@ -71,29 +71,6 @@ const PollCreate = () => {
   const [endHour, setEndHour] = useState(POLL_DEFAULT_END_HOUR);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await apiClient.get(`/api/team/${teamId}`);
-        const nextTeam = res.data?.team ?? null;
-        if (cancelled) return;
-        if (!nextTeam || !isTeamLeader(nextTeam, user?._id)) {
-          setForbidden(true);
-        } else {
-          setTeam(nextTeam);
-        }
-      } catch {
-        if (!cancelled) setForbidden(true);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [teamId, user?._id]);
 
   const monthCells = useMemo(() => buildMonthGrid(viewMonth), [viewMonth]);
   const sortedDates = useMemo(() => [...selectedDates].sort(), [selectedDates]);
@@ -145,7 +122,7 @@ const PollCreate = () => {
     }
   };
 
-  if (loading) {
+  if (teamQuery.isPending) {
     return (
       <div className="teamPage">
         <button type="button" className="teamPage__back" onClick={() => nav(`/club/team/${teamId}`)}>
@@ -156,7 +133,7 @@ const PollCreate = () => {
     );
   }
 
-  if (forbidden || !team) {
+  if (!team || !isTeamLeader(team, user?._id)) {
     return (
       <div className="teamPage">
         <button
@@ -166,7 +143,15 @@ const PollCreate = () => {
         >
           ← 팀으로
         </button>
-        <p className="teamPage__intro">곡장·부곡장만 일정 종합을 만들 수 있습니다.</p>
+        {teamQuery.isLoadingError ? (
+          <TeamLoadError
+            message="팀을 불러오지 못했어요"
+            onRetry={() => void teamQuery.refetch()}
+            retrying={teamQuery.isFetching}
+          />
+        ) : (
+          <p className="teamPage__intro">곡장·부곡장만 일정 종합을 만들 수 있습니다.</p>
+        )}
       </div>
     );
   }

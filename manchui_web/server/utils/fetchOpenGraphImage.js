@@ -13,40 +13,35 @@ const MAX_REDIRECTS = 3;
 const DEFAULT_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
-/** 사설·루프백·링크로컬(클라우드 메타데이터 169.254.169.254 포함) 등 내부 주소인지 */
+/**
+ * 사설·루프백·링크로컬(클라우드 메타데이터 169.254.169.254 포함) 등 내부 주소 대역.
+ * IPv4 를 IPv6 로 적은 ::ffff:127.0.0.1 · ::ffff:7f00:1 은 BlockList 가 IPv4 대역으로 검사한다.
+ */
+const PRIVATE_RANGES = new net.BlockList();
+[
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 16],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 3],
+].forEach(([address, prefix]) => PRIVATE_RANGES.addSubnet(address, prefix, "ipv4"));
+[
+  ["::", 96], // :: · ::1 · IPv4 를 그대로 담은 옛 표기
+  ["64:ff9b::", 96], // IPv4 를 담은 주소 (NAT64)
+  ["2002::", 16], // IPv4 를 담은 주소 (6to4)
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8],
+].forEach(([address, prefix]) => PRIVATE_RANGES.addSubnet(address, prefix, "ipv6"));
+
 function isPrivateIp(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split(".").map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 192 && b === 0) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
-  }
-  if (net.isIPv6(ip)) {
-    const v = ip.toLowerCase();
-    const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateIp(mapped[1]);
-    return (
-      v === "::" ||
-      v === "::1" ||
-      v.startsWith("fc") ||
-      v.startsWith("fd") ||
-      v.startsWith("fe8") ||
-      v.startsWith("fe9") ||
-      v.startsWith("fea") ||
-      v.startsWith("feb") ||
-      v.startsWith("ff")
-    );
-  }
-  return true;
+  const family = net.isIP(ip);
+  return family === 0 || PRIVATE_RANGES.check(ip, family === 6 ? "ipv6" : "ipv4");
 }
 
 function hostnameOf(u) {
@@ -112,32 +107,62 @@ function decodeEntities(str) {
     .replace(/&amp;/g, "&");
 }
 
-/** <meta property|name="key" content="..."> (속성 순서 · 따옴표 종류 무관) */
-function readMeta(html, keys) {
-  const tags = html.match(/<meta\b[^>]*>/gi) || [];
-  for (const key of keys) {
-    for (const tag of tags) {
+/** 이보다 긴 meta 태그는 버린다 ('>' 가 빠진 깨진 문서) */
+const MAX_TAG_LENGTH = 4096;
+
+/**
+ * <meta property|name="key" content="..."> 를 모두 모은다 (속성 순서 · 따옴표 종류 무관).
+ * 앞에서부터 한 번만 훑는다: /<meta[^>]*>/ 로 찾으면 '>' 가 없는 문서에서
+ * '<meta' 마다 끝까지 다시 읽어, 큰 문서 하나에 서버가 멈춘다.
+ */
+function readMetaTags(html) {
+  const metas = [];
+  const open = /<meta\b/gi;
+  let found = open.exec(html);
+  while (found) {
+    const end = html.indexOf(">", found.index);
+    if (end < 0) break;
+    if (end - found.index < MAX_TAG_LENGTH) {
+      const tag = html.slice(found.index, end);
       const nameM = tag.match(/\b(?:property|name|itemprop)\s*=\s*(["'])(.*?)\1/i);
-      if (!nameM || nameM[2].trim().toLowerCase() !== key) continue;
-      const contentM = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
-      const value = contentM ? decodeEntities(contentM[2]).trim() : "";
+      const contentM = nameM && tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
+      if (contentM) metas.push({ key: nameM[2].trim().toLowerCase(), content: contentM[2] });
+    }
+    open.lastIndex = end + 1;
+    found = open.exec(html);
+  }
+  return metas;
+}
+
+/** keys 순서대로 처음 나오는 값 */
+function pickMeta(metas, keys) {
+  for (const key of keys) {
+    for (const meta of metas) {
+      const value = meta.key === key ? decodeEntities(meta.content).trim() : "";
       if (value) return value;
     }
   }
   return null;
 }
 
-function extractOgImage(html) {
-  if (!html || typeof html !== "string") return null;
-  return readMeta(html, ["og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"]);
+/** <title> 안의 글. 여는 태그와 닫는 태그를 한 번씩만 찾는다 (readMetaTags 와 같은 이유) */
+function readTitleTag(html) {
+  const open = html.search(/<title[\s>]/i);
+  const start = open < 0 ? -1 : html.indexOf(">", open);
+  if (start < 0) return null;
+  const rest = html.slice(start + 1);
+  const end = rest.search(/<\/title>/i);
+  return end < 0 ? null : rest.slice(0, end);
 }
 
-function extractTitle(html) {
-  if (!html || typeof html !== "string") return null;
-  const og = readMeta(html, ["og:title", "twitter:title"]);
+function extractOgImage(html, metas = readMetaTags(html || "")) {
+  return pickMeta(metas, ["og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"]);
+}
+
+function extractTitle(html, metas = readMetaTags(html || "")) {
+  const og = pickMeta(metas, ["og:title", "twitter:title"]);
   if (og) return og;
-  const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  return m ? decodeEntities(m[1]).replace(/\s+/g, " ").trim() || null : null;
+  return decodeEntities(readTitleTag(html || "") ?? "").replace(/\s+/g, " ").trim() || null;
 }
 
 function cleanText(value, max = 200) {
@@ -259,8 +284,9 @@ async function fetchHtmlPreview(urlStr) {
     // 아주 큰 페이지는 앞부분(head)만 보면 충분하다
     const html = await readCapped(res);
     if (!html) return null;
+    const metas = readMetaTags(html);
     let thumbnailUrl = null;
-    const raw = extractOgImage(html);
+    const raw = extractOgImage(html, metas);
     if (raw) {
       try {
         thumbnailUrl = safeThumb(new URL(raw, finalUrl).href);
@@ -269,10 +295,10 @@ async function fetchHtmlPreview(urlStr) {
       }
     }
     return {
-      title: cleanText(extractTitle(html)),
-      author: cleanText(readMeta(html, ["music:musician_description", "og:music:musician", "author"]), 100),
+      title: cleanText(extractTitle(html, metas)),
+      author: cleanText(pickMeta(metas, ["music:musician_description", "og:music:musician", "author"]), 100),
       thumbnailUrl,
-      siteName: cleanText(readMeta(html, ["og:site_name"]), 60),
+      siteName: cleanText(pickMeta(metas, ["og:site_name"]), 60),
     };
   } catch {
     return null;
@@ -303,4 +329,4 @@ async function fetchOpenGraphImage(pageUrl) {
   return preview?.thumbnailUrl ?? null;
 }
 
-module.exports = { fetchOpenGraphImage, fetchLinkPreview, extractTitle, extractOgImage };
+module.exports = { fetchOpenGraphImage, fetchLinkPreview, extractTitle, extractOgImage, isPublicHttpUrl };

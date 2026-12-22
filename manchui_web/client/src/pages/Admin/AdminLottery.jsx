@@ -103,6 +103,9 @@ const AdminLottery = () => {
   const roundRef = useRef(null);
   roundRef.current = round;
   const dirtyRef = useRef(false);
+  /** 진행 중인 저장 (Promise<성공했는지>)과 그 회차 id. 한 번에 하나만 보낸다 */
+  const savingRef = useRef(null);
+  const savingIdRef = useRef(null);
   const saveTimer = useRef(null);
 
   const select = useCallback(
@@ -116,24 +119,51 @@ const AdminLottery = () => {
     [setSearchParams],
   );
 
-  /** 기다리는 저장을 바로 보낸다 (회차를 바꾸거나 추첨하기 전) */
+  /**
+   * 기다리는 저장을 바로 보낸다 (회차를 바꾸거나 추첨하기 전) → 지금까지 고친 내용이 모두 저장됐는지.
+   * 보내는 중인 저장이 있으면 끝난 뒤 남은 변경(실패한 것 포함)을 이어서 보낸다.
+   */
   const persist = useCallback(async () => {
     clearTimeout(saveTimer.current);
-    const current = roundRef.current;
-    if (!current || !dirtyRef.current) return true;
-    dirtyRef.current = false;
-    setSaveState("saving");
-    try {
-      const { _id, title, date, note, maxEntries, prizes, participants } = current;
-      await apiClient.put(`/api/lottery/rounds/${_id}`, { title, date, note, maxEntries, prizes, participants });
-      setRounds((list) => list?.map((item) => (item._id === _id ? { ...item, ...summaryOf(current) } : item)) ?? list);
-      setSaveState(dirtyRef.current ? "dirty" : "saved");
-      return true;
-    } catch {
-      dirtyRef.current = true;
-      setSaveState("error");
-      return false;
+    // 기다리는 동안 다른 회차로 바뀔 수 있어서, 저장할 회차를 먼저 잡아 둔다
+    let target = roundRef.current;
+    let dirty = dirtyRef.current;
+    const isOpen = () => roundRef.current?._id === target._id;
+    while (savingRef.current) {
+      const savingId = savingIdRef.current;
+      const saved = await savingRef.current;
+      if (target && isOpen()) {
+        target = roundRef.current;
+        dirty = dirtyRef.current;
+      } else if (!saved && savingId === target?._id) dirty = true; // 이 회차의 저장이 실패했으면 다시 보낸다
     }
+    if (!target || !dirty) return true;
+
+    if (isOpen()) {
+      dirtyRef.current = false;
+      setSaveState("saving");
+    }
+    const send = async () => {
+      try {
+        const { _id, title, date, note, maxEntries, prizes, participants } = target;
+        await apiClient.put(`/api/lottery/rounds/${_id}`, { title, date, note, maxEntries, prizes, participants });
+        setRounds((list) => list?.map((item) => (item._id === _id ? { ...item, ...summaryOf(target) } : item)) ?? list);
+        if (isOpen()) setSaveState(dirtyRef.current ? "dirty" : "saved");
+        return true;
+      } catch {
+        if (isOpen()) {
+          dirtyRef.current = true;
+          setSaveState("error");
+        }
+        return false;
+      } finally {
+        savingRef.current = null;
+        savingIdRef.current = null;
+      }
+    };
+    savingIdRef.current = target._id;
+    savingRef.current = send();
+    return savingRef.current;
   }, []);
 
   const edit = (patch) => {
@@ -171,9 +201,14 @@ const AdminLottery = () => {
     }
     if (roundRef.current?._id === selectedId) return;
     let alive = true;
+    // 뒤로 가기로 회차가 바뀌어도 고치던 내용은 저장한다. 저장이 끝난 뒤에 받아야 되돌아온 회차가 옛 내용으로 보이지 않는다
+    const saving = persist();
     setRound(null);
-    apiClient
-      .get(`/api/lottery/rounds/${selectedId}`)
+    saving
+      .then((saved) => {
+        if (!saved) void modal("앞 회차에서 고친 내용을 저장하지 못했어요. 그 회차를 열어 다시 확인해 주세요.");
+        return apiClient.get(`/api/lottery/rounds/${selectedId}`);
+      })
       .then((res) => {
         if (!alive) return;
         dirtyRef.current = false;
@@ -186,7 +221,7 @@ const AdminLottery = () => {
     return () => {
       alive = false;
     };
-  }, [rounds, selectedId, select]);
+  }, [rounds, selectedId, select, persist, modal]);
 
   const openRound = async (id) => {
     if (id === selectedId) return;
@@ -231,14 +266,15 @@ const AdminLottery = () => {
   const draw = async () => {
     if (!round || problem || drawing) return;
     if (round.draw && !(await modal("다시 뽑으면 지금 결과가 바뀌어요. 다시 뽑을까요?", "confirm"))) return;
-    if (!(await persist())) {
-      await modal("저장하지 못해서 추첨할 수 없어요. 잠시 뒤 다시 눌러 주세요.");
-      return;
-    }
-    setDrawing(true);
+    if (roundRef.current?._id !== round._id) return; // 묻는 사이 다른 회차로 바뀌었다
+    setDrawing(true); // 저장부터 결과가 올 때까지 편집을 잠근다 (명단과 결과가 어긋나지 않게)
     try {
+      if (!(await persist())) {
+        await modal("저장하지 못해서 추첨할 수 없어요. 잠시 뒤 다시 눌러 주세요.");
+        return;
+      }
       const res = await apiClient.post(`/api/lottery/rounds/${round._id}/draw`);
-      setRound((prev) => ({ ...prev, draw: res.data.draw }));
+      setRound((prev) => (prev?._id === round._id ? { ...prev, draw: res.data.draw } : prev));
       setRounds((list) => list?.map((item) => (item._id === round._id ? { ...item, drawnAt: res.data.draw?.drawnAt } : item)) ?? list);
     } catch (err) {
       await modal(err.response?.data?.message || "추첨하지 못했어요.");
@@ -249,9 +285,10 @@ const AdminLottery = () => {
 
   const clearDraw = async () => {
     if (!round?.draw || !(await modal("추첨 결과만 지울까요? 상품 · 참여자는 그대로 있어요.", "confirm"))) return;
+    if (roundRef.current?._id !== round._id) return; // 묻는 사이 다른 회차로 바뀌었다
     try {
       await apiClient.delete(`/api/lottery/rounds/${round._id}/draw`);
-      setRound((prev) => ({ ...prev, draw: null }));
+      setRound((prev) => (prev?._id === round._id ? { ...prev, draw: null } : prev));
       setRounds((list) => list?.map((item) => (item._id === round._id ? { ...item, drawnAt: null } : item)) ?? list);
     } catch (err) {
       await modal(err.response?.data?.message || "결과를 지우지 못했어요.");
@@ -268,8 +305,15 @@ const AdminLottery = () => {
   };
 
   const pasted = useMemo(() => parseParticipantText(pasteText), [pasteText]);
-  const addPasted = (replace) => {
+  const addPasted = async (replace) => {
     if (!pasted.length) return;
+    if (
+      replace &&
+      people.length &&
+      (!(await modal(`지금 참여자 ${people.length}명을 지우고 ${pasted.length}명으로 바꿀까요?`, "confirm")) ||
+        roundRef.current?._id !== round._id)
+    )
+      return;
     edit((prev) => ({ participants: replace ? pasted : mergeParticipants(prev.participants, pasted) }));
     setPasteText("");
     setPasteOpen(false);
@@ -327,7 +371,7 @@ const AdminLottery = () => {
         {/* 고른 회차 */}
         {round ? (
           <section className="lot__main" aria-label={round.title}>
-            <div className="lot__top">
+            <div className="lot__top" inert={drawing}>
               <input
                 className="lot__title"
                 value={round.title}
@@ -345,7 +389,7 @@ const AdminLottery = () => {
                 )}
               </span>
             </div>
-            <div className="lot__meta">
+            <div className="lot__meta" inert={drawing}>
               <label className="lot__field">
                 <span>날짜</span>
                 <input
@@ -387,7 +431,7 @@ const AdminLottery = () => {
               </label>
             </div>
 
-            <div className="lot__grid">
+            <div className="lot__grid" inert={drawing}>
               {/* 상품 */}
               <div className="lot__panel">
                 <div className="lot__panelHead">
@@ -462,10 +506,10 @@ const AdminLottery = () => {
                       <span>
                         {pasted.length ? `${pasted.length}명 · 응모 ${pasted.reduce((s, p) => s + p.entries, 0)}회` : "이름을 붙여 넣으세요"}
                       </span>
-                      <button type="button" className="aList__ghost" onClick={() => addPasted(true)} disabled={!pasted.length}>
+                      <button type="button" className="aList__ghost" onClick={() => void addPasted(true)} disabled={!pasted.length}>
                         이걸로 바꾸기
                       </button>
-                      <button type="button" className="aList__btn aList__btn--primary" onClick={() => addPasted(false)} disabled={!pasted.length}>
+                      <button type="button" className="aList__btn aList__btn--primary" onClick={() => void addPasted(false)} disabled={!pasted.length}>
                         더하기
                       </button>
                     </div>
@@ -577,7 +621,7 @@ const AdminLottery = () => {
               ) : null}
             </div>
 
-            <div className="lot__danger">
+            <div className="lot__danger" inert={drawing}>
               {round.draw ? (
                 <button type="button" className="aList__btn aList__btn--danger" onClick={() => void clearDraw()}>
                   결과만 지우기

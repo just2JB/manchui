@@ -1,7 +1,6 @@
 import apiClient, { serverUrl } from "../api/apiClient";
 import { enrichPracticesWithTeam } from "../pages/ClubRoom/Home/clubHomeUtils";
 import { parseMineResponse } from "../pages/ClubRoom/Reservation/reservationMine";
-import { toVisibleTeamColor } from "../pages/ClubRoom/Team/teamColorPresets";
 
 export async function fetchUserTeams(userId) {
   const res = await apiClient.get(`/api/team/user/${userId}`, {
@@ -15,33 +14,17 @@ export async function fetchUserTeams(userId) {
   };
 }
 
+/** 내 팀들의 연습을 한 번에 받아 팀 이름 · 색을 붙인다 */
 export async function fetchPracticesForTeams(teams) {
   if (!Array.isArray(teams) || teams.length === 0) return [];
 
-  const practiceResponses = await Promise.all(
-    teams.map((team) =>
-      apiClient
-        .get(`/api/practice/teamPractice/${team._id}`, {
-          withCredentials: true,
-        })
-        .then((res) => ({
-          team,
-          list: Array.isArray(res.data?.teamPractice)
-            ? res.data.teamPractice
-            : [],
-        }))
-        .catch(() => ({ team, list: [] })),
-    ),
-  );
-
-  let practices = practiceResponses.flatMap(({ team, list }) =>
-    list.map((practice) => ({
-      ...practice,
-      teamId: String(team._id),
-      teamName: team.name,
-      teamColor: toVisibleTeamColor(team.teamColor),
-    })),
-  );
+  const res = await apiClient.get("/api/practice/mine", {
+    withCredentials: true,
+  });
+  const teamIds = new Set(teams.map((team) => String(team._id)));
+  const practices = (
+    Array.isArray(res.data?.practices) ? res.data.practices : []
+  ).filter((practice) => teamIds.has(String(practice.teamId)));
   return enrichPracticesWithTeam(practices, teams);
 }
 
@@ -88,19 +71,12 @@ export async function fetchRecommendationsPage({
 }
 
 
-/** 팀 상세. 없는 팀이면 null */
-/** 팀 한 개: { team, memberSchedules }. 없는 팀이면 null */
+/** 팀 한 개: { team }. 없는 팀이면 null */
 export async function fetchTeamDetail(teamId) {
   try {
     const res = await apiClient.get(`/api/team/${teamId}`);
     const team = res.data?.team ?? null;
-    if (!team) return null;
-    return {
-      team,
-      memberSchedules: Array.isArray(res.data?.memberSchedules)
-        ? res.data.memberSchedules
-        : [],
-    };
+    return team ? { team } : null;
   } catch (error) {
     if (error.response?.status === 404) return null;
     throw error;

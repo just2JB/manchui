@@ -41,6 +41,7 @@ const AudioBar = ({
   timeMs,
   durationMs,
   onChangeAsset,
+  onAssetDeleted,
   rate,
   onRate,
   loop,
@@ -86,7 +87,7 @@ const AudioBar = ({
     setDeleting(asset._id);
     try {
       await deleteTeamAudio(asset._id);
-      if (asset._id === assetId && canEdit) onChangeAsset(null);
+      if (canEdit) onAssetDeleted(asset._id);
       await queryClient.invalidateQueries({ queryKey: audioListKey(choreoId) });
     } catch (error) {
       await modal(error.response?.data?.message ?? "음원을 지우지 못했어요.");

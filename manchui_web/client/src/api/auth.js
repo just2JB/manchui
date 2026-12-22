@@ -1,12 +1,60 @@
-import { apiClient, refreshAccessToken, refreshSession, serverUrl } from "./apiClient";
+import {
+  apiClient,
+  beginLogout,
+  isLoggedOutError,
+  refreshAccessToken,
+  refreshSession,
+  resetSessionState,
+  serverUrl,
+} from "./apiClient";
 import {
   decodeJwtPayload,
   getAccessToken,
   setAccessToken,
 } from "./tokenStorage";
+import { getKeepLogin, hasPendingLogout, setKeepLogin, setPendingLogout } from "./keepLogin";
 
-/** 지금 로그인한 사용자 (없으면 null). 토큰이 없거나 만료면 refresh 쿠키로 다시 받는다 */
+/**
+ * 로그인에 성공한 응답을 이 기기에 적용한다.
+ * 로그인 유지는 서버가 정한 값, 없으면 보낸 값, 그것도 없으면 마지막으로 고른 값
+ */
+function applyLogin(data, sentRemember) {
+  setAccessToken(data.accessToken || data.token);
+  const remember =
+    typeof data.remember === "boolean" ? data.remember : (sentRemember ?? getKeepLogin());
+  setKeepLogin(remember !== false);
+  setPendingLogout(false);
+  resetSessionState();
+  return data;
+}
+
+/**
+ * 서버에서 이 기기의 로그인을 끝낸다. 연결이 안 되면 적어 두었다가 다음에 다시 시도한다.
+ * @returns {Promise<boolean>} 서버까지 로그아웃됐는지
+ */
+export async function logoutSession() {
+  const endLogout = beginLogout();
+  try {
+    await apiClient.post("/api/auth/logout", {});
+    setPendingLogout(false);
+    return true;
+  } catch {
+    setPendingLogout(true);
+    return false;
+  } finally {
+    endLogout();
+  }
+}
+
+/**
+ * 지금 로그인한 사용자. 토큰이 없거나 만료면 refresh 쿠키로 다시 받는다.
+ * 서버에 닿지 않아 알 수 없으면 undefined, 로그인 안 된 게 확실하면 null.
+ */
 export async function fetchSessionUser() {
+  if (hasPendingLogout()) {
+    await logoutSession();
+    return null;
+  }
   if (getAccessToken()) {
     try {
       const { data } = await apiClient.post("/api/auth/verify-token", {});
@@ -18,16 +66,14 @@ export async function fetchSessionUser() {
   try {
     const data = await refreshSession();
     return data?.user ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    return isLoggedOutError(error) ? null : undefined;
   }
 }
 
-export async function loginClubRoom({ email, password }) {
-  const { data } = await apiClient.post("/api/auth/login", { email, password });
-  const token = data.accessToken || data.token;
-  if (token) setAccessToken(token);
-  return data;
+export async function loginClubRoom({ email, password, remember }) {
+  const { data } = await apiClient.post("/api/auth/login", { email, password, remember });
+  return applyLogin(data, remember);
 }
 
 export async function signupClubRoom(payload) {
@@ -126,10 +172,7 @@ async function exchangeKakaoLoginTicket(kakaoTicket) {
 export async function completeKakaoCallbackAuth() {
   const kakaoTicket = readKakaoLoginTicket();
   if (kakaoTicket) {
-    const data = await exchangeKakaoLoginTicket(kakaoTicket);
-    const token = data.accessToken || data.token;
-    if (token) setAccessToken(token);
-    return data;
+    return applyLogin(await exchangeKakaoLoginTicket(kakaoTicket));
   }
 
   const accessTokenFromHash = readKakaoCallbackAccessTokenFromHash();
@@ -158,14 +201,12 @@ export async function completeKakaoSignup({ signupToken, nickname, Identificatio
     nickname,
     Identification,
   });
-  const token = data.accessToken || data.token;
-  if (token) setAccessToken(token);
-  return data;
+  return applyLogin(data);
 }
 
-export function getKakaoLoginUrl(fromPath = "/club") {
-  const from = encodeURIComponent(fromPath);
-  return `${serverUrl}/api/auth/kakao?from=${from}`;
+export function getKakaoLoginUrl(fromPath = "/club", remember = true) {
+  const params = new URLSearchParams({ from: fromPath, remember: remember ? "1" : "0" });
+  return `${serverUrl}/api/auth/kakao?${params}`;
 }
 
 export async function startKakaoLink(fromPath = "/club/mypage/profile") {

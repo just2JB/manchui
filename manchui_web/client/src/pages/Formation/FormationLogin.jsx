@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { getKakaoLoginUrl, loginClubRoom } from "../../api/auth";
-import { setAccessToken } from "../../api/tokenStorage";
+import { getKeepLogin } from "../../api/keepLogin";
+import KeepLoginCheck from "../../components/KeepLoginCheck";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 import FormationMark from "./FormationMark";
@@ -25,6 +26,7 @@ const FormationLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
+  const [keepLogin, setKeepLogin] = useState(getKeepLogin);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,8 +44,7 @@ const FormationLogin = () => {
     setBusy(true);
     setError("");
     try {
-      const data = await loginClubRoom({ email: email.trim(), password });
-      setAccessToken(data.accessToken || data.token);
+      const data = await loginClubRoom({ email: email.trim(), password, remember: keepLogin });
       setUser(data.user);
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -96,6 +97,7 @@ const FormationLogin = () => {
               </button>
             </div>
           </label>
+          <KeepLoginCheck checked={keepLogin} onChange={setKeepLogin} disabled={busy} />
           {error ? (
             <p className="fmAuth__error" role="alert">
               {error}
@@ -113,7 +115,7 @@ const FormationLogin = () => {
           type="button"
           className="fmAuth__kakao"
           onClick={() => {
-            window.location.href = getKakaoLoginUrl(redirectTo);
+            window.location.href = getKakaoLoginUrl(redirectTo, keepLogin);
           }}
         >
           카카오로 로그인

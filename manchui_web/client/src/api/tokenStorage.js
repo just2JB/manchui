@@ -20,6 +20,11 @@ function isSameOriginApi() {
 export const keepTokenInMemory = isSameOriginApi();
 let memoryToken = null;
 
+/** 이만큼 남았으면 요청을 보내기 전에 미리 새로 받는다 */
+const EXPIRY_MARGIN_MS = 30_000;
+/** 토큰이 끝나는 시각. 기기 시계가 틀릴 수 있어 받은 시각 + 유효 기간으로 센다 */
+let expiry = { token: null, at: Infinity };
+
 function localStore() {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
@@ -45,6 +50,8 @@ export function getAccessToken() {
 
 export function setAccessToken(token) {
   if (!token) return;
+  const { exp, iat } = decodeJwtPayload(token) ?? {};
+  expiry = { token, at: exp && iat ? Date.now() + (exp - iat) * 1000 : Infinity };
   if (keepTokenInMemory) {
     memoryToken = token;
     return;
@@ -57,6 +64,18 @@ export function setAccessToken(token) {
 export function clearAccessToken() {
   memoryToken = null;
   removeStoredTokens();
+}
+
+/** 지금 토큰이 끝났거나 곧 끝나는지 (토큰이 없으면 false) */
+export function isAccessTokenExpiring() {
+  const token = getAccessToken();
+  if (!token) return false;
+  if (expiry.token !== token) {
+    // localStorage 에서 읽은 토큰은 받은 시각을 몰라 적힌 만료 시각으로 본다
+    const { exp } = decodeJwtPayload(token) ?? {};
+    expiry = { token, at: exp ? exp * 1000 : Infinity };
+  }
+  return Date.now() >= expiry.at - EXPIRY_MARGIN_MS;
 }
 
 export function decodeJwtPayload(token) {

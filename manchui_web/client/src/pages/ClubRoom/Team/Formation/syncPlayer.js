@@ -265,4 +265,16 @@ export class SyncPlayer {
     this.engine?.pause();
     this.element?.pause();
   }
+
+  /** 화면을 떠날 때: 음원을 놓고 소리 장치를 재운다 (다시 틀 때 play 가 깨운다) */
+  dispose() {
+    this.pause();
+    this.setBuffer(null);
+    // 끊은 gain 이 남아 있으면 다음 setBuffer 가 새로 잇지 않아 소리가 안 난다
+    this.gain?.disconnect();
+    this.gain = null;
+    this.element?.removeAttribute("src");
+    this.element?.load();
+    if (sharedCtx?.state === "running") void sharedCtx.suspend().catch(() => {});
+  }
 }

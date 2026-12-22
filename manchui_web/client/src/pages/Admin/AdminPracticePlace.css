@@ -98,62 +98,9 @@
   margin: 0;
 }
 
-/* 한 줄 목록: 체크 · 날짜 · 시간 · 팀 · 장소 */
-.aPlace__flat {
-  --cols: 32px 92px 64px minmax(0, 1fr) minmax(120px, 200px);
-  margin-top: 16px;
-}
-.aPlace__listHead {
-  display: grid;
-  grid-template-columns: var(--cols);
-  gap: 10px;
-  padding: 0 4px 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-more);
-}
-.aPlace__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--line);
-}
-.aPlace__selectAll {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 4px;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.78rem;
-  color: var(--text-more);
-}
-.aPlace__row {
-  border-bottom: 1px solid var(--line);
-  transition: background-color 0.3s ease;
-}
-/* 날짜가 바뀌는 줄은 위 선을 조금 진하게 */
-.aPlace__row[data-newday] {
-  border-top: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.2);
-  margin-top: -1px;
-}
-.aPlace__row[data-selected] {
-  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.04);
-}
-.aPlace__row[data-flash] {
-  animation: aPlaceFlash 1.4s ease;
-}
 @keyframes aPlaceFlash {
   0%, 30% { background: color-mix(in srgb, var(--team) 22%, transparent); }
   100% { background: transparent; }
-}
-.aPlace__rowMain {
-  display: grid;
-  grid-template-columns: var(--cols);
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 4px;
 }
 .aPlace__date {
   display: flex;
@@ -183,12 +130,6 @@
   font-size: 0.62rem;
   font-weight: 700;
 }
-.aPlace__time {
-  font-size: 0.92rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .aPlace__team {
   display: flex;
   align-items: center;
@@ -214,51 +155,6 @@
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-more);
-}
-
-/* 장소 칸: 미정이면 점선 버튼으로 눈에 띄게 */
-.aPlace__placeBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  width: 100%;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.aPlace__placeBtn svg {
-  flex: none;
-}
-.aPlace__placeBtn span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.aPlace__placeBtn:hover,
-.aPlace__placeBtn[aria-expanded="true"] {
-  border-color: rgba(var(--club-ink-rgb, 255, 255, 255), 0.3);
-}
-.aPlace__placeBtn[data-unset] {
-  border-style: dashed;
-  border-color: rgba(var(--club-ink-rgb, 255, 255, 255), 0.3);
-  color: var(--text-more);
-}
-.aPlace__placeBtn[data-conflict] {
-  border-color: var(--club-danger, #ff453a);
-  color: var(--club-danger, #ff8a80);
-}
-.aPlace__conflict {
-  margin: -4px 0 8px 46px;
-  font-size: 0.74rem;
-  color: var(--club-danger, #ff8a80);
 }
 
 /* 체크박스 */
@@ -429,36 +325,20 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
 }
 
 @media (max-width: 560px) {
-  .aPlace__flat {
-    --cols: 26px 58px 44px minmax(0, 1fr) minmax(84px, 38%);
-  }
-  .aPlace__rowMain,
-  .aPlace__listHead {
-    gap: 6px;
-  }
   .aPlace__date small,
   .aPlace__team small,
   .aPlace__rel {
     display: none;
   }
-  .aPlace__date,
-  .aPlace__time {
+  .aPlace__date {
     font-size: 0.82rem;
   }
-  .aPlace__placeBtn {
-    padding: 0 8px;
-    font-size: 0.78rem;
-  }
   .aPlace__picker {
-    margin-left: 4px;
-  }
-  .aPlace__conflict {
     margin-left: 4px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aPlace__row[data-flash],
   .aPlace__bulk {
     animation: none;
   }
@@ -906,10 +786,6 @@ body[data-club-theme="light"] .aRecord__stat--warn:not([data-zero]) strong {
 .aRecord__byTeamText {
   color: var(--text-primary);
   font-weight: 600;
-}
-.aPlace__placeBtn[data-by-team] {
-  border-color: color-mix(in srgb, var(--team) 70%, transparent);
-  background: color-mix(in srgb, var(--team) 14%, transparent);
 }
 
 /* —— 배정 화면 표 —— */

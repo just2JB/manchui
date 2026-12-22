@@ -11,6 +11,7 @@ import {
 import { useAuth } from "../../../context/AuthContext";
 import ClubPageSkeleton from "../ClubPageSkeleton";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
+import TeamLoadError from "./TeamLoadError";
 import TeamPracticeEditSheet from "./TeamPracticeEditSheet";
 import TeamUpcomingPractice from "./TeamUpcomingPractice";
 import TeamPollSection from "../Poll/TeamPollSection";
@@ -55,7 +56,6 @@ const TeamDetail = () => {
   const practices = practicesQuery.data ?? [];
   const polls = pollsQuery.data ?? [];
   const loading = teamQuery.isPending;
-  const notFound = teamQuery.isSuccess && !team;
 
   const handlePollChanged = useCallback(
     (nextPoll) => {
@@ -94,6 +94,10 @@ const TeamDetail = () => {
     [queryClient, teamId],
   );
 
+  const handlePracticeConflict = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: clubKeys.teamPractices(teamId) });
+  }, [queryClient, teamId]);
+
   const handlePracticeDeleted = useCallback(
     (practiceId) => {
       if (!practiceId) return;
@@ -115,7 +119,7 @@ const TeamDetail = () => {
     );
   }
 
-  if (notFound || !team) {
+  if (!team) {
     return (
       <div className="teamPage teamPage--detail">
         <button
@@ -125,7 +129,15 @@ const TeamDetail = () => {
         >
           ← 팀 목록
         </button>
-        <p className="teamPage__intro">팀을 찾을 수 없습니다.</p>
+        {teamQuery.isLoadingError ? (
+          <TeamLoadError
+            message="팀을 불러오지 못했어요"
+            onRetry={() => void teamQuery.refetch()}
+            retrying={teamQuery.isFetching}
+          />
+        ) : (
+          <p className="teamPage__intro">팀을 찾을 수 없습니다.</p>
+        )}
       </div>
     );
   }
@@ -251,6 +263,8 @@ const TeamDetail = () => {
             teamId={teamId}
             teamName={team.name}
             practices={practices}
+            loadFailed={practicesQuery.isLoadingError}
+            onRetry={() => void practicesQuery.refetch()}
             members={members}
             isLeader={isLeader}
             onPracticeClick={isLeader ? handlePracticeClick : undefined}
@@ -270,6 +284,7 @@ const TeamDetail = () => {
             onClose={() => setEditingPractice(null)}
             onSaved={handlePracticeSaved}
             onDeleted={handlePracticeDeleted}
+            onConflict={handlePracticeConflict}
           />
 
           <TeamPollSection
@@ -277,6 +292,8 @@ const TeamDetail = () => {
             teamId={teamId}
             polls={polls}
             loading={pollsQuery.isPending}
+            loadFailed={pollsQuery.isLoadingError}
+            onRetry={() => void pollsQuery.refetch()}
             isLeader={isLeader}
             currentUserId={user?._id}
             onPollChanged={handlePollChanged}

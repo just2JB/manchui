@@ -551,7 +551,8 @@ const FormationTimeline = ({
                     onPointerCancel={handleCardPointerCancel}
                     onContextMenu={(e) => handleContextMenu(e, index)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
+                      // 스페이스는 화면 전체의 재생 · 멈춤 단축키
+                      if (e.key === "Enter") {
                         e.preventDefault();
                         onSelect(index);
                       }

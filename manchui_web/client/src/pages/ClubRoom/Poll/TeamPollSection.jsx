@@ -191,6 +191,8 @@ const TeamPollSection = ({
   teamId,
   polls = [],
   loading = false,
+  loadFailed = false,
+  onRetry,
   isLeader = false,
   currentUserId,
   onPollChanged,
@@ -228,6 +230,13 @@ const TeamPollSection = ({
 
       {loading ? (
         <p className="teamPolls__empty">불러오는 중…</p>
+      ) : loadFailed ? (
+        <div role="alert">
+          <p className="teamPolls__empty">일정 종합을 불러오지 못했어요.</p>
+          <button type="button" className="pollBtn pollBtn--ghost" onClick={onRetry}>
+            다시 시도
+          </button>
+        </div>
       ) : ordered.length === 0 ? (
         /* 일정 종합이 없을 때: 빈 표 모양을 흐리게 깔고 그 위에 시작 버튼 */
         <div className="teamPolls__placeholder">

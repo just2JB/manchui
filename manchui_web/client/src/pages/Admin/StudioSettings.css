@@ -1,8 +1,8 @@
 /* 연습실 갤러리 */
 .studioGallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -32,10 +32,10 @@
   place-items: center;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--box-1, #121212);
   color: var(--text-more);
-  font-size: 28px;
+  font-size: 24px;
 }
 .studioPhoto img {
   display: block;
@@ -48,7 +48,49 @@
   background: var(--box-2);
 }
 
-/* 연습실 하나 */
+.studioSection {
+  display: grid;
+  gap: 12px;
+}
+.studioSection + .studioSection {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.studioSection__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.studioSection__head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.studioSection__empty {
+  margin: 0;
+  color: var(--text-more);
+  font-size: 0.86rem;
+}
+.studioSection__off summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--text-more);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.studioSection__off > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+}
+.studioSection__off small {
+  color: var(--text-more);
+  font-weight: 500;
+}
+
+/* 지점 정보 · 방 하나 */
 .studioDetail {
   display: grid;
   gap: 18px;
@@ -65,6 +107,16 @@
 .studioDetail__head h2 {
   margin: 0;
   font-size: 1.1rem;
+}
+.studioDetail__head h2 small {
+  margin-left: 6px;
+  color: var(--text-more);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.studioDetail__hint {
+  color: var(--text-more);
+  font-size: 0.78rem;
 }
 .studioDetail__back {
   display: grid;
@@ -117,6 +169,16 @@
   color: var(--text-more);
   font-size: 0.75rem;
   font-weight: 600;
+}
+.studioCard__fields--room {
+  grid-template-columns: minmax(0, 1fr) 100px 140px;
+}
+.studioCard__fields > small {
+  color: var(--text-more);
+  font-size: 0.75rem;
+}
+.studioCard__shared {
+  white-space: pre-line;
 }
 .studioCard__icon {
   display: grid;
@@ -200,6 +262,9 @@
   grid-template-columns: repeat(2, 1fr);
   max-width: 260px;
 }
+.studioCard__choices--three {
+  max-width: 330px;
+}
 .studioCard__choice {
   border: 0;
   border-radius: 6px;
@@ -219,8 +284,8 @@
   height: 18px;
   accent-color: var(--admin-primary);
 }
-.studioCard__table {
-  min-width: 620px;
+.studioDetail .aRecord__tableWrap {
+  max-width: 520px;
 }
 .studioCard__table td {
   padding: 4px 6px;
@@ -234,11 +299,9 @@
 .studioDetail input[type="number"]::-webkit-inner-spin-button {
   display: none;
 }
-.studioCard__table td:nth-child(3) {
-  width: 64px;
-}
-.studioCard__table td:nth-child(4) {
-  width: 110px;
+.studioCard__table td:first-child,
+.studioCard__table td:last-child {
+  width: 44px;
 }
 .studioCard__table tr[data-off] input:not([type="checkbox"]) {
   opacity: 0.45;
@@ -281,9 +344,15 @@
 @media (max-width: 720px) {
   .studioGallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 12px;
+    gap: 16px 10px;
   }
-  .studioCard__fields,
+  .studioCard__fields--room {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studioCard__fields--room > label:first-child {
+    grid-column: 1 / -1;
+  }
+  .studioCard__fields:not(.studioCard__fields--room),
   .studioCard__private {
     grid-template-columns: minmax(0, 1fr);
   }

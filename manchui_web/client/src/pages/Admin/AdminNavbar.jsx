@@ -30,7 +30,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
   const current = currentAdminItem(pathname);
   const { data: practiceData } = useAdminPractices();
   /** 메뉴 옆 빨간 숫자: 연습실을 아직 못 정한 다가오는 연습 */
-  const alerts = { "/admin/practice-place": countUnsetPractices(practiceData?.practices ?? []) };
+  const alerts = { "/admin/practice-place": countUnsetPractices(practiceData?.practices ?? [], practiceData?.pinnedTeamIds ?? []) };
   const alertBadge = (to) =>
     alerts[to] > 0 ? (
       <b className="adminNav__alert">

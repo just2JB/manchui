@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const Studio = require("../models/Studio");
-const { readStudioInput } = require("./studioInput");
+const { readRoomInput, readStudioInput } = require("./studioInput");
 const { photoVersionOf } = require("./studioPhoto");
 
 test("비밀번호와 관리자 메모는 따로 고르지 않으면 DB 에서 읽히지 않는다", () => {
@@ -33,4 +33,14 @@ test("사진 경로에서 버전만 뽑는다", () => {
   assert.equal(photoVersionOf(`studios/abc/photo/${version}.webp`), version);
   assert.equal(photoVersionOf(`users/abc/avatar/${version}.webp`), null);
   assert.equal(photoVersionOf(null), null);
+});
+
+test("방에서 보내지 않은 칸은 빼고, 보낸 칸은 정리한다", () => {
+  const { value } = readStudioInput({ name: "지점", rooms: [{ key: "a", name: " E7 ", enabled: false }] });
+  assert.deepEqual(value.rooms, [{ key: "a", name: "E7", enabled: false }]);
+  assert.deepEqual(readRoomInput({ capacity: "12", indoorShoes: "몰라요", password: " 12* ", photoKey: "남의 사진", key: "b" }), {
+    capacity: 12,
+    indoorShoes: null,
+    password: "12*",
+  });
 });

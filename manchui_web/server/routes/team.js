@@ -132,7 +132,7 @@ async function loadPinnedTeamIds() {
   return Array.isArray(setting?.pinnedTeamIds) ? setting.pinnedTeamIds.map(String) : [];
 }
 
-/** 임원진: 고정 팀 목록 저장 (순서대로) */
+/** 임원진: 연습실을 배정할 팀 목록 저장 (순서대로) */
 router.put("/admin/pins", requireExecutive, async (req, res) => {
   try {
     const ids = [
@@ -141,7 +141,7 @@ router.put("/admin/pins", requireExecutive, async (req, res) => {
           .map(String)
           .filter((id) => /^[a-f0-9]{24}$/i.test(id)),
       ),
-    ].slice(0, 30);
+    ].slice(0, 100);
     let setting = await Setting.findOne();
     if (!setting) setting = new Setting({});
     setting.pinnedTeamIds = ids;

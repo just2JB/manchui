@@ -1,15 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useSearchParams } from "react-router-dom";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import {
-  IoPin,
-  IoPinOutline,
+  IoCheckmarkCircle,
+  IoAddCircleOutline,
 } from "react-icons/io5";
 import TeamListCard from "../ClubRoom/Team/TeamListCard";
 import AdminPanel from "./AdminPanel";
-import { adminPracticesQuery } from "./adminPractices";
+import { adminPracticesQuery, saveTargetTeams } from "./adminPractices";
 import "./adminList.css";
 import "./AdminTeam.css";
 
@@ -53,8 +53,9 @@ const AdminTeam = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  /** 맨 위에 고정한 팀 id (임원진 공용, 고정한 순서) */
-  const [pinnedTeamIds, setPinnedTeamIds] = useState([]);
+  /** 연습실을 배정할 팀 id (임원진 공용, 고른 순서) */
+  const [targetTeamIds, setTargetTeamIds] = useState([]);
+  const targetRef = useRef([]);
   const queryClient = useQueryClient();
 
   const [detailTeamId, setDetailTeamId] = useState(null);
@@ -81,9 +82,8 @@ const AdminTeam = () => {
       setInactiveTeams(
         Array.isArray(res.data?.inactiveTeams) ? res.data.inactiveTeams : [],
       );
-      setPinnedTeamIds(
-        Array.isArray(res.data?.pinnedTeamIds) ? res.data.pinnedTeamIds : [],
-      );
+      targetRef.current = Array.isArray(res.data?.pinnedTeamIds) ? res.data.pinnedTeamIds : [];
+      setTargetTeamIds(targetRef.current);
       setCounts({
         activeCount: res.data?.activeCount ?? 0,
         inactiveCount: res.data?.inactiveCount ?? 0,
@@ -103,38 +103,41 @@ const AdminTeam = () => {
 
   const currentTeams = tab === "active" ? activeTeams : inactiveTeams;
 
-  // 고정한 팀이 맨 앞 (고정한 순서대로), 나머지는 원래 순서
+  // 연습실을 배정할 팀이 맨 앞 (고른 순서대로), 나머지는 원래 순서
   const filteredTeams = useMemo(() => {
     const list = currentTeams.filter((team) =>
       teamMatchesQuery(team, searchQuery),
     );
     const rank = (team) => {
-      const index = pinnedTeamIds.indexOf(String(team._id));
+      const index = targetTeamIds.indexOf(String(team._id));
       return index === -1 ? Infinity : index;
     };
     return list
       .map((team, index) => ({ team, index }))
       .sort((a, b) => rank(a.team) - rank(b.team) || a.index - b.index)
       .map(({ team }) => team);
-  }, [currentTeams, searchQuery, pinnedTeamIds]);
+  }, [currentTeams, searchQuery, targetTeamIds]);
 
-  const togglePin = async (teamId) => {
+  /** 여러 팀을 잇달아 눌러도 빠지지 않게: 누른 순서대로 저장하고, 마지막 결과만 화면에 남긴다 */
+  const savingRef = useRef(Promise.resolve());
+  const showTargets = (ids) => {
+    targetRef.current = ids;
+    setTargetTeamIds(ids);
+  };
+  const toggleTarget = (teamId) => {
     const id = String(teamId);
-    const next = pinnedTeamIds.includes(id)
-      ? pinnedTeamIds.filter((item) => item !== id)
-      : [...pinnedTeamIds, id];
-    setPinnedTeamIds(next);
-    try {
-      const res = await apiClient.put(
-        "/api/team/admin/pins",
-        { teamIds: next },
-      );
-      if (Array.isArray(res.data?.pinnedTeamIds))
-        setPinnedTeamIds(res.data.pinnedTeamIds);
-    } catch (err) {
-      setPinnedTeamIds(pinnedTeamIds);
-      await manchuiModal(err.response?.data?.message || "고정하지 못했습니다.");
-    }
+    const before = targetRef.current;
+    const next = before.includes(id) ? before.filter((item) => item !== id) : [...before, id];
+    showTargets(next);
+    savingRef.current = savingRef.current.then(async () => {
+      try {
+        await saveTargetTeams(queryClient, next);
+      } catch (err) {
+        if (targetRef.current !== next) return; // 뒤에 누른 것이 전체 목록을 다시 저장한다
+        await manchuiModal(err.response?.data?.message || "저장하지 못했습니다.");
+        void fetchTeams();
+      }
+    });
   };
 
   const loadDetail = useCallback(async (teamId) => {
@@ -287,30 +290,23 @@ const AdminTeam = () => {
         ) : (
           <div className="adminTeam__grid">
             {filteredTeams.map((team) => {
-              const pinned = pinnedTeamIds.includes(String(team._id));
+              const targeted = targetTeamIds.includes(String(team._id));
               return (
                 <div
                   key={team._id}
                   className="adminTeam__cardWrap"
-                  data-pinned={pinned || undefined}
+                  data-target={targeted || undefined}
                 >
                   <button
                     type="button"
-                    className="adminTeam__pin"
-                    onClick={() => void togglePin(team._id)}
-                    aria-pressed={pinned}
-                    aria-label={
-                      pinned
-                        ? `${team.name} 고정 풀기`
-                        : `${team.name} 맨 위에 고정`
-                    }
-                    title={pinned ? "고정 풀기" : "맨 위에 고정"}
+                    className="adminTeam__target"
+                    onClick={() => toggleTarget(team._id)}
+                    aria-pressed={targeted}
+                    aria-label={`${team.name} 연습실 배정`}
+                    title={targeted ? "연습실 배정 팀에서 빼기" : "연습실 배정 팀에 넣기"}
                   >
-                    {pinned ? (
-                      <IoPin aria-hidden />
-                    ) : (
-                      <IoPinOutline aria-hidden />
-                    )}
+                    {targeted ? <IoCheckmarkCircle aria-hidden /> : <IoAddCircleOutline aria-hidden />}
+                    배정
                   </button>
                   <TeamListCard
                     team={team}

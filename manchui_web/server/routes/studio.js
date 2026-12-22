@@ -11,9 +11,10 @@ const { buildBookingUrl } = require("../utils/naverBooking");
 const { buildChannelUrl } = require("../utils/kakaoSchedule");
 const { RoomSourceError } = require("../utils/roomSourceError");
 const { STUDIO_PRESETS } = require("../utils/studioPresets");
-const { MAX_ROOMS, whole, readStudioInput } = require("../utils/studioInput");
+const { MAX_ROOMS, whole, readRoomInput, readStudioInput } = require("../utils/studioInput");
 const { bookingMessage } = require("../utils/bookingMessage");
 const { photoVersionOf } = require("../utils/studioPhoto");
+const { STUDIO_ADMIN_FIELDS, roomsOf, withNewKeys, attachRooms } = require("../utils/studioRooms");
 const { deleteAssets } = require("../utils/teamAssets");
 const { router: photoRouter, viewPhoto } = require("./studioPhoto");
 const {
@@ -36,7 +37,6 @@ router.use((req, res, next) => {
   next();
 });
 
-const ADMIN_FIELDS = "+password +adminMemo";
 const isId = (value) => /^[a-f0-9]{24}$/i.test(String(value));
 
 /** 임원진에게만 보내는 모양 (비밀번호가 들어 있다) */
@@ -54,13 +54,18 @@ function toStudio(doc) {
     indoorShoes: doc.indoorShoes ?? null,
     password: doc.password ?? "",
     adminMemo: doc.adminMemo ?? "",
-    rooms: doc.rooms.map(({ name, bizItemId, capacity, hourlyRate, note, enabled }) => ({
-      name,
-      bizItemId,
-      capacity,
-      hourlyRate,
-      note,
-      enabled,
+    rooms: roomsOf(doc).map((room) => ({
+      key: room.key,
+      name: room.name,
+      bizItemId: room.bizItemId ?? null,
+      capacity: room.capacity ?? null,
+      hourlyRate: room.hourlyRate ?? 0,
+      note: room.note ?? "",
+      enabled: room.enabled !== false,
+      photoVersion: photoVersionOf(room.photoKey),
+      indoorShoes: room.indoorShoes ?? null,
+      password: room.password ?? "",
+      adminMemo: room.adminMemo ?? "",
     })),
   };
 }
@@ -82,7 +87,7 @@ router.use(photoRouter);
 
 router.get("/", async (req, res) => {
   try {
-    const studios = await Studio.find().select(ADMIN_FIELDS).sort({ name: 1 }).lean();
+    const studios = await Studio.find().select(STUDIO_ADMIN_FIELDS).sort({ name: 1 }).lean();
     res.json({ studios: studios.map(toStudio), presets: STUDIO_PRESETS.map((preset) => preset.name) });
   } catch (error) {
     fail(res, error);
@@ -100,7 +105,7 @@ router.post("/presets", async (req, res) => {
       // 두 사람이 같이 눌러 다른 쪽이 먼저 넣었다: 넣으려던 것은 이미 있다
       if (error?.code !== 11000) throw error;
     });
-    const studios = await Studio.find().select(ADMIN_FIELDS).sort({ name: 1 }).lean();
+    const studios = await Studio.find().select(STUDIO_ADMIN_FIELDS).sort({ name: 1 }).lean();
     res.json({ studios: studios.map(toStudio) });
   } catch (error) {
     fail(res, error);
@@ -111,7 +116,7 @@ router.post("/", async (req, res) => {
   try {
     const { value, error } = readStudioInput(req.body);
     if (error) return res.status(400).json({ message: error });
-    res.status(201).json({ studio: toStudio(await Studio.create(value)) });
+    res.status(201).json({ studio: toStudio(await Studio.create({ ...value, rooms: attachRooms([], value.rooms).rooms })) });
   } catch (error) {
     fail(res, error);
   }
@@ -121,14 +126,37 @@ router.put("/:id", async (req, res) => {
   try {
     const { value, error } = readStudioInput(req.body);
     if (error) return res.status(400).json({ message: error });
-    const studio = await Studio.findById(req.params.id).select(ADMIN_FIELDS);
+    const studio = await Studio.findById(req.params.id).select(STUDIO_ADMIN_FIELDS);
     if (!studio) return res.status(404).json({ message: "연습실을 찾을 수 없습니다." });
+    const { rooms, removedKeys } = attachRooms(roomsOf(studio), value.rooms);
+    value.rooms = rooms;
     // 다른 업체 주소로 바꾸면 예전 방 번호는 맞지 않는다
     if (studio.businessId !== value.businessId || studio.businessTypeId !== value.businessTypeId) {
       value.rooms = value.rooms.map((room) => ({ ...room, bizItemId: null }));
       value.syncedAt = null;
     }
     studio.set(value);
+    await studio.save();
+    if (removedKeys.length > 0) {
+      await deleteAssets({ scope: "studio", studioId: studio._id, roomKey: { $in: removedKeys } });
+    }
+    res.json({ studio: toStudio(studio) });
+  } catch (error) {
+    fail(res, error);
+  }
+});
+
+/** 방 하나만 고친다 (켜고 끄기 포함) */
+router.patch("/:id/rooms/:roomKey", async (req, res) => {
+  try {
+    const value = readRoomInput(req.body);
+    if (value.name === "") return res.status(400).json({ message: "방 이름을 입력해 주세요." });
+    const studio = await Studio.findById(req.params.id).select(STUDIO_ADMIN_FIELDS);
+    const rooms = studio ? roomsOf(studio) : [];
+    if (!rooms.some(({ key }) => key === req.params.roomKey)) {
+      return res.status(404).json({ message: "방을 찾을 수 없습니다. 새로 고친 뒤 다시 시도해 주세요." });
+    }
+    studio.rooms = rooms.map((room) => (room.key === req.params.roomKey ? { ...room, ...value } : room));
     await studio.save();
     res.json({ studio: toStudio(studio) });
   } catch (error) {
@@ -154,11 +182,11 @@ router.post("/:id/sync", async (req, res) => {
     if (!target.businessId) return res.status(400).json({ message: "네이버 예약 주소를 먼저 저장해 주세요." });
     const items = await naverBooking.fetchRooms(target);
     // 네이버를 기다리는 동안 다른 임원진이 고쳤을 수 있어 다시 읽는다
-    const studio = await Studio.findById(req.params.id).select(ADMIN_FIELDS);
+    const studio = await Studio.findById(req.params.id).select(STUDIO_ADMIN_FIELDS);
     if (studio?.businessId !== target.businessId || studio?.businessTypeId !== target.businessTypeId) {
       return res.status(409).json({ message: "그사이 연습실 정보가 바뀌었어요. 새로 고친 뒤 다시 시도해 주세요." });
     }
-    studio.rooms = mergeRooms(toStudio(studio).rooms, items).slice(0, MAX_ROOMS);
+    studio.rooms = withNewKeys(mergeRooms(roomsOf(studio), items).slice(0, MAX_ROOMS));
     studio.syncedAt = new Date();
     await studio.save();
     res.json({ studio: toStudio(studio), found: items.length });
@@ -182,11 +210,11 @@ async function checkRoom({ studio, room }, { date, startHour, endHour, earliestH
     place: placeName(studio, room),
     studio: studio.name,
     studioId: String(studio._id),
-    photoVersion: photoVersionOf(studio.photoKey),
+    photoVersion: photoVersionOf(room.photoKey || studio.photoKey),
     room: room.name,
     note: room.note,
     address: studio.address ?? "",
-    indoorShoes: studio.indoorShoes ?? null,
+    indoorShoes: room.indoorShoes ?? studio.indoorShoes ?? null,
     capacity: room.capacity,
     hourlyRate: room.hourlyRate,
     totalCost: room.hourlyRate * (endHour - startHour),

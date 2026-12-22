@@ -98,6 +98,9 @@
 .aPlace__done p {
   margin: 0;
 }
+.aPlace__done a {
+  text-decoration: none;
+}
 
 @keyframes aPlaceFlash {
   0%, 30% { background: color-mix(in srgb, var(--team) 22%, transparent); }

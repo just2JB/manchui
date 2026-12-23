@@ -743,7 +743,6 @@ const AdminArchive = () => {
                               {activeItem.notice.endDate
                                 ? ` · ${periodDays(activeItem.date, activeItem.notice.endDate)}일간`
                                 : ""}
-                              {activeItem.notice.authorName ? ` · ${activeItem.notice.authorName}` : ""}
                               {branchOf(activeItem.notice) ? <span className="adminArchive__branch"
                                 title={activeItem.notice.branch ? "갈래" : "제목으로 추론한 갈래"}>{branchOf(activeItem.notice)}</span> : null}
                             </p>

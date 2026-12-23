@@ -1,7 +1,6 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const ArchiveEvent = require("../models/ArchiveEvent");
-const User = require("../models/User");
 const requireExecutive = require("../middleware/requireExecutive");
 const { titleFromBody } = require("../utils/archiveNoticeTitle");
 const { normalizeGuide } = require("../utils/archiveGuide");
@@ -276,13 +275,12 @@ router.post("/:id/notices", async (req, res) => {
   const problem = bodyProblem(data.body);
   if (problem) return res.status(400).json({ message: problem });
   try {
-    const author = await User.findById(req.adminUserId).select("username").lean();
     const event = await ArchiveEvent.findById(req.params.id);
     if (!event) return res.status(404).json({ message: "행사를 찾을 수 없습니다." });
     if (event.notices.length >= MAX_NOTICES) {
       return res.status(400).json({ message: `공지는 행사당 ${MAX_NOTICES}개까지 저장할 수 있습니다.` });
     }
-    event.notices.push({ ...data, authorName: author?.username ?? "" });
+    event.notices.push(data);
     await event.save();
     return res.status(201).json({ event: event.toObject() });
   } catch (e) {
@@ -348,7 +346,6 @@ router.post("/:id/notices/:nid/split", async (req, res) => {
       branch: notice.branch,
       tags: Array.isArray(notice.tags) ? [...notice.tags] : undefined,
       body: tail,
-      authorName: notice.authorName,
     });
     await event.save();
     return res.status(201).json({ event: event.toObject(), noticeId: event.notices[index + 1]._id });

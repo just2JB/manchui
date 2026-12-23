@@ -16,6 +16,7 @@ const User = require("../models/User");
 const FormationAccount = require("../models/FormationAccount");
 const storage = require("../services/storage");
 const { choreographyAccess } = require("../utils/choreographyAccess");
+const { SUMMARY_PROJECT, serializeSummary } = require("../utils/choreographySummary");
 const requireFormationAuth = require("../middleware/requireFormationAuth");
 const { isTeamLeader } = require("../utils/teamRoles");
 const { removeChoreography, deleteChoreographyAudio, sweepUnusedAssets } = require("../utils/teamAssets");
@@ -207,48 +208,6 @@ async function userNameMap(ids) {
   ]);
 }
 
-function serializeSummary(doc, names) {
-  return {
-    _id: String(doc._id),
-    title: doc.title,
-    dancerCount: Array.isArray(doc.dancers) ? doc.dancers.length : 0,
-    formationCount: doc.formationCount ?? (Array.isArray(doc.formations) ? doc.formations.length : 0),
-    updatedAt: doc.updatedAt,
-    updatedByName: names.get(String(doc.updatedBy ?? doc.createdBy)) || "",
-    ...(doc.first !== undefined ? { preview: previewOf(doc) } : {}),
-  };
-}
-
-/** 카드 미리보기: 첫 대형의 무대 크기와 점(위치 · 색)만 */
-function previewOf(doc) {
-  const w = Number(doc.stage?.width) || 10;
-  const h = Number(doc.stage?.depth) || 8;
-  const positions = doc.first?.positions || {};
-  const round = (v) => Math.round(Number(v) * 100) / 100;
-  const dots = (doc.dancers || [])
-    .map((d) => {
-      const p = positions[d.id];
-      if (!p || !Number.isFinite(Number(p.x)) || !Number.isFinite(Number(p.y))) return null;
-      return { x: round(p.x), y: round(p.y), c: d.color || null };
-    })
-    .filter(Boolean);
-  return { w, h, dots };
-}
-
-/** 목록용: 대형 전부 대신 개수와 첫 대형만 (미리보기) */
-const SUMMARY_PROJECT = {
-  title: 1,
-  teamId: 1,
-  ownerId: 1,
-  shareKey: 1,
-  updatedAt: 1,
-  updatedBy: 1,
-  createdBy: 1,
-  stage: 1,
-  dancers: { $map: { input: { $ifNull: ["$dancers", []] }, as: "d", in: { id: "$$d.id", color: "$$d.color" } } },
-  formationCount: { $size: { $ifNull: ["$formations", []] } },
-  first: { $ifNull: [{ $arrayElemAt: ["$formations", 0] }, null] },
-};
 function findSummaries(match) {
   return Choreography.aggregate([{ $match: { deletedAt: null, ...match } }, { $sort: { updatedAt: -1 } }, { $project: SUMMARY_PROJECT }]);
 }

@@ -42,7 +42,7 @@ import BeatModal from "./BeatModal";
 import VolumeControl from "./VolumeControl";
 import { OptionSheet } from "./OptionTiles";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
-import { useTeamQuery } from "../../../../queries/useClubQueries";
+import { useFormationTeam } from "./useFormationTeam";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import useEditorHistory from "./useEditorHistory";
@@ -234,7 +234,7 @@ const FormationEditor = () => {
   const focusTitleRef = useRef(Boolean(location.state?.isNew));
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
-  const teamQuery = useTeamQuery(teamId);
+  const teamQuery = useFormationTeam(teamId);
   const { user } = useAuth();
   const userId = user?._id ? String(user._id) : null;
   const members = useMemo(

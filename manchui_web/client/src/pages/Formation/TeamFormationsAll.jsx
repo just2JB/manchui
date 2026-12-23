@@ -4,11 +4,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { IoAdd, IoCopyOutline, IoCreateOutline, IoPeopleOutline, IoPersonOutline, IoPlay, IoTrashOutline } from "react-icons/io5";
 import { apiClient } from "../../api/apiClient";
 import { copyChoreography, createChoreography, deleteChoreography } from "../../api/choreographyApi";
-import { fetchTeamDetail } from "../../queries/clubFetchers";
+import { goLink } from "../../api/formationSession";
+import { useAuth } from "../../context/AuthContext";
 import { clubKeys } from "../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import StageMenu from "../ClubRoom/Team/Formation/StageMenu";
 import FormationCard from "../ClubRoom/Team/Formation/FormationCard";
+import { formationTeamQuery } from "../ClubRoom/Team/Formation/useFormationTeam";
 import { TITLE_MAX, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
 import { getMemberDisplayName } from "../ClubRoom/Team/teamUtils";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
@@ -20,6 +22,7 @@ const myTeamsKey = ["formation", "my-teams"];
 const TeamFormationsAll = () => {
   const nav = useNavigate();
   const modal = useManchuiModal();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(null); // "create" | 작업 중인 대형 id
   const [menu, setMenu] = useState(null); // { kind: "card", item, x, y } | { kind: "add", x, y }
@@ -62,11 +65,7 @@ const TeamFormationsAll = () => {
       "create",
       async () => {
         // 팀원 이름으로 인원을 채워 시작 (팀 화면에서 만들 때와 같게)
-        const detail = await queryClient.fetchQuery({
-          queryKey: clubKeys.team(team._id),
-          queryFn: () => fetchTeamDetail(team._id),
-        });
-        const members = Array.isArray(detail?.team?.members) ? detail.team.members : [];
+        const { members } = await queryClient.fetchQuery(formationTeamQuery(team._id));
         const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
         const teamList = list.filter((c) => c.teamId === team._id);
         const created = await createChoreography(team._id, createInitialDoc(uniqueTitle("새 대형", teamList), people));
@@ -164,7 +163,16 @@ const TeamFormationsAll = () => {
     );
   }
   if (teams.length === 0) {
-    return <p className="fmHome__empty">아직 속한 팀이 없어요. 동아리방에서 팀을 만들거나 들어가 보세요.</p>;
+    return user?.account && !user.account.linked ? (
+      <div className="fmTab__empty">
+        <p>동아리 계정을 연동하면 동아리 팀의 대형이 여기에 보여요.</p>
+        <button type="button" className="fmBtn" disabled={busy != null} onClick={() => void run("link", goLink, "연동을 시작하지 못했어요.")}>
+          동아리 계정 연동하기
+        </button>
+      </div>
+    ) : (
+      <p className="fmHome__empty">아직 속한 팀이 없어요. 동아리에서 팀에 들어가면 여기에 보여요.</p>
+    );
   }
 
   return (
@@ -213,7 +221,7 @@ const TeamFormationsAll = () => {
         ) : null}
       </ul>
       {list.length === 0 && !editableTeams.length ? (
-        <p className="fmHome__empty">아직 팀 대형이 없어요. 곡장·부곡장이 만들면 여기에 보여요.</p>
+        <p className="fmHome__empty">아직 팀 대형이 없어요. 팀에서 만들면 여기에 보여요.</p>
       ) : null}
 
       {menu ? (

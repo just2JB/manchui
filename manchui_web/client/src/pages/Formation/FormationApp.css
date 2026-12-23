@@ -71,6 +71,15 @@
 .fmAppBar__meBtn:hover {
   background: rgba(var(--club-ink-rgb), 0.08);
 }
+.fmAppBar__login {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
 .fmAppBar__me {
   position: relative;
 }
@@ -227,110 +236,107 @@
   font-size: 0.8125rem;
   color: var(--club-text-muted);
 }
-.fmAuth__form {
-  display: grid;
-  gap: 12px;
-}
-.fmAuth__field {
-  display: grid;
-  gap: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--club-text-muted);
-}
-.fmAuth__field input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 14px;
-  background: rgba(var(--club-ink-rgb), 0.06);
-  box-shadow: inset 0 0 0 1px rgba(var(--club-ink-rgb), 0.08);
-  color: var(--club-text);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 500;
-}
-.fmAuth__field input:focus {
-  box-shadow: inset 0 0 0 1.5px rgba(var(--club-ink-rgb), 0.45);
-}
-.fmAuth__pw {
-  position: relative;
-}
-.fmAuth__pw input {
-  padding-right: 48px;
-}
-.fmAuth__eye {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--club-text-muted);
-  font-size: 1.1rem;
-  transform: translateY(-50%);
-  cursor: pointer;
-}
 .fmAuth__error {
   margin: 0;
   font-size: 0.8125rem;
   color: #ef4444;
 }
-.fmAuth__primary,
-.fmAuth__kakao {
-  height: 50px;
-  border: 0;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.fmAuth__primary {
-  margin-top: 4px;
-  background: var(--club-text);
-  color: var(--club-bg);
-}
-.fmAuth__primary:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.fmAuth__kakao {
-  background: rgba(var(--club-ink-rgb), 0.08);
-  color: var(--club-text);
-}
-.fmAuth__kakao:hover {
-  background: rgba(var(--club-ink-rgb), 0.12);
-}
-.fmAuth__or {
+/* 구글 · 카카오 · Apple 버튼. 색은 세 회사의 안내대로라 테마를 따르지 않는다 */
+.fmAuth__provider {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  font-size: 0.75rem;
-  color: var(--club-text-muted);
+  height: 50px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
 }
-.fmAuth__or::before,
-.fmAuth__or::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: rgba(var(--club-ink-rgb), 0.1);
+.fmAuth__provider--kakao {
+  background: #fee500;
+  color: rgba(0, 0, 0, 0.85);
+}
+.fmAuth__provider--google {
+  border-color: #747775;
+  background: #fff;
+  color: #1f1f1f;
+}
+.fmAuth__provider--apple {
+  border-color: #000;
+  background: #fff;
+  color: #000;
+}
+.fmAuth__provider:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .fmAuth__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
   margin: 4px 0 0;
   font-size: 0.8125rem;
-  color: var(--club-text-muted);
-  text-align: center;
 }
 .fmAuth__foot a {
   color: var(--club-text);
   font-weight: 700;
+}
+
+/* ───────── 앱 설치 안내 (로그인 · 소개) ───────── */
+.fmInstall {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  margin-top: 6px;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmInstall__text {
+  display: grid;
+  word-break: keep-all;
+  text-wrap: pretty;
+  gap: 4px;
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: left;
+}
+.fmInstall__text strong {
+  color: var(--club-text);
+  font-size: 0.875rem;
+}
+.fmInstall__stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fmInstall__store {
+  display: flex;
+  flex: 1 1 150px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fmInstall__store svg {
+  flex: none;
+  font-size: 1rem;
 }
 
 /* ───────── 스플래시 (처음 들어올 때 한 번) : 편집기 여는 중 화면과 같은 작은 무대 ───────── */
@@ -443,6 +449,8 @@
 }
 .fmAbout__lead {
   margin: 0;
+  word-break: keep-all;
+  text-wrap: pretty;
   max-width: 460px;
   color: var(--club-text-muted);
   font-size: 0.9375rem;
@@ -462,6 +470,12 @@
 }
 .fmAbout__start:active {
   transform: scale(0.97);
+}
+.fmAbout__legal {
+  justify-self: center;
+  padding: 8px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
 }
 .fmAbout__grid {
   display: grid;
@@ -718,14 +732,25 @@
   position: relative;
   overflow: hidden;
   /* 편집기 무대 바닥과 같은 면 (어두운 테마 #151517) */
-  background: #151517;
+  --fm-auth-floor: #151517;
+  background: var(--fm-auth-floor);
 }
 body[data-club-theme="light"] .fmAuth {
-  background: #ececee;
+  --fm-auth-floor: #ececee;
 }
 .fmAuth__card {
   position: relative;
   z-index: 1;
+}
+/* 무대가 로그인 칸 뒤까지 깔린다: 칸 둘레에서 무대가 흐려지게 해서 글자와 겹치지 않게 한다 */
+.fmAuth__card::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  border-radius: 24px;
+  background: var(--fm-auth-floor);
+  box-shadow: 0 0 28px 30px var(--fm-auth-floor);
 }
 .fmLoginStage {
   position: fixed;

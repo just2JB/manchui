@@ -4,7 +4,6 @@ import {
   IoCalendarOutline,
   IoClipboardOutline,
   IoGiftOutline,
-  IoGridOutline,
   IoHomeOutline,
   IoMusicalNotesOutline,
   IoPeopleCircleOutline,
@@ -33,7 +32,6 @@ export const ADMIN_NAV_GROUPS = [
     items: [
       { to: "/admin/team", label: "팀 관리", short: "팀", Icon: IoPeopleCircleOutline },
       { to: "/admin/practice-place", label: "연습실 예약", short: "연습실", Icon: IoBusinessOutline },
-      { to: "/admin/formation", label: "대형", short: "대형", Icon: IoGridOutline },
       { to: "/admin/reservation", label: "동방 예약", short: "동방", Icon: IoCalendarOutline },
     ],
   },

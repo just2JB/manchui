@@ -144,7 +144,7 @@ npm run dev
 
 | 위치 | 변수 |
 | --- | --- |
-| client | `VITE_SERVER_URL`, `VITE_KAKAO_MAP_JS_KEY` (카카오맵 JavaScript 키. 카카오 디벨로퍼스에서 JavaScript SDK 도메인에 서비스 주소와 `http://localhost:5173`을 등록해야 지도가 뜹니다) |
+| client | `VITE_SERVER_URL`, `VITE_KAKAO_MAP_JS_KEY` (카카오맵 JavaScript 키. 카카오 디벨로퍼스에서 JavaScript SDK 도메인에 서비스 주소와 `http://localhost:5173`을 등록해야 지도가 뜹니다), `VITE_FORMATION_APP_STORE_URL` · `VITE_FORMATION_PLAY_STORE_URL` (대형 앱의 스토어 주소. 적으면 대형 웹의 로그인 · 소개 화면에 설치 안내가 나옵니다. 출시 전에는 비워 둡니다) |
 | server | `MONGO_URI`, `PORT`, `CLIENT_URL`, `CLIENT_URLS`, `SERVER_URL`, `JWT_SECRET`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI`, `COOKIE_DOMAIN`, `COOKIE_SAME_SITE`, `RESEND_API_KEY`, `RESEND_FROM`, `MAIL_FROM`, `SMTP_*`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (팀 음원 저장소) |
 
 ### 점검 명령

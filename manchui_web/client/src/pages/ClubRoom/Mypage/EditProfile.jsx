@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Mypage.css";
 import "./EditProfile.css";
 import MypageProfileCard from "./MypageProfileCard";
+import FormationAccountRow from "./FormationAccountRow";
 import { MdOutlineKeyboardArrowRight } from "react-icons/md";
 import apiClient from "../../../api/apiClient";
 import { startKakaoLink } from "../../../api/auth";
@@ -297,6 +298,7 @@ const EditProfile = () => {
               </button>
             ) : null}
           </li>
+          <FormationAccountRow />
         </ul>
       </section>
 

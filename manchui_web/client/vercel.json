@@ -26,6 +26,8 @@
     { "source": "/goods", "destination": "/goods/index.html" },
     { "source": "/privacy", "destination": "/privacy/index.html" },
     { "source": "/terms", "destination": "/terms/index.html" },
+    { "source": "/formation", "destination": "/formation/index.html" },
+    { "source": "/formation/:path*", "destination": "/formation/index.html" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ]
 }

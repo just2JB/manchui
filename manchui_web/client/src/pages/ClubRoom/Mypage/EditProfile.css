@@ -55,3 +55,40 @@
   cursor: progress;
   opacity: 0.6;
 }
+
+/* 대형 앱 계정 연동: 로그인 회사 고르기 */
+.editProfile__choose {
+  display: grid;
+  gap: 10px;
+  padding: 2px 12px 14px;
+}
+.editProfile__choose p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--club-text-muted);
+  word-break: keep-all;
+}
+.editProfile__choose div {
+  display: flex;
+  gap: 8px;
+}
+.editProfile__choose button {
+  flex: 1;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.editProfile__choose button:hover {
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.editProfile__choose button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

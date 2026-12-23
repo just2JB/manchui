@@ -80,7 +80,7 @@ const PersonalFormations = () => {
   const copyLink = async (item) => {
     try {
       await navigator.clipboard.writeText(shareUrl(item));
-      await modal("보기 링크를 복사했어요. 링크를 받은 동아리 회원은 이 대형을 볼 수 있어요.");
+      await modal("보기 링크를 복사했어요. 링크를 받은 사람은 로그인하면 이 대형을 볼 수 있어요.");
     } catch {
       await modal(`이 링크를 복사해 보내세요.\n${shareUrl(item)}`);
     }

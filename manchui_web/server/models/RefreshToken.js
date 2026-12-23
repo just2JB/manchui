@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const refreshTokenSchema = new mongoose.Schema(
   {
+    /** 만취 계정(User) 또는 대형 앱 계정(FormationAccount)의 _id. 쿠키 이름이 서로 달라 섞이지 않는다 */
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

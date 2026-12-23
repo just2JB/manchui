@@ -8,6 +8,7 @@ const { planTeamAfterRemoval, applyTeamPlan } = require("./teamHandover");
 const { deleteTeamCompletely, ghostMemberIds, dropFromUpcomingPractices } = require("./teamCleanup");
 const { deleteUserChoreographies, deleteUserAssets } = require("./teamAssets");
 const { isPastReservationEnd } = require("./reservationRetention");
+const FormationAccount = require("../models/FormationAccount");
 
 /** 지워진 계정 대신 보여 줄 이름 */
 const LEFT_MEMBER = "탈퇴한 부원";
@@ -26,6 +27,7 @@ function idsOf(list) {
  * - 예약: 아직 안 끝난 일반 예약은 취소해 자리를 비운다. 지난 예약 · 관리자 예약은 기록으로 남긴다.
  * - 곡 추천: 글은 남기고 글쓴이를 '탈퇴한 부원'으로. 누른 좋아요 · 스크랩은 숫자에서 뺀다.
  * - 개인 대형 · 개인 파일: 지운다 (팀 대형 · 대형 메모는 팀 것이라 남김).
+ * - 대형 앱 계정: 연동만 푼다 (앱 계정과 앱에서 올린 대형은 그 계정 것이라 남김).
  * 단계마다 따로 해서 하나가 실패해도 나머지는 한다.
  * user: 지운 User 문서 (좋아요 · 스크랩 목록이 필요)
  */
@@ -108,6 +110,10 @@ async function cleanupDeletedUser(user) {
 
   await step("formations", () => deleteUserChoreographies(id));
   await step("files", () => deleteUserAssets(id));
+  await step("formationAccount", async () => {
+    const result = await FormationAccount.updateMany({ manchuiUserId: id }, { $unset: { manchuiUserId: 1 } });
+    return result.modifiedCount;
+  });
   return done;
 }
 

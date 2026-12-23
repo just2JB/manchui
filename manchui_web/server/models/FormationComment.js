@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 /**
- * 대형 댓글. 안무 문서와 따로 두어 저장 충돌(version)과 상관없이 팀원 누구나 남긴다.
+ * 예전에 팀원들이 대형에 남긴 글. 이제 새로 남기거나 보여 주지 않고, 남은 것을 안무와 함께 지우려고 둔다 (utils/teamAssets.js).
  * formationId: 안무 안 대형 id (대형을 지우면 화면에서만 안 보인다)
  */
 const formationCommentSchema = new mongoose.Schema(

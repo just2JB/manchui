@@ -13,12 +13,13 @@ const mongoose = require("mongoose");
 const Asset = require("../models/Asset");
 const Team = require("../models/Team");
 const Choreography = require("../models/Choreography");
-const { choreographyAccess, isExecutive } = require("../utils/choreographyAccess");
-const requireAuth = require("../middleware/requireAuth");
+const { choreographyAccess } = require("../utils/choreographyAccess");
+const requireFormationAuth = require("../middleware/requireFormationAuth");
 const requireExecutive = require("../middleware/requireExecutive");
 const { isTeamLeader } = require("../utils/teamRoles");
 const { isTeamMember } = require("../utils/choreography");
 const { deleteAssets } = require("../utils/teamAssets");
+const { isSelf } = require("../utils/formationActor");
 const path = require("path");
 const storage = require("../services/storage");
 const {
@@ -69,7 +70,7 @@ function serializeAsset(asset) {
 
 function storageUnavailable(res) {
   return res.status(503).json({
-    message: "음원 저장소가 아직 준비되지 않았어요. 임원진에게 알려 주세요.",
+    message: "음원 저장소가 아직 준비되지 않았어요. 잠시 뒤 다시 해 주세요.",
   });
 }
 
@@ -84,7 +85,7 @@ async function loadTeamForMember(req, res, teamId) {
     res.status(404).json({ message: "팀을 찾을 수 없습니다." });
     return null;
   }
-  if (!isTeamMember(team, req.userId)) {
+  if (!isTeamMember(team, req.actor.memberId)) {
     res.status(403).json({ message: "팀원만 이용할 수 있습니다." });
     return null;
   }
@@ -108,7 +109,7 @@ async function loadChoreoAccess(req, res, choreographyId, need) {
     res.status(404).json({ message: "대형을 찾을 수 없어요." });
     return null;
   }
-  const access = await choreographyAccess(choreo, req.userId, shareKeyOf(req));
+  const access = await choreographyAccess(choreo, req.actor, shareKeyOf(req));
   if (!access.canView) {
     res.status(404).json({ message: "대형을 찾을 수 없어요." });
     return null;
@@ -128,13 +129,10 @@ async function checkAssetAccess(req, res, asset, need) {
   if (asset.scope === "choreography") {
     return Boolean(await loadChoreoAccess(req, res, asset.choreographyId, need));
   }
-  // 임원진은 관리용으로 듣기만
-  if (need === "view" && (await isExecutive(req.userId))) return true;
   const team = await loadTeamForMember(req, res, asset.teamId);
   if (!team) return false;
   if (need === "edit") {
-    const isUploader = String(asset.uploadedBy) === String(req.userId);
-    if (!isUploader && !isTeamLeader(team, req.userId)) {
+    if (!isSelf(req.actor, asset.uploadedBy) && !isTeamLeader(team, req.actor.memberId)) {
       res.status(403).json({ message: "올린 사람이나 곡장·부곡장만 바꿀 수 있어요." });
       return false;
     }
@@ -157,7 +155,7 @@ router.get("/status", requireExecutive, async (req, res) => {
 });
 
 /* ───────── 팀 음원 목록 ───────── */
-router.get("/team/:teamId", requireAuth, async (req, res) => {
+router.get("/team/:teamId", requireFormationAuth, async (req, res) => {
   try {
     const team = await loadTeamForMember(req, res, req.params.teamId);
     if (!team) return;
@@ -165,11 +163,11 @@ router.get("/team/:teamId", requireAuth, async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
     // 지우기: 올린 사람 또는 곡장·부곡장
-    const leader = isTeamLeader(team, req.userId);
+    const leader = isTeamLeader(team, req.actor.memberId);
     res.json({
       assets: assets.map((a) => ({
         ...serializeAsset(a),
-        canDelete: leader || String(a.uploadedBy) === String(req.userId),
+        canDelete: leader || isSelf(req.actor, a.uploadedBy),
       })),
       limits: {
         maxBytes: MAX_AUDIO_BYTES,
@@ -185,7 +183,7 @@ router.get("/team/:teamId", requireAuth, async (req, res) => {
 });
 
 /* ───────── 대형 하나의 음원 목록 ───────── */
-router.get("/choreography/:choreoId", requireAuth, async (req, res) => {
+router.get("/choreography/:choreoId", requireFormationAuth, async (req, res) => {
   try {
     const loaded = await loadChoreoAccess(req, res, req.params.choreoId, "view");
     if (!loaded) return;
@@ -219,7 +217,7 @@ router.get("/choreography/:choreoId", requireAuth, async (req, res) => {
 });
 
 /* ───────── 1) 올릴 주소 발급 ───────── */
-router.post("/upload-intents", requireAuth, async (req, res) => {
+router.post("/upload-intents", requireFormationAuth, async (req, res) => {
   try {
     if (!storage.isStorageConfigured()) return storageUnavailable(res);
 
@@ -268,7 +266,7 @@ router.post("/upload-intents", requireAuth, async (req, res) => {
       }
     }
     const recentPending = await Asset.countDocuments({
-      uploadedBy: req.userId,
+      uploadedBy: { $in: req.actor.ids },
       status: "pending",
       createdAt: { $gte: new Date(Date.now() - 10 * 60 * 1000) },
     });
@@ -291,7 +289,7 @@ router.post("/upload-intents", requireAuth, async (req, res) => {
       title: title || fileName.replace(/\.[^.]+$/, ""),
       mimeType: type.mimeType,
       size,
-      uploadedBy: req.userId,
+      uploadedBy: req.actor.authorId,
       status: "pending",
     });
 
@@ -316,7 +314,7 @@ router.post("/upload-intents", requireAuth, async (req, res) => {
 });
 
 /* ───────── 2) 업로드 완료 확인 ───────── */
-router.post("/:id/complete", requireAuth, async (req, res) => {
+router.post("/:id/complete", requireFormationAuth, async (req, res) => {
   try {
     if (!storage.isStorageConfigured()) return storageUnavailable(res);
     if (!isId(req.params.id)) return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
@@ -325,7 +323,7 @@ router.post("/:id/complete", requireAuth, async (req, res) => {
     if (!asset || asset.status === "deleted") {
       return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
     }
-    if (String(asset.uploadedBy) !== String(req.userId)) {
+    if (!isSelf(req.actor, asset.uploadedBy)) {
       return res.status(403).json({ message: "본인이 올린 파일만 확인할 수 있습니다." });
     }
     if (asset.status === "ready") return res.json({ asset: serializeAsset(asset) });
@@ -364,7 +362,7 @@ router.post("/:id/complete", requireAuth, async (req, res) => {
 });
 
 /* ───────── 재생 주소 ───────── */
-router.get("/:id/url", requireAuth, async (req, res) => {
+router.get("/:id/url", requireFormationAuth, async (req, res) => {
   try {
     if (!storage.isStorageConfigured()) return storageUnavailable(res);
     if (!isId(req.params.id)) return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
@@ -392,7 +390,7 @@ router.get("/:id/url", requireAuth, async (req, res) => {
 });
 
 /* ───────── 이름 바꾸기 ───────── */
-router.patch("/:id", requireAuth, async (req, res) => {
+router.patch("/:id", requireFormationAuth, async (req, res) => {
   try {
     if (!isId(req.params.id)) return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
     const asset = await Asset.findById(req.params.id);
@@ -412,7 +410,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
 });
 
 /* ───────── 삭제: 대형 음원은 그 대형을 고칠 수 있는 사람, 예전 팀 음원은 올린 사람 또는 곡장·부곡장 ───────── */
-router.delete("/:id", requireAuth, async (req, res) => {
+router.delete("/:id", requireFormationAuth, async (req, res) => {
   try {
     if (!isId(req.params.id)) return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
     const asset = await Asset.findById(req.params.id);

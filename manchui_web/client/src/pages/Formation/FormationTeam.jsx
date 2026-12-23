@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { IoArrowBack } from "react-icons/io5";
-import { useTeamQuery } from "../../queries/useClubQueries";
+import { useFormationTeam } from "../ClubRoom/Team/Formation/useFormationTeam";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import TeamFormationTab from "../ClubRoom/Team/Formation/TeamFormationTab";
 import FormationHeader from "./FormationHeader";
@@ -10,7 +10,7 @@ import FormationHeader from "./FormationHeader";
 const FormationTeam = () => {
   const { teamId } = useParams();
   const nav = useNavigate();
-  const teamQuery = useTeamQuery(teamId);
+  const teamQuery = useFormationTeam(teamId);
   const team = teamQuery.data;
   const members = Array.isArray(team?.members) ? team.members : [];
 

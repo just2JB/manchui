@@ -45,19 +45,21 @@ const assetsRouter = require("./routes/assets");
 const avatarRouter = require("./routes/avatar");
 const choreographyRouter = require("./routes/choreography");
 const studioRouter = require("./routes/studio");
+const formationAuthRouter = require("./routes/formationAuth");
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.has(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
-    credentials: true,
-  }),
-);
+const checkCors = cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.has(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
+  credentials: true,
+});
+// Apple 로그인은 Apple 의 화면이 결과를 이 주소에 POST 하며 돌아온다. 스크립트가 읽는 요청이 아니라 화면 이동이다
+const APPLE_CALLBACK = "/api/formation-auth/apple/callback";
+app.use((req, res, next) => (req.path === APPLE_CALLBACK ? next() : checkCors(req, res, next)));
 
 // 보안 헤더. 아바타 · 에셋은 다른 주소(사이트)의 <img> 로 불러오므로 cross-origin 으로 연다
 app.use(
@@ -89,6 +91,7 @@ app.use("/api/assets", assetsRouter);
 app.use("/api/avatar", avatarRouter);
 app.use("/api/choreography", choreographyRouter);
 app.use("/api/studio", studioRouter);
+app.use("/api/formation-auth", formationAuthRouter);
 
 app.get("/", (req, res) => {
   res.send("만취 웹사이트의 백엔드 서버 입니다.");

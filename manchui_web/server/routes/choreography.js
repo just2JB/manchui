@@ -564,7 +564,7 @@ router.get("/personal", requireFormationAuth, async (req, res) => {
     const docs = await findSummaries({ ownerId: { $in: req.actor.ids.map(toObjectId) }, teamId: null });
     const names = await userNameMap(docs.map((d) => d.updatedBy ?? d.createdBy));
     res.json({
-      choreographies: docs.map((d) => ({ ...serializeSummary(d, names), shareKey: d.shareKey ?? null })),
+      choreographies: docs.map((d) => ({ ...serializeSummary(d, names), shareKey: d.shareKey ?? null, shareUrl: shareUrlOf(d) })),
       canEdit: true,
     });
   } catch (err) {
@@ -597,6 +597,12 @@ router.post("/personal", requireFormationAuth, async (req, res) => {
 });
 
 /* ───────── 개인 대형 링크 공유 켜기 · 끄기 (주인만) ───────── */
+/** 공유한 대형을 웹에서 여는 주소. 앱은 웹 주소를 모르므로 서버가 만들어 준다 */
+function shareUrlOf(choreo) {
+  const web = (process.env.CLIENT_URL || "").trim().replace(/\/$/, "");
+  return choreo.shareKey && web ? `${web}/formation/me/${choreo._id}?key=${encodeURIComponent(choreo.shareKey)}` : null;
+}
+
 router.put("/:id/share", requireFormationAuth, async (req, res) => {
   try {
     const loaded = await loadChoreographyForMember(req, res);
@@ -608,7 +614,7 @@ router.put("/:id/share", requireFormationAuth, async (req, res) => {
     const enabled = Boolean(req.body?.enabled);
     choreo.shareKey = enabled ? choreo.shareKey || crypto.randomBytes(12).toString("base64url") : null;
     await choreo.save();
-    res.json({ shareKey: choreo.shareKey });
+    res.json({ shareKey: choreo.shareKey, shareUrl: shareUrlOf(choreo) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "공유 설정을 바꾸지 못했어요." });
@@ -748,7 +754,7 @@ router.delete("/:id", requireFormationAuth, async (req, res) => {
   }
 });
 
-/* ───────── 대형 메모 ───────── */
+/* ───────── 대형 댓글 ───────── */
 /** 쓴 사람 이름 · 프로필 사진 */
 async function authorMap(ids) {
   const unique = [...new Set(ids.filter(Boolean).map(String))];
@@ -793,7 +799,7 @@ router.get("/:id/comments", requireFormationAuth, async (req, res) => {
     res.json({ comments: comments.map((c) => serializeComment(c, names, req.actor, canEdit)) });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "메모를 불러오지 못했어요." });
+    res.status(500).json({ message: "댓글을 불러오지 못했어요." });
   }
 });
 
@@ -810,7 +816,7 @@ router.post("/:id/comments", requireFormationAuth, async (req, res) => {
     if (!text) return res.status(400).json({ message: "내용을 적어 주세요." });
     const count = await FormationComment.countDocuments({ choreographyId: choreo._id });
     if (count >= COMMENT_MAX_PER_CHOREO) {
-      return res.status(400).json({ message: "메모가 너무 많아요. 안 쓰는 메모를 지워 주세요." });
+      return res.status(400).json({ message: "댓글이 너무 많아요. 안 쓰는 댓글을 지워 주세요." });
     }
     const comment = await FormationComment.create({
       choreographyId: choreo._id,
@@ -825,7 +831,7 @@ router.post("/:id/comments", requireFormationAuth, async (req, res) => {
       .json({ comment: serializeComment(comment.toObject(), names, req.actor, canEdit) });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "메모를 남기지 못했어요." });
+    res.status(500).json({ message: "댓글을 남기지 못했어요." });
   }
 });
 
@@ -834,17 +840,17 @@ router.delete("/:id/comments/:commentId", requireFormationAuth, async (req, res)
     const loaded = await loadChoreographyForMember(req, res);
     if (!loaded) return;
     const { choreo, team, canEdit } = loaded;
-    if (!isValidId(req.params.commentId)) return res.status(404).json({ message: "메모를 찾을 수 없어요." });
+    if (!isValidId(req.params.commentId)) return res.status(404).json({ message: "댓글을 찾을 수 없어요." });
     const comment = await FormationComment.findOne({ _id: req.params.commentId, choreographyId: choreo._id });
-    if (!comment) return res.status(404).json({ message: "메모를 찾을 수 없어요." });
+    if (!comment) return res.status(404).json({ message: "댓글을 찾을 수 없어요." });
     if (!isSelf(req.actor, comment.createdBy) && !canEdit) {
-      return res.status(403).json({ message: "내가 쓴 메모만 지울 수 있어요." });
+      return res.status(403).json({ message: "내가 쓴 댓글만 지울 수 있어요." });
     }
     await comment.deleteOne();
     res.json({ message: "지웠어요." });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "메모를 지우지 못했어요." });
+    res.status(500).json({ message: "댓글을 지우지 못했어요." });
   }
 });
 

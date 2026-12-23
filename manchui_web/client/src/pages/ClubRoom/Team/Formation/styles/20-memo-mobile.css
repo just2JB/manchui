@@ -52,6 +52,17 @@
   overflow-y: auto;
   padding: 2px 4px 10px;
 }
+/* 댓글: 받기 전후로 창 높이가 바뀌지 않게 */
+.fmMemo__list--comments {
+  flex: 0 1 260px;
+}
+.fmMemo__tabs {
+  flex: none;
+  margin: 0 0 8px;
+}
+.fmMemo__empty p {
+  margin: 0 0 8px;
+}
 .fmMemo__empty {
   margin: 0;
   padding: 28px 0;

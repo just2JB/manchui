@@ -59,11 +59,22 @@ function Block({ block }) {
   return <p className="legalDoc__p">{block.text}</p>;
 }
 
-export default function LegalDocument({ title, effectiveDate, previousDate, intro, summary = [], sections, otherDoc }) {
+/** brand: 맨 위에 적는 이름, home: 맨 아래 돌아가는 링크 (대형 서비스는 자기 것을 준다) */
+export default function LegalDocument({
+  brand = "MANCHUI 만취",
+  home = { to: "/", label: "메인으로" },
+  title,
+  effectiveDate,
+  previousDate,
+  intro,
+  summary = [],
+  sections,
+  otherDoc,
+}) {
   return (
     <div className="legalDoc">
       <header className="legalDoc__head">
-        <p className="legalDoc__brand">MANCHUI 만취</p>
+        <p className="legalDoc__brand">{brand}</p>
         <h1 className="legalDoc__title">{title}</h1>
         <p className="legalDoc__date">
           시행일 {effectiveDate}
@@ -122,8 +133,8 @@ export default function LegalDocument({ title, effectiveDate, previousDate, intr
                 {otherDoc.label} 보기 →
               </Link>
             ) : null}
-            <Link to="/" className="legalDoc__footLink legalDoc__footLink--sub">
-              메인으로
+            <Link to={home.to} className="legalDoc__footLink legalDoc__footLink--sub">
+              {home.label}
             </Link>
           </footer>
         </article>

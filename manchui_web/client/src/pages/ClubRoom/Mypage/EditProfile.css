@@ -56,7 +56,7 @@
   opacity: 0.6;
 }
 
-/* 대형 앱 계정 연동: 구글 · 카카오 고르기 */
+/* 대형 앱 계정 연동: 로그인 회사 고르기 */
 .editProfile__choose {
   display: grid;
   gap: 10px;

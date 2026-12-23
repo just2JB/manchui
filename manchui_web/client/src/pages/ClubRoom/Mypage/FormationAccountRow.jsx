@@ -10,19 +10,21 @@ import {
 } from "../../../api/formationAccountApi";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { SERVICE_NAME } from "../../Formation/formationBrand";
+import { useSignInProviders } from "../../Formation/useSignInProviders";
 
 const accountKey = ["formation-account"];
 
-/** 내 정보의 '여기? 계정' 줄: 대형 서비스의 계정(구글 · 카카오)과 연동하고 푼다 */
+/** 내 정보의 '여기? 계정' 줄: 대형 서비스의 계정(구글 · 카카오 · Apple)과 연동하고 푼다 */
 const FormationAccountRow = () => {
   const manchuiModal = useManchuiModal();
   const queryClient = useQueryClient();
+  const providers = useSignInProviders();
   const [searchParams, setSearchParams] = useSearchParams();
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const { data: account, isPending, isError, refetch } = useQuery({ queryKey: accountKey, queryFn: fetchFormationAccount });
 
-  // 구글 · 카카오에 다녀온 결과
+  // 로그인 회사에 다녀온 결과
   const linked = searchParams.get("formationLink");
   const linkError = searchParams.get("formationLinkError");
   useEffect(() => {
@@ -88,14 +90,14 @@ const FormationAccountRow = () => {
         <div className="editProfile__choose">
           <p>{SERVICE_NAME}에 로그인할 때 쓰는 것을 골라 주세요. 아직 계정이 없으면 새로 만들어요.</p>
           <div>
-            {Object.entries(PROVIDER_LABEL).map(([provider, label]) => (
+            {providers.map((provider) => (
               <button
                 key={provider}
                 type="button"
                 disabled={busy}
                 onClick={() => void run(() => startFormationLink(provider), "연동을 시작하지 못했어요.")}
               >
-                {label}로 연동
+                {PROVIDER_LABEL[provider]}로 연동
               </button>
             ))}
           </div>

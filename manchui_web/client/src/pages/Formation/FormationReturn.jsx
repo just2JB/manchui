@@ -4,7 +4,7 @@ import { finishReturn, getAccount } from "../../api/formationSession";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { safeInternalPath } from "../../utils/safeInternalPath";
 
-/** 구글 · 카카오 로그인이나 동아리 계정 연동에서 돌아오는 자리: 마치고 보던 화면으로 */
+/** 로그인이나 동아리 계정 연동에서 돌아오는 자리: 마치고 보던 화면으로 */
 const FormationReturn = () => {
   const navigate = useNavigate();
   const modal = useManchuiModal();

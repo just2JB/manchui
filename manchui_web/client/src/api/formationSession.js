@@ -3,11 +3,11 @@ import { queryClient } from "../queries/queryClient";
 import { apiClient, isLoggedOutError, serverUrl, setFormationSession } from "./apiClient";
 
 /**
- * 대형 서비스(/formation)의 로그인. 구글 · 카카오로 만든 대형 계정이고, 대형 앱과 같은 계정이다.
+ * 대형 서비스(/formation)의 로그인. 구글 · 카카오 · Apple 로 만든 대형 계정이고, 대형 앱과 같은 계정이다.
  * 동아리방의 로그인과 토큰 · 쿠키가 따로다. refresh 토큰은 httpOnly 쿠키, 액세스 토큰은 이 파일의 메모리에만 두고,
  * 다음에 바로 화면을 띄우려고 계정 이름만 기기에 적어 둔다.
  *
- * 구글 · 카카오 · 연동 화면에 다녀오는 길은 앱과 같다: 떠나기 전에 비밀값(verifier)을 만들어 이 탭에 두고
+ * 로그인 · 연동 화면에 다녀오는 길은 앱과 같다: 떠나기 전에 비밀값(verifier)을 만들어 이 탭에 두고
  * 서버에는 지문(challenge)만 보낸다. 돌아올 때 받는 표는 비밀값이 있어야 쓸 수 있다 (서버 utils/appReturn.js).
  */
 const ACCOUNT_KEY = "yeogi.account.v1";
@@ -135,7 +135,7 @@ async function prepareReturn(from) {
   return { challenge: base64url(new Uint8Array(digest)), return: `${window.location.origin}${HOME}/auth` };
 }
 
-/** 구글 · 카카오로 로그인하러 간다 */
+/** 고른 회사(구글 · 카카오 · Apple)로 로그인하러 간다 */
 export async function goSignIn(provider, from = HOME) {
   // 쉬던 서버가 깨어나는 동안 빈 화면이 보이지 않게, 깨운 뒤에 옮겨 간다
   await axios.get(`${serverUrl}/api/formation-auth/ready`);

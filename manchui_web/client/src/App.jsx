@@ -100,7 +100,7 @@ const router = createBrowserRouter([
     ],
   },
   {
-    // 대형 서비스: 만취와 따로 된 서비스. 대형 앱과 같은 계정(구글 · 카카오)을 쓰고, 동아리 계정과 연동할 수 있다.
+    // 대형 서비스: 만취와 따로 된 서비스. 대형 앱과 같은 계정(구글 · 카카오 · Apple)을 쓰고, 동아리 계정과 연동할 수 있다.
     // 여기 화면에는 만취라는 이름을 쓰지 않는다
     path: "/formation",
     element: <FormationLayout />,
@@ -110,6 +110,7 @@ const router = createBrowserRouter([
       { path: "login", lazy: page(() => import("./pages/Formation/FormationLogin")) },
       { path: "auth", lazy: page(() => import("./pages/Formation/FormationReturn")) },
       { path: "about", lazy: page(() => import("./pages/Formation/FormationIntro")) },
+      { path: "privacy", lazy: page(() => import("./pages/Formation/FormationPrivacy")) },
       {
         element: <ProtectedRoute loginPath="/formation/login" />,
         children: [

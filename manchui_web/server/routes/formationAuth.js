@@ -1,13 +1,13 @@
 /**
- * 대형 앱 계정 API: 구글 · 카카오 로그인, 만취 계정과 1:1 연동. 대형 앱과 대형 웹(/formation)이 함께 쓴다.
+ * 대형 앱 계정 API: 구글 · 카카오 · Apple 로그인, 만취 계정과 1:1 연동. 대형 앱과 대형 웹(/formation)이 함께 쓴다.
  * 대형 앱 · 대형 웹은 만취와 따로 된 서비스라, 거기에 보이는 말에는 만취라는 이름을 쓰지 않는다.
  *
- * 앱 로그인: 앱이 브라우저 창으로 /:provider/start 를 연다 → 구글 · 카카오 → /:provider/callback
+ * 앱 로그인: 앱이 브라우저 창으로 /:provider/start 를 연다 → 구글 · 카카오 · Apple → /:provider/callback
  *   → 표(ticket)를 들고 앱으로 → 앱이 /exchange 로 로그인 (표와 비밀값의 관계는 utils/appReturn.js)
  * 앱에서 연동: /link/start 로 받은 만취 웹 주소를 브라우저 창으로 연다 → 만취에 로그인한 사람이 /link/approve
  *   → 표를 들고 앱으로 → 앱이 /link/complete. 웹에서 승인만 해서는 연동되지 않는다:
  *   남의 연동 주소를 받아 승인해도, 그 표는 승인한 사람의 기기로만 돌아가 주소를 보낸 사람은 쓸 수 없다.
- * 웹에서 연동: 마이페이지 → /link/web/start → /link/web/go → 구글 · 카카오 → /:provider/callback → 마이페이지
+ * 웹에서 연동: 마이페이지 → /link/web/start → /link/web/go → 구글 · 카카오 · Apple → /:provider/callback → 마이페이지
  */
 const crypto = require("crypto");
 const express = require("express");
@@ -16,7 +16,7 @@ const requireAuth = require("../middleware/requireAuth");
 const requireFormationAuth = require("../middleware/requireFormationAuth");
 const { formationAuthLimiter } = require("../middleware/rateLimits");
 const { requireAppAccount } = requireFormationAuth;
-const { providerOf, fetchProfile } = require("../services/socialLogin");
+const { providers, providerOf, fetchProfile } = require("../services/socialLogin");
 const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken, cookieOptions } = require("../utils/tokens");
 const { signFor, readFor } = require("../utils/purposeToken");
@@ -34,6 +34,7 @@ const {
   linkAccounts,
   unlinkWhere,
   deleteAccount,
+  onAppleNotice,
   describeAccount,
 } = require("../utils/formationAccounts");
 
@@ -60,10 +61,12 @@ function showText(res, message) {
   );
 }
 
-/** 앱이 브라우저 창을 열기 전에 서버를 깨우는 주소 */
-router.get("/ready", (_req, res) => res.json({ ready: true }));
+/** 앱이 브라우저 창을 열기 전에 서버를 깨우는 주소. providers: 키를 넣어 지금 쓸 수 있는 로그인 */
+router.get("/ready", (_req, res) => {
+  res.json({ ready: true, providers: Object.keys(providers).filter((name) => providers[name].clientId()) });
+});
 
-/* ───────── 구글 · 카카오로 보내고 받기 ───────── */
+/* ───────── 구글 · 카카오 · Apple 로 보내고 받기 ───────── */
 
 /**
  * 앱의 웹 빌드는 이 주소를 작은 창으로 열고, 창을 연 쪽(window.opener)에 결과를 넘긴다.
@@ -84,10 +87,11 @@ router.get("/:provider/start", keepOpener, (req, res) => {
   res.redirect(provider.authorizeUrl({ state, nonce }));
 });
 
-router.get("/:provider/callback", keepOpener, async (req, res) => {
+async function onCallback(req, res) {
   const name = req.params.provider;
-  const login = readFor("formation_login", req.query.state);
-  const link = login ? null : readFor("formation_web_link", req.query.state);
+  const answer = (req.method === "POST" ? req.body : req.query) || {};
+  const login = readFor("formation_login", answer.state);
+  const link = login ? null : readFor("formation_web_link", answer.state);
   const state = login || link;
   if (!state || state.provider !== name) return showText(res, `${EXPIRED} 이 창은 닫아도 돼요.`);
 
@@ -97,14 +101,28 @@ router.get("/:provider/callback", keepOpener, async (req, res) => {
   try {
     if (link && !webNonceMatches(req, link.nonce)) return fail("연동을 시작한 브라우저에서 다시 시도해 주세요.");
     if (link) clearWebNonce(res);
-    if (req.query.error || typeof req.query.code !== "string") return fail("로그인을 취소했어요.");
-    const profile = await fetchProfile(name, { code: req.query.code, nonce: state.nonce });
+    if (answer.error || typeof answer.code !== "string") return fail("로그인을 취소했어요.");
+    const profile = await fetchProfile(name, { code: answer.code, nonce: state.nonce, user: answer.user });
     res.redirect(await finish(state, profile));
   } catch (error) {
     if (error instanceof AccountError) return fail(error.message);
     console.error(`formation ${name} callback:`, error?.message);
     fail("로그인하지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
+}
+router.route("/:provider/callback").all(keepOpener).get(onCallback).post(onCallback);
+
+/** Apple 이 서버로 바로 보내는 계정 변경 알림. 한국 개발자는 이 주소를 Apple 에 등록해야 한다 */
+router.post("/apple/notifications", formationAuthLimiter, async (req, res) => {
+  let notice;
+  try {
+    notice = await providers.apple.readNotice(req.body?.payload);
+  } catch (error) {
+    console.error("apple notice:", error?.message);
+    return res.sendStatus(400);
+  }
+  await onAppleNotice(notice);
+  res.sendStatus(200);
 });
 
 /* ───────── 앱 로그인 ───────── */
@@ -234,7 +252,7 @@ router.post("/link/web/start", requireAuth, handle("연동을 시작하지 못�
   res.json({ startPath: `/api/formation-auth/link/web/go?${new URLSearchParams({ state })}` });
 }));
 
-/** 주소창 이동: 로그인한 그 사람의 브라우저인지 확인하고 확인용 쿠키를 둔 뒤 구글 · 카카오로 */
+/** 주소창 이동: 로그인한 그 사람의 브라우저인지 확인하고 확인용 쿠키를 둔 뒤 구글 · 카카오 · Apple 로 */
 router.get("/link/web/go", (req, res) => {
   const state = readFor("formation_web_link", req.query.state);
   if (!state) return res.redirect(webLinkUrl({ formationLinkError: EXPIRED }));
@@ -247,8 +265,11 @@ router.get("/link/web/go", (req, res) => {
   if (String(viewer) !== state.userId) {
     return res.redirect(webLinkUrl({ formationLinkError: "로그인 상태를 확인하지 못했어요. 새로 고친 뒤 다시 연동해 주세요." }));
   }
-  res.cookie(NONCE_COOKIE, state.nonce, cookieOptions(NONCE_MS, NONCE_PATH));
-  res.redirect(providerOf(state.provider).authorizeUrl({ state: req.query.state, nonce: state.nonce }));
+  const provider = providerOf(state.provider);
+  // Apple 처럼 다른 사이트에서 POST 로 돌아오면 lax 쿠키는 실려 오지 않는다
+  const crossSite = provider.formPost ? { sameSite: "none", secure: true } : {};
+  res.cookie(NONCE_COOKIE, state.nonce, { ...cookieOptions(NONCE_MS, NONCE_PATH), ...crossSite });
+  res.redirect(provider.authorizeUrl({ state: req.query.state, nonce: state.nonce }));
 });
 
 module.exports = router;

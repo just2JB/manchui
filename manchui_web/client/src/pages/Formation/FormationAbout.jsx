@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import AppInstall from "./AppInstall";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
@@ -48,7 +49,7 @@ const FormationAbout = ({ onStart, startLabel = "대형 목록 보기" }) => (
         <br />
         팀 대형과 동선을 짜고, 음원에 맞춰 재생하고, 같이 봐요.
       </p>
-      <p className="fmAbout__badge">구글 · 카카오 계정으로 바로 시작</p>
+      <p className="fmAbout__badge">가입 절차 없이 쓰던 계정으로 바로 시작</p>
       <button type="button" className="fmAbout__start" onClick={onStart}>
         {startLabel}
       </button>
@@ -67,6 +68,9 @@ const FormationAbout = ({ onStart, startLabel = "대형 목록 보기" }) => (
         </li>
       ))}
     </ul>
+    <Link className="fmAbout__legal" to="/formation/privacy">
+      개인정보 처리방침
+    </Link>
   </div>
 );
 

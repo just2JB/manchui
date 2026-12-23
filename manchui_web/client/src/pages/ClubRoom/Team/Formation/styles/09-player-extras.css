@@ -28,7 +28,7 @@
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmPlayer__main {
     grid-template-rows: minmax(0, 1fr) auto auto auto auto;
     grid-template-areas:

@@ -11,7 +11,7 @@ const FEATURES = [
   },
   {
     Demo: DemoTemplate,
-    title: "템플릿",
+    title: "프리셋",
     text: "줄 · V · 사선 · 원 같은 자주 쓰는 대형을 인원수에 맞춰 한 번에 놓고, 간격도 바로 조절해요.",
   },
   {

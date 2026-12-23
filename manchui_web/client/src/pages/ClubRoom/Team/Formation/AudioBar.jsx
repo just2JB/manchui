@@ -1,9 +1,5 @@
-import React, { useCallback, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import React from "react";
 import {
-  IoClose,
-  IoCloudUploadOutline,
-  IoDownloadOutline,
   IoMusicalNotes,
   IoOptionsOutline,
   IoPause,
@@ -11,23 +7,13 @@ import {
   IoPlaySkipBack,
   IoRepeat,
   IoStopwatchOutline,
-  IoTrashOutline,
 } from "react-icons/io5";
-import { deleteTeamAudio, fetchChoreoAudios, uploadTeamAudio } from "../../../../api/assetsApi";
-import { useManchuiModal } from "../../../../hooks/ManchuiModal";
-import { countInLabel, formatRate, formatTime } from "./formationModel";
-import PlaybackSettings from "./PlaybackSettings";
+import { formatRate, formatTime } from "./formationModel";
 import { LoopQuick, RateQuick } from "./QuickControls";
+import useChoreoAudios from "./useChoreoAudios";
 import VolumeControl from "./VolumeControl";
-import { OptionCard, OptionSheet } from "./OptionTiles";
 
-const audioListKey = (choreoId) => ["choreography", choreoId, "audios"];
-
-
-/**
- * 재생 · 시간 · 재생 설정(배속 · 반복 구간 · 카운트다운) · 음원 연결.
- * 재생 설정은 연습용이라 보기 전용 팀원도 쓸 수 있고, 음원 바꾸기만 편집 권한이 필요하다.
- */
+/** 재생 줄: 시간 · 재생 버튼 · 볼륨 · 음원 이름 (누르면 재생 설정 창) */
 const AudioBar = ({
   choreoId,
   canEdit,
@@ -40,86 +26,22 @@ const AudioBar = ({
   onRewind,
   timeMs,
   durationMs,
-  onChangeAsset,
-  onAssetDeleted,
   rate,
   onRate,
-  loop,
-  onLoopPoint,
-  onLoopToggle,
-  onLoopClear,
-  countdownSec,
-  onCountdownSec,
-  beat,
+  loopProps,
+  countText, // 시작 카운트를 켰을 때만: "4초" · "8박"
   volume,
   onVolume,
-  onDownload,
+  settingsOpen,
+  onOpenSettings,
   quick = false, // 넓은 화면: 배속 · 구간 반복을 재생 줄에 바로
 }) => {
-  const modal = useManchuiModal();
-  const queryClient = useQueryClient();
-  const [open, setOpen] = useState(null); // 열려 있으면 버튼 위치 (DOMRect)
-  const [uploading, setUploading] = useState(null); // 0~1
-  const fileRef = useRef(null);
-  const boxRef = useRef(null);
-
-  const listQuery = useQuery({
-    queryKey: audioListKey(choreoId),
-    queryFn: () => fetchChoreoAudios(choreoId),
-    staleTime: 30_000,
-    enabled: Boolean(choreoId),
-  });
-  const assets = listQuery.data?.assets ?? [];
-  const storageReady = listQuery.data?.storageReady !== false;
+  const { assets } = useChoreoAudios(choreoId);
   const current = assets.find((a) => a._id === assetId);
   const currentLabel = current ? current.title || current.originalName : assetId ? "음원" : null;
-
-  const close = useCallback(() => setOpen(null), []);
-
-  // 음원 지우기 (이 대형 편집 권한). 지우면 대형만 재생된다
-  const [deleting, setDeleting] = useState(null);
-  const handleDelete = async (asset) => {
-    if (deleting) return;
-    const name = asset.title || asset.originalName;
-    const ok = await modal(`'${name}' 음원을 지울까요?
-지우면 대형만 재생돼요.`, "confirm");
-    if (!ok) return;
-    setDeleting(asset._id);
-    try {
-      await deleteTeamAudio(asset._id);
-      if (canEdit) onAssetDeleted(asset._id);
-      await queryClient.invalidateQueries({ queryKey: audioListKey(choreoId) });
-    } catch (error) {
-      await modal(error.response?.data?.message ?? "음원을 지우지 못했어요.");
-    } finally {
-      setDeleting(null);
-    }
-  };
-
-  const handleFile = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setUploading(0);
-    try {
-      const asset = await uploadTeamAudio({
-        choreographyId: choreoId,
-        file,
-        title: file.name.replace(/\.[^.]+$/, ""),
-        onProgress: setUploading,
-      });
-      await queryClient.invalidateQueries({ queryKey: audioListKey(choreoId) });
-      onChangeAsset(asset._id);
-    } catch (error) {
-      await modal(error.response?.data?.message ?? "음원을 올리지 못했어요.");
-    } finally {
-      setUploading(null);
-    }
-  };
-
   const statusText =
     audioStatus === "loading" ? "불러오는 중…" : audioStatus === "error" ? "음원을 불러오지 못했어요" : null;
-  const loopReady = loop.start != null && loop.end != null;
+  const { loop } = loopProps;
 
   return (
     <div className="fmAudio">
@@ -129,9 +51,7 @@ const AudioBar = ({
 
       <div className="fmAudio__controls">
         {/* 재생 버튼이 가운데 오게 양쪽에 하나씩: 왼쪽 구간 반복, 오른쪽 배속 */}
-        {quick ? (
-          <LoopQuick loop={loop} onLoopPoint={onLoopPoint} onLoopToggle={onLoopToggle} onLoopClear={onLoopClear} />
-        ) : null}
+        {quick ? <LoopQuick {...loopProps} /> : null}
         <button
           type="button"
           className="fmAudio__rewind"
@@ -151,24 +71,16 @@ const AudioBar = ({
         >
           {playing || counting ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
         </button>
-        {/* 재생 버튼이 정확히 가운데 오도록 처음으로 버튼만큼 비워 둔다 */}
-        {onVolume ? (
-          <VolumeControl volume={volume} onVolume={onVolume} className="fmAudio__rewind" />
-        ) : (
-          <span className="fmAudio__rewind fmAudio__spacer" aria-hidden="true" />
-        )}
+        <VolumeControl volume={volume} onVolume={onVolume} className="fmAudio__rewind" />
         {quick ? <RateQuick rate={rate} onRate={onRate} /> : null}
       </div>
 
-      <div className="fmAudio__pick" ref={boxRef}>
+      <div className="fmAudio__pick">
         <button
           type="button"
           className={`fmAudio__track${assetId ? " fmAudio__track--on" : ""}`}
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            setOpen((v) => (v ? null : rect));
-          }}
-          aria-expanded={Boolean(open)}
+          onClick={onOpenSettings}
+          aria-expanded={settingsOpen}
           title="재생 설정 (음원 · 배속 · 반복 구간 · 카운트다운)"
           aria-label="재생 설정 열기"
         >
@@ -177,18 +89,15 @@ const AudioBar = ({
             {statusText ?? currentLabel ?? (canEdit ? "음원 연결" : "음원 없음")}
           </span>
           {rate !== 1 ? <span className="fmAudio__chip">{formatRate(rate)}</span> : null}
-          {loop.on && loopReady ? (
+          {loop.on && loop.start != null && loop.end != null ? (
             <span className="fmAudio__chip" aria-label="구간 반복 중">
               <IoRepeat aria-hidden />
             </span>
           ) : null}
-          {countdownSec > 0 ? (
-            <span
-              className="fmAudio__chip"
-              aria-label={`${countInLabel(countdownSec, beat?.enabled && beat?.bpm && beat?.countInBeats ? "박" : "초")} 카운트`}
-            >
+          {countText ? (
+            <span className="fmAudio__chip" aria-label={`${countText} 카운트`}>
               <IoStopwatchOutline aria-hidden />
-              {countInLabel(countdownSec, "")}
+              {countText}
             </span>
           ) : null}
           {/* 눌러서 배속·반복·카운트를 바꿀 수 있다는 표시 */}
@@ -196,97 +105,6 @@ const AudioBar = ({
             <IoOptionsOutline />
           </span>
         </button>
-
-        {open ? (
-          <OptionSheet title="재생 설정" onClose={close} anchor={open}>
-            <PlaybackSettings
-              rate={rate}
-              onRate={onRate}
-              loop={loop}
-              onLoopPoint={onLoopPoint}
-              onLoopToggle={onLoopToggle}
-              onLoopClear={onLoopClear}
-              countdownSec={countdownSec}
-              onCountdownSec={onCountdownSec}
-              beat={beat}
-            />
-
-            <OptionCard title="음원" className="fmAudioCard">
-              {listQuery.isPending ? (
-                <p className="fmAudio__menuHint">불러오는 중…</p>
-              ) : assets.length === 0 ? (
-                <p className="fmAudio__menuHint">아직 올린 음원이 없어요.</p>
-              ) : (
-                <ul className="fmAudio__list">
-                  {assets.map((asset) => (
-                    <li key={asset._id} className="fmAudio__row">
-                      <button
-                        type="button"
-                        className={`fmAudio__item${asset._id === assetId ? " fmAudio__item--active" : ""}`}
-                        disabled={!canEdit}
-                        onClick={() => onChangeAsset(asset._id)}
-                      >
-                        {asset.title || asset.originalName}
-                      </button>
-                      {onDownload ? (
-                        <button
-                          type="button"
-                          className="fmIconBtn fmAudio__download"
-                          onClick={() => onDownload(asset._id)}
-                          aria-label={`${asset.title || asset.originalName} 내려받기`}
-                          title="내려받기"
-                        >
-                          <IoDownloadOutline aria-hidden />
-                        </button>
-                      ) : null}
-                      {asset.canDelete ? (
-                        <button
-                          type="button"
-                          className="fmIconBtn fmAudio__download"
-                          onClick={() => void handleDelete(asset)}
-                          disabled={deleting != null}
-                          aria-label={`${asset.title || asset.originalName} 지우기`}
-                          title="지우기"
-                        >
-                          {deleting === asset._id ? "…" : <IoTrashOutline aria-hidden />}
-                        </button>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {canEdit ? (
-                <div className="fmAudio__menuFoot">
-                  {storageReady ? (
-                    <button
-                      type="button"
-                      className="fmBtn fmBtn--small"
-                      disabled={uploading != null}
-                      onClick={() => fileRef.current?.click()}
-                    >
-                      <IoCloudUploadOutline aria-hidden />
-                      {uploading != null ? `올리는 중 ${Math.round(uploading * 100)}%` : "새 음원 올리기"}
-                    </button>
-                  ) : (
-                    <p className="fmAudio__menuHint">음원 저장소가 아직 준비되지 않았어요.</p>
-                  )}
-                  {assetId ? (
-                    <button type="button" className="fmBtn fmBtn--small" onClick={() => onChangeAsset(null)}>
-                      <IoClose aria-hidden /> 연결 해제
-                    </button>
-                  ) : null}
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept=".mp3,.m4a,.aac,.wav,.ogg,.flac,audio/*"
-                    hidden
-                    onChange={handleFile}
-                  />
-                </div>
-              ) : null}
-            </OptionCard>
-          </OptionSheet>
-        ) : null}
       </div>
     </div>
   );

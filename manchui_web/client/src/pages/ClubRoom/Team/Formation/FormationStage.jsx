@@ -1123,7 +1123,7 @@ const FormationStage = ({
               >
                 {index + 1}
               </text>
-              <text className="fmDancer__name" y={DANCER_RADIUS + 0.34}>
+              <text className="fmDancer__name" y={DANCER_RADIUS + 0.33}>
                 {dancer.name}
               </text>
               {selected ? (

@@ -9,6 +9,50 @@
   gap: 5px;
   font-weight: 700;
 }
+/* 폰 세로: 편집 | 재생 (두 모드에서 같은 자리) */
+.fmModeSwitch {
+  flex: none;
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.1);
+}
+.fmModeSwitch__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmModeSwitch__btn--on {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmModeSwitch__btn > svg {
+  display: none;
+}
+/* 좁은 폰: 제목 자리가 남게 글자 대신 아이콘 */
+@media (max-width: 389px) {
+  .fmModeSwitch__btn {
+    width: 32px;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+  .fmModeSwitch__btn > svg {
+    display: block;
+  }
+  .fmModeSwitch__btn > span {
+    display: none;
+  }
+}
 .fmBar__status {
   padding: 3px 8px;
   border-radius: 999px;
@@ -179,7 +223,7 @@
 .fmSheet__head {
   padding: 10px 10px 4px 18px;
 }
-@media (min-width: 600px) and (max-width: 899px) {
+@media (min-width: 600px) and (max-width: 819px) {
   .fmSheet {
     justify-content: center;
   }
@@ -188,7 +232,7 @@
   }
 }
 /* PC: 왼쪽 벽에 붙는 패널 */
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmSheet {
     justify-content: flex-start;
   }

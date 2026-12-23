@@ -6,6 +6,8 @@ import ArchiveCatalog from "./ArchiveCatalog.jsx";
 import ArchiveBody from "./ArchiveBody.jsx";
 import { ArchiveGraphView } from "./ArchiveGraphView.jsx";
 import { ArchiveRecordFlow } from "./ArchiveFlow.jsx";
+import ArchiveGuide from "./ArchiveGuide.jsx";
+import { guideToText, hasGuide, textToGuide } from "./archiveGuide.js";
 import { flowTable, missingSteps, recordFlow, sameStepItems, stepNameOf } from "./archiveFlow.js";
 import { buildWikiIndex } from "./archiveGraphData.js";
 import { noticeTagsOf } from "./archiveNoticeTags.js";
@@ -188,6 +190,13 @@ const EVENT_FIELDS = [
   { name: "tags", label: "태그 (쉼표로 구분)", placeholder: "공연, 대관, 뒤풀이", maxLength: 200 },
   { name: "summary", label: "메모", placeholder: "장소·예산·준비 일정 등 다음 임원진이 알면 좋은 것", multiline: true, rows: 4, maxLength: 2000 },
 ];
+/** 내년 참고: 한 줄에 하나씩, 칸은 | 로 나눈다 */
+const GUIDE_FIELDS = [
+  { name: "facts", label: "한눈에 보기 (이름 | 내용)", placeholder: "장소 | 노천극장\n규모 | 8곡, 24명", multiline: true, rows: 6, autoFocus: true },
+  { name: "todos", label: "준비 체크리스트 (D-day | 할 일 | 담당)", placeholder: "D-42 | 곡장 모집 공지 올리기 | 임원진\nD-day | 리허설 2시간 전 집합 | 공연진", multiline: true, rows: 12 },
+  { name: "lessons", label: "겪은 일과 다음에 할 일 (겪은 일 | 다음에는)", placeholder: "음원을 전날 받아 편집이 급했다 | D-7에 음원 마감", multiline: true, rows: 8 },
+  { name: "budget", label: "비용 (항목 | 금액 | 메모)", placeholder: "연습실 대관 | 120,000원 | 3시간씩 4번", multiline: true, rows: 5 },
+];
 const NOTICE_FIELDS = [
   { name: "title", label: "제목", placeholder: "예: 정기공연 참가 신청 공지", maxLength: 120, autoFocus: true },
   { name: "date", label: "날짜 (타임라인 위치)", type: "date", half: true },
@@ -330,7 +339,7 @@ const AdminArchive = () => {
   const openNotice = (event, noticeId) => {
     const id = String(event._id);
     setJump({ eventId: id, noticeId: String(noticeId), q: query.trim() });
-    if (selectedId === id && detail && String(detail._id) === id) setActiveKey(String(noticeId));
+    if (selectedId === id && detail && String(detail._id) === id) { setActiveKey(String(noticeId)); setPickedTab("notices"); }
     else selectEvent(id);
   };
 
@@ -354,7 +363,7 @@ const AdminArchive = () => {
     const event = graphEvents.find((item) => String(item._id) === recordId) ?? events.find((item) => String(item._id) === recordId);
     if (!event) return;
     if (noticeId) {
-      if (selectedId === recordId && detail && String(detail._id) === recordId) setActiveKey(String(noticeId));
+      if (selectedId === recordId && detail && String(detail._id) === recordId) { setActiveKey(String(noticeId)); setPickedTab("notices"); }
       else setJump({ eventId: recordId, noticeId: String(noticeId), q: "" });
     }
     changeLocation({ category: categoryOf(event), group: groupOf(event), generation: generationKey(event), record: recordId });
@@ -397,8 +406,31 @@ const AdminArchive = () => {
     void loadGraph();
   };
 
+  const submitGuide = async () => {
+    const { guide, error: problem } = textToGuide(sheet.value);
+    if (!guide) {
+      await modal(problem);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await apiClient.patch(`/api/archive/${detail._id}`, { guide });
+      setSheet(null);
+      afterSave(res.data.event);
+      showToast("저장됨");
+    } catch (e) {
+      await modal(e.response?.data?.message || "저장하지 못했습니다.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const submitSheet = async () => {
     if (!sheet) return;
+    if (sheet.kind === "guide") {
+      await submitGuide();
+      return;
+    }
     const v = sheet.value;
     if (sheet.kind === "event" && v.category === "공연" && !v.eventGroup?.trim()) {
       await modal("공연 분류를 선택해 주세요.");
@@ -570,6 +602,13 @@ const AdminArchive = () => {
   /** 아직 안 끝난 행사면 '다른 기수엔 있던 단계'를 펼쳐 둔다 (할 일 목록처럼) */
   const upcoming = Boolean(flow?.start) && flow.end >= todayKey();
   const contentRef = useRef(null);
+  /** 상세 탭: 고르기 전에는 내년 참고가 있으면 그것부터. 특정 공지로 들어왔으면 공지부터 */
+  const [pickedTab, setPickedTab] = useState(null);
+  useEffect(() => setPickedTab(null), [selectedId]);
+  useEffect(() => {
+    if (jump && jump.eventId === selectedId) setPickedTab("notices");
+  }, [jump, selectedId]);
+  const detailTab = pickedTab ?? (detail && !hasGuide(detail) && detail.notices?.length ? "notices" : "guide");
   const pickItem = (key) => {
     setActiveKey(key);
     if (window.matchMedia?.("(max-width: 899px)").matches) contentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -676,7 +715,17 @@ const AdminArchive = () => {
                 </p>
               ) : null}
 
-              <div className="archiveRecord">
+              <div className="archiveTabs" role="group" aria-label="기록 보기">
+                <button type="button" aria-pressed={detailTab === "guide"} onClick={() => setPickedTab("guide")}>{categoryOf(detail) === "자료" ? "요약" : "내년 참고"}</button>
+                <button type="button" aria-pressed={detailTab === "notices"} onClick={() => setPickedTab("notices")}>
+                  {categoryOf(detail) === "자료" ? "전문" : "그때 쓴 공지"}<span>{timeline.length}</span>
+                </button>
+              </div>
+
+              {detailTab === "guide" ? (
+                <ArchiveGuide key={detail._id} event={detail} start={startOf(detail)} onCopied={showToast}
+                  onEdit={() => setSheet({ kind: "guide", mode: "edit", value: guideToText(detail) })} />
+              ) : <div className="archiveRecord">
                 <ArchiveRecordFlow flow={flow} activeKey={activeKey} onSelect={pickItem} onAdd={openAddNotice} isNotice={isNoticeKind}
                   missing={missing} missingOpen={upcoming} onOpenOther={(event, noticeId) => openRecord(String(event._id), String(noticeId))} />
                 <div className="archiveRecord__content" ref={contentRef}>
@@ -713,6 +762,12 @@ const AdminArchive = () => {
                               </p>
                             ) : null}
                           </div>
+                          {activeItem.notice.body ? <button type="button" className="aList__btn" onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(activeItem.notice.body.replace(/^@@section[ \t]*/gm, ""));
+                              showToast("본문을 복사했어요.");
+                            } catch { showToast("복사하지 못했어요."); }
+                          }}>본문 복사</button> : null}
                         </div>
                         <ArchiveBody
                           key={detail._id + ':' + activeItem.notice._id}
@@ -812,7 +867,7 @@ const AdminArchive = () => {
                       </article>
                   ) : null}
                 </div>
-              </div>
+              </div>}
             </>
           ) : null}
         </section>
@@ -822,7 +877,9 @@ const AdminArchive = () => {
       {sheet ? (
         <ArchiveSheet
           title={
-            sheet.kind === "event"
+            sheet.kind === "guide"
+              ? "내년 참고 고치기"
+              : sheet.kind === "event"
               ? sheet.mode === "create"
                 ? "새 기록"
                 : "기록 수정"
@@ -830,7 +887,7 @@ const AdminArchive = () => {
                 ? "항목 추가"
                 : "항목 수정"
           }
-          fields={sheet.kind === "event" ? EVENT_FIELDS.map((field) => field.name === "eventGroup" && sheet.value.category === "공연" ? {
+          fields={sheet.kind === "guide" ? GUIDE_FIELDS : sheet.kind === "event" ? EVENT_FIELDS.map((field) => field.name === "eventGroup" && sheet.value.category === "공연" ? {
             ...field, label: "공연 분류", options: ["", ...PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE,
               ...(sheet.value.eventGroup && ![...PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE].includes(sheet.value.eventGroup) ? [sheet.value.eventGroup] : [])],
           } : field) : NOTICE_FIELDS.map((field) => field.name === "branch"

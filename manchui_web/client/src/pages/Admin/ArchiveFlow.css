@@ -1,4 +1,4 @@
-/* 행사 흐름(단계 × 기수 표) · 한 기록의 세로 흐름 · 작년 이맘때 · 반복 행사. 무채색, 행사 날 점만 빨강 */
+/* 행사 흐름(시기 × 기록 표) · 한 기록의 세로 흐름 · 작년 이맘때 · 반복 행사. 무채색, 행사 날 점만 빨강 */
 
 /* ---------- 행사 흐름 ---------- */
 .archiveSteps {
@@ -34,85 +34,28 @@
 }
 .archiveSteps__table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
 }
-.archiveSteps__table th,
-.archiveSteps__table td {
-  padding: 8px 12px;
+.archiveSteps__table thead th {
+  width: 138px;
+  padding: 10px 10px 8px;
   border-bottom: 1px solid var(--admin-line, #ffffff14);
+  color: var(--text-secondary, #b4b4b4);
+  font-size: 0.78rem;
+  font-weight: 600;
   text-align: left;
   vertical-align: top;
 }
-.archiveSteps__table tbody:last-child tr:last-child > * {
-  border-bottom: 0;
-}
-.archiveSteps__table thead th {
-  color: var(--text-more, #9a9a9a);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.archiveSteps__table thead th button {
-  display: grid;
-  gap: 1px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-primary, #fff);
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-.archiveSteps__table thead th button small {
-  color: var(--text-more, #9a9a9a);
-  font-size: 0.7rem;
-  font-weight: 400;
-}
-.archiveSteps__table thead th button:hover {
-  text-decoration: underline;
-}
-.archiveSteps__table th[scope="row"],
-.archiveSteps__table thead th:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  min-width: 120px;
-  max-width: 220px;
-  background: var(--box-1, #121212);
-}
-.archiveSteps__table th[scope="row"] {
-  font-weight: 600;
-}
-.archiveSteps__name {
+.archiveSteps__table thead th small {
   display: block;
-  overflow-wrap: anywhere;
-}
-.archiveSteps__table th[scope="row"] small {
-  display: block;
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--text-more, #9a9a9a);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 400;
 }
-.archiveSteps__phase th {
-  padding: 10px 12px 6px;
-  background: var(--box-2, #181818);
-  color: var(--text-secondary, #b4b4b4);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-.archiveSteps__phase th span {
-  margin-left: 8px;
-  color: var(--text-more, #9a9a9a);
-  font-weight: 400;
-}
-.archiveSteps__phase[data-phase="during"] th {
-  color: var(--text-primary, #fff);
-}
-.archiveSteps__phase[data-phase="during"] th::before,
+.archiveSteps__table thead th[data-phase="during"]::before,
 .archiveRec__day > span {
   content: "";
   display: inline-block;
@@ -124,34 +67,90 @@
   background: var(--brand-red, #ff4545);
   vertical-align: 1px;
 }
+.archiveSteps__record th {
+  padding: 8px 10px;
+  background: var(--box-2, #181818);
+  text-align: left;
+}
+/* 표를 옆으로 밀어도 행사 이름은 보이게 */
+.archiveSteps__record th > span {
+  position: sticky;
+  left: 10px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.archiveSteps__record button:not(.archiveSteps__more) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary, #fff);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.archiveSteps__record button:hover {
+  text-decoration: underline;
+}
+.archiveSteps__record small {
+  color: var(--text-more, #9a9a9a);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+.archiveSteps__table td {
+  padding: 8px 10px 12px;
+  vertical-align: top;
+}
+.archiveSteps__table td + td {
+  border-left: 1px solid var(--admin-line, #ffffff14);
+}
+.archiveSteps__table ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .archiveSteps__cell {
   display: grid;
-  gap: 1px;
-  min-width: 56px;
-  padding: 2px 6px;
+  width: calc(100% + 12px);
+  padding: 4px 6px;
   margin-left: -6px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--text-primary, #fff);
   font: inherit;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
-}
-.archiveSteps__cell + .archiveSteps__cell {
-  margin-top: 4px;
-}
-.archiveSteps__cell strong {
-  font-size: 0.84rem;
-  font-weight: 700;
 }
 .archiveSteps__cell small {
   color: var(--text-more, #9a9a9a);
   font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+.archiveSteps__cell span {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 .archiveSteps__cell:hover {
   background: var(--admin-hover, #ffffff12);
+}
+.archiveSteps__more {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-more, #9a9a9a);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.archiveSteps__more:hover {
+  color: var(--text-primary, #fff);
 }
 .archiveSteps__none {
   color: var(--text-more, #9a9a9a);
@@ -534,7 +533,7 @@
   margin-bottom: 20px;
 }
 
-:is(.archiveSteps__cell, .archiveSteps__table thead button, .archiveRec__item, .archiveRec__add, .archiveRec__missing button, .archiveRecord__same button, .archiveAround__event, .archiveAround__notice, .archiveRepeat__item):focus-visible {
+:is(.archiveSteps__cell, .archiveSteps__more, .archiveSteps__record button, .archiveRec__item, .archiveRec__add, .archiveRec__missing button, .archiveRecord__same button, .archiveAround__event, .archiveAround__notice, .archiveRepeat__item):focus-visible {
   outline: 2px solid var(--admin-primary, #fff);
   outline-offset: 2px;
 }

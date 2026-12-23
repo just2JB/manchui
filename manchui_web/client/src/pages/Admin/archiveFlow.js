@@ -98,7 +98,7 @@ const median = (values) => {
 const PHASE_INDEX = Object.fromEntries(PHASES.map((phase, index) => [phase.key, index]));
 
 /**
- * 같은 행사(묶음)의 기수별 기록 → '단계 × 기수' 표.
+ * 같은 행사(묶음)의 기수별 기록에서 같은 단계끼리 모은다 (다른 기수의 같은 일 · 빠진 단계 찾기).
  * 열: 첫날이 있는 기록 (최근 기수부터). 줄: 단계 (기수마다 같은 일은 한 줄), 보통 하는 때 순.
  * 첫날 없는 기록의 항목 · 날짜 없는 항목은 빼고 개수만 센다.
  */
@@ -156,15 +156,50 @@ export const flowTable = (events) => {
   });
   list.sort((a, b) => PHASE_INDEX[a.phase] - PHASE_INDEX[b.phase] || a.offset - b.offset || a.name.localeCompare(b.name, "ko"));
 
-  const multiDay = columns.some((column) => column.len > 0);
-  const sections = PHASES.map((phase) => ({
-    key: phase.key,
-    label: phase.key === "during" && !multiDay ? "행사 당일" : phase.label,
-    range: phase.range,
-    rows: list.filter((row) => row.phase === phase.key),
-  })).filter((section) => section.rows.length);
+  return { columns, rows: list, skipped };
+};
 
-  return { columns, rows: list, sections, skipped };
+/** 이보다 길게 이어지는 기록(동아리방 · 행정 · 챌린지)이 있으면 D-day 대신 달로 나눈다 */
+const LONG_DAYS = 31;
+
+/**
+ * 행사 흐름: 가로 칸 = 행사까지 남은 시기(긴 기록은 달), 줄 = 기록, 칸 안 = 그때 올린 항목 (날짜순).
+ * 항목마다 자기 날짜로 칸을 정한다 (기수끼리 날짜가 달라도 엉뚱한 시기에 들어가지 않게).
+ */
+export const flowPhases = (events) => {
+  const { columns: records, rows, skipped } = flowTable(events);
+  const byMonth = records.some((record) => record.len > LONG_DAYS);
+  const multiDay = records.some((record) => record.len > 0);
+  const lengths = Object.fromEntries(records.map((record) => [record.key, record.len]));
+  const cells = new Map();
+  for (const row of rows) {
+    for (const [key, list] of Object.entries(row.cells)) {
+      for (const item of list) {
+        const phase = byMonth ? item.day.slice(5, 7) : phaseOf(item.offset, lengths[key]).key;
+        if (!cells.has(phase)) cells.set(phase, {});
+        (cells.get(phase)[key] ??= []).push({ ...item, step: row.key });
+      }
+    }
+  }
+  const orderOf = (item) => item.event.notices.indexOf(item.notice);
+  for (const cell of cells.values()) {
+    for (const list of Object.values(cell)) list.sort((a, b) => a.offset - b.offset || orderOf(a) - orderOf(b));
+  }
+  const phases = byMonth
+    ? [...cells.keys()].sort().map((key) => ({ key, label: `${Number(key)}월`, range: "" }))
+    : PHASES.filter((phase) => cells.has(phase.key))
+      .map(({ key, label, range }) => ({ key, label: key === "during" && !multiDay ? "행사 당일" : label, range }));
+  return { records, phases: phases.map((phase) => ({ ...phase, cells: cells.get(phase.key) })), skipped, byMonth };
+};
+
+/** 한 칸에서 같은 단계끼리 하나로: 첫 항목 + 나머지 개수 */
+export const groupBySteps = (items = []) => {
+  const groups = new Map();
+  for (const item of items) {
+    if (groups.has(item.step)) groups.get(item.step).more += 1;
+    else groups.set(item.step, { ...item, more: 0 });
+  }
+  return [...groups.values()];
 };
 
 /** 표에서: 이 항목과 같은 단계인 다른 기수 항목 (최근 기수부터) */

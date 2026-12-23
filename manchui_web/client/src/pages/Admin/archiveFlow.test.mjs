@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addDays, aroundThisTime, daysBetween, ddayLabel, flowTable, missingSteps, phaseOf, recordFlow, recurringGroups, relOf, sameStepItems, shiftYears, stepKeyOf, stepNameOf } from "./archiveFlow.js";
+import { addDays, aroundThisTime, daysBetween, ddayLabel, flowPhases, flowTable, groupBySteps, missingSteps, phaseOf, recordFlow, recurringGroups, relOf, sameStepItems, shiftYears, stepKeyOf, stepNameOf } from "./archiveFlow.js";
 
 test("날짜 계산은 시간대와 상관없이 일 단위", () => {
   assert.equal(daysBetween("2026-03-01", "2026-03-31"), 30);
@@ -63,8 +63,30 @@ test("단계 × 기수 표: 열은 최근 기수부터, 같은 일은 한 줄, �
   const first = table.rows[0];
   assert.deepEqual([first.cells.b[0].rel, first.cells.a[0].rel, first.offset, first.count], ["D-47", "D-49", -48, 2]);
   assert.equal(table.rows[2].cells.b[0].rel, "D+7");
-  assert.deepEqual(table.sections.map((section) => section.key), ["w8", "w1", "after"]);
   assert.equal(table.skipped, 2);
+});
+
+const idsOf = (phases) => phases.map((phase) => [phase.key, Object.fromEntries(Object.entries(phase.cells).map(([key, items]) => [key, items.map((item) => item.notice._id)]))]);
+
+test("행사 흐름: 같은 단계라도 항목마다 자기 날짜의 시기에 들어간다", () => {
+  const a = { _id: "a", title: "13기 축제", generation: 13, startDate: "2025-05-20", notices: [{ _id: "a1", title: "정산", date: "2025-04-01" }, { _id: "a2", title: "모집", date: "2025-03-30" }] };
+  const b = { _id: "b", title: "14기 축제", generation: 14, startDate: "2026-05-20", notices: [{ _id: "b1", title: "정산", date: "2026-05-25" }] };
+  const { records, phases, byMonth } = flowPhases([a, b]);
+  assert.equal(byMonth, false);
+  assert.deepEqual(records.map((record) => record.key), ["b", "a"]);
+  assert.deepEqual(idsOf(phases), [["w8", { a: ["a2", "a1"] }], ["after", { b: ["b1"] }]]);
+});
+
+test("행사 흐름: 한 달 넘게 이어지는 기록은 달로 나눈다", () => {
+  const { phases, byMonth } = flowPhases([{ _id: "a", title: "동아리방", startDate: "2026-01-05", endDate: "2026-06-30",
+    notices: [{ _id: "a1", title: "점검", date: "2026-05-10" }, { _id: "a2", title: "안내", date: "2026-01-05" }] }]);
+  assert.equal(byMonth, true);
+  assert.deepEqual(phases.map((phase) => phase.label), ["1월", "5월"]);
+});
+
+test("한 칸에서 같은 단계는 하나로 묶고 나머지 개수를 센다", () => {
+  assert.deepEqual(groupBySteps([{ step: "a", id: 1 }, { step: "b", id: 2 }, { step: "a", id: 3 }]).map(({ id, more }) => [id, more]), [[1, 1], [2, 0]]);
+  assert.deepEqual(groupBySteps(), []);
 });
 
 test("같은 단계의 다른 기수 · 이 기록에만 빠진 단계", () => {

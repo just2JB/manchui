@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { IoAddOutline, IoMegaphoneOutline } from "react-icons/io5";
-import { PHASES, aroundThisTime, ddayLabel, flowTable } from "./archiveFlow.js";
+import { PHASES, aroundThisTime, ddayLabel, flowPhases, groupBySteps } from "./archiveFlow.js";
 import { branchOf } from "./archiveBranches.js";
 import "./ArchiveFlow.css";
 
@@ -13,83 +13,95 @@ const yymd = (date) => `${date.slice(2, 4)}. ${md(date)}`;
 const MAX_AROUND_EVENTS = 6;
 const MAX_AROUND_NOTICES = 4;
 
+/** 접었을 때 한 칸에 보이는 항목 수 */
+const CELL_ITEMS = 4;
+
 /**
- * 같은 행사의 기수별 기록을 '단계 × 기수' 표로: 줄 = 같은 일, 칸 = 그 기수가 한 때 (행사 첫날 = D-day).
- * 칸을 누르면 그 항목이, 기수 머리를 누르면 그 기록이 열린다.
+ * 같은 행사의 기록을 위아래로 놓고, 시간은 왼쪽 → 오른쪽.
+ * 접은 상태에서는 같은 단계를 하나로 묶어 몇 개만, 펼치면 그 기록의 공지를 모두 보여 준다.
  */
 export default function ArchiveFlow({ events, onOpen }) {
-  const table = useMemo(() => flowTable(events), [events]);
-  if (!table.columns.length) return null;
+  const { records, phases, skipped, byMonth } = useMemo(() => flowPhases(events), [events]);
+  const [opened, setOpened] = useState([]);
+  if (!records.length) return null;
+  const toggle = (key) => setOpened((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
   return (
     <section className="archiveSteps" aria-labelledby="archiveStepsTitle">
       <h3 id="archiveStepsTitle">
-        행사 흐름<span>같은 일은 한 줄 · 행사 첫날 = D-day</span>
+        행사 흐름<span>{byMonth ? "달마다 올린 공지" : "왼쪽에서 오른쪽으로 · 행사 첫날 = D-day"}</span>
       </h3>
-      {table.rows.length ? (
+      {phases.length ? (
         <div className="archiveSteps__scroll">
           <table className="archiveSteps__table">
             <thead>
               <tr>
-                <th scope="col">단계</th>
-                {table.columns.map((column) => (
-                  <th scope="col" key={column.key}>
-                    <button type="button" onClick={() => onOpen(column.event)} title={column.event.title}>
-                      {column.label}
-                      <small>{yymd(column.start)}</small>
-                    </button>
+                {phases.map((phase) => (
+                  <th scope="col" key={phase.key} data-phase={phase.key}>
+                    {phase.label}
+                    {phase.range ? <small>{phase.range}</small> : null}
                   </th>
                 ))}
               </tr>
             </thead>
-            {table.sections.map((section) => (
-              <tbody key={section.key}>
-                <tr className="archiveSteps__phase" data-phase={section.key}>
-                  <th scope="colgroup" colSpan={table.columns.length + 1}>
-                    {section.label}
-                    {section.range ? <span>{section.range}</span> : null}
-                  </th>
-                </tr>
-                {section.rows.map((row) => (
-                  <tr key={row.key}>
-                    <th scope="row">
-                      <span className="archiveSteps__name">{row.name}</span>
-                      {row.count > 1 && row.offset < 0 ? <small>보통 {ddayLabel(row.offset)}</small> : null}
-                    </th>
-                    {table.columns.map((column) => {
-                      const items = row.cells[column.key];
-                      return (
-                        <td key={column.key}>
-                          {items ? (
-                            items.map((item) => (
-                              <button
-                                type="button"
-                                key={item.notice._id}
-                                className="archiveSteps__cell"
-                                title={`${column.label} · ${item.notice.title}`}
-                                onClick={() => onOpen(column.event, item.notice._id)}
-                              >
-                                <strong>{item.rel}</strong>
-                                <small>{md(item.day)}</small>
-                              </button>
-                            ))
-                          ) : (
-                            <span className="archiveSteps__none" aria-label="없음">
-                              –
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            ))}
+            <tbody>
+              {records.map((record) => {
+                const open = opened.includes(record.key);
+                const folded = phases.some(({ cells }) => {
+                  const groups = groupBySteps(cells[record.key]);
+                  return groups.length > CELL_ITEMS || groups.some((group) => group.more);
+                });
+                return (
+                  <Fragment key={record.key}>
+                    <tr className="archiveSteps__record">
+                      <th scope="rowgroup" colSpan={phases.length}>
+                        <span>
+                          <button type="button" onClick={() => onOpen(record.event)}>{record.event.title}</button>
+                          <small>{record.event.title.includes(record.label) ? "" : `${record.label} · `}{yymd(record.start)}</small>
+                          {folded ? (
+                            <button type="button" className="archiveSteps__more" aria-expanded={open} onClick={() => toggle(record.key)}>
+                              {open ? "접기" : "공지 모두 보기"}
+                            </button>
+                          ) : null}
+                        </span>
+                      </th>
+                    </tr>
+                    <tr>
+                      {phases.map((phase) => {
+                        const all = phase.cells[record.key] ?? [];
+                        const groups = groupBySteps(all);
+                        const shown = open ? all : groups.slice(0, CELL_ITEMS);
+                        const hidden = open ? 0 : groups.length - shown.length;
+                        return (
+                          <td key={phase.key}>
+                            {shown.length ? (
+                              <ul>
+                                {shown.map((item) => (
+                                  <li key={item.notice._id}>
+                                    <button type="button" className="archiveSteps__cell" onClick={() => onOpen(record.event, item.notice._id)}>
+                                      <small>{byMonth ? md(item.day) : item.rel}{item.more ? ` 외 ${item.more}개` : ""}</small>
+                                      <span>{item.notice.title}</span>
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : <span className="archiveSteps__none" aria-label="공지 없음">-</span>}
+                            {hidden > 0 ? (
+                              <button type="button" className="archiveSteps__more" onClick={() => toggle(record.key)}>+{hidden}개 더</button>
+                            ) : null}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  </Fragment>
+                );
+              })}
+            </tbody>
           </table>
         </div>
       ) : (
         <p className="archiveSteps__note">아직 날짜가 있는 항목이 없어요.</p>
       )}
-      {table.skipped ? <p className="archiveSteps__note">날짜가 없어 표에 못 넣은 항목 {table.skipped}개는 각 기록에서 볼 수 있어요.</p> : null}
+      {skipped ? <p className="archiveSteps__note">날짜가 없어 표에 못 넣은 항목 {skipped}개는 각 기록에서 볼 수 있어요.</p> : null}
     </section>
   );
 }

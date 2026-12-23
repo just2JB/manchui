@@ -138,6 +138,7 @@ function endSessionIfLoggedOut(error) {
 
 const AUTH_ENDPOINTS = [
   "/api/auth/refresh",
+  "/api/formation-auth/refresh",
   "/api/auth/login",
   "/api/auth/session",
   "/api/auth/logout",
@@ -155,9 +156,24 @@ export function setFormationShareKey(key) {
   formationShareKey = key || null;
 }
 
+// 대형 서비스(/formation)에서 대형 계정으로 로그인했으면 대형 API 는 그 계정으로 부른다 (api/formationSession.js)
+let formationSession = null;
+/** @param {{ isActive: () => boolean, token: (fresh?: boolean) => Promise<string> }} session */
+export function setFormationSession(session) {
+  formationSession = session;
+}
+const usesFormationSession = (url) =>
+  Boolean(formationSession?.isActive()) && /^\/api\/(choreography|assets|formation-auth)\//.test(url);
+
 apiClient.interceptors.request.use(async (config) => {
   if (formationShareKey && /^\/api\/(choreography|assets)\//.test(config.url ?? "")) {
     config.params = { key: formationShareKey, ...config.params };
+  }
+  if (config._formation || usesFormationSession(config.url ?? "")) {
+    config._formation = true;
+    config.headers.Authorization = `Bearer ${await formationSession.token(config._retry)}`;
+    config.withCredentials = true;
+    return config;
   }
   if (!sessionMissing && !isAuthEndpoint(config.url ?? "")) {
     if (isAccessTokenExpiring()) {
@@ -196,6 +212,7 @@ apiClient.interceptors.response.use(
     }
 
     original._retry = true;
+    if (original._formation) return apiClient(original);
 
     try {
       await refreshAccessToken();

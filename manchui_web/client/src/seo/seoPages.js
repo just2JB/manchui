@@ -4,6 +4,8 @@
  * (검색 로봇 · 카카오톡 미리보기는 JS 를 안 돌리고 처음 받은 HTML 만 본다),
  * 화면에서는 RouteSeo 가 페이지를 옮길 때 같은 값으로 바꾼다.
  */
+import { FAVICON_SVG } from "../pages/Formation/formationBrand.js";
+
 export const SITE_URL = "https://www.maaaaaaanchui.com";
 
 export const SEO_PAGES = {
@@ -58,6 +60,35 @@ export function seoFor(pathname) {
     description: page.description,
     url: SITE_URL + (path === "/" ? "/" : path),
   };
+}
+
+/** 대형 서비스(/formation)는 만취와 따로 된 서비스다: 탭 제목 · 링크 미리보기에 만취의 이름 · 그림을 쓰지 않는다 */
+export const FORMATION_SEO = {
+  title: "여기?",
+  ogTitle: "여기?",
+  description: "팀 대형과 동선을 짜고, 음원에 맞춰 재생하고, 같이 봐요.",
+  url: `${SITE_URL}/formation`,
+};
+
+/** index.html 에서 만취의 정보(<!-- club --> … <!-- /club -->)를 빼고 대형 서비스의 것을 넣은 HTML */
+export function formationHtml(html) {
+  const { title, description, url } = FORMATION_SEO;
+  const club = /[ \t]*<!-- club -->[\s\S]*?<!-- \/club -->\r?\n?/g;
+  if (!club.test(html)) throw new Error("index.html 에서 <!-- club --> 를 찾지 못했어요");
+  const head = [
+    `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}" />`,
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="description" content="${escapeHtml(description)}" />`,
+    `<meta name="apple-mobile-web-app-title" content="${escapeHtml(title)}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="${escapeHtml(title)}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta name="twitter:card" content="summary" />`,
+  ];
+  return html.replace(club, "").replace("</head>", `  ${head.join("\n    ")}\n  </head>`);
 }
 
 const escapeHtml = (value) =>

@@ -27,7 +27,7 @@ const FEATURES = [
   {
     Demo: DemoTeam,
     title: "팀과 같이",
-    text: "팀 대형은 팀원 모두 같은 화면을 봐요. 편집 권한은 곡장 · 부곡장이 정하고, 내 대형은 보기 링크로 공유하거나 팀으로 복사할 수 있어요.",
+    text: "팀 대형은 팀원 모두 같은 화면을 봐요. 편집 권한은 팀에서 정하고, 내 대형은 보기 링크로 공유하거나 팀으로 복사할 수 있어요.",
   },
   {
     Demo: DemoView,
@@ -47,7 +47,7 @@ const FormationAbout = ({ onStart }) => (
         <br />
         팀 대형과 동선을 짜고, 음원에 맞춰 재생하고, 같이 봐요.
       </p>
-      <p className="fmAbout__badge">만취 부원이라면 누구나 · 동아리 계정으로 바로</p>
+      <p className="fmAbout__badge">구글 · 카카오 계정으로 바로 시작</p>
       <button type="button" className="fmAbout__start" onClick={onStart}>
         대형 목록 보기
       </button>

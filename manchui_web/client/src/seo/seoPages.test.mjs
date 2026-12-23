@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SITE_URL, seoFor, withSeo } from "./seoPages.js";
+import { readFile } from "node:fs/promises";
+import { SITE_URL, formationHtml, seoFor, withSeo } from "./seoPages.js";
 
 test("주소마다 제목 · 대표 주소", () => {
   assert.equal(seoFor("/").url, `${SITE_URL}/`);
@@ -42,4 +43,15 @@ test("index.html 의 태그를 바꾼다 (여러 줄 meta 도)", () => {
 
 test("바꿀 태그가 없으면 멈춘다", () => {
   assert.throws(() => withSeo("<head><title>x</title></head>", seoFor("/")));
+});
+
+test("대형 서비스의 HTML 에는 만취의 이름 · 주소 그림이 없다", async () => {
+  const index = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  const out = formationHtml(index);
+  assert.doesNotMatch(out, /만취|동아리|og-image|manifest/);
+  assert.match(out, /<title>여기\?<\/title>/);
+  assert.equal(out.match(/<title>/g).length, 1);
+  assert.match(out, /<div id="root"><\/div>/);
+  assert.match(out, /src="\/src\/main\.jsx"/);
+  assert.throws(() => formationHtml("<head></head>"));
 });

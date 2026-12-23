@@ -19,7 +19,7 @@ import {
 } from "../api/tokenStorage";
 import { queryClient } from "../queries/queryClient";
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 /**
  * 재방문 때 "확인 중…" 없이 바로 화면을 띄우려고, 화면에 필요한 사용자 정보만 저장해 둔다.

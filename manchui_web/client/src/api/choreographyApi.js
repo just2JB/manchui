@@ -12,6 +12,12 @@ export async function createChoreography(teamId, payload) {
   return data.choreography;
 }
 
+/** 대형 서비스가 쓰는 팀 정보 { _id, name, teamColor, members: [{ _id, username }] } */
+export async function fetchFormationTeam(teamId) {
+  const { data } = await apiClient.get(`/api/choreography/team/${teamId}/info`);
+  return data.team;
+}
+
 export async function fetchChoreography(id) {
   const { data } = await apiClient.get(`/api/choreography/${id}`);
   return data; // { choreography, canEdit }

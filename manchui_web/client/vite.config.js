@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { SEO_PAGES, seoFor, withSeo } from "./src/seo/seoPages.js";
+import { SEO_PAGES, formationHtml, seoFor, withSeo } from "./src/seo/seoPages.js";
 
 /**
  * Pretendard 패키지 CSS 는 font-display: swap 이라 기본 글꼴로 먼저 그렸다가 바뀌며 글자가 흔들린다.
@@ -28,6 +28,7 @@ const seoPageHtml = {
     if (!index || index.type !== "asset") return;
     const html = String(index.source);
     index.source = withSeo(html, seoFor("/"));
+    this.emitFile({ type: "asset", fileName: "formation/index.html", source: formationHtml(html) });
     for (const path of Object.keys(SEO_PAGES)) {
       if (path === "/") continue;
       this.emitFile({

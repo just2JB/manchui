@@ -4,6 +4,7 @@ const ArchiveEvent = require("../models/ArchiveEvent");
 const User = require("../models/User");
 const requireExecutive = require("../middleware/requireExecutive");
 const { titleFromBody } = require("../utils/archiveNoticeTitle");
+const { normalizeGuide } = require("../utils/archiveGuide");
 const { wikiLinksOf } = require("../utils/archiveWikiLinks");
 
 /**
@@ -74,6 +75,7 @@ const normalizeEvent = (raw) => {
   }
   if (body.eventGroup !== undefined) out.eventGroup = String(body.eventGroup ?? "").trim().slice(0, 80);
   if (body.summary !== undefined) out.summary = String(body.summary ?? "").slice(0, 2000);
+  if (body.guide !== undefined) out.guide = normalizeGuide(body.guide);
   return out;
 };
 
@@ -132,6 +134,11 @@ router.get("/", async (req, res) => {
         { tags: rx },
         { "notices.title": rx },
         { "notices.body": rx },
+        { "guide.facts.value": rx },
+        { "guide.todos.text": rx },
+        { "guide.budget.item": rx },
+        { "guide.lessons.issue": rx },
+        { "guide.lessons.next": rx },
       ];
     }
     const events = await ArchiveEvent.find(filter)

@@ -1,0 +1,47 @@
+/* 기록 상세: '내년 참고' ↔ '그때 쓴 공지' 전환과 내년 참고 양식 */
+.archiveTabs { display: flex; gap: 20px; border-bottom: 1px solid var(--admin-line, #ffffff14); }
+.archiveTabs button { min-height: 44px; margin-bottom: -1px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-more, #9a9a9a); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.archiveTabs button span { margin-left: 6px; font-size: .75rem; font-weight: 400; }
+.archiveTabs button[aria-pressed="true"] { border-bottom-color: var(--text-primary, #fff); color: var(--text-primary, #fff); }
+.archiveTabs button:focus-visible { outline: 2px solid var(--archive-pick); outline-offset: 2px; }
+
+.archiveGuide { display: grid; gap: 36px; max-width: 880px; margin-top: 10px; }
+.archiveGuide section { display: grid; gap: 12px; min-width: 0; }
+.archiveGuide h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.archiveGuide__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.archiveGuide__tools { display: flex; align-items: center; gap: 8px; }
+.archiveGuide__tools label { display: flex; align-items: center; gap: 8px; color: var(--text-more, #9a9a9a); font-size: .8rem; }
+.archiveGuide__tools input { height: 34px; padding: 0 8px; border: 1px solid var(--admin-line, #ffffff24); border-radius: 8px; background: var(--box-1, #121212); color: var(--text-primary, #fff); font: inherit; }
+
+.archiveGuide__facts { display: grid; margin: 0; border-top: 1px solid var(--admin-line, #ffffff14); }
+.archiveGuide__facts > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--admin-line, #ffffff14); }
+.archiveGuide__facts dt { color: var(--text-more, #9a9a9a); font-size: .82rem; }
+.archiveGuide__facts dd { margin: 0; font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+
+.archiveGuide__todos, .archiveGuide__todos ul { margin: 0; padding: 0; list-style: none; }
+.archiveGuide__todos { border-top: 1px solid var(--admin-line, #ffffff14); }
+.archiveGuide__todos > li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--admin-line, #ffffff14); }
+.archiveGuide__when { display: grid; align-content: start; gap: 2px; font-variant-numeric: tabular-nums; }
+.archiveGuide__when strong { font-size: .9rem; }
+.archiveGuide__when small { color: var(--text-more, #9a9a9a); font-size: .75rem; }
+.archiveGuide__todos > li[data-day="event"] .archiveGuide__when strong { color: var(--archive-pick); }
+.archiveGuide__todos ul { display: grid; gap: 8px; }
+.archiveGuide__todos ul li { font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+.archiveGuide__who { margin-left: 8px; color: var(--text-more, #9a9a9a); font-size: .75rem; white-space: nowrap; }
+
+.archiveGuide__table { width: 100%; border-collapse: collapse; font-size: .88rem; line-height: 1.55; }
+.archiveGuide__table th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--admin-line, #ffffff24); color: var(--text-more, #9a9a9a); font-size: .78rem; font-weight: 500; text-align: left; }
+.archiveGuide__table td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--admin-line, #ffffff14); vertical-align: top; overflow-wrap: anywhere; }
+.archiveGuide__table--lessons { table-layout: fixed; }
+.archiveGuide__table--lessons td:first-child { color: var(--text-secondary, #b4b4b4); }
+.archiveGuide__foot { display: flex; }
+.archiveGuide__empty { display: grid; justify-items: start; gap: 12px; padding: 20px 0; color: var(--text-secondary, #b4b4b4); font-size: .9rem; }
+.archiveGuide__empty p { margin: 0; }
+
+@media (max-width: 599px) {
+  .archiveGuide__facts > div, .archiveGuide__todos > li { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+  .archiveGuide__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .archiveGuide__table tr { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--admin-line, #ffffff14); }
+  .archiveGuide__table td { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 0; border: 0; }
+  .archiveGuide__table td::before { content: attr(data-label); color: var(--text-more, #9a9a9a); font-size: .78rem; }
+}

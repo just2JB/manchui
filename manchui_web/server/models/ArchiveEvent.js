@@ -31,6 +31,20 @@ const noticeSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+/** 내년 참고: 다음 임원진이 같은 행사를 준비할 때 보는 요약 */
+const guideSchema = new mongoose.Schema(
+  {
+    /** 한눈에 보기: 장소 · 규모 · 시간 */
+    facts: { type: [{ _id: false, label: String, value: String }], default: [] },
+    /** 준비 체크리스트: 행사 첫날 기준 일수 (D-21 은 -21) */
+    todos: { type: [{ _id: false, offset: Number, text: String, who: String }], default: [] },
+    budget: { type: [{ _id: false, item: String, amount: String, note: String }], default: [] },
+    /** 아쉬웠던 점과 다음에 바꿀 것 */
+    lessons: { type: [{ _id: false, issue: String, next: String }], default: [] },
+  },
+  { _id: false },
+);
+
 const archiveEventSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 80 },
@@ -46,6 +60,7 @@ const archiveEventSchema = new mongoose.Schema(
     generation: { type: Number, default: null },
     tags: { type: [String], default: [] },
     summary: { type: String, default: "", maxlength: 2000 },
+    guide: { type: guideSchema, default: undefined },
     notices: { type: [noticeSchema], default: [] },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },

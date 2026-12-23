@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { goSignIn } from "../../api/formationSession";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
+import AppInstall from "./AppInstall";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
 import LoginStage from "./LoginStage";
@@ -77,7 +78,9 @@ const FormationLogin = () => {
 
         <p className="fmAuth__foot">
           <Link to={`/club/login?from=${encodeURIComponent(redirectTo)}`}>동아리 계정으로 이용하기</Link>
+          <Link to="/formation/about">서비스 소개</Link>
         </p>
+        <AppInstall />
       </div>
     </main>
   );

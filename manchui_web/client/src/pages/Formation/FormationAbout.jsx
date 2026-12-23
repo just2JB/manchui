@@ -1,4 +1,5 @@
 import React from "react";
+import AppInstall from "./AppInstall";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
 import { DemoAudio, DemoBuild, DemoPath, DemoTeam, DemoTemplate, DemoView } from "./FormationDemos";
@@ -36,8 +37,8 @@ const FEATURES = [
   },
 ];
 
-/** 소개 탭: 기능마다 실제처럼 움직이는 작은 시연 */
-const FormationAbout = ({ onStart }) => (
+/** 소개 (홈의 탭 · 로그인 전 화면): 기능마다 실제처럼 움직이는 작은 시연 */
+const FormationAbout = ({ onStart, startLabel = "대형 목록 보기" }) => (
   <div className="fmAbout">
     <div className="fmAbout__hero">
       <FormationMark size={64} />
@@ -49,8 +50,9 @@ const FormationAbout = ({ onStart }) => (
       </p>
       <p className="fmAbout__badge">구글 · 카카오 계정으로 바로 시작</p>
       <button type="button" className="fmAbout__start" onClick={onStart}>
-        대형 목록 보기
+        {startLabel}
       </button>
+      <AppInstall />
     </div>
     <ul className="fmAbout__grid">
       {FEATURES.map(({ Demo, title, text }) => (

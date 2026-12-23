@@ -109,6 +109,7 @@ const router = createBrowserRouter([
     children: [
       { path: "login", lazy: page(() => import("./pages/Formation/FormationLogin")) },
       { path: "auth", lazy: page(() => import("./pages/Formation/FormationReturn")) },
+      { path: "about", lazy: page(() => import("./pages/Formation/FormationIntro")) },
       {
         element: <ProtectedRoute loginPath="/formation/login" />,
         children: [

@@ -71,6 +71,15 @@
 .fmAppBar__meBtn:hover {
   background: rgba(var(--club-ink-rgb), 0.08);
 }
+.fmAppBar__login {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
 .fmAppBar__me {
   position: relative;
 }
@@ -260,14 +269,69 @@
   cursor: default;
 }
 .fmAuth__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
   margin: 4px 0 0;
   font-size: 0.8125rem;
-  color: var(--club-text-muted);
-  text-align: center;
 }
 .fmAuth__foot a {
   color: var(--club-text);
   font-weight: 700;
+}
+
+/* ───────── 앱 설치 안내 (로그인 · 소개) ───────── */
+.fmInstall {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  margin-top: 6px;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmInstall__text {
+  display: grid;
+  word-break: keep-all;
+  text-wrap: pretty;
+  gap: 4px;
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: left;
+}
+.fmInstall__text strong {
+  color: var(--club-text);
+  font-size: 0.875rem;
+}
+.fmInstall__stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fmInstall__store {
+  display: flex;
+  flex: 1 1 150px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fmInstall__store svg {
+  flex: none;
+  font-size: 1rem;
 }
 
 /* ───────── 스플래시 (처음 들어올 때 한 번) : 편집기 여는 중 화면과 같은 작은 무대 ───────── */
@@ -380,6 +444,8 @@
 }
 .fmAbout__lead {
   margin: 0;
+  word-break: keep-all;
+  text-wrap: pretty;
   max-width: 460px;
   color: var(--club-text-muted);
   font-size: 0.9375rem;

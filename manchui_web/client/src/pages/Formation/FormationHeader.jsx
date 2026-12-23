@@ -11,7 +11,7 @@ import { SERVICE_NAME } from "./formationBrand";
 
 /** 대형 서비스 위쪽 줄: 이름 · 테마 · 내 계정 메뉴 */
 const FormationHeader = () => {
-  const { user, logout } = useAuth();
+  const { user, sessionReady, logout } = useAuth();
   const theme = useContext(ClubThemeContext);
   const nav = useNavigate();
   const modal = useManchuiModal();
@@ -135,6 +135,10 @@ const FormationHeader = () => {
               </div>
             ) : null}
           </div>
+        ) : sessionReady ? (
+          <Link to="/formation/login" className="fmAppBar__login">
+            로그인
+          </Link>
         ) : null}
       </div>
     </header>

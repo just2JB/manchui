@@ -141,7 +141,6 @@ const router = createBrowserRouter([
           { path: "join", lazy: page(() => import("./pages/Admin/AdminJoin")) },
           { path: "member", lazy: page(() => import("./pages/Admin/AdminMember")) },
           { path: "team", lazy: page(() => import("./pages/Admin/AdminTeam")) },
-          { path: "formation", lazy: page(() => import("./pages/Admin/AdminFormation")) },
           { path: "practice-place", lazy: page(() => import("./pages/Admin/AdminPracticePlace")) },
           {
             path: "reservation",

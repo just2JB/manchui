@@ -13,7 +13,7 @@ const mongoose = require("mongoose");
 const Asset = require("../models/Asset");
 const Team = require("../models/Team");
 const Choreography = require("../models/Choreography");
-const { choreographyAccess, isExecutive } = require("../utils/choreographyAccess");
+const { choreographyAccess } = require("../utils/choreographyAccess");
 const requireFormationAuth = require("../middleware/requireFormationAuth");
 const requireExecutive = require("../middleware/requireExecutive");
 const { isTeamLeader } = require("../utils/teamRoles");
@@ -70,7 +70,7 @@ function serializeAsset(asset) {
 
 function storageUnavailable(res) {
   return res.status(503).json({
-    message: "음원 저장소가 아직 준비되지 않았어요. 임원진에게 알려 주세요.",
+    message: "음원 저장소가 아직 준비되지 않았어요. 잠시 뒤 다시 해 주세요.",
   });
 }
 
@@ -129,8 +129,6 @@ async function checkAssetAccess(req, res, asset, need) {
   if (asset.scope === "choreography") {
     return Boolean(await loadChoreoAccess(req, res, asset.choreographyId, need));
   }
-  // 임원진은 관리용으로 듣기만
-  if (need === "view" && (await isExecutive(req.actor))) return true;
   const team = await loadTeamForMember(req, res, asset.teamId);
   if (!team) return false;
   if (need === "edit") {

@@ -16,8 +16,7 @@ const Asset = require("../models/Asset");
 const User = require("../models/User");
 const FormationAccount = require("../models/FormationAccount");
 const storage = require("../services/storage");
-const { choreographyAccess, isExecutive } = require("../utils/choreographyAccess");
-const requireExecutive = require("../middleware/requireExecutive");
+const { choreographyAccess } = require("../utils/choreographyAccess");
 const requireFormationAuth = require("../middleware/requireFormationAuth");
 const { isSelf } = require("../utils/formationActor");
 const { isTeamLeader } = require("../utils/teamRoles");
@@ -145,11 +144,6 @@ async function loadChoreographyForMember(req, res, { trashed = false } = {}) {
     return null;
   }
   if (choreo.teamId) {
-    // 임원진은 팀원이 아니어도 보기만 (관리자 페이지에서 열기)
-    if (req.method === "GET" && (await isExecutive(req.actor))) {
-      const team = await Team.findById(choreo.teamId);
-      if (team && !isTeamMember(team, req.actor.memberId)) return { choreo, team, canEdit: false, owner: false };
-    }
     // 팀 대형: 팀이 없거나 팀원이 아니면 그 이유를 알려 준다
     const team = await loadTeamForMember(req, res, choreo.teamId);
     if (!team) return null;
@@ -310,12 +304,10 @@ router.get("/team/:teamId", requireFormationAuth, async (req, res) => {
 });
 
 /* ───────── 편집 권한 설정 (곡장·부곡장) ───────── */
-/** 대형 서비스가 쓰는 팀 정보: 이름 · 색 · 팀원 이름 (대형을 만들 때 인원을 채운다). 임원진은 관리용으로 볼 수 있다 */
+/** 대형 서비스가 쓰는 팀 정보: 이름 · 색 · 팀원 이름 (대형을 만들 때 인원을 채운다) */
 router.get("/team/:teamId/info", requireFormationAuth, async (req, res) => {
   try {
-    const { teamId } = req.params;
-    const executive = isValidId(teamId) && (await isExecutive(req.actor));
-    const team = (executive && (await Team.findById(teamId))) || (await loadTeamForMember(req, res, teamId));
+    const team = await loadTeamForMember(req, res, req.params.teamId);
     if (!team) return;
     const members = await User.find({ _id: { $in: team.members } }).select("username Identification").lean();
     res.json({
@@ -384,85 +376,6 @@ router.post("/team/:teamId", requireFormationAuth, async (req, res) => {
 });
 
 /* ───────── 개인 대형 목록 · 새로 ───────── */
-/* ───────── 임원진: 전체 대형 관리 (목록 · 검색 · 삭제) ───────── */
-const ADMIN_PAGE_SIZE = 30;
-const escapeRegex = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-router.get("/admin/list", requireExecutive, async (req, res) => {
-  try {
-    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 50) : "";
-    const type = ["team", "personal", "trash"].includes(req.query.type) ? req.query.type : "all";
-    const page = Math.max(0, Math.floor(Number(req.query.page) || 0));
-    const filter = {};
-    if (type === "team") filter.teamId = { $ne: null };
-    if (type === "personal") filter.teamId = null;
-    if (type === "trash") filter.deletedAt = { $ne: null };
-    if (q) {
-      // 대형 이름 · 팀 이름 · 만든 사람(개인 대형 주인) 이름으로 찾기
-      const rx = new RegExp(escapeRegex(q), "i");
-      const [teams, users, accounts] = await Promise.all([
-        Team.find({ name: rx }).select("_id").limit(200).lean(),
-        User.find({ $or: [{ username: rx }, { Identification: rx }] }).select("_id").limit(200).lean(),
-        FormationAccount.find({ name: rx }).select("_id").limit(200).lean(),
-      ]);
-      filter.$or = [
-        { title: rx },
-        { teamId: { $in: teams.map((t) => t._id) } },
-        { ownerId: { $in: [...users, ...accounts].map((u) => u._id) } },
-      ];
-    }
-    const [total, docs] = await Promise.all([
-      Choreography.countDocuments(filter),
-      Choreography.find(filter)
-        .select("title teamId ownerId dancers.id formations.id audioAssetId shareKey deletedAt purgeAt updatedAt updatedBy createdBy")
-        .sort({ updatedAt: -1 })
-        .skip(page * ADMIN_PAGE_SIZE)
-        .limit(ADMIN_PAGE_SIZE)
-        .lean(),
-    ]);
-    const teamIds = [...new Set(docs.filter((d) => d.teamId).map((d) => String(d.teamId)))];
-    const teams = await Team.find({ _id: { $in: teamIds } }).select("name teamColor").lean();
-    const teamMap = new Map(teams.map((t) => [String(t._id), t]));
-    const names = await userNameMap(docs.flatMap((d) => [d.updatedBy ?? d.createdBy, d.ownerId]));
-    res.json({
-      choreographies: docs.map((d) => {
-        const team = d.teamId ? teamMap.get(String(d.teamId)) : null;
-        return {
-          ...serializeSummary(d, names),
-          teamId: d.teamId ? String(d.teamId) : null,
-          teamName: team?.name ?? (d.teamId ? "(없는 팀)" : ""),
-          teamColor: team?.teamColor ?? null,
-          ownerName: d.ownerId ? names.get(String(d.ownerId)) || "" : "",
-          hasAudio: Boolean(d.audioAssetId),
-          shared: Boolean(d.shareKey),
-          trashed: Boolean(d.deletedAt),
-          purgeAt: d.deletedAt ? d.purgeAt ?? null : null,
-        };
-      }),
-      total,
-      page,
-      pageSize: ADMIN_PAGE_SIZE,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "대형 목록을 불러오지 못했어요." });
-  }
-});
-
-router.delete("/admin/:id", requireExecutive, async (req, res) => {
-  try {
-    if (!isValidId(req.params.id)) return res.status(404).json({ message: "대형을 찾을 수 없어요." });
-    const choreo = await Choreography.findById(req.params.id).select("_id").lean();
-    if (!choreo) return res.status(404).json({ message: "대형을 찾을 수 없어요." });
-    await removeChoreography(choreo._id);
-    res.json({ message: "삭제했어요." });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "삭제하지 못했어요." });
-  }
-});
-
-
 /** 내가 속한 팀 (만취 계정이 없는 대형 앱 계정은 팀이 없다) */
 async function teamsOf(actor) {
   if (!actor.memberId) return [];

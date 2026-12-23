@@ -100,7 +100,11 @@ const roomFindLimiter = makeLimiter({
   keyGenerator: (req) => `rooms:${req.userId}`,
 });
 
+/** 대형 앱의 로그인 · 연동 마무리: 실패 30번 / 15분 */
+const formationAuthLimiter = makeLimiter({ limit: 30, failedOnly: true });
+
 module.exports = {
+  formationAuthLimiter,
   loginLimiter,
   loginAccountLimiter,
   signupLimiter,

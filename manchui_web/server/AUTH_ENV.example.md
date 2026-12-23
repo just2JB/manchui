@@ -20,6 +20,16 @@ KAKAO_REST_API_KEY=
 KAKAO_CLIENT_SECRET=
 KAKAO_REDIRECT_URI=https://api.example.com/api/auth/kakao/callback
 
+# 대형 앱 계정 로그인 (구글 · 카카오). 아래 "대형 앱 계정" 절 참고
+FORMATION_GOOGLE_CLIENT_ID=
+FORMATION_GOOGLE_CLIENT_SECRET=
+FORMATION_KAKAO_REST_API_KEY=
+FORMATION_KAKAO_CLIENT_SECRET=
+# 선택: 계정을 지울 때 카카오의 앱 연결도 끊는다 (Admin 키)
+# FORMATION_KAKAO_ADMIN_KEY=
+# 선택: 개발용. 로그인한 뒤 돌아갈 수 있는 주소를 더한다 (쉼표로 구분). 운영 서버에는 넣지 않는다
+# FORMATION_APP_RETURN_URLS=exp://192.168.0.10:8081/--/auth,http://localhost:8081/auth
+
 # Optional: cookie domain when frontend/API share parent domain (e.g. .example.com)
 # COOKIE_DOMAIN=.example.com
 # COOKIE_SAME_SITE=none
@@ -54,6 +64,30 @@ R2_BUCKET=manchui-dev
 2. Set **Redirect URI** to `KAKAO_REDIRECT_URI` (must match exactly).
 3. Enable consent items: **Kakao account email**, **Profile nickname**.
 4. Register **Web** site domain from `CLIENT_URL`.
+
+## 대형 앱 계정 (구글 · 카카오 로그인)
+
+대형 앱과 대형 웹(`/formation`)이 함께 쓰는 계정이다. 만취 계정과 따로 있고(`models/FormationAccount.js`), 1:1 로 연동한다.
+API 는 `routes/formationAuth.js`. 대형 웹은 `CLIENT_URL` · `CLIENT_URLS` 의 `/formation/auth` 로 돌아온다.
+로그인 화면에 만취 이름이 나오지 않게, 구글 · 카카오 모두 만취와 **따로 된 앱**("여기?")을 만들어 쓴다.
+
+콜백 주소는 `KAKAO_REDIRECT_URI` 와 같은 주소(origin)를 쓴다. 그 값이 없으면 `SERVER_URL`.
+- `<주소>/api/formation-auth/google/callback`
+- `<주소>/api/formation-auth/kakao/callback`
+
+**구글** ([Google Cloud Console](https://console.cloud.google.com/))
+1. 프로젝트를 만들고 OAuth 동의 화면을 채운다. 범위는 `openid`, `email`, `profile` 만 쓴다.
+2. 사용자 인증 정보 → OAuth 클라이언트 ID → **웹 애플리케이션**. 앱이 아니라 서버가 구글과 통신하므로 Android · iOS 용이 아니다.
+3. 승인된 리디렉션 URI 에 위 구글 콜백 주소를 넣고, ID 와 비밀번호를 `FORMATION_GOOGLE_*` 에 옮긴다.
+4. 게시 상태가 "테스트" 면 등록한 테스트 사용자만 로그인할 수 있다. 공개하려면 "프로덕션" 으로 바꾼다.
+
+**카카오** ([Kakao Developers](https://developers.kakao.com/))
+1. 앱을 새로 만든다. 카카오 회원 번호는 카카오 앱마다 달라, 나중에 다른 앱으로 바꾸면 이미 가입한 사람을 알아보지 못한다.
+2. 카카오 로그인을 켜고, Redirect URI 에 위 카카오 콜백 주소를 넣는다.
+3. 동의 항목: 닉네임, 카카오계정(이메일). 이메일은 없어도 로그인된다.
+4. REST API 키와 Client Secret 을 `FORMATION_KAKAO_*` 에 옮긴다. 만취 로그인의 `KAKAO_*` 와는 다른 값이다.
+
+키가 없는 쪽의 로그인 단추를 누르면 "아직 쓸 수 없어요" 라고 알려 준다.
 
 ## Cloudflare R2 (팀 음원 저장소)
 

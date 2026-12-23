@@ -45,6 +45,7 @@ const assetsRouter = require("./routes/assets");
 const avatarRouter = require("./routes/avatar");
 const choreographyRouter = require("./routes/choreography");
 const studioRouter = require("./routes/studio");
+const formationAuthRouter = require("./routes/formationAuth");
 
 app.use(
   cors({
@@ -89,6 +90,7 @@ app.use("/api/assets", assetsRouter);
 app.use("/api/avatar", avatarRouter);
 app.use("/api/choreography", choreographyRouter);
 app.use("/api/studio", studioRouter);
+app.use("/api/formation-auth", formationAuthRouter);
 
 app.get("/", (req, res) => {
   res.send("만취 웹사이트의 백엔드 서버 입니다.");

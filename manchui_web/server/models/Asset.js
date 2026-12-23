@@ -44,6 +44,7 @@ const assetSchema = new mongoose.Schema(
     title: { type: String, default: "", maxlength: 100 },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true },
+    /** 만취 계정, 또는 연동하지 않은 대형 앱 계정 */
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

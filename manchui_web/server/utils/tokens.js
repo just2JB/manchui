@@ -261,6 +261,7 @@ async function sendLogin(res, user, { remember = true, status = 200 } = {}) {
 }
 
 module.exports = {
+  createRefreshToken,
   signAccessToken,
   verifyAccessToken,
   setAuthCookies,

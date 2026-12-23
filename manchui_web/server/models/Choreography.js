@@ -25,7 +25,7 @@ const choreographySchema = new mongoose.Schema(
       default: null,
       index: true,
     },
-    /** 개인 대형의 주인 (팀 대형이면 null) */
+    /** 개인 대형의 주인: 만취 계정 또는 대형 앱 계정(FormationAccount) (팀 대형이면 null) */
     ownerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

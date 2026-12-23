@@ -19,6 +19,10 @@ export function stageLayout(stage, flipped = false, mirrored = false) {
     shape,
     flipped,
     mirrored,
+    /** 같은 모양의 무대를 같은 쪽에서 보고 있는지 견주는 값 */
+    key: [bounds.x0, bounds.y0, bounds.x1, bounds.y1, flipped, mirrored].join(),
+    /** 무대 한가운데 (자리가 없는 사람을 두는 곳) */
+    center: { x: stage.width / 2, y: stage.depth / 2 },
     // 관객 쪽 여백은 관객이 있는 쪽(아래, 뒤집으면 위)에 둔다
     base: {
       x: bounds.x0 - PAD,

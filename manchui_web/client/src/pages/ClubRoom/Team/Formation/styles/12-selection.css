@@ -302,13 +302,3 @@
     height: 28px;
   }
 }
-
-/* 뒤집기 · 회전 · 붙여넣기: 자리 바뀜을 잠깐 부드럽게 */
-.fmStage--tween .fmDancer {
-  transition: transform 0.38s cubic-bezier(0.33, 0, 0.2, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fmStage--tween .fmDancer {
-    transition: none;
-  }
-}

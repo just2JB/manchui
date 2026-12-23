@@ -4,6 +4,7 @@ import { IoChevronBack, IoChevronForward, IoClose, IoCubeOutline } from "react-i
 import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "./FormationStage";
 import Formation3DBoundary from "./Formation3DBoundary";
+import { fixedFrames } from "./model/stageFrames";
 import {
   SPACING_PRESETS,
   assignSpots,
@@ -22,7 +23,6 @@ const NO_SELECTION = new Set();
 const SPACING_MIN = 10;
 const SPACING_MAX = 300;
 const SPACING_STEP = 10;
-const noop = () => {};
 const presetIdOf = (key) => String(key ?? "").split(":")[0];
 
 /** 프리셋 칸의 작은 미리보기: 무대 없이 댄서 대형 모양만 (점들을 감싼 범위에 맞춰 크게) */
@@ -132,6 +132,8 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
       ...assignSpots(spots, joined, doc.stage, base.positions, activeCenterId),
     };
   }, [item, joined, left, doc.stage, base.positions, activeCenterId, spacing, gapTarget, onlyIds]);
+  const frames = useMemo(() => fixedFrames(positions), [positions]);
+  const ghost = compare ? base.positions : null;
   const selected = useMemo(() => (activeCenterId ? new Set([activeCenterId]) : NO_SELECTION), [activeCenterId]);
   const gapEven = !!item && spotsSpacingEven(item.spots);
   const stepSpacing = (d) => {
@@ -167,8 +169,8 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                     <Formation3D
                       stage={doc.stage}
                       dancers={doc.dancers}
-                      positions={positions}
-                      previousPositions={compare ? base.positions : null}
+                      frames={frames}
+                      ghost={ghost}
                       selectedIds={selected}
                       onSelect={(id) => setCenterId(id && joinedIds.has(id) ? id : null)}
                     />
@@ -177,21 +179,14 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                   <FormationStage
                     stage={doc.stage}
                     dancers={doc.dancers}
-                    marks={doc.stage.marks}
-                    positions={positions}
-                    previousPositions={base.positions}
-                    showGhost={compare}
+                    frames={frames}
+                    ghost={ghost}
                     flipped={flipped}
                     selectedIds={selected}
-                    canEdit={false}
-                    multiSelectMode={false}
                     onSelectionChange={(ids) => {
                       const id = [...ids][0] ?? null;
                       setCenterId(id && joinedIds.has(id) ? id : null);
                     }}
-                    onDragStart={noop}
-                    onDrag={noop}
-                    onDragEnd={noop}
                   />
                 )}
                 <button

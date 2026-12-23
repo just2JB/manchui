@@ -1,10 +1,39 @@
 import React from "react";
 import { IoChevronBack, IoChevronForward, IoPause, IoPlay } from "react-icons/io5";
 import { formatTime } from "./formationModel";
+import LiveTime from "./playback/LiveTime";
+import { useTicker } from "./playback/useTicker";
+
+/** 다음 대형으로 움직이기까지 남은 초 (올림) */
+const SecondsLeft = ({ time, leaveMs }) => {
+  const sec = useTicker(time, (t) => Math.max(0, Math.ceil((leaveMs - t) / 1000)));
+  return (
+    <span className="fmFocusName__left" title="다음 대형으로 움직이기까지">
+      {sec}초
+    </span>
+  );
+};
+
+const SeekBar = ({ time, endMs, onScrub }) => {
+  const value = useTicker(time, (t) => Math.round(t / 10) * 10);
+  return (
+    <input
+      type="range"
+      className="fmFocusPlay__seek"
+      min={0}
+      max={Math.max(1, endMs)}
+      step={10}
+      value={value}
+      onChange={(e) => onScrub(Number(e.target.value))}
+      aria-label="재생 위치"
+      aria-valuetext={formatTime(value)}
+    />
+  );
+};
 
 /**
  * 무대 전체 보기에서 무대 위에 띄우는 것: 대형 이름 · 메모(위) · 재생 조절(아래).
- * secondsToNext: 다음 대형으로 움직이기 시작할 때까지 남은 초 (없으면 null)
+ * time: 재생 위치 시계 · leaveMs: 다음 대형으로 움직이기 시작하는 때 (이동 중이거나 마지막 대형이면 null)
  */
 const FocusOverlay = ({
   index,
@@ -12,11 +41,11 @@ const FocusOverlay = ({
   label,
   note = "",
   moving,
-  secondsToNext,
+  leaveMs,
   playing,
   counting,
   waiting,
-  timeMs,
+  time,
   endMs,
   onPrev,
   onNext,
@@ -33,11 +62,7 @@ const FocusOverlay = ({
         {label}
       </strong>
       {moving ? <span className="fmMovingTag">이동 중</span> : null}
-      {secondsToNext != null ? (
-        <span className="fmFocusName__left" title="다음 대형으로 움직이기까지">
-          {secondsToNext}초
-        </span>
-      ) : null}
+      {leaveMs != null ? <SecondsLeft time={time} leaveMs={leaveMs} /> : null}
     </div>
     {note ? (
       <p key={`n${index}`} className="fmFocusNote">
@@ -76,20 +101,11 @@ const FocusOverlay = ({
           <IoChevronForward aria-hidden />
         </button>
         <span className="fmFocusPlay__time">
-          {formatTime(timeMs)}
+          <LiveTime time={time} />
           <small> / {formatTime(endMs)}</small>
         </span>
       </div>
-      <input
-        type="range"
-        className="fmFocusPlay__seek"
-        min={0}
-        max={Math.max(1, endMs)}
-        step={10}
-        value={timeMs}
-        onChange={(e) => onScrub(Number(e.target.value))}
-        aria-label="재생 위치"
-      />
+      <SeekBar time={time} endMs={endMs} onScrub={onScrub} />
     </div>
   </>
 );

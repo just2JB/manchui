@@ -11,6 +11,7 @@ import {
   IoSwapHorizontalOutline,
   IoSwapVerticalOutline,
 } from "react-icons/io5";
+import { useBpmNow } from "./beat/useBpmNow";
 import { RATE_PRESETS, formatRate, formatTime } from "./formationModel";
 import PlaybackSettings from "./PlaybackSettings";
 
@@ -39,6 +40,20 @@ export const ViewTiles = ({ view }) => {
       {tile("ghost", IoLayersOutline, "이전 대형")}
       {tile("next", IoArrowForwardCircleOutline, "다음 대형")}
     </div>
+  );
+};
+
+/** 박자 카운트: 재생 위치의 템포 */
+const BeatTile = ({ beat }) => {
+  const bpm = useBpmNow(beat.time, beat.grid);
+  return (
+    <PlayerTile
+      icon={IoPulseOutline}
+      label="박자 카운트"
+      value={bpm ? `${bpm} BPM` : "설정"}
+      on={Boolean(beat.enabled && bpm)}
+      onClick={beat.onOpen}
+    />
   );
 };
 
@@ -100,13 +115,7 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
 
       <h2 className="fmSide__title">박자 · 음원</h2>
       <div className="fmPTiles">
-        <PlayerTile
-          icon={IoPulseOutline}
-          label="박자 카운트"
-          value={beat.bpm ? `${beat.bpmNow ?? beat.bpm} BPM` : "설정"}
-          on={Boolean(beat.enabled && beat.bpm)}
-          onClick={() => beat.onOpen()}
-        />
+        <BeatTile beat={beat} />
         <PlayerTile
           icon={IoMusicalNotes}
           label="음원"

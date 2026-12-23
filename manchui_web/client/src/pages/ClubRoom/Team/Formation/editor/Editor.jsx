@@ -16,23 +16,18 @@ import {
   IoTimeOutline,
   IoPause,
   IoPlay,
-  IoPlaySkipBack,
   IoOptionsOutline,
   IoPlayCircleOutline,
   IoArrowForwardCircleOutline,
   IoCheckmarkDoneOutline,
   IoPeopleOutline,
   IoResizeOutline,
-  IoEyeOutline,
-  IoAnalyticsOutline,
   IoShareOutline,
   IoChatbubbleOutline,
   IoCubeOutline,
   IoChevronDown,
   IoChevronUp,
-  IoRepeat,
   IoClose,
-  IoTrashOutline,
 } from "react-icons/io5";
 import { saveChoreography } from "../../../../../api/choreographyApi";
 import { downloadAudio } from "../../../../../api/assetsApi";
@@ -43,6 +38,7 @@ import { OptionSheet } from "../OptionTiles";
 import { choreoQuery, dropChoreo, putSaved } from "../../../../../queries/choreoQueries";
 import { useFormationTeam } from "../useFormationTeam";
 import { useManchuiModal } from "../../../../../hooks/ManchuiModal";
+import useEvent from "../../../../../hooks/useEvent";
 import { getMemberDisplayName } from "../../teamUtils";
 import useEditorHistory from "../useEditorHistory";
 import useChoreoAudio from "../useChoreoAudio";
@@ -65,6 +61,7 @@ import DancerMenu from "../DancerMenu";
 import SelectionBar from "../SelectionBar";
 import SelDock from "../SelDock";
 import { useEditorScreen } from "./useEditorScreen";
+import { useStageMotion } from "./useStageMotion";
 import { useDismissOutside } from "../useDismissOutside";
 import StageSettings from "../StageSettings";
 import BackupPanel from "../BackupPanel";
@@ -99,8 +96,6 @@ import {
   formationTimes,
   formatTime,
   insertFormation,
-  easeInOut,
-  interpolatePositions,
   moveFormation,
   pickDoc,
   removeDancers,
@@ -125,7 +120,6 @@ import {
   sharedPose,
   snapPoint,
   stageShape,
-  stateAt,
   totalDurationMs,
   updateDancers,
 } from "../formationModel";
@@ -153,7 +147,13 @@ import {
 import { anchorOf } from "../placePanel";
 import EditorSheet from "../EditorSheet";
 import FocusOverlay from "../FocusOverlay";
-import BeatDock from "../BeatDock";
+import LiveBeat from "../beat/LiveBeat";
+import { createStageFrames, spotKey, spotOf } from "../model/stageFrames";
+import { capTicker, createTicker } from "../model/ticker";
+import LiveTime from "../playback/LiveTime";
+import RewindButton from "../playback/RewindButton";
+import { useTicker } from "../playback/useTicker";
+import StageWrap from "../stage/StageWrap";
 import useEditorShortcuts from "../useEditorShortcuts";
 import { flushSaves, hasUnsaved } from "../saveFlow";
 import { recordRecentPlay } from "../recentPlays";
@@ -161,8 +161,6 @@ import { useAuth } from "../../../../../context/AuthContext";
 import "../Formation.css";
 
 const AUTOSAVE_DELAY_MS = 1000;
-/** 대형 카드를 눌러 옮겨 갈 때 움직이는 시간 */
-const JUMP_ANIM_MS = 350;
 /** 메트로놈 소리를 이만큼 앞까지 미리 예약한다 (ms, 음원 시간) */
 // 화면이 잠깐 멈칫해도(무대·파형 그리기) 박을 놓치지 않게 넉넉히 미리 예약한다
 const METRONOME_LOOKAHEAD_MS = 250;
@@ -232,7 +230,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get("mode") === "edit" ? "edit" : "play";
   const editMode = canEdit && mode === "edit";
-  const [timeMs, setTimeMs] = useState(0);
+  // 재생 위치. 프레임마다 바뀌므로 상태로 두지 않고, 필요한 조각이 구독한다 (model/ticker.js)
+  const [time] = useState(() => createTicker(0));
   const [playing, setPlaying] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [snap, setSnap] = useState(true);
@@ -294,19 +293,12 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   // 세로는 넉넉한 칸, 가로는 재생 줄 자리에 한 줄로.
   const selDocked = narrow && !stageFocus;
   const [posClipboard, setPosClipboard] = useState(null); // { dancerId: { x, y } }
-  // 뒤집기 · 회전 · 붙여넣기처럼 한 번에 자리가 바뀔 때 잠깐 부드럽게 옮겨 보인다
-  const [tween, setTween] = useState(0);
-  useEffect(() => {
-    if (!tween) return undefined;
-    const timer = setTimeout(() => setTween(0), 420);
-    return () => clearTimeout(timer);
-  }, [tween]);
-  const animateNext = useCallback(() => setTween((n) => n + 1), []);
+  // 누른 대형으로 옮겨 가기 · 뒤집기나 붙여넣기처럼 한 번에 바뀐 자리로 옮겨 가기
+  const { motion, jumpFrom, tweenFrom, stopMotion } = useStageMotion();
+  const jump = motion?.kind === "jump" ? motion : null;
   const [addMenu, setAddMenu] = useState(null); // + 버튼 위치 (DOMRect)
   const [presetOpen, setPresetOpen] = useState(false);
   const [templateIds, setTemplateIds] = useState(null); // 고른 사람만 프리셋으로 배치
-  const [jump, setJump] = useState(null); // { from: positions, t0 }
-  const [jumpProgress, setJumpProgress] = useState(1);
   const [rate, setRate] = useState(() => readRate());
   const [countdownSec, setCountdownSec] = useState(() => readChoice(COUNTDOWN_STORAGE_KEY, COUNTDOWN_OPTIONS, 0));
   const [loop, setLoop] = useState(EMPTY_LOOP);
@@ -441,9 +433,9 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       reset(next);
       setSaveState("saved");
       setSelectedIds(new Set());
-      setTimeMs((t) => Math.min(t, totalDurationMs(next)));
+      time.set(Math.min(time.get(), totalDurationMs(next)));
     },
-    [reset],
+    [reset, time],
   );
   const reload = useCallback(async () => {
     try {
@@ -533,8 +525,10 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   const times = useMemo(() => formationTimes(doc), [doc]);
   const formationsEnd = times[times.length - 1].end;
   const endMs = Math.max(formationsEnd, audioReady ? audioInfo.durationMs : 0);
-  const clampedTime = Math.min(timeMs, endMs);
-  const view = stateAt(doc, clampedTime, times);
+  // 대형을 줄여 끝이 앞당겨지면 그 끝에 멈춰 보인다
+  const clock = useMemo(() => capTicker(time, endMs), [time, endMs]);
+  // 지금 대형 · 이동 중인지. 이것이 바뀔 때만 편집 화면을 다시 그린다
+  const spot = spotOf(useTicker(clock, (t) => spotKey(doc, t, times)));
 
   // 음원이 바뀌면 재생을 멈춘다
   const { audioAssetId } = doc;
@@ -764,7 +758,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
           if (plan) {
             countInRef.current = plan.countIn;
             seek(plan.from);
-            setTimeMs(plan.from);
+            time.set(plan.from);
             raf = window.requestAnimationFrame(tick);
             return;
           }
@@ -774,22 +768,22 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
           return;
         }
         seek(lp.start);
-        setTimeMs(lp.start);
+        time.set(lp.start);
         raf = window.requestAnimationFrame(tick);
         return;
       }
       if (audioReady && audio.ended) {
-        setTimeMs(t);
+        time.set(t);
         setPlaying(false);
         return;
       }
       if (t >= endMs) {
         audio?.pause();
-        setTimeMs(endMs);
+        time.set(endMs);
         setPlaying(false);
         return;
       }
-      setTimeMs(t);
+      time.set(t);
       raf = window.requestAnimationFrame(tick);
     };
     raf = window.requestAnimationFrame(tick);
@@ -799,7 +793,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       window.removeEventListener("pageshow", onVisible);
       dropClicks();
     };
-  }, [playing, audioReady, audio, endMs, beep, ensureBeepCtx]);
+  }, [playing, audioReady, audio, endMs, beep, ensureBeepCtx, time]);
 
   /* 카운트다운 */
   const stopCountdown = useCallback(() => {
@@ -839,7 +833,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   }, []);
   const startPlayback = useCallback(
     async (start) => {
-      setTimeMs(start);
+      time.set(start);
       setDragging(false);
       const b = beatRef.current;
       lastBeatRef.current = b.grid ? gridIndexAt(start - 1, b.grid) : null;
@@ -861,7 +855,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       clockRef.current = { base: start, at: performance.now(), rate };
       setPlaying(true);
     },
-    [audio, audioReady, rate, modal, setWaiting],
+    [audio, audioReady, rate, modal, setWaiting, time],
   );
 
   /**
@@ -929,7 +923,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
             audio.muted = beatRef.current.musicOff;
           });
       }
-      setTimeMs(start);
+      time.set(start);
       // 초로 셀 때는 5·6·7·8 이 없다: 4초로 센다
       const secOption = countdownSec === COUNT_5678 ? 4 : countdownSec;
       const total = countInLength(secOption);
@@ -947,7 +941,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
         beep(total - k === 1 ? "go" : "count");
       }, 1000);
     },
-    [audio, audioReady, countdownSec, beep, startPlayback, stopCountdown],
+    [audio, audioReady, countdownSec, beep, startPlayback, stopCountdown, time],
   );
   // 재생 중(반복 구간 되돌기)에 쓰려고 최신 값을 둔다
   const countRef = useRef(null);
@@ -980,7 +974,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       stopCountdown();
       return;
     }
-    let start = clampedTime >= endMs - 50 ? 0 : clampedTime;
+    const now = clock.get();
+    let start = now >= endMs - 50 ? 0 : now;
     if (isLoopActive(loop, endMs) && (start < loop.start || start >= loop.end)) start = loop.start;
     // 박 소리는 재생 중(터치 밖)에 나므로, 누른 지금 소리 장치를 깨워 둔다 (iOS)
     try {
@@ -1006,7 +1001,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       return;
     }
     countBySeconds(start);
-  }, [playing, audio, audioInfo.status, clampedTime, endMs, loop, countdownSec, startPlayback, stopCountdown, cancelScrub, planCountIn, countBySeconds, setWaiting]);
+  }, [playing, audio, audioInfo.status, clock, endMs, loop, countdownSec, startPlayback, stopCountdown, cancelScrub, planCountIn, countBySeconds, setWaiting]);
   // 기다리던 음원이 준비되면(또는 못 불러오면) 그때 재생
   const togglePlayRef = useRef(togglePlay);
   togglePlayRef.current = togglePlay;
@@ -1048,11 +1043,11 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
           void startPlayback(next);
         }, 180);
       }
-      setTimeMs(next);
+      time.set(next);
       if (audioReady) audio.currentTime = next / 1000;
       if (playing && !audioReady) clockRef.current = { ...clockRef.current, base: next, at: performance.now() };
     },
-    [audioReady, audio, playing, stopCountdown, startPlayback],
+    [audioReady, audio, playing, stopCountdown, startPlayback, time],
   );
   const handleScrub = useCallback((t) => seekTo(t, endMs), [seekTo, endMs]);
 
@@ -1061,7 +1056,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   /* 반복 구간: 지금 위치를 시작·끝으로 찍는다 */
   const setLoopPoint = useCallback(
     (which) => {
-      const t = Math.round(clampedTime);
+      const t = Math.round(clock.get());
       setLoop((prev) => {
         let { start, end } = prev;
         if (which === "start") {
@@ -1078,7 +1073,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
         return { start, end, on: ready && (prev.on || !wasReady) };
       });
     },
-    [clampedTime],
+    [clock],
   );
 
   const changeRate = (value) => {
@@ -1122,14 +1117,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   };
 
   const formationCount = doc.formations.length;
-  const currentIndex = Math.min(view.index, formationCount - 1);
+  const currentIndex = Math.min(spot.index, formationCount - 1);
   const currentFormation = doc.formations[currentIndex];
-  // 대형 메모: 대형마다 하나, 편집 권한자가 쓴다 (타임라인 점 표시용 개수)
-  const commentCounts = useMemo(() => {
-    const map = new Map();
-    for (const f of doc.formations) if (f.note?.trim()) map.set(f.id, 1);
-    return map;
-  }, [doc.formations]);
   const currentNote = currentFormation.note?.trim() ?? "";
   const commentIndex = commentFor ? doc.formations.findIndex((f) => f.id === commentFor.id) : -1;
   const openMemo = (e, drop = false) => {
@@ -1138,78 +1127,43 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   const commentFormation = commentIndex >= 0 ? doc.formations[commentIndex] : null;
   const previousFormation = currentIndex > 0 ? doc.formations[currentIndex - 1] : null;
   const nextFormation = doc.formations[currentIndex + 1] ?? null;
-  // 이동 중이거나 재생 중에는 무대를 고칠 수 없다 (대형에 멈췄을 때만)
-  // 앞으로 갈 동선: 대형에 멈춰 있으면 지금 → 다음 대형, 이동 중이면 출발 대형 → 도착 대형 (그 선을 따라 움직인다)
-  const movingFrom = view.moving && !jump ? doc.formations[view.fromIndex]?.positions ?? null : null;
-  const nextPath = !showNext || jump
-    ? { positions: null, from: null, curves: null }
-    : movingFrom
-      ? {
-          positions: currentFormation.positions ?? null,
-          from: movingFrom,
-          curves: currentFormation.curves,
-          // 지나간 앞부분은 지운다 (댄서가 있는 곳부터 도착 자리까지만)
-          start: easeInOut(view.progress ?? 0),
-        }
-      : { positions: nextFormation?.positions ?? null, from: null, curves: nextFormation?.curves };
-  const stageEditable = editMode && !view.moving && !playing && countdown == null && !jump;
-
-  const timelinePositions = useMemo(() => {
-    if (!view.moving) return currentFormation.positions;
-    return interpolatePositions(
-      doc.formations[view.fromIndex].positions,
-      currentFormation.positions,
-      view.progress,
-      currentFormation.curves,
-    );
-  }, [doc, currentFormation, view.moving, view.fromIndex, view.progress]);
-  // 카드를 눌러 건너뛸 때는 지금 보이던 자리에서 새 대형까지 스윽 움직인다
-  const stagePositions = useMemo(
-    () =>
-      jump ? interpolatePositions(jump.from, timelinePositions, jumpProgress, jump.curves) : timelinePositions,
-    [jump, jumpProgress, timelinePositions],
+  // 무대에 보일 자리. 재생 · 이동 중에는 무대가 이것을 구독해 점만 옮긴다
+  const frames = useMemo(
+    () => createStageFrames({ doc, times, time: clock, motion }),
+    [doc, times, clock, motion],
   );
-
-  useEffect(() => {
-    if (!jump) return undefined;
-    let raf = 0;
-    const tick = () => {
-      const p = Math.min(1, (performance.now() - jump.t0) / JUMP_ANIM_MS);
-      setJumpProgress(p);
-      if (p < 1) raf = window.requestAnimationFrame(tick);
-      else setJump(null);
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
-  }, [jump]);
+  // 이전 대형: 거기서 온 동선 · 다음 대형: 멈춰 있으면 지금 → 다음, 이동 중이면 출발 → 도착 (그 선을 따라 움직인다)
+  const movingFrom = spot.moving && !jump ? (doc.formations[spot.fromIndex]?.positions ?? null) : null;
+  const nextStop = !showNext || jump ? null : movingFrom ? currentFormation : nextFormation;
+  const stayedAt = jump ? jump.from : spot.moving ? null : (previousFormation?.positions ?? null);
+  const trails = {
+    ghost: showGhost ? stayedAt : null,
+    curves: jump ? null : currentFormation.curves,
+    next: nextStop?.positions ?? null,
+    nextFrom: nextStop ? movingFrom : null,
+    nextCurves: nextStop?.curves,
+  };
+  // 이동 중이거나 재생 중에는 무대를 고칠 수 없다 (대형에 멈췄을 때만)
+  const stageEditable = editMode && !spot.moving && !playing && countdown == null && !jump;
+  /** 다음에 고치는 자리로 부드럽게 옮겨 간다 (고치기 바로 전에 부른다) */
+  const animateNext = useEvent(() => {
+    if (!playing) tweenFrom(frames.get().positions);
+  });
 
   /** 대형 고르기 (카드 누르기·화살표): 동선을 보여 주며 옮겨 간다 */
-  const selectFormation = useCallback(
-    (index) => {
-      const target = Math.min(Math.max(0, index), doc.formations.length - 1);
-      if (target === currentIndex && !view.moving && !jump) return;
-      if (!playing) {
-        // 바로 옆 대형으로 넘어갈 때는 휜 동선을 그대로 따라간다
-        // (앞으로: 다음 대형의 곡선, 뒤로: 지금 대형의 곡선을 거꾸로 — 가운데 점이 같아 그대로 쓴다)
-        const settled = !view.moving && !jump;
-        const curves =
-          settled && target === currentIndex + 1
-            ? doc.formations[target].curves
-            : settled && target === currentIndex - 1
-              ? doc.formations[currentIndex].curves
-              : null;
-        setJump({ from: stagePositions, t0: performance.now(), curves });
-        setJumpProgress(0);
-      }
-      goToFormation(target);
-    },
-    [doc, currentIndex, view.moving, jump, playing, stagePositions, goToFormation],
-  );
+  const selectFormation = useEvent((index) => {
+    const target = Math.min(Math.max(0, index), formationCount - 1);
+    const settled = !spot.moving && !jump;
+    if (target === currentIndex && settled) return;
+    if (!playing) {
+      // 바로 옆 대형으로 넘어갈 때는 휜 동선을 그대로 따라간다
+      // (앞으로: 다음 대형의 곡선, 뒤로: 지금 대형의 곡선을 거꾸로 — 가운데 점이 같아 그대로 쓴다)
+      const along = target === currentIndex + 1 ? target : target === currentIndex - 1 ? currentIndex : null;
+      jumpFrom(frames.get().positions, settled && along != null ? doc.formations[along].curves : null);
+    }
+    goToFormation(target);
+  });
 
-  /**
-   * 무대에서 사람을 고를 때. 멈춘 자리가 대형 사이(이동 중)면 고칠 수 없어 메뉴가 안 뜨므로
-   * 도착 대형으로 옮겨 가서 바로 고칠 수 있게 한다.
-   */
   /** 3D 보기에서 누른 사람 고르기 */
   const pick3d = (id, additive) => {
     // 여러 명 고르기를 켰거나 Shift · Ctrl 이면 더하기/빼기 (빈 곳을 눌러도 고른 건 그대로)
@@ -1226,18 +1180,22 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       return next;
     });
   };
-  const handleStageSelection = (next) => {
+  /**
+   * 무대에서 사람을 고를 때. 멈춘 자리가 대형 사이(이동 중)면 고칠 수 없어 메뉴가 안 뜨므로
+   * 도착 대형으로 옮겨 가서 바로 고칠 수 있게 한다.
+   */
+  const handleStageSelection = useEvent((next) => {
     setSelectedIds(next);
-    if (editMode && !playing && view.moving && next.size > 0) selectFormation(currentIndex);
-  };
+    if (editMode && !playing && spot.moving && next.size > 0) selectFormation(currentIndex);
+  });
 
   /** 사용자가 타임라인을 밀 때: 건너뛰기 움직임은 멈춘다 */
   const scrubByUser = useCallback(
     (t) => {
-      setJump(null);
+      stopMotion();
       handleScrub(t);
     },
-    [handleScrub],
+    [stopMotion, handleScrub],
   );
 
   // 되돌리기로 사라진 사람은 선택에서도 뺀다
@@ -1253,7 +1211,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   const poseIds = [...visibleSelection];
   const selKey = [...poseIds].sort().join(",");
   const poseActive =
-    editMode && canEdit && poseIds.length > 0 && !view.moving && !playing && !markMode && (view3d || poseKey === selKey);
+    editMode && canEdit && poseIds.length > 0 && !spot.moving && !playing && !markMode && (view3d || poseKey === selKey);
   const poseDragRef = useRef(null);
   const openPose = (ids) => {
     setSelectedIds(new Set(ids));
@@ -1347,7 +1305,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   const startTapPlayback = () => {
     if (playing) return;
     if (countdownTimerRef.current) stopCountdown();
-    void startPlayback(clampedTime >= endMs - 50 ? 0 : clampedTime);
+    const now = clock.get();
+    void startPlayback(now >= endMs - 50 ? 0 : now);
   };
   /** 첫 박 맞추기 '들어보기': 박자 카운트 · 메트로놈을 켜고 지금 위치부터 튼다 */
   const listenBeat = () => {
@@ -1410,8 +1369,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     if (!canEdit || !doc.bpm) return;
     beatMessage("");
     // 처음 구간: 그 앞 박들도 살리도록 맨 앞 8카운트로 당겨 둔다
-    if (i === 0) commit({ ...doc, beatOffsetMs: earliestBarOffset(clampedTime, doc.bpm) });
-    else setSectionOne(i, clampedTime);
+    if (i === 0) commit({ ...doc, beatOffsetMs: earliestBarOffset(clock.get(), doc.bpm) });
+    else setSectionOne(i, clock.get());
   };
   /** 구간 i 의 박만 deltaMs 만큼 */
   const nudgeBeat = (deltaMs, i = 0) => {
@@ -1438,7 +1397,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   /** 재생바 위치에서 구간을 나눈다. 처음엔 앞 구간 박을 이어받고(나누기만 해서는 안 틀어짐), 그 뒤로는 따로 고친다 */
   const addSection = () => {
     if (!canEdit || !doc.bpm || !beatGrid) return null;
-    const atMs = Math.round(clampedTime);
+    const atMs = Math.round(clock.get());
     const bounds = [0, ...tempoChanges.map((c) => c.atMs)];
     if (atMs >= endMs || bounds.some((b) => Math.abs(b - atMs) < TEMPO_GAP_MS)) {
       beatMessage("곡 처음 · 다른 구간과 0.5초 넘게 떨어져야 해요.");
@@ -1498,89 +1457,79 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       setBeatTask({ analyzing: false, message: changed ? "" : "음원을 분석하지 못했어요. BPM을 직접 넣어 주세요." });
     }
   };
-  // 무대 위 카운트 표시: 첫 박 이후에만
-  // 곡 시작 뒤면 첫 8카운트 앞 박도 센다 (그때는 몇 번째 8인지 없이 박 번호만)
   // 재생바 위 템포 구간 마커 (구간이 2개 이상일 때)
   const tempoMarks = beatEnabled && doc.bpm && tempoChanges.length ? tempoChanges : null;
-  // 재생 위치 구간의 템포 (화면 표시용)
-  const bpmNow = beatGrid ? beatGrid[gridSectionAt(clampedTime, beatGrid)].bpm : (doc.bpm ?? null);
-  const beatIndexNow = beatEnabled && beatGrid ? gridIndexAt(clampedTime, beatGrid) : null;
-  const beatNowRaw = beatIndexNow != null && gridTime(beatIndexNow, beatGrid) >= 0 ? gridCount(beatIndexNow, beatGrid) : null;
-  const beatNow = beatNowRaw && beatNowRaw.eight < 1 ? { ...beatNowRaw, eight: null } : beatNowRaw;
-  // 1박 깜빡임: 재생 중 1박 동안만
-  const beatFlash = flashOne && playing && beatNow?.beat === 1;
-  const beatProps = doc
-    ? {
-        enabled: beatEnabled,
-        onEnabled: changeBeatEnabled,
-        countInBeats,
-        onCountInBeats: (on) => {
-          setCountInBeats(on);
-          writeChoice(COUNT_IN_BEATS_STORAGE_KEY, on ? 1 : 0);
-        },
-        onOpen: () => setBeatModalOpen(true),
-        clickVolume,
-        onClickVolume: changeClickVolume,
-        bpm: doc.bpm ?? null,
-        offsetMs: doc.beatOffsetMs ?? 0,
-        canEdit,
-        metronome,
-        onMetronome: changeMetronome,
-        onBpm: changeBpm,
-        onMarkOne: markBeatOne,
-        onNudge: nudgeBeat,
-        grid: beatGrid,
-        bpmNow,
-        // 음원이 메트로놈과 같은 시계로 나오는 중인가 (1배속 + 다 풀었을 때)
-        synced: audioReady && audioInfo.synced && rate === 1,
-        rateOff: rate !== 1,
-        durationMs: endMs,
-        sections: doc.bpm
-          ? [
-              { startMs: 0, bpm: doc.bpm, offsetMs: doc.beatOffsetMs ?? 0 },
-              ...tempoChanges.map((c) => ({ startMs: c.atMs, bpm: c.bpm, offsetMs: c.offsetMs ?? c.atMs })),
-            ]
-          : [],
-        onAddSection: addSection,
-        onMoveSection: moveSection,
-        onRemoveSection: removeSection,
-        onTapStop: stopTapPlayback,
-        assetId: doc.audioAssetId ?? null,
-        getSource: audioInfo.getSource,
-        timeMs: clampedTime,
-        onSeek: handleScrub,
-        onListen: listenBeat,
-        display: beatDisplayMode,
-        onDisplay: (value) => {
-          setBeatDisplayMode(value);
-          try {
-            window.localStorage.setItem(BEAT_DISPLAY_STORAGE_KEY, value);
-          } catch {
-            // 이번 화면에서만
-          }
-        },
-        flashOne,
-        onFlashOne: (on) => {
-          setFlashOne(on);
-          writeChoice(FLASH_ONE_STORAGE_KEY, on ? 1 : 0);
-        },
-        playing,
-        musicOff,
-        onMusicOff: changeMusicOff,
-        onAnalyze: (i) => void analyzeBeat(i),
-        analyzing: beatTask.analyzing,
-        canAnalyze: Boolean(doc.audioAssetId) && audioInfo.status !== "error",
-        message: beatTask.message,
-        now: beatNow,
+  // 무대 위 카운트에 쓰는 박 계산표 (박자 카운트를 켰을 때만) · 1박 깜빡임은 재생 중에만
+  const countGrid = beatEnabled ? beatGrid : null;
+  const flashGrid = flashOne && playing ? countGrid : null;
+  const beatProps = {
+    enabled: beatEnabled,
+    onEnabled: changeBeatEnabled,
+    countInBeats,
+    onCountInBeats: (on) => {
+      setCountInBeats(on);
+      writeChoice(COUNT_IN_BEATS_STORAGE_KEY, on ? 1 : 0);
+    },
+    onOpen: () => setBeatModalOpen(true),
+    clickVolume,
+    onClickVolume: changeClickVolume,
+    bpm: doc.bpm ?? null,
+    offsetMs: doc.beatOffsetMs ?? 0,
+    canEdit,
+    metronome,
+    onMetronome: changeMetronome,
+    onBpm: changeBpm,
+    onMarkOne: markBeatOne,
+    onNudge: nudgeBeat,
+    grid: beatGrid,
+    // 음원이 메트로놈과 같은 시계로 나오는 중인가 (1배속 + 다 풀었을 때)
+    synced: audioReady && audioInfo.synced && rate === 1,
+    rateOff: rate !== 1,
+    durationMs: endMs,
+    sections: doc.bpm
+      ? [
+          { startMs: 0, bpm: doc.bpm, offsetMs: doc.beatOffsetMs ?? 0 },
+          ...tempoChanges.map((c) => ({ startMs: c.atMs, bpm: c.bpm, offsetMs: c.offsetMs ?? c.atMs })),
+        ]
+      : [],
+    onAddSection: addSection,
+    onMoveSection: moveSection,
+    onRemoveSection: removeSection,
+    onTapStop: stopTapPlayback,
+    assetId: doc.audioAssetId ?? null,
+    getSource: audioInfo.getSource,
+    time: clock,
+    onSeek: handleScrub,
+    onListen: listenBeat,
+    display: beatDisplayMode,
+    onDisplay: (value) => {
+      setBeatDisplayMode(value);
+      try {
+        window.localStorage.setItem(BEAT_DISPLAY_STORAGE_KEY, value);
+      } catch {
+        // 이번 화면에서만
       }
-    : null;
+    },
+    flashOne,
+    onFlashOne: (on) => {
+      setFlashOne(on);
+      writeChoice(FLASH_ONE_STORAGE_KEY, on ? 1 : 0);
+    },
+    playing,
+    musicOff,
+    onMusicOff: changeMusicOff,
+    onAnalyze: (i) => void analyzeBeat(i),
+    analyzing: beatTask.analyzing,
+    canAnalyze: Boolean(doc.audioAssetId) && audioInfo.status !== "error",
+    message: beatTask.message,
+  };
   // 무대 오른쪽 위: 박자 카운트 버튼(켜짐 상태 표시) + 켜져 있으면 지금 카운트
   const beatDisplay = (
-    <BeatDock
+    <LiveBeat
+      time={clock}
+      grid={countGrid}
       variant={beatDisplayMode}
-      now={beatNow}
       enabled={beatEnabled}
-      bpm={bpmNow}
       marked={beatEnabled && (metronome || musicOff)}
       onOpen={() => setBeatModalOpen(true)}
     />
@@ -1588,6 +1537,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
 
   const handleDragStart = useCallback(
     (ids) => {
+      stopMotion();
       const positions = doc.formations[currentIndex].positions;
       dragRef.current = {
         before: doc,
@@ -1595,7 +1545,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       };
       setDragging(true);
     },
-    [doc, currentIndex],
+    [doc, currentIndex, stopMotion],
   );
 
   const handleDrag = useCallback(
@@ -1650,9 +1600,10 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     [currentIndex],
   );
   const handleCurveStart = useCallback(() => {
+    stopMotion();
     curveDragRef.current = { before: doc };
     setDragging(true);
-  }, [doc]);
+  }, [doc, stopMotion]);
   const handleCurve = useCallback(
     (which, dancerId, bend) => {
       const drag = curveDragRef.current;
@@ -1736,16 +1687,13 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     [editMode, doc, modal, commit],
   );
 
-  const duplicateAt = useCallback(
-    (index, renameTo) => {
-      if (!editMode || formationCount >= MAX_FORMATIONS) return;
-      const base = renameTo != null ? renameFormation(doc, index, renameTo) : doc;
-      const next = duplicateFormation(base, index);
-      commit(next);
-      goToFormation(index + 1, next);
-    },
-    [editMode, formationCount, doc, commit, goToFormation],
-  );
+  const duplicateAt = useEvent((index, renameTo) => {
+    if (!editMode || formationCount >= MAX_FORMATIONS) return;
+    const base = renameTo != null ? renameFormation(doc, index, renameTo) : doc;
+    const next = duplicateFormation(base, index);
+    commit(next);
+    goToFormation(index + 1, next);
+  });
 
   const marks = doc.stage.marks ?? [];
   const selectedMark = markMode ? marks.find((m) => m.id === selectedMarkId) ?? null : null;
@@ -1811,27 +1759,23 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     [editMode, formationCount, doc, commit, goToFormation],
   );
 
-  const deleteAt = useCallback(
-    async (index) => {
-      if (!editMode || formationCount <= 1) return;
-      const ok = await modal(`${formationLabel(doc.formations[index], index)}을(를) 지울까요?`, "confirm");
-      if (!ok) return;
-      const next = removeFormation(doc, index);
-      commit(next);
-      goToFormation(Math.max(0, index - 1), next);
-    },
-    [editMode, formationCount, modal, doc, commit, goToFormation],
-  );
+  const deleteAt = useEvent(async (index) => {
+    if (!editMode || formationCount <= 1) return;
+    const ok = await modal(`${formationLabel(doc.formations[index], index)}을(를) 지울까요?`, "confirm");
+    if (!ok) return;
+    const next = removeFormation(doc, index);
+    commit(next);
+    goToFormation(Math.max(0, index - 1), next);
+  });
 
-  const reorder = useCallback(
-    (from, to) => {
-      if (!editMode || to < 0 || to >= formationCount || from === to) return;
-      const next = moveFormation(doc, from, to);
-      commit(next);
-      goToFormation(to, next);
-    },
-    [editMode, formationCount, doc, commit, goToFormation],
-  );
+  const reorder = useEvent((from, to) => {
+    if (!editMode || to < 0 || to >= formationCount || from === to) return;
+    const next = moveFormation(doc, from, to);
+    commit(next);
+    goToFormation(to, next);
+  });
+
+  const renameAt = useEvent((index, name) => commit(renameFormation(doc, index, name)));
 
   const handleHoldPreviewStart = useCallback(() => {
     holdBeforeRef.current = doc;
@@ -1885,7 +1829,9 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     [multiSelectMode],
   );
 
+  const openDancerMenu = useCallback((ids, x, y) => setDancerMenu({ ids, x, y }), []);
   const closeDancerMenu = useCallback(() => setDancerMenu(null), []);
+  const openStageMenu = useCallback((point, x, y) => setStageMenu({ point, x, y }), []);
 
   const toggleFlipped = () => {
     setFlipped((v) => {
@@ -1912,7 +1858,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     selectedMarkId,
     stageFocus,
     currentIndex,
-    moving: view.moving,
+    moving: spot.moving,
     setSelectedIds,
     setSelectedMarkId,
     setMarkMode,
@@ -1929,26 +1875,21 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
 
   /* ───────── 화면 ───────── */
   /* 무대 전체 보기: 대형 이름(위) · 재생 조절(아래)을 무대 위에 띄운다 */
-  // 다음 대형으로 움직이기 시작할 때까지 남은 시간 (초, 올림). 이동 중이거나 마지막 대형이면 없음
-  const secondsToNext =
-    stageFocus && !view.moving && currentIndex < formationCount - 1 && times[currentIndex]
-      ? Math.max(0, Math.ceil((times[currentIndex].end - clampedTime) / 1000))
-      : null;
   const focusOverlay = stageFocus ? (
     <FocusOverlay
       index={currentIndex}
       count={formationCount}
       label={formationLabel(currentFormation, currentIndex)}
       note={currentNote}
-      moving={view.moving}
-      secondsToNext={secondsToNext}
+      moving={spot.moving}
+      leaveMs={!spot.moving && nextFormation ? times[currentIndex].end : null}
       playing={playing}
       counting={countdown != null}
       waiting={waiting}
-      timeMs={clampedTime}
+      time={clock}
       endMs={endMs}
       onPrev={() => selectFormation(currentIndex - 1)}
-      onNext={() => selectFormation(view.moving ? currentIndex : currentIndex + 1)}
+      onNext={() => selectFormation(spot.moving ? currentIndex : currentIndex + 1)}
       onTogglePlay={() => void togglePlay()}
       onScrub={handleScrub}
     />
@@ -1969,7 +1910,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     onCountdownSec: changeCountdownSec,
     beat: beatProps,
   };
-  const countUnit = beatProps?.enabled && beatProps?.bpm && beatProps?.countInBeats ? "박" : "초";
+  const countUnit = beatEnabled && doc.bpm && countInBeats ? "박" : "초";
   const countShown = countUnit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
   const countText = countInLabel(countShown, countUnit);
   const openCount = (e) => setCountSheet({ anchor: anchorOf(e) });
@@ -1997,7 +1938,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
         onDownload={(id) => void handleDownloadAudio(id)}
         settings={playbackSettings}
       />
-      {beatModalOpen && beatProps ? (
+      {beatModalOpen ? (
         <BeatModal
           beat={beatProps}
           // 재생 설정 창에서 넘어왔으면 뒤로 가기로 돌아가고, 닫기는 둘 다 닫는다
@@ -2048,7 +1989,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       <strong key={nowLabel} className="fmPlayer__nameText">
         {nowLabel}
       </strong>
-      {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
+      {spot.moving ? <span className="fmMovingTag">이동 중</span> : null}
     </span>
   );
   const stageNoteEl = currentNote ? (
@@ -2098,52 +2039,30 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
         </header>
 
         <main className="fmPlayer__main">
-          <div className={`fmStageWrap fmPlayer__stage${beatFlash ? " fmStageWrap--one" : ""}`}>
+          <StageWrap time={clock} flashGrid={flashGrid} className="fmPlayer__stage">
             {view3d ? (
               <Formation3DBoundary>
                 <Formation3D
                   stage={doc.stage}
                   dancers={doc.dancers}
-                  positions={stagePositions}
+                  frames={frames}
+                  {...trails}
                   selectedIds={visibleSelection}
                   onSelect={pick3d}
-                  previousPositions={
-                    showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
-                  }
-                  prevCurves={jump ? null : currentFormation.curves}
-                  nextPositions={nextPath.positions}
-                  nextFrom={nextPath.from}
-                  nextCurves={nextPath.curves}
-                  facingRing={facingRing}
-                  facingPanel={selDocked ? null : facingPanel}
                 />
               </Formation3DBoundary>
             ) : (
               <FormationStage
-                focused={stageFocus}
-                onToggleFocus={toggleStageFocus}
-                marks={marks}
                 stage={doc.stage}
                 dancers={doc.dancers}
-                positions={stagePositions}
-                previousPositions={
-                  jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
-                }
-                showGhost={showGhost}
-                prevCurves={jump ? null : currentFormation.curves}
-                nextCurves={nextPath.curves}
-                nextPositions={nextPath.positions}
-                nextFrom={nextPath.from}
-                nextStart={nextPath.start}
+                frames={frames}
+                {...trails}
                 flipped={flipped}
                 mirrored={mirrored}
                 selectedIds={visibleSelection}
-                canEdit={false}
-                multiSelectMode={false}
                 onSelectionChange={setSelectedIds}
-                onDragStart={() => {}}
-                onDrag={() => {}}
-                onDragEnd={() => {}}
+                focused={stageFocus}
+                onToggleFocus={toggleStageFocus}
               />
             )}
             {/* 지금 대형 이름: 무대 왼쪽 아래에 겹쳐서 (칸을 따로 차지하지 않게) */}
@@ -2175,52 +2094,39 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
                 </span>
               </div>
             ) : null}
-          </div>
+          </StageWrap>
 
           {toDock(
             <div className={`fmTlDock${tlDown ? " fmTlDock--down" : ""}`}>
               {tlHandle}
               <FormationTimeline
                 doc={doc}
-                timeMs={clampedTime}
+                time={clock}
                 durationMs={endMs}
                 loop={loop}
                 activeIndex={currentIndex}
-                canEdit={false}
-                maxReached
                 onScrub={scrubByUser}
                 onSelect={selectFormation}
-                onReorder={() => {}}
-                onDuplicate={() => {}}
-                onDelete={() => {}}
-                onRename={() => {}}
-                onAdd={() => {}}
-                onHoldPreviewStart={() => {}}
-                onHoldPreview={() => {}}
-                onHoldPreviewEnd={() => {}}
                 tempoMarks={tempoMarks}
                 beatGrid={beatGrid}
-                commentCounts={commentCounts}
               />
             </div>,
           )}
 
           {toDock(
             <div className="fmPlayer__transport">
-              <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
+              <span className="fmPlayer__time">
+                <LiveTime time={clock} />
+              </span>
               <div className="fmPlayer__buttons">
                 <RateQuick rate={rate} onRate={changeRate} />
                 <LoopQuick {...loopProps} />
-                <button
-                  type="button"
+                <RewindButton
+                  time={clock}
+                  busy={playing || countdown != null}
                   className="fmPlayer__side"
                   onClick={rewind}
-                  disabled={clampedTime <= 0 && !playing && countdown == null}
-                  aria-label="처음으로"
-                  title="처음으로 (Home)"
-                >
-                  <IoPlaySkipBack aria-hidden />
-                </button>
+                />
                 <button
                   type="button"
                   className={`fmPlayer__play${countdown != null ? " fmPlayer__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}
@@ -2285,7 +2191,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
           waiting={waiting}
           onTogglePlay={() => void togglePlay()}
           onRewind={rewind}
-          timeMs={clampedTime}
+          time={clock}
           durationMs={endMs}
           rate={rate}
           onRate={changeRate}
@@ -2504,22 +2410,16 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
             )}
           </div>
 
-          <div className={`fmStageWrap${beatFlash ? " fmStageWrap--one" : ""}`}>
+          <StageWrap time={clock} flashGrid={flashGrid}>
             {view3d ? (
               <Formation3DBoundary>
                 <Formation3D
                   stage={doc.stage}
                   dancers={doc.dancers}
-                  positions={stagePositions}
+                  frames={frames}
+                  {...trails}
                   selectedIds={visibleSelection}
                   onSelect={pick3d}
-                  previousPositions={
-                    showGhost ? (jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null) : null
-                  }
-                  prevCurves={jump ? null : currentFormation.curves}
-                  nextPositions={nextPath.positions}
-                  nextFrom={nextPath.from}
-                  nextCurves={nextPath.curves}
                   facingRing={facingRing}
                   facingPanel={selDocked ? null : facingPanel}
                   drag={stageEditable ? dancerDrag3d : null}
@@ -2529,39 +2429,29 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
               </Formation3DBoundary>
             ) : (
               <FormationStage
-                zoomTarget={narrow && !stageFocus ? zoomSlot : null}
-                focused={stageFocus}
-                onToggleFocus={toggleStageFocus}
-                marks={marks}
                 stage={doc.stage}
                 dancers={doc.dancers}
-                positions={stagePositions}
-                previousPositions={
-                  jump ? jump.from : !view.moving && previousFormation ? previousFormation.positions : null
-                }
-                showGhost={showGhost}
-                prevCurves={jump ? null : currentFormation.curves}
-                nextCurves={nextPath.curves}
-                onCurveStart={handleCurveStart}
-                onCurve={handleCurve}
-                onCurveEnd={handleCurveEnd}
-                onCurveReset={handleCurveReset}
-                onCurveSplit={handleCurveSplit}
-                nextPositions={nextPath.positions}
-                nextFrom={nextPath.from}
-                nextStart={nextPath.start}
+                frames={frames}
+                {...trails}
                 flipped={flipped}
                 mirrored={!editMode && mirrored}
                 selectedIds={visibleSelection}
                 canEdit={stageEditable}
-                tween={tween > 0 && !playing && !dragging}
+                zoomTarget={narrow && !stageFocus ? zoomSlot : null}
+                focused={stageFocus}
+                onToggleFocus={toggleStageFocus}
                 multiSelectMode={editMode && multiSelectMode}
                 onSelectionChange={handleStageSelection}
                 onDragStart={handleDragStart}
                 onDrag={handleDrag}
                 onDragEnd={handleDragEnd}
-                onDancerMenu={editMode && !markMode ? (ids, x, y) => setDancerMenu({ ids, x, y }) : undefined}
-                onStageMenu={editMode && !markMode ? (point, x, y) => setStageMenu({ point, x, y }) : undefined}
+                onCurveStart={handleCurveStart}
+                onCurve={handleCurve}
+                onCurveEnd={handleCurveEnd}
+                onCurveReset={handleCurveReset}
+                onCurveSplit={handleCurveSplit}
+                onDancerMenu={editMode && !markMode ? openDancerMenu : undefined}
+                onStageMenu={editMode && !markMode ? openStageMenu : undefined}
                 markMode={editMode && markMode}
                 selectedMarkId={selectedMarkId}
                 onMarkAdd={handleMarkAdd}
@@ -2606,7 +2496,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
                 </span>
               </div>
             ) : null}
-          </div>
+          </StageWrap>
 
           {/* 무대 아래 조작 구역: 검은 무대 위에 떠 있는 반투명 패널 */}
           <div className="fmDeck">
@@ -2656,7 +2546,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
               {tlHandle}
               <FormationTimeline
                 doc={doc}
-                timeMs={clampedTime}
+                time={clock}
                 durationMs={endMs}
                 loop={loop}
                 activeIndex={currentIndex}
@@ -2666,15 +2556,14 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
                 onSelect={selectFormation}
                 onReorder={reorder}
                 onDuplicate={duplicateAt}
-                onDelete={(index) => void deleteAt(index)}
-                onRename={(index, name) => commit(renameFormation(doc, index, name))}
-                onAdd={(rect) => setAddMenu(rect)}
+                onDelete={deleteAt}
+                onRename={renameAt}
+                onAdd={setAddMenu}
                 onHoldPreviewStart={handleHoldPreviewStart}
                 onHoldPreview={handleHoldPreview}
                 onHoldPreviewEnd={handleHoldPreviewEnd}
                 tempoMarks={tempoMarks}
                 beatGrid={beatGrid}
-                commentCounts={commentCounts}
               />
             </div>,
           )}
@@ -2718,7 +2607,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
           onConfirm={(positions) => {
             const moves = Object.fromEntries(templateIds.map((id) => [id, positions[id]]).filter(([, p]) => p));
             setTemplateIds(null);
-            animateNext?.();
+            animateNext();
             commit(setPositions(doc, currentIndex, moves));
           }}
           onClose={() => setTemplateIds(null)}

@@ -4,16 +4,17 @@ import {
   IoOptionsOutline,
   IoPause,
   IoPlay,
-  IoPlaySkipBack,
   IoRepeat,
   IoStopwatchOutline,
 } from "react-icons/io5";
 import { formatRate, formatTime } from "./formationModel";
+import LiveTime from "./playback/LiveTime";
+import RewindButton from "./playback/RewindButton";
 import { LoopQuick, RateQuick } from "./QuickControls";
 import useChoreoAudios from "./useChoreoAudios";
 import VolumeControl from "./VolumeControl";
 
-/** 재생 줄: 시간 · 재생 버튼 · 볼륨 · 음원 이름 (누르면 재생 설정 창) */
+/** 재생 줄: 시간 · 재생 버튼 · 볼륨 · 음원 이름 (누르면 재생 설정 창). time: 재생 위치 시계 */
 const AudioBar = ({
   choreoId,
   canEdit,
@@ -24,7 +25,7 @@ const AudioBar = ({
   waiting = false, // 재생 준비 중: 버튼에 도는 표시
   onTogglePlay,
   onRewind,
-  timeMs,
+  time,
   durationMs,
   rate,
   onRate,
@@ -46,22 +47,13 @@ const AudioBar = ({
   return (
     <div className="fmAudio">
       <span className="fmAudio__time">
-        {formatTime(timeMs)} <span>/ {formatTime(durationMs)}</span>
+        <LiveTime time={time} /> <span>/ {formatTime(durationMs)}</span>
       </span>
 
       <div className="fmAudio__controls">
         {/* 재생 버튼이 가운데 오게 양쪽에 하나씩: 왼쪽 구간 반복, 오른쪽 배속 */}
         {quick ? <LoopQuick {...loopProps} /> : null}
-        <button
-          type="button"
-          className="fmAudio__rewind"
-          onClick={onRewind}
-          disabled={timeMs <= 0 && !playing && !counting}
-          aria-label="처음으로"
-          title="처음으로 (Home)"
-        >
-          <IoPlaySkipBack aria-hidden />
-        </button>
+        <RewindButton time={time} busy={playing || counting} className="fmAudio__rewind" onClick={onRewind} />
         <button
           type="button"
           className={`fmAudio__play${counting ? " fmAudio__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}

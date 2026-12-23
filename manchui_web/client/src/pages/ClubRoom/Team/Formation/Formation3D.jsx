@@ -4,11 +4,15 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { placePanel } from "./placePanel";
 import { DEG, disposeFigure, labelTexture, makeFigure, makeGeometry, makeGhost, setCheers, setLabel, setNumber, setPose } from "./figure3d";
 import { curveAnchors, curvePointAt, distanceMarks, isTwoPointCurve, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "./formationModel";
+import { useStageFrame } from "./stage/useStageFrame";
 
 /**
  * 3D 보기: 무대 위 인원을 사람 모양으로 세워 본다 (드래그로 돌려 보기, 휠 · 두 손가락으로 확대).
  * 좌표: 저장 좌표 x → X, y(뒤 0 → 앞 depth) → Z(+ 가 관객 쪽). 무대 가운데가 원점.
- * positions[id] = { x, y, facing?(도, 0 = 관객 쪽, 시계 방향), level?(0 서기 · 1 숙이기 · 2 앉기 · 3 눕기, 이동 중엔 소수) }
+ * 자리: { x, y, facing?(도, 0 = 관객 쪽, 시계 방향), level?(0 서기 · 1 숙이기 · 2 앉기 · 3 눕기, 이동 중엔 소수) }
+ *
+ * frames: 보일 자리 (model/stageFrames.js). 재생 · 이동 중에는 화면을 다시 그리지 않고 장면에 바로 넣는다
+ * ghost · curves · next · nextFrom · nextCurves: 앞 · 다음 대형과 동선 (평면 무대 FormationStage 와 같은 약속)
  */
 
 /** 무대 아래 공간이 있을 때 무대 높이 (m) */
@@ -255,14 +259,14 @@ function clearRing(ctx) {
 const Formation3D = ({
   stage,
   dancers,
-  positions,
+  frames,
   selectedIds,
   // 무대를 돌려 봐도 3D 는 앞(관객 쪽)에서 본다. true 면 뒤에서
   flipped = false,
   onSelect,
-  previousPositions = null,
-  prevCurves = null,
-  nextPositions = null,
+  ghost = null,
+  curves = null,
+  next = null,
   nextFrom = null,
   nextCurves = null,
   facingRing = null,
@@ -742,16 +746,14 @@ const Formation3D = ({
     ctx.dirty = true;
   }, [stageKey, flipped]);
 
-  // 사람 · 자리 · 자세
+  // 사람: 모습(색 · 이름 · 번호)은 사람이 바뀔 때만, 자리 · 자세는 프레임마다
   useEffect(() => {
     const ctx = ctxRef.current;
-    if (!ctx || !ctx.stage) return;
-    const { cx, cz } = ctx.stage;
+    if (!ctx || !ctx.stage) return undefined;
     const alive = new Set();
-    const numbers = new Map(dancers.map((d, i) => [d.id, i + 1]));
-    for (const dancer of dancers) {
-      const p = positions?.[dancer.id];
-      if (!p) continue;
+    const { positions: first } = frames.get();
+    dancers.forEach((dancer, i) => {
+      if (!first[dancer.id]) return;
       alive.add(dancer.id);
       let f = ctx.figures.get(dancer.id);
       if (!f) {
@@ -761,31 +763,44 @@ const Formation3D = ({
       }
       f.mat.color.set(dancer.color);
       setLabel(f, dancer.name);
-      setNumber(f, numbers.get(dancer.id), dancer.color);
-      setPose(f, p.level || 0);
-      // 단상 · 계단 · 큐브 위에 있으면 그 높이에 선다
-      f.root.position.set(p.x - cx, ctx.stage.heightAt(p.x, p.y), p.y - cz);
-      f.root.rotation.y = (p.facing || 0) * DEG;
+      setNumber(f, i + 1, dancer.color);
       f.ring.visible = Boolean(selectedIds?.has?.(dancer.id));
-    }
+    });
     for (const [id, f] of ctx.figures) {
       if (alive.has(id)) continue;
       ctx.scene.remove(f.root);
       disposeFigure(f);
       ctx.figures.delete(id);
     }
-    ctx.dirty = true;
-  }, [dancers, positions, selectedIds, stageKey]);
+    let shown = null;
+    const place = () => {
+      const { positions } = frames.get();
+      if (positions === shown) return;
+      shown = positions;
+      const { cx, cz, heightAt } = ctx.stage;
+      for (const [id, f] of ctx.figures) {
+        const p = positions[id];
+        if (!p) continue;
+        setPose(f, p.level || 0);
+        // 단상 · 계단 · 큐브 위에 있으면 그 높이에 선다
+        f.root.position.set(p.x - cx, heightAt(p.x, p.y), p.y - cz);
+        f.root.rotation.y = (p.facing || 0) * DEG;
+      }
+      ctx.dirty = true;
+    };
+    place();
+    return frames.subscribe(place);
+  }, [dancers, frames, selectedIds, stageKey]);
 
   // 이전 대형(흐린 사람 + 실선) · 다음 대형(더 흐린 사람 + 점선)
   const curveOn = Boolean(curve);
   useEffect(() => {
     const ctx = ctxRef.current;
     const ex = ctx?.extras;
-    if (!ex || !ctx.stage) return;
+    if (!ex || !ctx.stage) return undefined;
     const { cx, cz } = ctx.stage;
     const used = new Set();
-    const ghost = (kind, dancer, at, opacity, n) => {
+    const figure = (kind, dancer, at, opacity, n) => {
       const key = `${kind}:${dancer.id}`;
       used.add(key);
       let g = ex.ghosts.get(key);
@@ -850,56 +865,67 @@ const Formation3D = ({
         h.root.position.set(pt.x - cx, 0.035, pt.y - cz);
       });
     };
-    dancers.forEach((dancer, i) => {
-      const now = positions?.[dancer.id];
-      if (!now) return;
-      const prev = previousPositions?.[dancer.id];
-      if (prev) {
-        const bend = prevCurves?.[dancer.id];
-        ghost("prev", dancer, prev, 0.22, i + 1);
-        line(`prev:${dancer.id}`, pathPoints(prev, now, bend, cx, cz, 0.02), dancer.color, false);
-        if (prevCurves !== null) handles("prev", dancer, prev, now, bend);
+    let shown = null;
+    const place = () => {
+      const { positions } = frames.get();
+      if (positions === shown) return;
+      shown = positions;
+      used.clear();
+      dancers.forEach((dancer, i) => {
+        const now = positions[dancer.id];
+        if (!now) return;
+        const prev = ghost?.[dancer.id];
+        if (prev) {
+          const bend = curves?.[dancer.id];
+          figure("prev", dancer, prev, 0.22, i + 1);
+          line(`prev:${dancer.id}`, pathPoints(prev, now, bend, cx, cz, 0.02), dancer.color, false);
+          if (curves !== null) handles("prev", dancer, prev, now, bend);
+        }
+        const to = next?.[dancer.id];
+        if (to) {
+          const from = nextFrom?.[dancer.id] ?? now;
+          const bend = nextCurves?.[dancer.id];
+          figure("next", dancer, to, 0.14, i + 1);
+          line(`next:${dancer.id}`, pathPoints(from, to, bend, cx, cz, 0.025), dancer.color, true);
+          handles("next", dancer, from, to, bend);
+        }
+      });
+      // 이번에 안 쓴 것은 치운다
+      for (const [key, g] of ex.ghosts) {
+        if (used.has(key)) continue;
+        ex.group.remove(g.root);
+        disposeFigure(g);
+        ex.ghosts.delete(key);
       }
-      const next = nextPositions?.[dancer.id];
-      if (next) {
-        const from = nextFrom?.[dancer.id] ?? now;
-        const bend = nextCurves?.[dancer.id];
-        ghost("next", dancer, next, 0.14, i + 1);
-        line(`next:${dancer.id}`, pathPoints(from, next, bend, cx, cz, 0.025), dancer.color, true);
-        handles("next", dancer, from, next, bend);
+      for (const [key, l] of ex.lines) {
+        if (used.has(key)) continue;
+        ex.group.remove(l);
+        disposeLine(l);
+        ex.lines.delete(key);
       }
-    });
-    // 이번에 안 쓴 것은 치운다
-    for (const [key, g] of ex.ghosts) {
-      if (used.has(key)) continue;
-      ex.group.remove(g.root);
-      disposeFigure(g);
-      ex.ghosts.delete(key);
-    }
-    for (const [key, l] of ex.lines) {
-      if (used.has(key)) continue;
-      ex.group.remove(l);
-      disposeLine(l);
-      ex.lines.delete(key);
-    }
-    for (const [key, h] of ex.handles) {
-      if (used.has(key)) continue;
-      ex.group.remove(h.root);
-      h.dotMat.dispose();
-      ex.handles.delete(key);
-    }
-    ctx.dirty = true;
-  }, [dancers, positions, previousPositions, prevCurves, nextPositions, nextFrom, nextCurves, stageKey, curveOn]);
+      for (const [key, h] of ex.handles) {
+        if (used.has(key)) continue;
+        ex.group.remove(h.root);
+        h.dotMat.dispose();
+        ex.handles.delete(key);
+      }
+      ctx.dirty = true;
+    };
+    place();
+    // 이동 중 갈 동선은 출발 자리(nextFrom)에서 그어 둔 채라, 지금 자리에 잇는 선이 있을 때만 따라간다
+    return ghost || (next && !nextFrom) ? frames.subscribe(place) : undefined;
+  }, [dancers, frames, ghost, curves, next, nextFrom, nextCurves, stageKey, curveOn]);
 
   // 방향 정하는 원: 고른 사람들 가운데에, 손잡이를 돌려 8방향
   const ringIds = facingRing?.ids?.join(",") ?? "";
   const ringFacing = facingRing?.facing ?? null;
+  const ringPositions = useStageFrame(facingRing ? frames : null)?.positions;
   useEffect(() => {
     const ctx = ctxRef.current;
     if (!ctx || !ctx.stage) return;
     clearRing(ctx);
     const ids = ringIds ? ringIds.split(",") : [];
-    const pts = ids.map((id) => positions?.[id]).filter(Boolean);
+    const pts = ids.map((id) => ringPositions?.[id]).filter(Boolean);
     if (pts.length === 0) return;
     const { cx, cz } = ctx.stage;
     const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
@@ -938,7 +964,7 @@ const Formation3D = ({
     ctx.scene.add(group);
     ctx.ring = { group, disposables, c, r, y };
     ctx.dirty = true;
-  }, [ringIds, ringFacing, positions, stageKey]);
+  }, [ringIds, ringFacing, ringPositions, stageKey]);
 
   return (
     <div className="fm3d" ref={hostRef}>

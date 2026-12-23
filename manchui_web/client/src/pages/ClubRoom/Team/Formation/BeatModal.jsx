@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   IoAdd,
@@ -16,25 +16,26 @@ import {
 } from "react-icons/io5";
 import { BPM_MAX, BPM_MIN, gridSectionAt, tapTempo } from "./formationModel";
 import BeatWave from "./BeatWave";
+import { formatClock } from "./beat/clock";
+import SectionBar from "./beat/SectionBar";
+import { useBpmNow } from "./beat/useBpmNow";
 import { BEAT_DISPLAYS } from "./editorStorage";
+import { useTicker } from "./playback/useTicker";
 
 /** 첫 박 위치 표시: 1234 → "1.23s" */
 function formatOffset(ms) {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
-/** 구간 시작 표시: 92500 → "1:32" */
-function formatClock(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
+/** 재생 위치의 템포 */
+const BpmNow = ({ beat }) => useBpmNow(beat.time, beat.grid);
 
 /**
  * 박자 카운트 설정 모달 (부가기능). 탭: 박 맞추기(템포 + 첫 박) · 표시 · 소리(카운트 모양 · 소리)
  * beat: { enabled, onEnabled, bpm, offsetMs, canEdit, metronome, onMetronome, musicOff, onMusicOff,
  *         clickVolume, onClickVolume, onBpm, onMarkOne, onNudge, playing, onListen, onTapStop,
- *         assetId, getSource, timeMs, onSeek,
- *         display, onDisplay, flashOne, onFlashOne, now, onAnalyze, analyzing, canAnalyze, message }
+ *         assetId, getSource, time(재생 위치 시계), grid, onSeek,
+ *         display, onDisplay, flashOne, onFlashOne, onAnalyze, analyzing, canAnalyze, message }
  * onBack: 재생 설정 창에서 넘어왔을 때만. 그 창으로 돌아간다 (Esc 도 한 단계씩)
  */
 const BeatModal = ({ beat, onBack, onClose }) => {
@@ -57,22 +58,14 @@ const BeatModal = ({ beat, onBack, onClose }) => {
   const [tab, setTab] = useState("sync");
   // 템포 구간: 고른 구간의 BPM · 1박을 고친다 (처음엔 재생 위치의 구간)
   const sections = beat.sections ?? [];
-  const [picked, setPicked] = useState(() => (beat.grid ? gridSectionAt(beat.timeMs, beat.grid) : 0));
+  const nowSec = useTicker(beat.time, (t) => (beat.grid ? gridSectionAt(t, beat.grid) : 0));
+  const [picked, setPicked] = useState(nowSec);
   const sec = Math.min(picked, Math.max(0, sections.length - 1));
   const secBpm = sections[sec]?.bpm ?? bpm;
   const secOne = sections[sec]?.offsetMs ?? beat.offsetMs;
   // 구간 막대: 곡 길이 기준 (없으면 마지막 구간 뒤 30초까지)
-  // 구간 막대 = 재생바: 누르거나 끌어 재생 위치 이동
-  const trackRef = useRef(null);
-  const scrubRef = useRef(false);
-  const scrubTo = (e) => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect?.width) return;
-    beat.onSeek(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * total);
-  };
   const total = Math.max(beat.durationMs || 0, (sections[sections.length - 1]?.startMs ?? 0) + 30000, 1);
   // 재생 위치가 다른 구간으로 넘어가면 그 구간을 고른다 (템포 칸도 따라 바뀜)
-  const nowSec = beat.grid ? gridSectionAt(beat.timeMs, beat.grid) : 0;
   useEffect(() => {
     setPicked(nowSec);
   }, [nowSec]);
@@ -131,7 +124,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               onClick={() => setTab(key)}
             >
               {label}
-              {key === "sync" && bpm ? <span className="fmBeatModal__tabMeta">{beat.bpmNow ?? bpm}</span> : null}
+              {key === "sync" && bpm ? <span className="fmBeatModal__tabMeta"><BpmNow beat={beat} /></span> : null}
             </button>
           ))}
         </div>
@@ -259,60 +252,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                 </div>
               ) : null}
               {beat.message ? <p className="fmAudio__menuHint">{beat.message}</p> : null}
-              <div
-                ref={trackRef}
-                className="fmSecBar"
-                role="slider"
-                tabIndex={0}
-                aria-label="재생 위치"
-                aria-valuemin={0}
-                aria-valuemax={Math.round(total / 1000)}
-                aria-valuenow={Math.round(beat.timeMs / 1000)}
-                aria-valuetext={formatClock(beat.timeMs)}
-                onPointerDown={(e) => {
-                  if (e.button != null && e.button !== 0) return;
-                  e.currentTarget.setPointerCapture?.(e.pointerId);
-                  scrubRef.current = true;
-                  scrubTo(e);
-                }}
-                onPointerMove={(e) => scrubRef.current && scrubTo(e)}
-                onPointerUp={() => {
-                  scrubRef.current = false;
-                }}
-                onPointerCancel={() => {
-                  scrubRef.current = false;
-                }}
-                onKeyDown={(e) => {
-                  const step = e.key === "ArrowRight" ? 5000 : e.key === "ArrowLeft" ? -5000 : 0;
-                  if (!step) return;
-                  e.preventDefault();
-                  beat.onSeek(Math.min(total, Math.max(0, beat.timeMs + step)));
-                }}
-              >
-                {sections.map((s, i) => {
-                  const end = sections[i + 1]?.startMs ?? total;
-                  return (
-                    <div
-                      key={s.startMs}
-                      className={`fmSecBar__seg${sec === i ? " fmSecBar__seg--on" : ""}${i % 2 ? " fmSecBar__seg--alt" : ""}`}
-                      style={{ left: `${(s.startMs / total) * 100}%`, width: `${((end - s.startMs) / total) * 100}%` }}
-                      title={`구간 ${i + 1} · ${formatClock(s.startMs)}~${formatClock(end)} · ${s.bpm} BPM`}
-                    >
-                      {sections.length > 1 ? <b>{i + 1}</b> : null}
-                      <span>{s.bpm}</span>
-                    </div>
-                  );
-                })}
-                <span
-                  className="fmSecBar__head"
-                  style={{ left: `${Math.min(100, Math.max(0, (beat.timeMs / total) * 100))}%` }}
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="fmSecBar__times" aria-hidden="true">
-                <span>{formatClock(beat.timeMs)}</span>
-                <span>{formatClock(total)}</span>
-              </div>
+              <SectionBar time={beat.time} sections={sections} picked={sec} totalMs={total} onSeek={beat.onSeek} />
               {beat.assetId && !beat.synced ? (
                 <p className="fmSyncBadge">
                   {beat.rateOff ? "배속에서는 메트로놈이 조금 어긋날 수 있어요" : "음원 준비 중"}
@@ -331,7 +271,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                   setPicked(i);
                   beat.onNudge(deltaMs, i);
                 }}
-                timeMs={beat.timeMs}
+                time={beat.time}
                 onSeek={beat.onSeek}
               />
               <div className="fmFirst__bar">

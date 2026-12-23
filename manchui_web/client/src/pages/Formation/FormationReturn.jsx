@@ -22,7 +22,7 @@ const FormationReturn = () => {
       }
       navigate(next, { replace: true });
       if (error) void modal(error);
-      else if (linked) void modal("동아리 계정과 연동했어요. 이제 동아리 팀의 대형도 볼 수 있어요.");
+      else if (linked) void modal("동아리 계정과 연동했어요.");
     });
   }, [searchParams, navigate, modal]);
 

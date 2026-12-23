@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
+import { dotColor } from "./dotColor";
 
 /*
- * 소개 탭 시연: 편집기 화면을 줄인 작은 그림이 실제 기능처럼 움직인다 (영상 대신 SVG · CSS, 가볍게).
+ * 소개 시연: 편집기 화면을 줄인 작은 그림이 실제 기능처럼 움직인다 (영상 대신 SVG · CSS, 가볍게).
  * 화면에 보일 때만 움직이고, 동작 줄이기 설정이면 멈춘 그림만.
  * 모두 viewBox 120 × 72, 무대는 (4,4)–(116,52) 또는 전체.
  */
@@ -56,9 +57,9 @@ export const DemoBuild = () => {
         [64, 20, "2"],
         [88, 20, "3"],
         [52, 36, "4"],
-      ].map(([x, y, n]) => (
+      ].map(([x, y, n], i) => (
         <g key={n} transform={`translate(${x} ${y})`}>
-          <circle r="4" className="fmDemo__dot" />
+          <circle r="4" fill={dotColor(i)} />
           <text y="1.6" className="fmDemo__num">
             {n}
           </text>
@@ -66,7 +67,7 @@ export const DemoBuild = () => {
       ))}
       <g className="fmDemo__drag">
         <circle r="6.2" className="fmDemo__ring" />
-        <circle r="4" className="fmDemo__dot" />
+        <circle r="4" fill={dotColor(4)} />
         <text y="1.6" className="fmDemo__num">
           5
         </text>
@@ -89,11 +90,11 @@ export const DemoPath = () => {
   return (
     <svg ref={ref} className="fmDemo" viewBox="0 0 120 72" aria-hidden="true">
       <Stage bottom={50} />
-      {PATHS.map((d) => (
-        <path key={d} d={d} className="fmDemo__path" />
+      {PATHS.map((d, i) => (
+        <path key={d} d={d} className="fmDemo__path" stroke={dotColor(i)} />
       ))}
-      {PATHS.map((d) => (
-        <circle key={`d${d}`} r="4" className="fmDemo__dot">
+      {PATHS.map((d, i) => (
+        <circle key={`d${d}`} r="4" fill={dotColor(i)}>
           <animateMotion
             path={d}
             {...timing}
@@ -173,7 +174,8 @@ export const DemoTemplate = () => {
         <circle
           key={i}
           r="4"
-          className="fmDemo__dot fmDemo__shape"
+          fill={dotColor(i)}
+          className="fmDemo__shape"
           style={{
             "--x0": T_LINE[i][0],
             "--y0": T_LINE[i][1],
@@ -214,8 +216,8 @@ export const DemoView = () => {
           [84, 28],
           [48, 44],
           [72, 44],
-        ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="3.4" className="fmDemo__dot" />
+        ].map(([x, y], i) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="3.4" fill={dotColor(i)} />
         ))}
         <g className="fmDemo__memo">
           <path d="M66 6 h40 a3 3 0 0 1 3 3 v8 a3 3 0 0 1 -3 3 h-26 l-4 4 l-1 -4 h-9 a3 3 0 0 1 -3 -3 v-8 a3 3 0 0 1 3 -3 z" />
@@ -240,8 +242,8 @@ const TEAM_PEOPLE = [30, 50, 70, 90];
 export const DemoTeam = () => (
   <svg className="fmDemo fmDemo--team" viewBox="0 0 120 72" aria-hidden="true">
     <rect x="28" y="6" width="64" height="34" rx="3" className="fmDemo__floor" />
-    {TEAM_DOTS.map(([x, y]) => (
-      <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" className="fmDemo__dot" />
+    {TEAM_DOTS.map(([x, y], i) => (
+      <circle key={`${x}-${y}`} cx={x} cy={y} r="3.2" fill={dotColor(i)} />
     ))}
     {TEAM_PEOPLE.map((x) => (
       <g key={x}>

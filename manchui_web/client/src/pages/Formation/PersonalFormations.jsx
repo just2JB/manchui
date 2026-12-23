@@ -16,15 +16,30 @@ import {
   fetchPersonalChoreographies,
   setChoreographyShare,
 } from "../../api/choreographyApi";
-import { apiClient } from "../../api/apiClient";
 import { clubKeys } from "../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import StageMenu from "../ClubRoom/Team/Formation/StageMenu";
-import FormationCard from "../ClubRoom/Team/Formation/FormationCard";
-import { TITLE_MAX, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
+import FormationCard, { CardSkeletons } from "../ClubRoom/Team/Formation/FormationCard";
+import StagePreview from "../ClubRoom/Team/Formation/StagePreview";
+import { DANCER_COLORS, TITLE_MAX, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
+import HomeSection from "./HomeSection";
+import { myTeamsKey, useMyTeams } from "./useMyTeams";
 import "../ClubRoom/Team/Formation/Formation.css";
 
 const personalListKey = ["choreography", "personal"];
+
+/** 두 줄에서 V 로: 무엇을 만드는 곳인지 보여 주는 그림 (앱 EmptyHome 과 같다) */
+const SAMPLE = {
+  w: 10,
+  h: 7.5,
+  dots: [
+    [1.6, 1.6, 1.2, 3.4, 0],
+    [3.8, 3.4, 3.1, 4.9, 2],
+    [5, 1.2, 5, 6.4, 9],
+    [6.2, 3.4, 6.9, 4.9, 4],
+    [8.4, 1.6, 8.8, 3.4, 6],
+  ].map(([x, y, toX, toY, color]) => ({ x, y, c: DANCER_COLORS[color], to: { x: toX, y: toY } })),
+};
 
 const shareUrl = (item) => `${window.location.origin}/formation/me/${item._id}?key=${encodeURIComponent(item.shareKey)}`;
 
@@ -37,12 +52,8 @@ const PersonalFormations = () => {
   const [menu, setMenu] = useState(null); // { item, x, y, step: "main" | "team" }
   const closeMenu = useCallback(() => setMenu(null), []);
 
-  // 팀으로 복사: 편집할 수 있는 팀만 (홈 '팀 대형'과 같은 목록)
-  const teamsQuery = useQuery({
-    queryKey: ["formation", "my-teams"],
-    queryFn: async () => (await apiClient.get("/api/choreography/my-teams")).data,
-    staleTime: 10_000,
-  });
+  // 팀으로 복사: 편집할 수 있는 팀만
+  const teamsQuery = useMyTeams();
   const teams = (teamsQuery.data?.teams ?? []).filter((t) => t.canEdit);
   const query = useQuery({
     queryKey: personalListKey,
@@ -80,9 +91,9 @@ const PersonalFormations = () => {
   const copyLink = async (item) => {
     try {
       await navigator.clipboard.writeText(shareUrl(item));
-      await modal("보기 링크를 복사했어요. 링크를 받은 사람은 로그인하면 이 대형을 볼 수 있어요.");
+      await modal("보기 링크를 복사했어요.\n받은 사람은 로그인한 뒤 볼 수 있어요.");
     } catch {
-      await modal(`이 링크를 복사해 보내세요.\n${shareUrl(item)}`);
+      await modal(`복사하지 못했어요. 이 주소를 보내 주세요.\n${shareUrl(item)}`);
     }
   };
 
@@ -113,14 +124,14 @@ const PersonalFormations = () => {
       async () => {
         await copyChoreography(item._id, { teamId: team._id });
         void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(team._id) });
-        void queryClient.invalidateQueries({ queryKey: ["formation", "my-teams"] });
-        await modal(`'${item.title}'을(를) ${team.name} 팀 대형으로 복사했어요.`);
+        void queryClient.invalidateQueries({ queryKey: myTeamsKey });
+        await modal(`'${team.name}' 팀 대형으로 복사했어요.`);
       },
       "팀으로 복사하지 못했어요.",
     );
 
   const handleDelete = async (item) => {
-    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?\n휴지통에서 되살릴 수 있고, 보관 기간이 지나면 완전히 지워져요.`, "confirm");
+    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?`, "confirm");
     if (!ok) return;
     await run(item._id, async () => {
       await deleteChoreography(item._id);
@@ -167,14 +178,21 @@ const PersonalFormations = () => {
           { key: "delete", icon: <IoTrashOutline aria-hidden />, label: "삭제", danger: true, onClick: () => void handleDelete(item) },
         ];
 
+  const creating = busy === "create";
+  const addButton = (
+    <button type="button" className="fmHome__new" onClick={() => void handleCreate()} disabled={busy != null}>
+      <IoAdd aria-hidden />
+      {creating ? "만드는 중" : "새 대형"}
+    </button>
+  );
+  // 팀 대형도 없는 처음 온 사람인지는 두 목록을 다 받은 뒤에 안다
+  const waiting = query.isPending || (!query.isError && list.length === 0 && teamsQuery.isPending);
+  const first = list.length === 0 && !teamsQuery.data?.choreographies?.length;
+
   return (
-    <div className="fmTab">
-      {query.isPending ? (
-        <ul className="fmTab__grid" aria-busy="true">
-          {[0, 1].map((i) => (
-            <li key={i} className="fmCard fmCard--skeleton" />
-          ))}
-        </ul>
+    <HomeSection title="내 대형" action={waiting || query.isError || first ? null : addButton}>
+      {waiting ? (
+        <CardSkeletons />
       ) : query.isError ? (
         <div className="fmTab__empty">
           <p>{query.error?.response?.data?.message ?? "내 대형을 불러오지 못했어요."}</p>
@@ -182,13 +200,13 @@ const PersonalFormations = () => {
             다시 시도
           </button>
         </div>
-      ) : (
+      ) : list.length ? (
         <ul className="fmTab__grid">
           {list.map((item) => (
             <FormationCard
               key={item._id}
               item={item}
-              tag={item.shareKey ? "링크 공유 중" : null}
+              shared={Boolean(item.shareKey)}
               onOpen={() => open(item._id, "?mode=edit")}
               onPlay={() => open(item._id)}
               busy={busy === item._id}
@@ -196,21 +214,15 @@ const PersonalFormations = () => {
               liProps={{ onContextMenu: (e) => openMenu(item, e) }}
             />
           ))}
-          <li className="fmCard">
-            <button
-              type="button"
-              className="fmCard__add"
-              onClick={() => void handleCreate()}
-              disabled={busy != null}
-              aria-label="새 대형 만들기"
-            >
-              <span className="fmCard__addIcon" aria-hidden="true">
-                {busy === "create" ? "…" : <IoAdd />}
-              </span>
-              <span className="fmCard__addText">{busy === "create" ? "만드는 중" : "새 대형"}</span>
-            </button>
-          </li>
         </ul>
+      ) : first ? (
+        <div className="fmFirst">
+          <StagePreview preview={SAMPLE} className="fmFirst__stage" />
+          <p className="fmFirst__title">첫 대형을 만들어 보세요</p>
+          {addButton}
+        </div>
+      ) : (
+        <p className="fmTab__empty">아직 만든 대형이 없어요</p>
       )}
 
       {menu ? (
@@ -222,7 +234,7 @@ const PersonalFormations = () => {
           items={menuItems(menu.item)}
         />
       ) : null}
-    </div>
+    </HomeSection>
   );
 };
 

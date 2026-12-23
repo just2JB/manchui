@@ -17,14 +17,13 @@ import {
   fetchTeamChoreographies,
 } from "../../../../api/choreographyApi";
 import StageMenu from "./StageMenu";
-import FormationCard from "./FormationCard";
+import FormationCard, { CardSkeletons } from "./FormationCard";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import { TITLE_MAX, createInitialDoc, uniqueTitle } from "./formationModel";
 import { parseShareFile } from "./formationShare";
 import "./Formation.css";
-
 
 /** 꾹 누르기로 메뉴를 여는 시간 · 손가락이 이만큼 움직이면 취소 (px) */
 const LONG_PRESS_MS = 480;
@@ -140,7 +139,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
 
   const handleDelete = async (item) => {
     if (busy) return;
-    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?\n휴지통에서 되살릴 수 있고, 보관 기간이 지나면 완전히 지워져요.`, "confirm");
+    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?`, "confirm");
     if (!ok) return;
     setBusy(item._id);
     try {
@@ -224,11 +223,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
     <div className="fmTab">
       {fileInput}
       {query.isPending ? (
-        <ul className="fmTab__grid" aria-busy="true">
-          {[0, 1].map((i) => (
-            <li key={i} className="fmCard fmCard--skeleton" />
-          ))}
-        </ul>
+        <CardSkeletons count={2} />
       ) : query.isError ? (
         <div className="fmTab__empty">
           <p>{query.error?.response?.data?.message ?? "대형 목록을 불러오지 못했어요."}</p>
@@ -248,10 +243,10 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
               aria-haspopup="menu"
             >
               <IoAdd aria-hidden />
-              {creating ? "만드는 중…" : importing ? "가져오는 중…" : "첫 대형 만들기"}
+              {creating ? "만드는 중" : importing ? "가져오는 중" : "새 대형"}
             </button>
           ) : (
-            <p className="fmTab__emptyDesc">곡장·부곡장이 대형을 만들면 여기에서 볼 수 있어요.</p>
+            <p className="fmTab__emptyDesc">곡장 · 부곡장이 만들 수 있어요.</p>
           )}
         </div>
       ) : (
@@ -342,7 +337,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       ) : null}
 
       {!query.isPending && !canEdit && query.isSuccess ? (
-        <p className="fmTab__hint">보기 전용이에요. 편집 권한은 곡장·부곡장이 팀 설정에서 열 수 있어요.</p>
+        <p className="fmTab__hint">보기 전용 · 편집 권한은 팀 설정에서 곡장 · 부곡장이 바꿔요.</p>
       ) : null}
     </div>
   );

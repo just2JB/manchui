@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import FormationAbout from "./FormationAbout";
 import FormationHeader from "./FormationHeader";
@@ -12,7 +12,10 @@ const FormationIntro = () => {
     <>
       <FormationHeader />
       <main className="fmHome">
-        <FormationAbout startLabel={user ? undefined : "로그인하고 시작하기"} onStart={() => nav("/formation")} />
+        <FormationAbout startLabel={user ? "내 대형 보기" : "시작하기"} onStart={() => nav("/formation")} />
+        <p className="fmLegal">
+          <Link to="/formation/privacy">개인정보 처리방침</Link>
+        </p>
       </main>
     </>
   );

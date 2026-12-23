@@ -1,11 +1,14 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoArrowBack, IoArrowUndoOutline, IoTrashOutline } from "react-icons/io5";
+import { IoArrowBack, IoTrashOutline } from "react-icons/io5";
 import { fetchTrash, purgeChoreography, restoreChoreography, setTrashDays } from "../../api/choreographyApi";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import FormationHeader from "./FormationHeader";
+import HomeSection from "./HomeSection";
+import { myTeamsKey } from "./useMyTeams";
+import "../ClubRoom/Team/Formation/Formation.css";
 
 const trashKey = ["formation", "trash"];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,8 +16,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function leftText(purgeAt) {
   const ms = new Date(purgeAt).getTime() - Date.now();
   if (!Number.isFinite(ms)) return "";
-  if (ms <= DAY_MS) return "곧 완전히 지워져요";
-  return `${Math.ceil(ms / DAY_MS)}일 뒤 완전히 지워져요`;
+  if (ms <= DAY_MS) return "곧 완전히 지워짐";
+  return `${Math.ceil(ms / DAY_MS)}일 남음`;
 }
 
 function dateText(at) {
@@ -25,30 +28,29 @@ function dateText(at) {
 
 /** 한 묶음 (내 대형 또는 한 팀) */
 const TrashSection = ({ title, accent, days, dayOptions, canSetDays, items, busy, onDays, onRestore, onPurge }) => (
-  <section className="fmTrash__section" style={accent ? { "--team-accent": accent } : undefined}>
-    <div className="fmTrash__sectionHead">
-      <h2 className="fmTrash__sectionTitle">
-        {accent ? <span className="fmHome__teamDot" aria-hidden="true" /> : null}
-        {title}
-      </h2>
-      <label className="fmTrash__days">
-        <span>보관</span>
-        <select
-          value={days}
-          disabled={!canSetDays || busy === "days"}
-          onChange={(e) => onDays(Number(e.target.value))}
-          title={canSetDays ? "지난 대형은 자동으로 완전히 지워져요" : "곡장 · 부곡장만 바꿀 수 있어요"}
-        >
-          {dayOptions.map((d) => (
-            <option key={d} value={d}>
-              {d}일
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
+  <HomeSection
+    title={title}
+    color={accent}
+    action={
+      // 팀 휴지통의 기간은 팀을 맡은 사람만 바꾼다
+      canSetDays ? (
+        <label className="fmTrash__days">
+          보관
+          <select value={days} disabled={busy === "days"} onChange={(e) => onDays(Number(e.target.value))}>
+            {dayOptions.map((d) => (
+              <option key={d} value={d}>
+                {d}일
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <span className="fmTrash__days">보관 {days}일</span>
+      )
+    }
+  >
     {items.length === 0 ? (
-      <p className="fmHome__empty">비어 있어요.</p>
+      <p className="fmTab__empty">비어 있어요</p>
     ) : (
       <ul className="fmTrash__list">
         {items.map((item) => (
@@ -56,31 +58,37 @@ const TrashSection = ({ title, accent, days, dayOptions, canSetDays, items, busy
             <div className="fmTrash__info">
               <p className="fmTrash__name">{item.title || "제목 없음"}</p>
               <p className="fmTrash__meta">
-                대형 {item.formationCount}개 · {dateText(item.deletedAt)}
-                {item.deletedByName ? ` (${item.deletedByName})` : ""} ·{" "}
-                <span className="fmTrash__left">{leftText(item.purgeAt)}</span>
+                {[
+                  leftText(item.purgeAt),
+                  dateText(item.deletedAt) + (item.deletedByName ? ` (${item.deletedByName})` : ""),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
-            <div className="fmTrash__actions">
-              <button type="button" className="fmTrash__btn" disabled={Boolean(busy)} onClick={() => onRestore(item)}>
-                <IoArrowUndoOutline aria-hidden />
-                되살리기
-              </button>
-              <button
-                type="button"
-                className="fmTrash__btn fmTrash__btn--danger"
-                disabled={Boolean(busy)}
-                onClick={() => onPurge(item)}
-              >
-                <IoTrashOutline aria-hidden />
-                완전 삭제
-              </button>
-            </div>
+            <button
+              type="button"
+              className="fmTrash__restore"
+              disabled={Boolean(busy)}
+              onClick={() => onRestore(item)}
+              aria-label={`${item.title} 되살리기`}
+            >
+              되살리기
+            </button>
+            <button
+              type="button"
+              className="fmTrash__purge"
+              disabled={Boolean(busy)}
+              onClick={() => onPurge(item)}
+              aria-label={`${item.title} 완전 삭제`}
+            >
+              <IoTrashOutline aria-hidden />
+            </button>
           </li>
         ))}
       </ul>
     )}
-  </section>
+  </HomeSection>
 );
 
 /** 대형 휴지통: 되살리기 · 완전 삭제 · 보관 기간 */
@@ -106,7 +114,7 @@ const FormationTrash = () => {
   };
 
   const refreshLists = () => {
-    void queryClient.invalidateQueries({ queryKey: ["formation", "my-teams"] });
+    void queryClient.invalidateQueries({ queryKey: myTeamsKey });
     void queryClient.invalidateQueries({ queryKey: ["choreography"] });
     void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.at(-1) === "choreographies" });
   };
@@ -122,7 +130,7 @@ const FormationTrash = () => {
     );
 
   const onPurge = async (item) => {
-    const ok = await modal(`'${item.title}'을(를) 완전히 지울까요?\n음원까지 모두 지워지고 되돌릴 수 없어요.`, "confirm");
+    const ok = await modal(`'${item.title}'을(를) 완전히 지울까요?\n음원까지 지워지고 되돌릴 수 없어요.`, "confirm");
     if (!ok) return;
     await run(item._id, () => purgeChoreography(item._id), "완전히 지우지 못했어요.");
   };
@@ -140,11 +148,15 @@ const FormationTrash = () => {
           </button>
           <h1 className="fmHome__teamName">휴지통</h1>
         </div>
-        <p className="fmTrash__hint">지운 대형은 보관 기간 동안 여기 있다가 자동으로 완전히 지워져요.</p>
         {trashQuery.isLoading ? (
-          <p className="fmHome__empty">불러오는 중…</p>
+          <p className="fmTab__empty">불러오는 중…</p>
         ) : trashQuery.isError ? (
-          <p className="fmHome__empty">휴지통을 불러오지 못했어요.</p>
+          <div className="fmTab__empty">
+            <p>휴지통을 불러오지 못했어요.</p>
+            <button type="button" className="fmBtn" onClick={() => void trashQuery.refetch()}>
+              다시 시도
+            </button>
+          </div>
         ) : (
           <>
             <TrashSection

@@ -9,6 +9,7 @@ import { SERVICE_NAME } from "./formationBrand";
 import LoginStage from "./LoginStage";
 import ProviderButton from "./ProviderButton";
 import { useSignInProviders } from "./useSignInProviders";
+import { useSlow, WAKING } from "./useSlow";
 
 /** 대형 서비스 로그인: 대형 앱과 같은 계정(구글 · 카카오 · Apple). 동아리방 계정으로도 이어서 쓸 수 있다 */
 const FormationLogin = () => {
@@ -21,8 +22,11 @@ const FormationLogin = () => {
     const p = safeInternalPath(searchParams.get("from"), "/formation");
     return /^\/formation\/(login|auth)/.test(p) ? "/formation" : p;
   }, [searchParams]);
+  /** 보기 링크를 받아 온 사람 */
+  const invited = /^\/formation\/me\/[^?]+\?(.*&)?key=/.test(redirectTo);
 
   const [busy, setBusy] = useState(null); // "kakao" | "google" | "apple"
+  const slow = useSlow(busy !== null);
   const [error, setError] = useState(location.state?.error ?? "");
 
   // 이미 로그인돼 있으면 바로 들어간다. 방금 로그아웃하고 왔으면(stay) 동아리방 로그인이 남아 있어도 여기 머문다
@@ -51,37 +55,44 @@ const FormationLogin = () => {
 
   return (
     <main className="fmAuth">
-      <LoginStage />
-      <div className="fmAuth__card">
-        <div className="fmAuth__brand">
-          <FormationMark />
-          <div>
+      <LoginStage className="fmAuth__stage" />
+      <div className="fmAuth__side">
+        <div className="fmAuth__card">
+          <div className="fmAuth__brand">
+            <FormationMark size={48} />
             <h1 className="fmAuth__title">{SERVICE_NAME}</h1>
-            <p className="fmAuth__sub">대형을 짜고, 재생하고, 같이 봐요</p>
+            <p className="fmAuth__sub">{invited ? "로그인하고 공유받은 대형 보기" : "춤 대형 편집기"}</p>
           </div>
-        </div>
 
-        {providers.map((provider) => (
-          <ProviderButton
-            key={provider}
-            provider={provider}
-            busy={busy === provider}
-            disabled={busy !== null}
-            onClick={() => void start(provider)}
-          />
-        ))}
-        {error ? (
-          <p className="fmAuth__error" role="alert">
-            {error}
+          {providers.map((provider) => (
+            <ProviderButton
+              key={provider}
+              provider={provider}
+              busy={busy === provider}
+              disabled={busy !== null}
+              onClick={() => void start(provider)}
+            />
+          ))}
+          <Link className="fmAuth__club" to={`/club/login?from=${encodeURIComponent(redirectTo)}`}>
+            동아리 계정으로 로그인
+          </Link>
+          {error ? (
+            <p className="fmAuth__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {slow ? (
+            <p className="fmAuth__note" role="status">
+              {WAKING}
+            </p>
+          ) : null}
+
+          <AppInstall />
+          <p className="fmLegal">
+            <Link to="/formation/about">소개</Link>
+            <Link to="/formation/privacy">개인정보 처리방침</Link>
           </p>
-        ) : null}
-
-        <p className="fmAuth__foot">
-          <Link to={`/club/login?from=${encodeURIComponent(redirectTo)}`}>동아리 계정으로 이용하기</Link>
-          <Link to="/formation/about">서비스 소개</Link>
-          <Link to="/formation/privacy">개인정보 처리방침</Link>
-        </p>
-        <AppInstall />
+        </div>
       </div>
     </main>
   );

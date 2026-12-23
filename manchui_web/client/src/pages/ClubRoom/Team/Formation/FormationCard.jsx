@@ -1,75 +1,61 @@
 import React from "react";
-import { IoEllipsisHorizontal, IoPlay } from "react-icons/io5";
+import { IoEllipsisHorizontal, IoLinkOutline, IoPlay } from "react-icons/io5";
+import StagePreview from "./StagePreview";
 import { timeAgo } from "./timeAgo";
 
-/** 첫 대형 미리보기: 무대 판 위에 점만 (그림 한 장, 움직임 없음) */
-const StagePreview = ({ preview }) => {
-  if (!preview) return <span className="fmCard__stage fmCard__stage--empty" aria-hidden="true" />;
-  const { w, h, dots } = preview;
-  const r = Math.max(0.18, Math.min(w, h) * 0.045);
-  return (
-    <svg className="fmCard__stage" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-      <rect className="fmCard__floor" x="0" y="0" width={w} height={h} rx={Math.min(w, h) * 0.04} />
-      <line className="fmCard__center" x1={w / 2} y1="0" x2={w / 2} y2={h} />
-      {dots.map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={r} fill={d.c || "currentColor"} />
-      ))}
-    </svg>
-  );
-};
+/** 1:05 처럼 */
+function clock(ms) {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}
 
 /**
- * 대형 카드 하나: 첫 대형 미리보기 · 이름 · 인원/대형 수 · (팀 이름)
- * liProps: 꾹 누르기 · 우클릭 같은 li 이벤트, onPlay: 재생 모드로 바로 (선택)
+ * 대형 카드 하나: 큰 무대 그림 · 제목 · 재생 시간 · 인원/대형 수 (앱 StageCard 와 같다)
+ * liProps: 꾹 누르기 · 우클릭 같은 li 이벤트, shared: 링크로 공유 중
  */
-const FormationCard = ({ item, team = null, tag = null, onOpen, onPlay, onMenu, busy = false, liProps }) => (
-  <li className="fmCard" {...liProps}>
+const FormationCard = ({ item, shared = false, onOpen, onPlay, onMenu, busy = false, liProps }) => (
+  <li className="fmCard" aria-busy={busy} {...liProps}>
     <button type="button" className="fmCard__open" onClick={onOpen} aria-label={`${item.title} 열기`}>
-      <span className="fmCard__thumb">
-        <StagePreview preview={item.preview} />
-      </span>
-      <span className="fmCard__body">
+      <StagePreview preview={item.preview} className="fmCard__stage" />
+      <span className="fmCard__titleRow">
         <strong className="fmCard__title">{item.title}</strong>
-        <span className="fmCard__meta">
-          인원 {item.dancerCount} · 대형 {item.formationCount}
-          {item.updatedAt ? ` · ${timeAgo(item.updatedAt)}` : ""}
-        </span>
-        {team || tag ? (
-          <span className="fmCard__labels">
-            {team ? (
-              <span className="fmCard__team">
-                <span
-                  className="fmCard__teamDot"
-                  style={team.teamColor ? { background: team.teamColor } : undefined}
-                  aria-hidden="true"
-                />
-                {team.name}
-              </span>
-            ) : null}
-            {tag ? <span className="fmCard__tag">{tag}</span> : null}
-          </span>
-        ) : null}
+        {shared ? <IoLinkOutline className="fmCard__shared" role="img" aria-label="링크 공유 중" /> : null}
       </span>
     </button>
-    {onPlay ? (
-      <button type="button" className="fmCard__play" onClick={onPlay} aria-label={`${item.title} 재생`} title="재생 모드">
+    <button
+      type="button"
+      className="fmCard__more"
+      onClick={onMenu}
+      disabled={busy}
+      aria-haspopup="menu"
+      aria-label={`${item.title} 메뉴`}
+    >
+      <IoEllipsisHorizontal aria-hidden />
+    </button>
+    <div className="fmCard__foot">
+      <button type="button" className="fmCard__play" onClick={onPlay} aria-label={`${item.title} 재생`}>
         <IoPlay aria-hidden />
+        {item.durationMs == null ? "재생" : clock(item.durationMs)}
       </button>
-    ) : null}
-    {onMenu ? (
-      <button
-        type="button"
-        className="fmCard__more"
-        onClick={onMenu}
-        disabled={busy}
-        aria-haspopup="menu"
-        aria-label={`${item.title} 메뉴`}
-        title="메뉴"
-      >
-        {busy ? "…" : <IoEllipsisHorizontal aria-hidden />}
-      </button>
-    ) : null}
+      <span className="fmCard__meta">
+        {item.dancerCount}명 · 대형 {item.formationCount}
+        {item.updatedAt ? <span className="fmCard__when"> · {timeAgo(item.updatedAt)}</span> : null}
+      </span>
+    </div>
   </li>
+);
+
+/** 목록을 받는 동안 카드가 놓일 자리 */
+export const CardSkeletons = ({ count = 4 }) => (
+  <ul className="fmTab__grid" aria-busy="true" aria-label="목록을 받는 중">
+    {Array.from({ length: count }, (_, i) => (
+      <li key={i} className="fmCard fmCard--skeleton">
+        <span className="fmCard__stage" />
+        <span className="fmCard__bone" />
+        <span className="fmCard__bone fmCard__bone--short" />
+      </li>
+    ))}
+  </ul>
 );
 
 export default FormationCard;

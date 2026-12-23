@@ -33,7 +33,7 @@ const ProviderButton = ({ provider, busy, disabled, onClick }) => (
         <path d={provider === "kakao" ? KAKAO : APPLE} fill="#000" />
       </svg>
     )}
-    {busy ? "여는 중…" : LABEL[provider]}
+    {busy ? "여는 중" : LABEL[provider]}
   </button>
 );
 

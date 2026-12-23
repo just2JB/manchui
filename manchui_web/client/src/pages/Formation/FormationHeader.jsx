@@ -19,6 +19,7 @@ const FormationHeader = () => {
   const account = user?.account;
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
+  const close = () => setOpen(false);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -45,7 +46,7 @@ const FormationHeader = () => {
   const unlink = () =>
     run(async () => {
       const ok = await modal(
-        "동아리 계정 연동을 풀까요?\n동아리 팀의 대형과 동아리 계정으로 만든 내 대형이 보이지 않아요. 이 계정으로 만든 대형은 그대로 있어요.",
+        "동아리 계정 연동을 풀까요?\n동아리 팀 대형과 동아리 계정으로 만든 대형이 목록에서 빠져요.",
         "confirm",
       );
       if (ok) await unlinkAccount();
@@ -53,7 +54,7 @@ const FormationHeader = () => {
   const remove = () =>
     run(async () => {
       const ok = await modal(
-        "계정을 삭제할까요?\n이 계정으로 만든 내 대형과 음원이 모두 지워지고 되살릴 수 없어요. 연동한 동아리 계정은 그대로 있어요.",
+        "계정을 삭제할까요?\n내 대형과 음원이 모두 지워지고 되살릴 수 없어요.",
         "confirm",
       );
       if (!ok) return;
@@ -92,7 +93,13 @@ const FormationHeader = () => {
             </button>
             {open ? (
               <div className="fmAppBar__menu" role="menu">
-                <p className="fmAppBar__menuName">{user.username || user.nickname || "나"}</p>
+                <p className="fmAppBar__menuName">
+                  {user.username || user.nickname || "나"}
+                  {account?.linked ? <span>동아리 계정 연동됨</span> : null}
+                </p>
+                <Link to="/formation/trash" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                  휴지통
+                </Link>
                 {account ? (
                   <button
                     type="button"
@@ -103,19 +110,24 @@ const FormationHeader = () => {
                     {account.linked ? "동아리 계정 연동 풀기" : "동아리 계정 연동하기"}
                   </button>
                 ) : (
-                  <Link to="/club" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
+                  <Link to="/club" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
                     동아리방으로
                   </Link>
                 )}
-                <Link to="/formation/trash" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
-                  휴지통
+                <hr className="fmAppBar__menuLine" />
+                <Link to="/formation/about" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                  소개
                 </Link>
+                <Link to="/formation/privacy" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                  개인정보 처리방침
+                </Link>
+                <hr className="fmAppBar__menuLine" />
                 <button
                   type="button"
                   role="menuitem"
-                  className="fmAppBar__menuItem fmAppBar__menuItem--danger"
+                  className="fmAppBar__menuItem"
                   onClick={async () => {
-                    setOpen(false);
+                    close();
                     await logout();
                     nav("/formation/login", { replace: true, state: { stay: true } });
                   }}

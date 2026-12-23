@@ -1,57 +1,23 @@
 import React from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import FormationHeader from "./FormationHeader";
-import FormationAbout from "./FormationAbout";
+import LinkHint from "./LinkHint";
 import PersonalFormations from "./PersonalFormations";
-import TeamFormationsAll from "./TeamFormationsAll";
+import TeamFormations from "./TeamFormations";
 
-const TABS = [
-  ["list", "목록"],
-  ["about", "소개"],
-];
-
-/** 여기? 첫 화면: 목록(팀 대형 + 내 대형) · 소개 탭 */
+/** 첫 화면: 내 대형, 그 아래로 내가 속한 팀마다 한 구역 (앱의 클라우드 탭과 같다) */
 const FormationHome = () => {
-  const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "about" ? "about" : "list";
+  const [params] = useSearchParams();
+  // 예전에는 소개가 이 화면의 탭이었다
+  if (params.get("tab") === "about") return <Navigate to="/formation/about" replace />;
 
   return (
     <>
       <FormationHeader />
       <main className="fmHome">
-        <div className="fmHome__tabs" role="tablist" aria-label="보기">
-          {TABS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              className="fmHome__tab"
-              onClick={() => setParams(value === "list" ? {} : { tab: value }, { replace: true })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {tab === "about" ? (
-          <FormationAbout onStart={() => setParams({}, { replace: true })} />
-        ) : (
-          <>
-            <section className="fmHome__section" aria-labelledby="fm-home-teams">
-              <h2 id="fm-home-teams" className="fmHome__title">
-                팀 대형
-              </h2>
-              <TeamFormationsAll />
-            </section>
-            <section className="fmHome__section" aria-labelledby="fm-home-mine">
-              <h2 id="fm-home-mine" className="fmHome__title">
-                내 대형
-              </h2>
-              <PersonalFormations />
-            </section>
-          </>
-        )}
+        <LinkHint />
+        <PersonalFormations />
+        <TeamFormations />
       </main>
     </>
   );

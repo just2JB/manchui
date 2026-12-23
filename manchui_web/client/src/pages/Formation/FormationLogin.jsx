@@ -6,6 +6,7 @@ import { safeInternalPath } from "../../utils/safeInternalPath";
 import AppInstall from "./AppInstall";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
+import LegalLinks from "./LegalLinks";
 import LoginStage from "./LoginStage";
 import ProviderButton from "./ProviderButton";
 import { useSignInProviders } from "./useSignInProviders";
@@ -88,10 +89,9 @@ const FormationLogin = () => {
           ) : null}
 
           <AppInstall />
-          <p className="fmLegal">
+          <LegalLinks>
             <Link to="/formation/about">소개</Link>
-            <Link to="/formation/privacy">개인정보 처리방침</Link>
-          </p>
+          </LegalLinks>
         </div>
       </div>
     </main>

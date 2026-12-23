@@ -1,20 +1,20 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { IoMoonOutline, IoSunnyOutline } from "react-icons/io5";
-import { deleteAccount, goLink, unlinkAccount } from "../../api/formationSession";
 import { useAuth } from "../../context/AuthContext";
-import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { ClubThemeContext } from "../../hooks/useClubTheme";
 import UserAvatar from "../../components/UserAvatar/UserAvatar";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
+import { DOCS } from "./formationContact";
+import { useAccountActions } from "./useAccountActions";
 
 /** 대형 서비스 위쪽 줄: 이름 · 테마 · 내 계정 메뉴 */
 const FormationHeader = () => {
   const { user, sessionReady, logout } = useAuth();
   const theme = useContext(ClubThemeContext);
   const nav = useNavigate();
-  const modal = useManchuiModal();
+  const { link, unlink, remove } = useAccountActions();
   /** 대형 계정. 동아리방에 로그인해 둔 계정으로 쓰는 중이면 없다 */
   const account = user?.account;
   const [open, setOpen] = useState(false);
@@ -35,32 +35,11 @@ const FormationHeader = () => {
     };
   }, [open]);
 
-  const run = async (job, failText) => {
-    setOpen(false);
-    try {
-      await job();
-    } catch (error) {
-      await modal(error.response?.data?.message ?? failText);
-    }
+  /** 메뉴를 닫고 한다 */
+  const pick = (job) => () => {
+    close();
+    void job();
   };
-  const unlink = () =>
-    run(async () => {
-      const ok = await modal(
-        "동아리 계정 연동을 풀까요?\n동아리 팀 대형과 동아리 계정으로 만든 대형이 목록에서 빠져요.",
-        "confirm",
-      );
-      if (ok) await unlinkAccount();
-    }, "연동을 풀지 못했어요.");
-  const remove = () =>
-    run(async () => {
-      const ok = await modal(
-        "계정을 삭제할까요?\n내 대형과 음원이 모두 지워지고 되살릴 수 없어요.",
-        "confirm",
-      );
-      if (!ok) return;
-      await deleteAccount();
-      nav("/formation/login", { replace: true, state: { stay: true } });
-    }, "계정을 지우지 못했어요.");
 
   return (
     <header className="fmAppBar">
@@ -105,7 +84,7 @@ const FormationHeader = () => {
                     type="button"
                     role="menuitem"
                     className="fmAppBar__menuItem"
-                    onClick={() => void (account.linked ? unlink() : run(goLink, "연동을 시작하지 못했어요."))}
+                    onClick={pick(account.linked ? unlink : link)}
                   >
                     {account.linked ? "동아리 계정 연동 풀기" : "동아리 계정 연동하기"}
                   </button>
@@ -118,19 +97,20 @@ const FormationHeader = () => {
                 <Link to="/formation/about" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
                   소개
                 </Link>
-                <Link to="/formation/privacy" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
-                  개인정보 처리방침
-                </Link>
+                {Object.values(DOCS).map(({ to, label }) => (
+                  <Link key={to} to={to} role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                    {label}
+                  </Link>
+                ))}
                 <hr className="fmAppBar__menuLine" />
                 <button
                   type="button"
                   role="menuitem"
                   className="fmAppBar__menuItem"
-                  onClick={async () => {
-                    close();
+                  onClick={pick(async () => {
                     await logout();
                     nav("/formation/login", { replace: true, state: { stay: true } });
-                  }}
+                  })}
                 >
                   로그아웃
                 </button>
@@ -139,7 +119,7 @@ const FormationHeader = () => {
                     type="button"
                     role="menuitem"
                     className="fmAppBar__menuItem fmAppBar__menuItem--danger"
-                    onClick={() => void remove()}
+                    onClick={pick(remove)}
                   >
                     계정 삭제
                   </button>

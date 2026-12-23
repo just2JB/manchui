@@ -111,6 +111,8 @@ const router = createBrowserRouter([
       { path: "auth", lazy: page(() => import("./pages/Formation/FormationReturn")) },
       { path: "about", lazy: page(() => import("./pages/Formation/FormationIntro")) },
       { path: "privacy", lazy: page(() => import("./pages/Formation/FormationPrivacy")) },
+      { path: "terms", lazy: page(() => import("./pages/Formation/FormationTerms")) },
+      { path: "delete-account", lazy: page(() => import("./pages/Formation/FormationDeleteAccount")) },
       {
         element: <ProtectedRoute loginPath="/formation/login" />,
         children: [

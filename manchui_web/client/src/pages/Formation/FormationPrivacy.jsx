@@ -2,8 +2,7 @@ import React from "react";
 import LegalDocument from "../../components/LegalDocument/LegalDocument";
 import FormationHeader from "./FormationHeader";
 import { SERVICE_NAME } from "./formationBrand";
-
-const CONTACT_EMAIL = "jb040222@naver.com";
+import { CONTACT_EMAIL, DOCS } from "./formationContact";
 
 /** 서버(models · utils/formationAccounts.js)와 앱이 실제로 저장하는 것 기준. 저장하는 것이 바뀌면 여기도 고친다 */
 const SECTIONS = [
@@ -121,7 +120,7 @@ const SECTIONS = [
       {
         type: "list",
         items: [
-          { label: "앱", text: "홈의 클라우드 탭 › 계정 메뉴 › 계정 삭제" },
+          { label: "앱", text: "설정 › 계정 삭제" },
           { label: "웹", text: "오른쪽 위 내 계정 › 계정 삭제" },
           { label: "로그인할 수 없을 때", text: `로그인에 쓰던 이메일을 적어 ${CONTACT_EMAIL}으로 보내 주세요. 본인인지 확인하고 지웁니다.` },
         ],
@@ -217,6 +216,7 @@ const FormationPrivacy = () => (
         { title: "언제든 계정 삭제", text: "앱과 웹에서 바로 계정과 내 대형을 지울 수 있어요." },
       ]}
       sections={SECTIONS}
+      otherDoc={DOCS.terms}
     />
   </>
 );

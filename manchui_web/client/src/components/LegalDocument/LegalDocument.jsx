@@ -59,7 +59,7 @@ function Block({ block }) {
   return <p className="legalDoc__p">{block.text}</p>;
 }
 
-/** brand: 맨 위에 적는 이름, home: 맨 아래 돌아가는 링크 (대형 서비스는 자기 것을 준다) */
+/** brand: 맨 위에 적는 이름, home: 맨 아래 돌아가는 링크 (대형 서비스는 자기 것을 준다), action: 소개 글 아래 버튼 */
 export default function LegalDocument({
   brand = "MANCHUI 만취",
   home = { to: "/", label: "메인으로" },
@@ -67,6 +67,7 @@ export default function LegalDocument({
   effectiveDate,
   previousDate,
   intro,
+  action,
   summary = [],
   sections,
   otherDoc,
@@ -76,11 +77,14 @@ export default function LegalDocument({
       <header className="legalDoc__head">
         <p className="legalDoc__brand">{brand}</p>
         <h1 className="legalDoc__title">{title}</h1>
-        <p className="legalDoc__date">
-          시행일 {effectiveDate}
-          {previousDate ? <span> · 이전 버전 {previousDate}</span> : null}
-        </p>
+        {effectiveDate ? (
+          <p className="legalDoc__date">
+            시행일 {effectiveDate}
+            {previousDate ? <span> · 이전 버전 {previousDate}</span> : null}
+          </p>
+        ) : null}
         {intro ? <p className="legalDoc__intro">{intro}</p> : null}
+        {action}
       </header>
 
       {summary.length > 0 ? (

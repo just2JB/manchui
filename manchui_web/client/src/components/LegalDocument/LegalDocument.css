@@ -45,6 +45,31 @@
   color: var(--legal-text);
 }
 
+.legalDoc .legalDoc__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--text-primary);
+  color: var(--background-dark);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.legalDoc .legalDoc__action:hover {
+  opacity: 0.88;
+}
+.legalDoc .legalDoc__action--danger {
+  background: #dc2626;
+  color: #fff;
+}
+
 /* 한눈에 보기 */
 .legalDoc__summary {
   margin-bottom: 48px;

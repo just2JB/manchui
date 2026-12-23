@@ -163,7 +163,7 @@ export function setFormationSession(session) {
   formationSession = session;
 }
 const usesFormationSession = (url) =>
-  Boolean(formationSession?.isActive()) && /^\/api\/(choreography|assets|formation-auth|formation-moderation)\//.test(url);
+  Boolean(formationSession?.isActive()) && /^\/api\/(choreography|assets|formation-auth)\//.test(url);
 
 apiClient.interceptors.request.use(async (config) => {
   if (formationShareKey && /^\/api\/(choreography|assets)\//.test(config.url ?? "")) {

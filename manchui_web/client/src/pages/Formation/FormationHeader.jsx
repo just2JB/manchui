@@ -53,7 +53,7 @@ const FormationHeader = () => {
   const remove = () =>
     run(async () => {
       const ok = await modal(
-        "계정을 삭제할까요?\n이 계정으로 만든 내 대형과 음원, 남긴 댓글이 모두 지워지고 되살릴 수 없어요. 연동한 동아리 계정은 그대로 있어요.",
+        "계정을 삭제할까요?\n이 계정으로 만든 내 대형과 음원이 모두 지워지고 되살릴 수 없어요. 연동한 동아리 계정은 그대로 있어요.",
         "confirm",
       );
       if (!ok) return;
@@ -109,9 +109,6 @@ const FormationHeader = () => {
                 )}
                 <Link to="/formation/trash" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
                   휴지통
-                </Link>
-                <Link to="/formation/blocks" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
-                  차단한 사람
                 </Link>
                 <button
                   type="button"

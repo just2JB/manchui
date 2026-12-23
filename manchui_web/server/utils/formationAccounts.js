@@ -1,9 +1,6 @@
 const FormationAccount = require("../models/FormationAccount");
 const User = require("../models/User");
 const Choreography = require("../models/Choreography");
-const FormationBlock = require("../models/FormationBlock");
-const FormationComment = require("../models/FormationComment");
-const FormationReport = require("../models/FormationReport");
 const { providers } = require("../services/socialLogin");
 const { revokeAllRefreshTokens } = require("./tokens");
 const { deleteUserChoreographies } = require("./teamAssets");
@@ -69,14 +66,11 @@ async function linkAccounts(accountId, userId) {
 
 const unlinkWhere = (filter) => FormationAccount.updateOne(filter, { $unset: { manchuiUserId: 1 } });
 
-/** 대형 앱 계정 탈퇴: 올린 개인 대형과 음원, 남긴 댓글(신고된 내용 포함), 차단 목록까지 지운다. 연동한 만취 계정과 팀 대형은 그대로 둔다 */
+/** 대형 앱 계정 탈퇴: 올린 개인 대형과 음원까지 지운다. 연동한 만취 계정과 팀 대형은 그대로 둔다 */
 async function deleteAccount(accountId) {
   const account = await FormationAccount.findById(accountId).select("+appleRefreshToken");
   if (!account) return;
   await deleteUserChoreographies(account._id);
-  await FormationComment.deleteMany({ createdBy: account._id });
-  await FormationReport.deleteMany({ authorId: account._id });
-  await FormationBlock.deleteMany({ $or: [{ by: account._id }, { who: account._id }] });
   await revokeAllRefreshTokens(account._id);
   await account.deleteOne();
   for (const name of providersOf(account)) {

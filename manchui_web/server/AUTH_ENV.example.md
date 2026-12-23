@@ -36,9 +36,6 @@ FORMATION_APPLE_PRIVATE_KEY=
 # 선택: 개발용. 로그인한 뒤 돌아갈 수 있는 주소를 더한다 (쉼표로 구분). 운영 서버에는 넣지 않는다
 # FORMATION_APP_RETURN_URLS=exp://192.168.0.10:8081/--/auth,http://localhost:8081/auth
 
-# 대형 댓글 신고를 받을 운영자 메일. 비어 있으면 신고는 저장되지만 메일이 가지 않고 서버 로그에만 남는다
-FORMATION_REPORT_EMAIL=
-
 # Optional: cookie domain when frontend/API share parent domain (e.g. .example.com)
 # COOKIE_DOMAIN=.example.com
 # COOKIE_SAME_SITE=none

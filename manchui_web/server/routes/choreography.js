@@ -10,7 +10,6 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Choreography = require("../models/Choreography");
 const ChoreographyBackup = require("../models/ChoreographyBackup");
-const FormationComment = require("../models/FormationComment");
 const Team = require("../models/Team");
 const Asset = require("../models/Asset");
 const User = require("../models/User");
@@ -18,21 +17,14 @@ const FormationAccount = require("../models/FormationAccount");
 const storage = require("../services/storage");
 const { choreographyAccess } = require("../utils/choreographyAccess");
 const requireFormationAuth = require("../middleware/requireFormationAuth");
-const { isSelf } = require("../utils/formationActor");
 const { isTeamLeader } = require("../utils/teamRoles");
-const { reportLimiter } = require("../middleware/rateLimits");
-const { hasBadWords } = require("../utils/badWords");
-const { authorMap } = require("../utils/formationAuthors");
-const { visibleTo, isMuted, block, reportComment } = require("../utils/formationModeration");
 const { removeChoreography, deleteChoreographyAudio, sweepUnusedAssets } = require("../utils/teamAssets");
-const { LEFT_MEMBER } = require("../utils/userCleanup");
 const {
   EDIT_POLICIES,
   editPolicyOf,
   canEditChoreography,
   isTeamMember,
   cleanChoreographyPayload,
-  cleanMultiline,
 } = require("../utils/choreography");
 
 const router = express.Router();
@@ -45,10 +37,6 @@ const AUTO_BACKUP_INTERVAL_MS = 10 * 60 * 1000;
 const AUTO_BACKUP_KEEP = 10;
 const MANUAL_BACKUP_MAX = 50;
 const BACKUP_LABEL_MAX = 40;
-
-/* 대형 메모: 팀원 누구나. 지우기는 쓴 사람이나 편집 권한자 */
-const COMMENT_TEXT_MAX = 500;
-const COMMENT_MAX_PER_CHOREO = 2000;
 
 function snapshotOf(doc) {
   return {
@@ -754,138 +742,6 @@ router.delete("/:id", requireFormationAuth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "삭제하지 못했어요." });
-  }
-});
-
-/* ───────── 대형 댓글 ───────── */
-function serializeComment(c, authors, actor, canEdit) {
-  const mine = isSelf(actor, c.createdBy);
-  const author = authors.get(String(c.createdBy));
-  return {
-    _id: String(c._id),
-    formationId: c.formationId,
-    text: c.text,
-    createdAt: c.createdAt,
-    authorId: String(c.createdBy),
-    authorName: author ? author.name : LEFT_MEMBER,
-    authorAvatarVersion: author?.avatarVersion ?? null,
-    mine,
-    canDelete: mine || canEdit,
-  };
-}
-
-router.get("/:id/comments", requireFormationAuth, async (req, res) => {
-  try {
-    const loaded = await loadChoreographyForMember(req, res);
-    if (!loaded) return;
-    const { choreo, canEdit } = loaded;
-    const all = await FormationComment.find({ choreographyId: choreo._id }).sort({ createdAt: 1 }).lean();
-    const comments = await visibleTo(req.actor, all);
-    const names = await authorMap(comments.map((c) => c.createdBy));
-
-    res.json({ comments: comments.map((c) => serializeComment(c, names, req.actor, canEdit)) });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "댓글을 불러오지 못했어요." });
-  }
-});
-
-router.post("/:id/comments", requireFormationAuth, async (req, res) => {
-  try {
-    const loaded = await loadChoreographyForMember(req, res);
-    if (!loaded) return;
-    const { choreo, team, canEdit } = loaded;
-    const formationId = String(req.body?.formationId ?? "");
-    if (!(choreo.formations || []).some((f) => f?.id === formationId)) {
-      return res.status(404).json({ message: "대형을 찾을 수 없어요. 저장된 뒤에 다시 남겨 주세요." });
-    }
-    const text = cleanMultiline(req.body?.text, COMMENT_TEXT_MAX);
-    if (!text) return res.status(400).json({ message: "내용을 적어 주세요." });
-    if (hasBadWords(text)) {
-      return res.status(400).json({ message: "댓글에 쓸 수 없는 표현이 있어요. 고쳐서 다시 남겨 주세요." });
-    }
-    if (await isMuted(req.actor, choreo.ownerId)) {
-      return res.status(403).json({ message: "이 대형에는 댓글을 남길 수 없어요." });
-    }
-    const count = await FormationComment.countDocuments({ choreographyId: choreo._id });
-    if (count >= COMMENT_MAX_PER_CHOREO) {
-      return res.status(400).json({ message: "댓글이 너무 많아요. 안 쓰는 댓글을 지워 주세요." });
-    }
-    const comment = await FormationComment.create({
-      choreographyId: choreo._id,
-      teamId: choreo.teamId,
-      formationId,
-      text,
-      createdBy: req.actor.authorId,
-    });
-    const names = await authorMap([req.actor.authorId]);
-    res
-      .status(201)
-      .json({ comment: serializeComment(comment.toObject(), names, req.actor, canEdit) });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "댓글을 남기지 못했어요." });
-  }
-});
-
-router.delete("/:id/comments/:commentId", requireFormationAuth, async (req, res) => {
-  try {
-    const loaded = await loadChoreographyForMember(req, res);
-    if (!loaded) return;
-    const { choreo, team, canEdit } = loaded;
-    if (!isValidId(req.params.commentId)) return res.status(404).json({ message: "댓글을 찾을 수 없어요." });
-    const comment = await FormationComment.findOne({ _id: req.params.commentId, choreographyId: choreo._id });
-    if (!comment) return res.status(404).json({ message: "댓글을 찾을 수 없어요." });
-    if (!isSelf(req.actor, comment.createdBy) && !canEdit) {
-      return res.status(403).json({ message: "내가 쓴 댓글만 지울 수 있어요." });
-    }
-    await comment.deleteOne();
-    res.json({ message: "지웠어요." });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "댓글을 지우지 못했어요." });
-  }
-});
-
-/** 신고 · 차단할 댓글. 볼 수 있는 대형에 있고 남이 쓴 것만. 아니면 답하고 null */
-async function loadOthersComment(req, res) {
-  const loaded = await loadChoreographyForMember(req, res);
-  if (!loaded) return null;
-  const { commentId } = req.params;
-  const comment =
-    isValidId(commentId) && (await FormationComment.findOne({ _id: commentId, choreographyId: loaded.choreo._id }).lean());
-  if (!comment) {
-    res.status(404).json({ message: "댓글을 찾을 수 없어요." });
-    return null;
-  }
-  if (isSelf(req.actor, comment.createdBy)) {
-    res.status(400).json({ message: "내가 쓴 댓글이에요." });
-    return null;
-  }
-  return comment;
-}
-
-router.post("/:id/comments/:commentId/report", requireFormationAuth, reportLimiter, async (req, res) => {
-  try {
-    const comment = await loadOthersComment(req, res);
-    if (!comment) return;
-    await reportComment(req.actor, comment);
-    res.json({ message: "신고했어요. 이 댓글은 더 이상 보이지 않아요." });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "신고하지 못했어요." });
-  }
-});
-
-router.post("/:id/comments/:commentId/block", requireFormationAuth, async (req, res) => {
-  try {
-    const comment = await loadOthersComment(req, res);
-    if (!comment) return;
-    await block(req.actor.authorId, comment.createdBy);
-    res.json({ message: "차단했어요. 이 사람이 쓴 댓글은 더 이상 보이지 않아요." });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "차단하지 못했어요." });
   }
 });
 

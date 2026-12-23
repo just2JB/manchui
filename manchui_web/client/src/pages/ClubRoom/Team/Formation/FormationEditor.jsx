@@ -45,7 +45,6 @@ import VolumeControl from "./VolumeControl";
 import { OptionCard, OptionSheet, OptionTile, OptionTiles } from "./OptionTiles";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useFormationTeam } from "./useFormationTeam";
-import { useFormationComments } from "./useFormationComments";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import useEditorHistory from "./useEditorHistory";
@@ -489,7 +488,6 @@ const FormationEditor = () => {
     (last) => flushSaves(() => savePromiseRef.current, () => saveNow(last ?? latestRef.current.doc)),
     [saveNow],
   );
-  const comments = useFormationComments(choreoId, { enabled: loadState === "ready", flushSave });
   const needsFlush = useCallback(
     () => hasUnsaved({ ...latestRef.current, savedDoc: savedDocRef.current, saving: Boolean(savePromiseRef.current) }),
     [],
@@ -1140,17 +1138,13 @@ const FormationEditor = () => {
   const formationCount = doc?.formations.length ?? 0;
   const currentIndex = Math.min(view.index, Math.max(0, formationCount - 1));
   const currentFormation = doc?.formations[currentIndex];
-  // 대형 메모: 대형마다 하나, 편집 권한자가 쓴다. 댓글: 볼 수 있는 사람은 누구나 (타임라인 점 표시용 개수)
+  // 대형 메모: 대형마다 하나, 편집 권한자가 쓴다 (타임라인 점 표시용 개수)
   const commentCounts = useMemo(() => {
     const map = new Map();
-    for (const f of doc?.formations ?? []) {
-      const n = (f.note?.trim() ? 1 : 0) + (comments.byFormation.get(f.id)?.length ?? 0);
-      if (n) map.set(f.id, n);
-    }
+    for (const f of doc?.formations ?? []) if (f.note?.trim()) map.set(f.id, 1);
     return map;
-  }, [doc?.formations, comments.byFormation]);
+  }, [doc?.formations]);
   const currentNote = doc?.formations[currentIndex]?.note?.trim() ?? "";
-  const hasMemo = commentCounts.has(currentFormation?.id);
   const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor.id) ?? -1) : -1;
   const openMemo = (e, drop = false) => {
     if (!currentFormation) return;
@@ -2120,7 +2114,6 @@ const FormationEditor = () => {
             formation={commentFormation}
             index={commentIndex}
             canEdit={canEdit}
-            comments={comments}
             onSave={(text) => commit(setNote(doc, commentIndex, text))}
             anchor={commentFor?.anchor ?? null}
             drop={Boolean(commentFor?.drop)}
@@ -2220,16 +2213,17 @@ const FormationEditor = () => {
                 </span>
                 <strong key={nowLabel} className="fmPlayer__nameText">{nowLabel}</strong>
                 {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
-                <button
-                  type="button"
-                  className="fmPlayer__memo fmCmtBtn"
-                  onClick={(e) => openMemo(e)}
-                  aria-label={hasMemo ? "메모 · 댓글 있음" : "메모 · 댓글"}
-                  title="메모 · 댓글"
-                >
-                  <IoChatbubbleOutline aria-hidden />
-                  {hasMemo ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-                </button>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="fmPlayer__memo fmCmtBtn"
+                    onClick={(e) => openMemo(e)}
+                    aria-label={currentNote ? "메모 고치기" : "메모 쓰기"}
+                    title="메모"
+                  >
+                    <IoChatbubbleOutline aria-hidden />
+                  </button>
+                ) : null}
               </div>
             ) : null}
             {/* 지금 대형 메모: 재생 중에도 무대 위에 띄워 둔다 */}
@@ -2684,15 +2678,17 @@ const FormationEditor = () => {
               <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
                 <IoResizeOutline aria-hidden /> 무대 설정
               </button>
-              <button
-                type="button"
-                className="fmActions__btn fmCmtBtn fmActions__memo"
-                onClick={(e) => openMemo(e)}
-                aria-label={hasMemo ? "메모 · 댓글 있음" : "메모 · 댓글"}
-              >
-                <IoChatbubbleOutline aria-hidden /> 메모 · 댓글
-                {hasMemo ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
-              </button>
+              {canEdit || currentNote ? (
+                <button
+                  type="button"
+                  className="fmActions__btn fmCmtBtn fmActions__memo"
+                  onClick={(e) => openMemo(e)}
+                  aria-label={currentNote ? "메모 있음" : "메모"}
+                >
+                  <IoChatbubbleOutline aria-hidden /> 메모
+                  {currentNote ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
+                </button>
+              ) : null}
               <span className="fmActions__break" aria-hidden="true" />
               <div className="fmActions__zoom" ref={setZoomSlot} />
             </div>
@@ -2839,7 +2835,6 @@ const FormationEditor = () => {
           formation={commentFormation}
           index={commentIndex}
           canEdit={canEdit}
-          comments={comments}
           onSave={(text) => commit(setNote(doc, commentIndex, text))}
           anchor={commentFor?.anchor ?? null}
           drop={Boolean(commentFor?.drop)}

@@ -273,10 +273,6 @@
   color: var(--club-text);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
-/* 댓글 창(시트 980) 안에서도 연다 */
-.fmStageMenu {
-  z-index: 985;
-}
 .fmMenu__title {
   margin: 2px 8px 6px;
   font-size: 0.75rem;

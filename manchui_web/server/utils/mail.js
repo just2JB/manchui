@@ -183,13 +183,6 @@ async function sendViaSmtp({ to, subject, text, html, logoAttachment }) {
   });
 }
 
-/** 메일 하나 보내기. 메일 설정이 없으면 오류 */
-async function sendMail(mail) {
-  const provider = getMailProvider();
-  if (!provider) throw buildMailNotConfiguredError();
-  return provider === "resend" ? sendViaResend(mail) : sendViaSmtp(mail);
-}
-
 async function sendSignupVerificationEmail(email, code, expiresMinutes = 10) {
   const logoAttachment = getEmailLogoAttachment();
   const hasLogo = Boolean(logoAttachment);
@@ -270,7 +263,6 @@ module.exports = {
   isResendConfigured,
   getMailProvider,
   logMailStartupStatus,
-  sendMail,
   sendSignupVerificationEmail,
   formatMailError,
 };

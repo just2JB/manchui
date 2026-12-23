@@ -41,6 +41,9 @@ export function readFlipped() {
   }
 }
 
+/** 좌우 반전 (재생 모드) */
+export const readMirrored = () => readChoice(MIRROR_STORAGE_KEY, [0, 1], 0) === 1;
+
 export function readRate() {
   try {
     const raw = window.localStorage.getItem(RATE_STORAGE_KEY);

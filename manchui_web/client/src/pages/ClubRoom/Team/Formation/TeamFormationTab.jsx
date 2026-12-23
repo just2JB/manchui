@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   IoAdd,
   IoCopyOutline,
@@ -10,12 +10,7 @@ import {
   IoPlay,
   IoTrashOutline,
 } from "react-icons/io5";
-import {
-  copyChoreography,
-  createChoreography,
-  deleteChoreography,
-  fetchTeamChoreographies,
-} from "../../../../api/choreographyApi";
+import { createChoreography, fetchTeamChoreographies } from "../../../../api/choreographyApi";
 import StageMenu from "./StageMenu";
 import FormationCard, { CardSkeletons } from "./FormationCard";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
@@ -23,6 +18,8 @@ import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import { TITLE_MAX, createInitialDoc, uniqueTitle } from "./formationModel";
 import { parseShareFile } from "./formationShare";
+import { copyTitle, useChoreoActions } from "./list/useChoreoActions";
+import { usePrefetchEditor } from "./list/usePrefetch";
 import "./Formation.css";
 
 /** 꾹 누르기로 메뉴를 여는 시간 · 손가락이 이만큼 움직이면 취소 (px) */
@@ -37,8 +34,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
   const openEditor = (id, query = "", extraState = {}) =>
     nav(`/formation/team/${teamId}/${id}${query}`, { state: { back: backTo, ...extraState } });
   const modal = useManchuiModal();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(null); // "create" | 복사·삭제 중인 안무 id
+  const { busy, create, copy, remove } = useChoreoActions();
   const [cardMenu, setCardMenu] = useState(null); // { item, x, y } 우클릭 · 꾹 누르기
   const pressRef = useRef(null); // { timer, x, y }
   const suppressClickRef = useRef(false); // 꾹 눌러 메뉴를 연 뒤 따라오는 클릭은 무시
@@ -54,41 +50,32 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
   });
   const list = query.data?.choreographies ?? [];
   const canEdit = Boolean(query.data?.canEdit);
+  usePrefetchEditor();
 
   // 누르면 바로 만들고 편집기로. 이름은 편집기 맨 위에서 바로 고칠 수 있게 골라 둔다
-  const handleCreate = async () => {
-    if (busy) return;
-    setBusy("create");
-    try {
-      const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
-      const created = await createChoreography(teamId, createInitialDoc(uniqueTitle("새 대형", list), people));
-      void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      openEditor(created._id, "?mode=edit", { isNew: true });
-    } catch (error) {
-      await modal(error.response?.data?.message ?? "대형을 만들지 못했어요.");
-    } finally {
-      setBusy(null);
-    }
+  const handleCreate = () => {
+    const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
+    const make = () => createChoreography(teamId, createInitialDoc(uniqueTitle("새 대형", list), people));
+    return create("create", make, (made) => openEditor(made._id, "?mode=edit", { isNew: true }));
   };
 
   // 다른 팀에서 내보낸 데이터 파일로 새 안무 만들기
   const fileRef = useRef(null);
   const handleImport = async (file) => {
-    if (!file || busy) return;
-    setBusy("import");
+    if (!file) return;
+    let source;
     try {
-      const source = parseShareFile(await file.text());
-      const created = await createChoreography(teamId, {
-        ...source,
-        title: uniqueTitle(source.title.slice(0, TITLE_MAX), list),
-      });
-      void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-      openEditor(created._id, "?mode=edit");
+      source = parseShareFile(await file.text());
     } catch (error) {
-      await modal(error.response?.data?.message ?? error.message ?? "파일을 가져오지 못했어요.");
-    } finally {
-      setBusy(null);
+      await modal(error.message);
+      return;
     }
+    const title = uniqueTitle(source.title.slice(0, TITLE_MAX), list);
+    await create(
+      "import",
+      () => createChoreography(teamId, { ...source, title }),
+      (made) => openEditor(made._id, "?mode=edit"),
+    );
   };
   const fileInput = canEdit ? (
     <input
@@ -105,52 +92,11 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
   ) : null;
   const importing = busy === "import";
 
-  // 안무 통째로 복사 (인원 · 대형 · 동선 · 음원 연결까지)
-  const handleCopy = async (item) => {
-    if (busy) return;
-    setBusy(item._id);
-    try {
-      await copyChoreography(item._id, {
-        teamId,
-        title: uniqueTitle(`${item.title} 복사본`.slice(0, TITLE_MAX), list),
-      });
-      await queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-    } catch (error) {
-      await modal(error.response?.data?.message ?? "대형을 복사하지 못했어요.");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  // 내 대형(개인)으로 복사: 원본은 그대로, 음원까지 한 벌
-  const handleCopyToPersonal = async (item) => {
-    if (busy) return;
-    setBusy(item._id);
-    try {
-      await copyChoreography(item._id);
-      void queryClient.invalidateQueries({ queryKey: ["choreography", "personal"] });
-      await modal(`'${item.title}'을(를) 내 대형으로 복사했어요.`);
-    } catch (error) {
-      await modal(error.response?.data?.message ?? "내 대형으로 복사하지 못했어요.");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleDelete = async (item) => {
-    if (busy) return;
-    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?`, "confirm");
-    if (!ok) return;
-    setBusy(item._id);
-    try {
-      await deleteChoreography(item._id);
-      await queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-    } catch (error) {
-      await modal(error.response?.data?.message ?? "대형을 지우지 못했어요.");
-    } finally {
-      setBusy(null);
-    }
-  };
+  const handleCopyToPersonal = (item) =>
+    copy(item, {}, {
+      doneText: `'${item.title}'을(를) 내 대형으로 복사했어요.`,
+      failText: "내 대형으로 복사하지 못했어요.",
+    });
 
   /* 카드 우클릭 · 꾹 누르기 → 메뉴 */
   const cancelPress = () => {
@@ -320,7 +266,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
                     icon: <IoCopyOutline aria-hidden />,
                     label: "복사",
                     disabled: busy != null,
-                    onClick: () => void handleCopy(cardMenu.item),
+                    onClick: () => void copy(cardMenu.item, { teamId, title: copyTitle(cardMenu.item, list) }),
                   },
                   {
                     key: "delete",
@@ -328,7 +274,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
                     label: "삭제",
                     danger: true,
                     disabled: busy != null,
-                    onClick: () => void handleDelete(cardMenu.item),
+                    onClick: () => void remove(cardMenu.item),
                   },
                 ]
               : []),

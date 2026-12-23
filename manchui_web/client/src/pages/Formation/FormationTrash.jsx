@@ -4,10 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { IoArrowBack, IoTrashOutline } from "react-icons/io5";
 import { fetchTrash, purgeChoreography, restoreChoreography, setTrashDays } from "../../api/choreographyApi";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { refreshLists } from "../../queries/choreoQueries";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import FormationHeader from "./FormationHeader";
 import HomeSection from "./HomeSection";
-import { myTeamsKey } from "./useMyTeams";
 import "../ClubRoom/Team/Formation/Formation.css";
 
 const trashKey = ["formation", "trash"];
@@ -113,18 +113,12 @@ const FormationTrash = () => {
     }
   };
 
-  const refreshLists = () => {
-    void queryClient.invalidateQueries({ queryKey: myTeamsKey });
-    void queryClient.invalidateQueries({ queryKey: ["choreography"] });
-    void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.at(-1) === "choreographies" });
-  };
-
   const onRestore = (item) =>
     run(
       item._id,
       async () => {
         await restoreChoreography(item._id);
-        refreshLists();
+        void refreshLists(queryClient);
       },
       "되살리지 못했어요.",
     );

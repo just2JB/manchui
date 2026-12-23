@@ -563,7 +563,8 @@ router.put("/:id/share", requireFormationAuth, async (req, res) => {
     }
     const enabled = Boolean(req.body?.enabled);
     choreo.shareKey = enabled ? choreo.shareKey || crypto.randomBytes(12).toString("base64url") : null;
-    await choreo.save();
+    // 대형을 고친 것이 아니라서, 목록 순서(최근에 고친 순)가 바뀌지 않게 한다
+    await choreo.save({ timestamps: false });
     res.json({ shareKey: choreo.shareKey, shareUrl: shareUrlOf(choreo) });
   } catch (err) {
     console.error(err);

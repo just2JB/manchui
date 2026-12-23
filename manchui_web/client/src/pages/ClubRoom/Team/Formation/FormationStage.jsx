@@ -1,21 +1,11 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoAdd, IoContractOutline, IoRemove, IoScanOutline } from "react-icons/io5";
 import { MarkGlyph } from "./MarkBar";
 import { placePanel } from "./placePanel";
-import {
-  DANCER_RADIUS,
-  cubicPoint,
-  curveAnchors,
-  curveControls,
-  distanceMarks,
-  gridXs,
-  gridYs,
-  isTwoPointCurve,
-  markObject,
-  stageOutline,
-  stageShape,
-} from "./formationModel";
+import { DANCER_RADIUS, cubicPoint, curveAnchors, curveControls, isTwoPointCurve, markObject } from "./formationModel";
+import StageFloor from "./stage/StageFloor";
+import { stageLayout } from "./stage/stageLayout";
 
 /**
  * 무대 (SVG, 단위 m). 관객은 아래쪽.
@@ -31,11 +21,8 @@ import {
  * - 터치 두 손가락: 이동 + 핀치 확대·축소
  * - 마우스 휠 버튼 누른 채 끌기: 이동
  *
- * flipped: 관객을 위쪽에 두고 본다 (무대를 180° 돌린 화면). 저장 좌표는 그대로이고
- * 그릴 때와 누른 점을 읽을 때만 뒤집는다.
+ * flipped · mirrored: 관객을 위쪽에 두고 보기 · 좌우 반전 (stage/stageLayout.js)
  */
-const PAD = 0.8;
-const AUDIENCE_GAP = 1;
 const DRAG_THRESHOLD_PX = 4;
 /** 댄서를 이만큼 누르고 있으면 메뉴 (이름·색·빼기) */
 const LONG_PRESS_MS = 500;
@@ -178,36 +165,11 @@ const FormationStage = ({
   const [marquee, setMarquee] = useState(null);
   // 꾹 눌러 영역 고르기가 준비된 자리 (표시용)
   const [armedAt, setArmedAt] = useState(null);
-  // 거리 숫자: 올리면(호버) 그 선을 강조, 누르면 고정 { axis: "x" | "y", at }
-  const [distHover, setDistHover] = useState(null);
-  const [distPin, setDistPin] = useState(null);
 
   const { width, depth } = stage;
-  // 무대 아래 공간(앞·뒤·좌·우) · 돌출 무대까지 감싼 범위. 무대 왼쪽 뒤가 (0, 0)이라 음수일 수 있다
-  const shape = stageShape(stage);
-  const bounds = shape.bounds;
-  const spanX = bounds.x1 - bounds.x0;
-  const spanY = bounds.y1 - bounds.y0;
-  // 관객 쪽 여백은 관객이 있는 쪽(아래, 뒤집으면 위)에 둔다
-  const base = {
-    x: bounds.x0 - PAD,
-    y: bounds.y0 - (flipped ? AUDIENCE_GAP : PAD),
-    w: spanX + PAD * 2,
-    h: spanY + PAD + AUDIENCE_GAP,
-  };
-  const flipX = bounds.x0 + bounds.x1;
-  const flipY = bounds.y0 + bounds.y1;
-  /** 저장 좌표 ↔ 화면 좌표 (뒤집기 · 거울은 자기 자신이 역함수). 거울 = 좌우만 한 번 더 뒤집기 */
-  const toView = (p) => {
-    if (!flipped && !mirrored) return p;
-    const x = flipped ? flipX - p.x : p.x;
-    return { x: mirrored ? flipX - x : x, y: flipped ? flipY - p.y : p.y };
-  };
-  /** 저장 좌표 사각형 → 화면 사각형 */
-  const rectView = (x, y, w, h) => {
-    const r = flipped ? { x: flipX - x - w, y: flipY - y - h, w, h } : { x, y, w, h };
-    return mirrored ? { ...r, x: flipX - r.x - w } : r;
-  };
+  const layout = useMemo(() => stageLayout(stage, flipped, mirrored), [stage, flipped, mirrored]);
+  const { base, toView, viewDir } = layout;
+  const { bounds } = layout.shape;
   const baseCenter = { x: base.x + base.w / 2, y: base.y + base.h / 2 };
 
   // 보이는 영역: 가운데 좌표 + 배율. 무대 크기가 바뀌면 처음 화면으로
@@ -233,18 +195,6 @@ const FormationStage = ({
 
   const fallback = { x: width / 2, y: depth / 2 };
   const positionOf = (id) => positions[id] ?? fallback;
-  /** 저장 좌표 방향(0 = 관객 쪽) → 화면 방향 단위 벡터 */
-  const viewDir = (deg) => {
-    const a = ((deg || 0) * Math.PI) / 180;
-    let x = Math.sin(a);
-    let y = Math.cos(a);
-    if (flipped) {
-      x = -x;
-      y = -y;
-    }
-    if (mirrored) x = -x;
-    return { x, y };
-  };
   const ringDragRef = useRef(null);
   // 방향 원을 잡고 있는 손가락 · 마우스 자리 (가운데에서 선을 이어 잡힌 걸 보여 준다)
   const [ringTouch, setRingTouch] = useState(null);
@@ -713,105 +663,6 @@ const FormationStage = ({
     onSelectionChange(next);
   };
 
-  // 격자는 본무대에만 (무대 설정의 한 칸, 가운데 · 앞 가장자리에서 시작)
-  const gridLines = [];
-  for (const x of gridXs(stage, 0, width)) {
-    const a = toView({ x, y: 0 });
-    const b = toView({ x, y: depth });
-    gridLines.push(<line key={`gx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
-  }
-  for (const y of gridYs(stage, 0, depth)) {
-    const a = toView({ x: 0, y });
-    const b = toView({ x: width, y });
-    gridLines.push(<line key={`gy${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
-  }
-  // 무대 바닥: 본무대 + 돌출 무대를 한 덩어리로 (사이에 선이 안 생기게)
-  const t = shape.thrust;
-  // 돌출 무대 격자: 본무대와 같은 칸에 맞춘다
-  if (t) {
-    for (const x of gridXs(stage, t.x, t.x + t.width)) {
-      const a = toView({ x, y: depth });
-      const b = toView({ x, y: depth + t.depth });
-      gridLines.push(<line key={`tx${x}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
-    }
-    for (const y of gridYs(stage, depth, depth + t.depth)) {
-      const a = toView({ x: t.x, y });
-      const b = toView({ x: t.x + t.width, y });
-      gridLines.push(<line key={`ty${y}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="fmStage__grid" />);
-    }
-  }
-  const outline = stageOutline(shape)
-    .map(toView)
-    .map((p) => `${p.x},${p.y}`)
-    .join(" ");
-  const f = shape.floor;
-  const frontRect = f ? rectView(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0) : null;
-  // "무대 아래" 글씨: 가장 넓은 쪽 바닥 띠 가운데
-  const floorLabel = (() => {
-    if (!f) return null;
-    // 돌출 무대가 앞쪽 가운데를 가리면 앞쪽 글씨는 왼쪽 빈 곳으로 비킨다
-    const frontX = t ? (f.x0 + t.x) / 2 : width / 2;
-    const bands = [
-      { size: shape.front, p: { x: frontX, y: depth + shape.front / 2 } },
-      { size: shape.back, p: { x: width / 2, y: -shape.back / 2 } },
-      { size: shape.left, p: { x: -shape.left / 2, y: depth / 2 }, vertical: true },
-      { size: shape.right, p: { x: width + shape.right / 2, y: depth / 2 }, vertical: true },
-    ].sort((a, b) => b.size - a.size);
-    const band = bands[0];
-    if (band.size < 0.6) return null;
-    return { ...toView(band.p), vertical: band.vertical };
-  })();
-  // 거리 표기 (본무대 가장자리에 붙여서, 무대 아래 공간은 무시)
-  //  세로선: 무대 앞에 센터 0 에서 2칸마다 · 가로선: 무대 왼쪽에 앞에서부터 2칸마다
-  const distActive = distPin ?? distHover;
-  const distMark = (key, axis, at, label, tickA, tickB, textAt) => {
-    const a = toView(tickA);
-    const b = toView(tickB);
-    const t = toView(textAt);
-    const on = distActive?.axis === axis && distActive.at === at;
-    const pinned = distPin?.axis === axis && distPin.at === at;
-    return (
-      <g
-        key={key}
-        className={`fmStage__dist${on ? " fmStage__dist--on" : ""}${pinned ? " fmStage__dist--pinned" : ""}`}
-        aria-pressed={pinned}
-        onPointerEnter={(e) => e.pointerType === "mouse" && setDistHover({ axis, at })}
-        onPointerLeave={() => setDistHover(null)}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          setDistPin(pinned ? null : { axis, at });
-        }}
-      >
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-        <circle cx={t.x} cy={t.y} r={0.2} className="fmStage__distHit" />
-        <text x={t.x} y={t.y}>
-          {label}
-        </text>
-      </g>
-    );
-  };
-  // 돌출 무대에 걸리는 숫자는 돌출 무대 끝에 붙이고, 강조선도 거기까지
-  const thrust = shape.thrust;
-  const frontAt = (x) =>
-    thrust && x >= thrust.x - 1e-6 && x <= thrust.x + thrust.width + 1e-6 ? depth + thrust.depth : depth;
-  const distMarks = [];
-  const marksAt = distanceMarks(stage);
-  for (const { x, label, key } of marksAt.xs) {
-    const fy = frontAt(x);
-    distMarks.push(distMark(`dx${key}`, "x", x, label, { x, y: fy }, { x, y: fy + 0.1 }, { x, y: fy + 0.26 }));
-  }
-  for (const { y, label } of marksAt.ys) {
-    distMarks.push(distMark(`dy${label}`, "y", y, label, { x: 0, y }, { x: -0.1, y }, { x: -0.26, y }));
-  }
-  // 강조한 거리의 선: 본무대를 가로지른다
-  const distLine = distActive
-    ? distActive.axis === "x"
-      ? [toView({ x: distActive.at, y: 0 }), toView({ x: distActive.at, y: frontAt(distActive.at) })]
-      : [toView({ x: 0, y: distActive.at }), toView({ x: width, y: distActive.at })]
-    : null;
-  const centerA = toView({ x: width / 2, y: 0 });
-  const centerB = toView({ x: width / 2, y: depth });
-
   // 이전 대형 → 지금 대형 이동. 고른 사람은 항상 강조, 나머지는 '이전 대형'을 켰을 때만 흐리게
   const paths =
     previousPositions && showGhost
@@ -931,50 +782,7 @@ const FormationStage = ({
             onStageMenu(toView(toStagePoint(svgRef.current, e.clientX, e.clientY)), e.clientX, e.clientY);
           }}
         />
-        {frontRect ? (
-          <g pointerEvents="none">
-            <rect x={frontRect.x} y={frontRect.y} width={frontRect.w} height={frontRect.h} className="fmStage__front" />
-            {floorLabel ? (
-              <text
-                x={floorLabel.x}
-                y={floorLabel.y}
-                className="fmStage__frontLabel"
-                textAnchor="middle"
-                dominantBaseline="central"
-                transform={floorLabel.vertical ? `rotate(-90 ${floorLabel.x} ${floorLabel.y})` : undefined}
-              >
-                무대 아래
-              </text>
-            ) : null}
-          </g>
-        ) : null}
-        <polygon points={outline} className="fmStage__floor" pointerEvents="none" />
-        {distLine ? (
-          <line
-            x1={distLine[0].x}
-            y1={distLine[0].y}
-            x2={distLine[1].x}
-            y2={distLine[1].y}
-            className="fmStage__distLine"
-            pointerEvents="none"
-          />
-        ) : null}
-        <g>{distMarks}</g>
-        <g pointerEvents="none">
-          {gridLines}
-          <line x1={centerA.x} y1={centerA.y} x2={centerB.x} y2={centerB.y} className="fmStage__center" />
-          <text
-            x={toView({ x: width / 2, y: 0 }).x}
-            y={flipped ? bounds.y0 - AUDIENCE_GAP * 0.62 : bounds.y1 + AUDIENCE_GAP * 0.62}
-            className="fmStage__audience"
-          >
-            관객
-          </text>
-          <text x={bounds.x0} y={flipped ? bounds.y1 + PAD * 0.65 : bounds.y0 - PAD * 0.35} className="fmStage__size">
-            {width} × {depth}칸{t ? ` · 돌출 ${t.width}×${t.depth}칸` : ""}
-            {mirrored ? " · 좌우 반전" : ""}
-          </text>
-        </g>
+        <StageFloor stage={stage} layout={layout} />
 
         {/* 바닥 마킹: 무대 위 · 사람 아래 */}
         <g className="fmMarks" pointerEvents={markMode ? undefined : "none"}>

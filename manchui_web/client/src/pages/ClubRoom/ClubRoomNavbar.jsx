@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { prefetchClubTab, whenIdle } from "./clubTabPrefetch";
+import { whenIdle } from "../../utils/whenIdle";
+import { prefetchClubTab } from "./clubTabPrefetch";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./ClubRoomNavbar.css";
 import { IoPersonOutline, IoArrowBackOutline } from "react-icons/io5";

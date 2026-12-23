@@ -17,6 +17,13 @@ test("카드 미리보기: 첫 자리와 다음 자리만, 소수 둘째 자리�
   });
 });
 
+test("무대가 네모 하나가 아니면 모양도 보낸다", () => {
+  const thrust = { width: 2, depth: 3, offset: 0 };
+  const stage = { width: 10, depth: 8, front: 1, back: 0, left: 0, right: 0, thrust, grid: 0.5, marks: [{ id: "m1" }] };
+  assert.deepEqual(previewOf({ stage }), { w: 10, h: 8, extra: { front: 1, thrust, grid: 0.5 }, dots: [] });
+  assert.deepEqual(previewOf({ stage: { width: 10, depth: 8, front: 0, thrust: null, grid: 1 } }), { w: 10, h: 8, dots: [] });
+});
+
 test("자리가 없거나 잘못된 사람은 빼고, 대형이 없어도 무대는 그린다", () => {
   const broken = { d0: { x: "없음", y: 1 }, d1: null };
   assert.deepEqual(previewOf({ dancers: people(3), first: broken, next: null }), { w: 10, h: 8, dots: [] });

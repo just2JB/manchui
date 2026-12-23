@@ -10,23 +10,21 @@ import {
   IoTrashOutline,
 } from "react-icons/io5";
 import {
-  copyChoreography,
   createPersonalChoreography,
-  deleteChoreography,
   fetchPersonalChoreographies,
   setChoreographyShare,
 } from "../../api/choreographyApi";
-import { clubKeys } from "../../queries/clubQueryKeys";
+import { patchSummary, personalListKey } from "../../queries/choreoQueries";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import StageMenu from "../ClubRoom/Team/Formation/StageMenu";
 import FormationCard, { CardSkeletons } from "../ClubRoom/Team/Formation/FormationCard";
 import StagePreview from "../ClubRoom/Team/Formation/StagePreview";
-import { DANCER_COLORS, TITLE_MAX, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
+import { DANCER_COLORS, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
+import { copyTitle, useChoreoActions } from "../ClubRoom/Team/Formation/list/useChoreoActions";
+import { usePrefetchEditor } from "../ClubRoom/Team/Formation/list/usePrefetch";
 import HomeSection from "./HomeSection";
-import { myTeamsKey, useMyTeams } from "./useMyTeams";
+import { useMyTeams } from "./useMyTeams";
 import "../ClubRoom/Team/Formation/Formation.css";
-
-const personalListKey = ["choreography", "personal"];
 
 /** 두 줄에서 V 로: 무엇을 만드는 곳인지 보여 주는 그림 (앱 EmptyHome 과 같다) */
 const SAMPLE = {
@@ -48,7 +46,7 @@ const PersonalFormations = () => {
   const nav = useNavigate();
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(null); // "create" | 작업 중인 대형 id
+  const { busy, run, create, copy, remove } = useChoreoActions();
   const [menu, setMenu] = useState(null); // { item, x, y, step: "main" | "team" }
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -61,32 +59,14 @@ const PersonalFormations = () => {
     staleTime: 10_000,
   });
   const list = query.data?.choreographies ?? [];
-  const refresh = () => queryClient.invalidateQueries({ queryKey: personalListKey });
+  usePrefetchEditor();
   const open = (id, q = "") => nav(`/formation/me/${id}${q}`, { state: { back: "/formation" } });
 
-  const run = async (key, task, failText) => {
-    if (busy) return;
-    setBusy(key);
-    try {
-      await task();
-    } catch (error) {
-      await modal(error.response?.data?.message ?? failText);
-    } finally {
-      setBusy(null);
-    }
+  const handleCreate = () => {
+    const people = Array.from({ length: 4 }, () => ({}));
+    const make = () => createPersonalChoreography(createInitialDoc(uniqueTitle("새 대형", list), people));
+    return create("create", make, (made) => open(made._id, "?mode=edit"));
   };
-
-  const handleCreate = () =>
-    run(
-      "create",
-      async () => {
-        const people = Array.from({ length: 4 }, () => ({}));
-        const created = await createPersonalChoreography(createInitialDoc(uniqueTitle("새 대형", list), people));
-        void refresh();
-        open(created._id, "?mode=edit");
-      },
-      "대형을 만들지 못했어요.",
-    );
 
   const copyLink = async (item) => {
     try {
@@ -102,42 +82,17 @@ const PersonalFormations = () => {
       item._id,
       async () => {
         const { shareKey } = await setChoreographyShare(item._id, enabled);
-        await refresh();
+        patchSummary(queryClient, item._id, { shareKey });
         if (enabled) await copyLink({ ...item, shareKey });
       },
       "공유 설정을 바꾸지 못했어요.",
     );
 
-  const handleCopy = (item) =>
-    run(
-      item._id,
-      async () => {
-        await copyChoreography(item._id, { title: uniqueTitle(`${item.title} 복사본`.slice(0, TITLE_MAX), list) });
-        await refresh();
-      },
-      "대형을 복사하지 못했어요.",
-    );
-
   const handleCopyToTeam = (item, team) =>
-    run(
-      item._id,
-      async () => {
-        await copyChoreography(item._id, { teamId: team._id });
-        void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(team._id) });
-        void queryClient.invalidateQueries({ queryKey: myTeamsKey });
-        await modal(`'${team.name}' 팀 대형으로 복사했어요.`);
-      },
-      "팀으로 복사하지 못했어요.",
-    );
-
-  const handleDelete = async (item) => {
-    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?`, "confirm");
-    if (!ok) return;
-    await run(item._id, async () => {
-      await deleteChoreography(item._id);
-      await refresh();
-    }, "대형을 지우지 못했어요.");
-  };
+    copy(item, { teamId: team._id }, {
+      doneText: `'${team.name}' 팀 대형으로 복사했어요.`,
+      failText: "팀으로 복사하지 못했어요.",
+    });
 
   const openMenu = (item, e) => {
     e.preventDefault();
@@ -163,7 +118,7 @@ const PersonalFormations = () => {
                 { key: "unshare", icon: <IoLinkOutline aria-hidden />, label: "링크 공유 끄기", onClick: () => void handleShare(item, false) },
               ]
             : [{ key: "share", icon: <IoLinkOutline aria-hidden />, label: "링크로 공유", onClick: () => void handleShare(item, true) }]),
-          { key: "copy", icon: <IoCopyOutline aria-hidden />, label: "복사", onClick: () => void handleCopy(item) },
+          { key: "copy", icon: <IoCopyOutline aria-hidden />, label: "복사", onClick: () => void copy(item, { title: copyTitle(item, list) }) },
           ...(teams.length
             ? [
                 {
@@ -175,7 +130,7 @@ const PersonalFormations = () => {
                 },
               ]
             : []),
-          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: "삭제", danger: true, onClick: () => void handleDelete(item) },
+          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: "삭제", danger: true, onClick: () => void remove(item) },
         ];
 
   const creating = busy === "create";

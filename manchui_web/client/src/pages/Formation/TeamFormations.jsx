@@ -2,25 +2,23 @@ import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { IoAdd, IoCopyOutline, IoCreateOutline, IoPersonOutline, IoPlay, IoTrashOutline } from "react-icons/io5";
-import { copyChoreography, createChoreography, deleteChoreography } from "../../api/choreographyApi";
-import { clubKeys } from "../../queries/clubQueryKeys";
-import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { createChoreography } from "../../api/choreographyApi";
 import StageMenu from "../ClubRoom/Team/Formation/StageMenu";
 import FormationCard from "../ClubRoom/Team/Formation/FormationCard";
 import { formationTeamQuery } from "../ClubRoom/Team/Formation/useFormationTeam";
-import { TITLE_MAX, createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
+import { createInitialDoc, uniqueTitle } from "../ClubRoom/Team/Formation/formationModel";
+import { copyTitle, useChoreoActions } from "../ClubRoom/Team/Formation/list/useChoreoActions";
 import { getMemberDisplayName } from "../ClubRoom/Team/teamUtils";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import HomeSection from "./HomeSection";
-import { myTeamsKey, useMyTeams } from "./useMyTeams";
+import { useMyTeams } from "./useMyTeams";
 import "../ClubRoom/Team/Formation/Formation.css";
 
 /** 대형 서비스 홈의 팀 대형: 내가 속한 팀마다 한 구역 */
 const TeamFormations = () => {
   const nav = useNavigate();
-  const modal = useManchuiModal();
   const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(null); // 새로 만드는 팀 id | 작업 중인 대형 id
+  const { busy, create, copy, remove } = useChoreoActions();
   const [menu, setMenu] = useState(null); // { item, team, x, y }
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -28,76 +26,23 @@ const TeamFormations = () => {
   const teams = query.data?.teams ?? [];
   const list = query.data?.choreographies ?? [];
 
-  const refresh = (teamId) => {
-    void queryClient.invalidateQueries({ queryKey: clubKeys.teamChoreographies(teamId) });
-    return queryClient.invalidateQueries({ queryKey: myTeamsKey });
-  };
-  const open = (item, q = "") =>
-    nav(`/formation/team/${item.teamId}/${item._id}${q}`, { state: { back: "/formation" } });
+  const inTeam = (teamId) => list.filter((item) => item.teamId === teamId);
+  const open = (item, q = "", state = {}) =>
+    nav(`/formation/team/${item.teamId}/${item._id}${q}`, { state: { back: "/formation", ...state } });
 
-  const run = async (key, task, failText) => {
-    if (busy) return;
-    setBusy(key);
-    try {
-      await task();
-    } catch (error) {
-      await modal(error.response?.data?.message ?? failText);
-    } finally {
-      setBusy(null);
-    }
+  const handleCreate = (team) => {
+    const make = async () => {
+      // 팀원 이름으로 인원을 채워 시작 (팀 화면에서 만들 때와 같게)
+      const { members } = await queryClient.fetchQuery(formationTeamQuery(team._id));
+      const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
+      return createChoreography(team._id, createInitialDoc(uniqueTitle("새 대형", inTeam(team._id)), people));
+    };
+    return create(team._id, make, (made) => open(made, "?mode=edit", { isNew: true }));
   };
 
-  const handleCreate = (team) =>
-    run(
-      team._id,
-      async () => {
-        // 팀원 이름으로 인원을 채워 시작 (팀 화면에서 만들 때와 같게)
-        const { members } = await queryClient.fetchQuery(formationTeamQuery(team._id));
-        const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
-        const teamList = list.filter((c) => c.teamId === team._id);
-        const created = await createChoreography(team._id, createInitialDoc(uniqueTitle("새 대형", teamList), people));
-        void refresh(team._id);
-        nav(`/formation/team/${team._id}/${created._id}?mode=edit`, { state: { back: "/formation", isNew: true } });
-      },
-      "대형을 만들지 못했어요.",
-    );
+  const handleCopy = (item) => copy(item, { teamId: item.teamId, title: copyTitle(item, inTeam(item.teamId)) });
 
-  const handleCopy = (item) =>
-    run(
-      item._id,
-      async () => {
-        const teamList = list.filter((c) => c.teamId === item.teamId);
-        await copyChoreography(item._id, {
-          teamId: item.teamId,
-          title: uniqueTitle(`${item.title} 복사본`.slice(0, TITLE_MAX), teamList),
-        });
-        await refresh(item.teamId);
-      },
-      "대형을 복사하지 못했어요.",
-    );
-
-  const handleCopyToPersonal = (item) =>
-    run(
-      item._id,
-      async () => {
-        await copyChoreography(item._id);
-        await queryClient.invalidateQueries({ queryKey: ["choreography", "personal"] });
-      },
-      "내 대형으로 복사하지 못했어요.",
-    );
-
-  const handleDelete = async (item) => {
-    const ok = await modal(`'${item.title}'을(를) 휴지통으로 옮길까요?`, "confirm");
-    if (!ok) return;
-    await run(
-      item._id,
-      async () => {
-        await deleteChoreography(item._id);
-        await refresh(item.teamId);
-      },
-      "대형을 지우지 못했어요.",
-    );
-  };
+  const handleCopyToPersonal = (item) => copy(item, {}, { failText: "내 대형으로 복사하지 못했어요." });
 
   const menuAt = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -113,7 +58,7 @@ const TeamFormations = () => {
     ...(team.canEdit
       ? [
           { key: "copy", icon: <IoCopyOutline aria-hidden />, label: "복사", onClick: () => void handleCopy(item) },
-          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: "삭제", danger: true, onClick: () => void handleDelete(item) },
+          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: "삭제", danger: true, onClick: () => void remove(item) },
         ]
       : []),
   ];
@@ -135,7 +80,7 @@ const TeamFormations = () => {
   return (
     <>
       {teams.map((team) => {
-        const items = list.filter((item) => item.teamId === team._id);
+        const items = inTeam(team._id);
         return (
           <HomeSection
             key={team._id}

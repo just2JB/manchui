@@ -37,14 +37,3 @@ export function prefetchClubTab(path, queryClient, userId) {
     }
   }
 }
-
-/** 화면이 한가해지면 실행 (지원 안 하면 잠시 뒤) */
-export function whenIdle(fn) {
-  if (typeof window === "undefined") return () => {};
-  if (window.requestIdleCallback) {
-    const id = window.requestIdleCallback(fn, { timeout: 2500 });
-    return () => window.cancelIdleCallback?.(id);
-  }
-  const id = window.setTimeout(fn, 1200);
-  return () => window.clearTimeout(id);
-}

@@ -19,6 +19,7 @@ const SUMMARY_PROJECT = {
   updatedBy: 1,
   createdBy: 1,
   stage: 1,
+  audioAssetId: 1,
   dancers: { $map: { input: { $ifNull: ["$dancers", []] }, as: "d", in: { id: "$$d.id", color: "$$d.color" } } },
   formationCount: { $size: { $ifNull: ["$formations", []] } },
   durationMs: { $sum: "$formations.holdMs" },
@@ -29,7 +30,15 @@ const SUMMARY_PROJECT = {
 const round = (v) => Math.round(Number(v) * 100) / 100;
 const spotOf = (p) => (p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)) ? { x: round(p.x), y: round(p.y) } : null);
 
-/** 카드 미리보기: 무대 크기, 첫 대형의 점(위치 · 색), 다음 대형에서 설 자리(to) */
+/** 네모 하나로 그릴 수 없는 무대일 때만: 무대 아래 공간(앞 · 뒤 · 좌 · 우) · 돌출 무대 · 1m 가 아닌 격자 */
+function shapeOf(stage) {
+  const parts = ["front", "back", "left", "right", "thrust"].filter((part) => stage?.[part]);
+  const extra = Object.fromEntries(parts.map((part) => [part, stage[part]]));
+  if (stage?.grid && stage.grid !== 1) extra.grid = stage.grid;
+  return Object.keys(extra).length ? { extra } : {};
+}
+
+/** 카드 미리보기: 무대 크기, 첫 대형의 점(위치 · 색), 다음 대형에서 설 자리(to). extra 는 열 때 무대를 제 모양으로 그리는 데 쓴다 */
 function previewOf(doc) {
   const w = Number(doc.stage?.width) || 10;
   const h = Number(doc.stage?.depth) || 8;
@@ -40,7 +49,7 @@ function previewOf(doc) {
     })
     .filter(Boolean);
   if (dots.length > TRAIL_MAX) for (const dot of dots) delete dot.to;
-  return { w, h, dots };
+  return { w, h, ...shapeOf(doc.stage), dots };
 }
 
 /** doc: SUMMARY_PROJECT 로 뽑은 것. names: 사람 id → 이름 */
@@ -51,6 +60,7 @@ function serializeSummary(doc, names) {
     dancerCount: doc.dancers?.length ?? 0,
     formationCount: doc.formationCount ?? 0,
     durationMs: Math.max(0, Number(doc.durationMs) || 0),
+    hasAudio: Boolean(doc.audioAssetId),
     updatedAt: doc.updatedAt,
     updatedByName: names.get(String(doc.updatedBy ?? doc.createdBy)) || "",
     preview: previewOf(doc),

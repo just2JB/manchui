@@ -1,12 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "../../api/apiClient";
+import { fetchMyTeamChoreographies } from "../../api/choreographyApi";
+import { myTeamsKey } from "../../queries/choreoQueries";
 
-export const myTeamsKey = ["formation", "my-teams"];
-
-/** 내가 속한 팀들과 그 대형 목록 */
+/** 내가 속한 팀들과 그 대형 목록 { teams, choreographies } */
 export const useMyTeams = () =>
-  useQuery({
-    queryKey: myTeamsKey,
-    queryFn: async () => (await apiClient.get("/api/choreography/my-teams")).data,
-    staleTime: 10_000,
-  });
+  useQuery({ queryKey: myTeamsKey, queryFn: fetchMyTeamChoreographies, staleTime: 10_000 });

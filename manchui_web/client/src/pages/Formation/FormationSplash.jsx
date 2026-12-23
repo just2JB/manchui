@@ -25,20 +25,27 @@ function alreadySeen() {
   }
 }
 
+/** 대형 하나를 바로 여는 주소인지 (공유 링크 등). 그때는 보려던 것을 가리지 않는다 */
+const opensChoreo = () => /^\/formation\/(me|team\/[^/]+)\/[^/]+/.test(window.location.pathname);
+
 /**
  * 처음 들어올 때 한 번 (브라우저 탭마다). 편집기 여는 중 화면처럼 칸 위에서 사람들이 탁탁 자리를 잡다가
  * 바로 물음표 대형으로 모이고 → 이름. 뒤에서는 화면이 미리 그려진다. 누르면 바로 닫힘.
  */
 const FormationSplash = () => {
-  const [phase, setPhase] = useState(() => (alreadySeen() ? "done" : "show"));
+  const [phase, setPhase] = useState(() => (alreadySeen() || opensChoreo() ? "done" : "show"));
 
+  // 이번에 건너뛰었어도 이 탭에서는 다시 나오지 않는다 (로그인하고 돌아왔을 때 등)
   useEffect(() => {
-    if (phase !== "show") return undefined;
     try {
       sessionStorage.setItem(SEEN_KEY, "1");
     } catch {
-      /* 저장 못 해도 이번엔 보여 준다 */
+      /* 저장 못 하면 다음에 또 나온다 */
     }
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "show") return undefined;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const timer = window.setTimeout(() => setPhase("leave"), reduce ? 700 : SHOW_MS);
     return () => window.clearTimeout(timer);

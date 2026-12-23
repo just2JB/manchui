@@ -121,6 +121,10 @@
   cursor: pointer;
   opacity: 0.6;
 }
+/* 지우기와 신고 · 차단이 함께 있으면 붙인다 */
+.fmMemo__del + .fmMemo__del {
+  margin-left: 0;
+}
 .fmMemo__del:hover {
   opacity: 1;
   background: rgba(var(--club-ink-rgb), 0.07);

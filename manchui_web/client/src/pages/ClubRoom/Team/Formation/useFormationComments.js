@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addFormationComment, deleteFormationComment, fetchFormationComments } from "../../../../api/choreographyApi";
+import { blockCommentAuthor, reportFormationComment } from "../../../../api/formationModerationApi";
 
 const commentsKey = (choreoId) => ["formationComments", choreoId];
 
@@ -29,6 +30,12 @@ export function useFormationComments(choreoId, { enabled, flushSave }) {
       await queryClient.cancelQueries({ queryKey: commentsKey(choreoId) });
       queryClient.setQueryData(commentsKey(choreoId), (now) => apply(now ?? [], result));
     };
+    /** 지우거나 신고한 댓글을 목록에서 뺀다 */
+    const drop = (id, work) =>
+      change(
+        () => work(choreoId, id),
+        (now) => now.filter((c) => c._id !== id),
+      );
     return {
       loaded: Boolean(data),
       problem: isError ? (error.response?.data?.message ?? "댓글을 불러오지 못했어요.") : null,
@@ -42,11 +49,13 @@ export function useFormationComments(choreoId, { enabled, flushSave }) {
           },
           (now, comment) => [...now, comment],
         ),
-      remove: (id) =>
-        change(
-          () => deleteFormationComment(choreoId, id),
-          (now) => now.filter((c) => c._id !== id),
-        ),
+      remove: (id) => drop(id, deleteFormationComment),
+      report: (id) => drop(id, reportFormationComment),
+      /** 그 사람의 다른 댓글도 서버가 빼고 준다 */
+      block: async (id) => {
+        await drop(id, blockCommentAuthor);
+        await refetch();
+      },
     };
   }, [data, isError, error, byFormation, refetch, queryClient, choreoId, flushSave]);
 }

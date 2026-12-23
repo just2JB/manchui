@@ -103,7 +103,15 @@ const roomFindLimiter = makeLimiter({
 /** 대형 앱의 로그인 · 연동 마무리: 실패 30번 / 15분 */
 const formationAuthLimiter = makeLimiter({ limit: 30, failedOnly: true });
 
+/** 대형 댓글 신고: 한 사람이 20번 / 15분 (신고마다 운영자에게 메일이 간다). requireFormationAuth 뒤에 둔다 */
+const reportLimiter = makeLimiter({
+  limit: 20,
+  message: "신고를 너무 많이 했어요. 15분 뒤 다시 시도해 주세요.",
+  keyGenerator: (req) => `report:${req.actor.authorId}`,
+});
+
 module.exports = {
+  reportLimiter,
   formationAuthLimiter,
   loginLimiter,
   loginAccountLimiter,

@@ -110,6 +110,9 @@ const FormationHeader = () => {
                 <Link to="/formation/trash" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
                   휴지통
                 </Link>
+                <Link to="/formation/blocks" role="menuitem" className="fmAppBar__menuItem" onClick={() => setOpen(false)}>
+                  차단한 사람
+                </Link>
                 <button
                   type="button"
                   role="menuitem"

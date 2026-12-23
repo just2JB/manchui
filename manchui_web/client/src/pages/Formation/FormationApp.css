@@ -907,4 +907,11 @@ body[data-club-theme="light"] .fmAuth {
     width: 100%;
     justify-content: flex-end;
   }
+  /* 이름과 버튼 하나뿐이면 (차단한 사람) 한 줄로 */
+  .fmTrash__item--short {
+    flex-wrap: nowrap;
+  }
+  .fmTrash__item--short .fmTrash__actions {
+    width: auto;
+  }
 }

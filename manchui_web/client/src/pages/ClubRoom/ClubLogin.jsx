@@ -806,11 +806,9 @@ const ClubLogin = () => {
     if (!isSignUpMode && !isKakaoSignupMode && boxes.length >= 2) {
       idx = 1;
     }
-    if (wide && sideRef.current) {
-      sideRef.current.appendChild(block);
-    } else if (boxes[idx]) {
-      boxes[idx].appendChild(block);
-    }
+    // 이미 그 자리에 있으면 다시 붙이지 않는다 (다시 붙이면 버튼 등장 애니메이션이 또 돌아 깜빡인다)
+    const target = wide && sideRef.current ? sideRef.current : boxes[idx];
+    if (target && block.parentNode !== target) target.appendChild(block);
     const refs = getInputRefs();
     const navKey = `${isSignUpMode}:${formStep}`;
     const navChanged = wizardNavKeyRef.current !== navKey;
@@ -822,7 +820,7 @@ const ClubLogin = () => {
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
     // sessionReady: 확인 중 화면에서는 폼이 없어서, 폼이 나타난 뒤 다시 버튼 블록을 옮긴다
-  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, loginForm.email, loginForm.password, sessionReady, wide, suPage]);
+  }, [formStep, isSignUpMode, isKakaoSignupMode, getInputRefs, sessionReady, wide, suPage]);
 
   useEffect(() => {
     const onKeyDown = (e) => {

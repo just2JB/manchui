@@ -63,8 +63,8 @@ function PresetThumb({ spots }) {
  * "이 대형 추가"를 누르면 onConfirm(positions)
  */
 /**
- * onlyIds 가 있으면 "고른 사람만 배치": 지금 대형에서 그 사람들만 템플릿 모양으로, 나머지는 그대로.
- * 템플릿은 고른 사람들 자리 가운데에 놓는다.
+ * onlyIds 가 있으면 "고른 사람만 배치": 지금 대형에서 그 사람들만 프리셋 모양으로, 나머지는 그대로.
+ * 프리셋은 고른 사람들 자리 가운데에 놓는다.
  */
 const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = null, onConfirm, onClose }) => {
   const [joinedIds, setJoinedIds] = useState(() => new Set(onlyIds ?? doc.dancers.map((d) => d.id)));
@@ -144,10 +144,10 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
 
   return createPortal(
     <div className="fmPreset" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="fmPreset__dialog fmPs" role="dialog" aria-modal="true" aria-label={onlyIds ? "고른 사람 템플릿 배치" : "프리셋으로 대형 추가"}>
+      <div className="fmPreset__dialog fmPs" role="dialog" aria-modal="true" aria-label={onlyIds ? "고른 사람 프리셋 배치" : "프리셋으로 대형 추가"}>
         <header className="fmPs__head">
           <div className="fmPs__title">
-            <h2>{onlyIds ? "고른 사람 템플릿 배치" : "프리셋으로 대형 추가"}</h2>
+            <h2>{onlyIds ? "고른 사람 프리셋 배치" : "프리셋으로 대형 추가"}</h2>
             <span>{joined.length}명 참여</span>
           </div>
           <button type="button" className="fmIconBtn" onClick={onClose} aria-label="닫기">

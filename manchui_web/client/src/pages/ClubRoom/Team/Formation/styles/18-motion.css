@@ -171,30 +171,45 @@
   }
 }
 
-/* 재생 모드 대형 이름: 무대 위 왼쪽 아래에 겹쳐 둔다 (바탕 없이, 칸 차지 없이) */
+/* 지금 대형 이름: 무대 위 왼쪽 아래에 작은 알약으로 겹쳐 둔다 (칸 차지 없이) */
 .fmPlayer__stage {
   position: relative;
 }
 .fmPlayer__name {
   position: absolute;
-  left: 16px;
-  bottom: 14px;
+  left: 10px;
+  bottom: 8px;
   z-index: 2;
   max-width: calc(100% - 140px);
-  align-items: center; /* 번호 · 이름 · 메모 버튼을 한 줄 가운데에 맞춘다 */
-  gap: 10px;
+  align-items: center; /* 이름 알약 · 메모 버튼을 한 줄 가운데에 맞춘다 */
+  gap: 8px;
   padding: 0;
-  background: none;
+  color: #f2f2f3;
   pointer-events: none;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+.fmPlayer__namePill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(24, 24, 26, 0.82);
 }
 .fmPlayer__nameText {
-  font-size: clamp(1.125rem, 4vw, 1.75rem);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 .fmPlayer__nameIdx {
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  color: #f2f2f3;
 }
-@media (min-width: 900px) {
+.fmPlayer__nameIdx small {
+  font-size: inherit;
+  color: #9b9ba2;
+}
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmPlayer__main {
     grid-template-rows: minmax(0, 1fr) auto auto auto;
     grid-template-areas:
@@ -261,7 +276,7 @@ body[data-club-theme="light"] .fmStageWrap {
 /* ═════════ 모바일 모달 · 시트 경계 ═════════
  * 어두운 화면에서 패널 바탕이 뒤 화면과 비슷해 경계가 묻혀서,
  * 바깥은 조금 더 어둡게 하고 패널 테두리에 옅은 선을 둘러 구분한다 */
-@media (max-width: 899px) {
+@media (max-width: 819px), (orientation: landscape) and (max-height: 500px) {
   .fmSheet,
   .fmPreset,
   .fmOptSheet__scrim {
@@ -281,7 +296,7 @@ body[data-club-theme="light"] .fmStageWrap {
   }
 }
 /* 라이트 테마는 바깥을 너무 어둡게 하지 않는다 */
-@media (max-width: 899px) {
+@media (max-width: 819px), (orientation: landscape) and (max-height: 500px) {
   body[data-club-theme="light"] :is(.fmSheet, .fmPreset, .fmOptSheet__scrim) {
     background: rgba(0, 0, 0, 0.42);
   }

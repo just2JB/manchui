@@ -3,16 +3,12 @@
 .fmBar__mode {
   flex: none;
 }
-.fmPlayer__menuWrap {
-  position: relative;
+.fmPlayer__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
-}
-.fmPlayer__menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 950;
-  min-width: 230px;
 }
 
 .fmPlayer__main {
@@ -38,12 +34,12 @@
   padding: 12px 16px 4px;
 }
 .fmPlayer__time {
-  justify-self: end;
-  font-size: 0.875rem;
+  justify-self: start;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .fmPlayer__time--end {
-  justify-self: start;
+  justify-self: end;
   color: var(--club-text-muted);
 }
 .fmPlayer__buttons {
@@ -98,20 +94,122 @@
   text-align: center;
 }
 
-/* 재생 설정: 틀 없이 펼쳐 둠. 항목끼리 구분선 없이 여백으로만 나눈다 */
+/* 재생 설정 (PC 오른쪽 칸): 카드 없이 제목으로만 나눠 한눈에 */
 .fmPlayer__settings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 18px 28px;
-  width: 100%;
-  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   box-sizing: border-box;
-  margin: 8px auto 0;
-  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 16px;
+}
+.fmSide__title {
+  margin: 6px 0 0;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.fmSide__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fmSide__toggle {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-surface-2);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmSide__toggle--on {
+  background: #38bdf8;
+  color: #0b1420;
+}
+.fmSide__toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fmPlayer__settings > .fmLoopPoints > .fmLoopPoints__btn {
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 12px;
+}
+/* 카드 안쪽이 아니라 바로 칸에 놓이므로 위 여백을 뺀다 */
+.fmPlayer__settings > .fmOptDetail {
+  margin-top: 0;
+}
+
+/* 동그란 아이콘 타일: 보기 설정 · 박자 · 음원 · 내보내기 */
+.fmPTiles {
+  display: flex;
+  gap: 6px;
+}
+.fmPTile {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.04);
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmPTile:focus-visible {
+  outline: 2px solid var(--club-text);
+  outline-offset: 2px;
+}
+.fmPTile__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  font-size: 1.0625rem;
+}
+.fmPTile--on .fmPTile__icon {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmPTile__label,
+.fmPTile__value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmPTile__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.fmPTile__value {
+  color: var(--club-text-muted);
+  font-size: 0.625rem;
+}
+@media (hover: hover) {
+  .fmPTile:hover {
+    background: rgba(var(--club-ink-rgb), 0.08);
+  }
+}
+/* 폰 가로: 무대 아래에 보기 타일 한 줄 */
+.fmPlayer__main > .fmPTiles {
+  padding: 12px;
 }
 
 /* 넓은 화면: 왼쪽 무대·타임라인, 오른쪽 재생 설정 */
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmPlayer__main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
@@ -141,20 +239,8 @@
   }
   .fmPlayer__settings {
     grid-area: settings;
-    align-self: start;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 26px;
-    max-width: none;
-    margin: 0;
-    padding: 20px 24px 20px 8px;
+    border-left: 1px solid var(--club-surface-2);
     overflow-y: auto;
-  }
-}
-
-/* 보기 설정: 좁은 화면은 위쪽 메뉴 버튼, 넓은 화면은 오른쪽 패널 맨 위에 펼쳐 둠 */
-@media (min-width: 900px) {
-  .fmPlayer__menuWrap {
-    display: none;
   }
 }
 

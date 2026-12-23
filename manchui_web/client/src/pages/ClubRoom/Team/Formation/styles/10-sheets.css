@@ -80,7 +80,7 @@
     opacity: 1;
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmOptSheet--pop .fmOptSheet__scrim {
     background: transparent;
     animation: none;
@@ -112,29 +112,6 @@
   }
 }
 
-/* 재생 모드 설정 맨 아래: 편집 모드로 (크게) */
-.fmOptEdit {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--club-text);
-  color: var(--club-bg);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.fmOptEdit svg {
-  font-size: 1.15rem;
-}
-.fmPlayer__settings .fmOptEdit {
-  grid-column: 1 / -1;
-}
 .fmOptCard {
   padding: 14px 14px 16px;
   border-radius: 18px;
@@ -258,6 +235,7 @@
 }
 .fmChip--grow {
   flex: 1;
+  justify-content: center;
 }
 .fmChip--on {
   background: var(--club-text);
@@ -281,18 +259,14 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-
-/* 재생 모드: 모바일은 시트로만, PC 는 오른쪽에 카드로 */
-.fmPlayer__settings {
-  display: none;
+.fmAudioCard .fmAudio__menuFoot > .fmBtn--primary {
+  background: var(--club-text);
+  color: var(--club-bg);
 }
-@media (min-width: 900px) {
-  .fmPlayer__settings {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 16px 16px 4px;
-  }
+.fmAudioCard .fmAudio__menuFoot > .fmBtn {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-height: 38px;
 }
 
 /* ═════════ 버튼 · 모달 다듬기: 테두리 대신 옅게 채운 둥근 버튼 ═════════ */

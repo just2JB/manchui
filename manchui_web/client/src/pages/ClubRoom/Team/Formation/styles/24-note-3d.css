@@ -58,7 +58,7 @@
   line-height: 1.5;
 }
 
-/* 무대 위에 띄우는 지금 대형 메모 (재생 중) */
+/* 무대 위에 띄우는 지금 대형 메모 */
 .fmStageNote {
   position: absolute;
   top: 12px;
@@ -78,6 +78,11 @@
   word-break: break-word;
   pointer-events: none;
   animation: fmMotionFade 0.2s ease-out;
+}
+@media (max-width: 599px) {
+  .fmStageNote--low {
+    top: 50px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .fmStageNote {
@@ -227,7 +232,7 @@
 .fmMarkBar__objLabel {
   display: none;
 }
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmMarkBar__btn--obj {
     display: inline-flex;
     gap: 4px;

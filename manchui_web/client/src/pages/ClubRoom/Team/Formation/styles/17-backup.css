@@ -155,7 +155,7 @@
 }
 
 /* PC: 백업 시트만 오른쪽 벽에 (위쪽 오른편 백업 버튼 쪽) */
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmSheet--right {
     justify-content: flex-end;
   }

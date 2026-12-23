@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   IoAdd,
+  IoChevronBack,
   IoClose,
   IoPause,
   IoPlay,
@@ -34,13 +35,19 @@ function formatClock(ms) {
  *         clickVolume, onClickVolume, onBpm, onMarkOne, onNudge, playing, onListen, onTapStop,
  *         assetId, getSource, timeMs, onSeek,
  *         display, onDisplay, flashOne, onFlashOne, now, onAnalyze, analyzing, canAnalyze, message }
+ * onBack: 재생 설정 창에서 넘어왔을 때만. 그 창으로 돌아간다 (Esc 도 한 단계씩)
  */
-const BeatModal = ({ beat, onClose }) => {
+const BeatModal = ({ beat, onBack, onClose }) => {
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      (onBack ?? onClose)();
+    };
+    // 아래에 깔린 재생 설정 창보다 먼저 받는다
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onBack, onClose]);
 
   const bpm = beat.bpm;
   const tabs = [
@@ -85,7 +92,12 @@ const BeatModal = ({ beat, onClose }) => {
   return createPortal(
     <div className="fmPreset fmBeatModal" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="fmPreset__dialog fmBeatModal__dialog" role="dialog" aria-modal="true" aria-label="박자 카운트">
-        <header className="fmPreset__head">
+        <header className={`fmPreset__head${onBack ? " fmBeatModal__head--back" : ""}`}>
+          {onBack ? (
+            <button type="button" className="fmIconBtn" onClick={onBack} aria-label="재생 설정으로" title="재생 설정으로">
+              <IoChevronBack aria-hidden />
+            </button>
+          ) : null}
           <h2>박자 카운트</h2>
           <div className="fmBeatModal__headRight">
             <label className={`fmPill fmPill--color${beat.enabled ? " fmPill--on" : ""}`}>
@@ -306,11 +318,7 @@ const BeatModal = ({ beat, onClose }) => {
                   {beat.rateOff ? "배속 재생 중에는 메트로놈이 조금 어긋날 수 있어요" : "음원을 준비하는 중이에요 · 잠시 뒤 박이 더 정확해져요"}
                 </p>
               ) : null}
-              <p className="fmTapHint">
-                {bpm
-                  ? "구간마다 1박이 따로예요 · 1박에 재생 위치를 두고 '여기를 1박으로', 빨간 1박 선을 끌거나 − + 로 맞춰요 · 보라 선을 끌면 구간 시작이 옮겨져요"
-                  : "먼저 아래에서 BPM을 정해 주세요"}
-              </p>
+              {bpm ? null : <p className="fmTapHint">먼저 위에서 BPM을 정해 주세요</p>}
               <BeatWave
                 assetId={beat.assetId}
                 getSource={beat.getSource}
@@ -360,6 +368,11 @@ const BeatModal = ({ beat, onClose }) => {
                   </button>
                 ) : null}
               </div>
+              {bpm ? (
+                <p className="fmTapHint fmTapHint--guide">
+                  구간마다 1박이 따로예요 · 1박에 재생 위치를 두고 &apos;여기를 1박으로&apos;, 빨간 1박 선을 끌거나 − + 로 맞춰요 · 보라 선을 끌면 구간 시작이 옮겨져요
+                </p>
+              ) : null}
             </section>
           ) : null}
 

@@ -188,6 +188,14 @@
 .fmBeatModal__dialog {
   width: min(420px, 100%);
 }
+.fmBeatModal__head--back {
+  justify-content: flex-start;
+  gap: 4px;
+  padding-left: 8px;
+}
+.fmBeatModal__head--back .fmBeatModal__headRight {
+  margin-left: auto;
+}
 .fmBeatModal__headRight {
   display: flex;
   align-items: center;
@@ -859,6 +867,12 @@
   text-align: center;
   font-size: 0.8125rem;
   color: var(--club-text-muted);
+}
+/* 다루는 법은 맨 아래에 (막대와 파형 사이를 벌리지 않게) */
+.fmTapHint--guide {
+  margin-top: 2px;
+  text-align: left;
+  font-size: 0.75rem;
 }
 /* 탭 결과 비교: 지금 · 위치만 · BPM까지 */
 .fmTapCmp {

@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { IoClose, IoPulseOutline, IoRepeat, IoSpeedometerOutline, IoStopwatchOutline } from "react-icons/io5";
+import {
+  IoAdd,
+  IoClose,
+  IoPulseOutline,
+  IoRemove,
+  IoRepeat,
+  IoSpeedometerOutline,
+  IoStopwatchOutline,
+} from "react-icons/io5";
 import {
   COUNTDOWN_OPTIONS,
   COUNT_5678,
@@ -17,7 +25,6 @@ import { OptionCard, OptionTile, OptionTiles } from "./OptionTiles";
  * '재생 옵션' 카드: 배속 · 구간 반복 · 재생 전 카운트 · 박자 카운트.
  * 타일을 누르면 카드 아래에 그 설정이 펼쳐진다 (한 번에 하나). 박자 카운트는 모달을 연다.
  * beat: { enabled, bpm, countInBeats, onCountInBeats, onOpen, ... }
- * hide: 숨길 타일 ("rate" · "loop", 재생 줄에 따로 버튼이 있을 때)
  * only: "loop" | "count" 이면 카드 · 타일 없이 그 설정만 (재생 줄 버튼에서 여는 창)
  */
 const PlaybackSettings = ({
@@ -31,7 +38,6 @@ const PlaybackSettings = ({
   onCountdownSec,
   beat,
   only = null,
-  hide = [],
 }) => {
   const [detail, setDetail] = useState(null); // "rate" | "loop" | "count" | null
   const bpm = beat?.bpm ?? null;
@@ -53,23 +59,43 @@ const PlaybackSettings = ({
               <span>배속</span>
               <strong>{formatRate(rate)}</strong>
             </div>
-            <input
-              type="range"
-              className="fmRate__slider"
-              min={RATE_MIN}
-              max={RATE_MAX}
-              step={RATE_STEP}
-              value={rate}
-              onChange={(e) => onRate(e.target.value)}
-              aria-label="배속"
-              aria-valuetext={formatRate(rate)}
-            />
+            <div className="fmRate">
+              <button
+                type="button"
+                className="fmIconBtn"
+                onClick={() => onRate(rate - RATE_STEP)}
+                disabled={rate <= RATE_MIN}
+                aria-label="느리게"
+              >
+                <IoRemove aria-hidden />
+              </button>
+              <input
+                type="range"
+                className="fmRate__slider"
+                min={RATE_MIN}
+                max={RATE_MAX}
+                step={RATE_STEP}
+                value={rate}
+                onChange={(e) => onRate(e.target.value)}
+                aria-label="배속"
+                aria-valuetext={formatRate(rate)}
+              />
+              <button
+                type="button"
+                className="fmIconBtn"
+                onClick={() => onRate(rate + RATE_STEP)}
+                disabled={rate >= RATE_MAX}
+                aria-label="빠르게"
+              >
+                <IoAdd aria-hidden />
+              </button>
+            </div>
             <div className="fmChips">
               {RATE_PRESETS.map((value) => (
                 <button
                   key={value}
                   type="button"
-                  className={`fmChip${rate === value ? " fmChip--on" : ""}`}
+                  className={`fmChip fmChip--grow${rate === value ? " fmChip--on" : ""}`}
                   onClick={() => onRate(value)}
                 >
                   {formatRate(value)}
@@ -160,15 +186,15 @@ const PlaybackSettings = ({
   return (
     <OptionCard title="재생 옵션">
       <OptionTiles>
-        {hide.includes("rate") ? null : <OptionTile
+        <OptionTile
           icon={IoSpeedometerOutline}
           label="배속"
           value={formatRate(rate)}
           active={rate !== 1}
           open={detail === "rate"}
           onClick={() => toggle("rate")}
-        />}
-        {hide.includes("loop") ? null : <OptionTile
+        />
+        <OptionTile
           icon={IoRepeat}
           label="구간 반복"
           className="fmTile--loop"
@@ -176,12 +202,12 @@ const PlaybackSettings = ({
           active={loopOn}
           open={detail === "loop"}
           onClick={() => toggle("loop")}
-        />}
+        />
         <OptionTile
           icon={IoStopwatchOutline}
           label="시작 카운트"
-          value={countInLabel(countdownSec, unit)}
-          active={countdownSec > 0}
+          value={countInLabel(countShown, unit)}
+          active={countShown > 0}
           open={detail === "count"}
           onClick={() => toggle("count")}
         />

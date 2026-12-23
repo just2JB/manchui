@@ -319,7 +319,7 @@ const SelectionBar = ({
             )}
             <BarButton icon={<IoReorderThreeOutline />} label="정렬" on={active?.kind === "align"} onClick={() => toggleTool("align")} />
             {onTemplate && ids.length >= 3 ? (
-              <BarButton icon={<IoGridOutline />} label="템플릿" onClick={onTemplate} />
+              <BarButton icon={<IoGridOutline />} label="프리셋" onClick={onTemplate} />
             ) : null}
             <BarButton
               icon={<IoSwapHorizontalOutline />}

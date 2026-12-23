@@ -84,7 +84,7 @@
 .fmSheet__body .fmPanel:last-of-type {
   border-bottom: 0;
 }
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmSheet {
     align-items: stretch;
     justify-content: flex-end;

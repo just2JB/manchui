@@ -9,6 +9,7 @@ import {
   IoGridOutline,
   IoLayersOutline,
   IoSwapHorizontalOutline,
+  IoSwapVerticalOutline,
   IoCreateOutline,
   IoBrushOutline,
   IoClipboardOutline,
@@ -22,17 +23,14 @@ import {
   IoCheckmarkDoneOutline,
   IoPeopleOutline,
   IoResizeOutline,
-  IoDownloadOutline,
   IoEyeOutline,
   IoAnalyticsOutline,
-  IoSyncOutline,
   IoShareOutline,
   IoChatbubbleOutline,
   IoCubeOutline,
   IoChevronDown,
   IoChevronUp,
   IoRepeat,
-  IoStopwatchOutline,
   IoClose,
   IoTrashOutline,
 } from "react-icons/io5";
@@ -42,7 +40,7 @@ import { setFormationShareKey } from "../../../../api/apiClient";
 import { detectBeat } from "./beatDetect";
 import BeatModal from "./BeatModal";
 import VolumeControl from "./VolumeControl";
-import { OptionCard, OptionSheet, OptionTile, OptionTiles } from "./OptionTiles";
+import { OptionSheet } from "./OptionTiles";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useTeamQuery } from "../../../../queries/useClubQueries";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
@@ -60,7 +58,10 @@ const Formation3D = React.lazy(() => import("./Formation3D"));
 import ExportSheet from "./ExportSheet";
 import AudioBar from "./AudioBar";
 import PlaybackSettings from "./PlaybackSettings";
-import { LoopQuick, RateQuick } from "./QuickControls";
+import PlaybackSheet from "./PlaybackSheet";
+import PlayerPanel, { ViewTiles } from "./PlayerPanel";
+import { CountQuick, LoopQuick, RateQuick } from "./QuickControls";
+import ModeSwitch from "./ModeSwitch";
 import DancerPanel from "./DancerPanel";
 import DancerMenu from "./DancerMenu";
 import SelectionBar from "./SelectionBar";
@@ -150,6 +151,7 @@ import {
   FLASH_ONE_STORAGE_KEY,
   readBeatDisplay,
 } from "./editorStorage";
+import { anchorOf } from "./placePanel";
 import EditorSheet from "./EditorSheet";
 import FocusOverlay from "./FocusOverlay";
 import BeatDock from "./BeatDock";
@@ -202,7 +204,7 @@ function saveErrorOf(error) {
 
 const LAND_QUERY = "(orientation: landscape) and (max-height: 500px)";
 const SELECTION_KEEP = '.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]';
-const NARROW_QUERY = `(max-width: 899px), ${LAND_QUERY}`;
+const NARROW_QUERY = `(max-width: 819px), ${LAND_QUERY}`;
 
 const FormationEditor = () => {
   const { teamId, choreoId } = useParams();
@@ -250,17 +252,18 @@ const FormationEditor = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get("mode") === "edit" ? "edit" : "play";
   const editMode = canEdit && mode === "edit";
-  const [playerMenuOpen, setPlayerMenuOpen] = useState(false);
-  const closePlayerMenu = useCallback(() => setPlayerMenuOpen(false), []);
   const [timeMs, setTimeMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [snap, setSnap] = useState(true);
-  // 이전 대형(이동 경로): 기본 끔 (고른 사람은 늘 보임)
-  const [showGhost, setShowGhost] = useState(false);
+  // 이전 대형(이동 경로) · 다음 대형 미리보기: 모드마다 고른 값을 따로 기억한다.
+  // 이전 대형은 기본 끔 (고른 사람은 늘 보임), 다음 대형은 재생 모드에서만 기본 켬
+  const [paths, setPaths] = useState({ edit: { ghost: false, next: false }, play: { ghost: false, next: true } });
+  const pathMode = editMode ? "edit" : "play";
+  const { ghost: showGhost, next: showNext } = paths[pathMode];
+  const toggleGhost = () => setPaths((p) => ({ ...p, [pathMode]: { ...p[pathMode], ghost: !p[pathMode].ghost } }));
+  const toggleNext = () => setPaths((p) => ({ ...p, [pathMode]: { ...p[pathMode], next: !p[pathMode].next } }));
   const [view3d, setView3d] = useState(false); // 3D 보기
-  // 다음 대형 미리보기: 재생 모드에선 기본으로 켬, 편집 모드에선 기본 끔
-  const [showNext, setShowNext] = useState(() => searchParams.get("mode") !== "edit");
   const [flipped, setFlipped] = useState(readFlipped);
   // 좌우 반전(재생 모드): 연습실 거울 앞에서 보듯 좌우를 바꿔 보여준다. 저장 좌표는 그대로
   const [mirrored, setMirrored] = useState(() => readChoice(MIRROR_STORAGE_KEY, [0, 1], 0) === 1);
@@ -304,7 +307,11 @@ const FormationEditor = () => {
   // 폰 가로 화면: 타임라인 · 재생 줄을 화면 맨 아래 칸(fmAudioDock)으로 옮겨 그린다
   const landscape = useMediaQuery(LAND_QUERY);
   const toDock = (el) => (landscape && audioSlot ? createPortal(el, audioSlot) : el);
-  const [quickSheet, setQuickSheet] = useState(null); // 재생 줄에서 연 설정 창 { kind, anchor }
+  // 폰 세로: 편집 · 재생 모드가 같은 뼈대를 쓴다 (모드를 바꿔도 무대 · 타임라인 · 버튼 자리가 그대로)
+  const tall = narrow && !landscape;
+  const [countSheet, setCountSheet] = useState(null); // 시작 카운트 설정 창 { anchor }
+  const [playbackSheet, setPlaybackSheet] = useState(null); // 재생 설정 창 { anchor }
+  const closePlaybackSheet = useCallback(() => setPlaybackSheet(null), []);
   const [stageFocus, setStageFocus] = useState(false); // 무대만 크게 (아래 재생 바 · 옵션 숨김)
   const toggleStageFocus = useCallback(() => setStageFocus((v) => !v), []);
   // 폰: 고른 사람 메뉴는 무대 위가 아니라 아래 재생바 · 타임라인 자리에 따로 (무대를 가리지 않게).
@@ -321,7 +328,7 @@ const FormationEditor = () => {
   const animateNext = useCallback(() => setTween((n) => n + 1), []);
   const [addMenu, setAddMenu] = useState(null); // + 버튼 위치 (DOMRect)
   const [presetOpen, setPresetOpen] = useState(false);
-  const [templateIds, setTemplateIds] = useState(null); // 고른 사람만 템플릿으로 배치
+  const [templateIds, setTemplateIds] = useState(null); // 고른 사람만 프리셋으로 배치
   const [jump, setJump] = useState(null); // { from: positions, t0 }
   const [jumpProgress, setJumpProgress] = useState(1);
   const [rate, setRate] = useState(() => readRate());
@@ -1125,9 +1132,7 @@ const FormationEditor = () => {
     setSheet(null);
     setDancerMenu(null);
     setAddMenu(null);
-    setPlayerMenuOpen(false);
-    setShowNext(next !== "edit");
-    setShowGhost(false);
+    setPlaybackSheet(null);
     // 돌아갈 곳(back)은 주소를 바꿔도 이어 준다
     setSearchParams(next === "edit" ? { mode: "edit" } : {}, {
       replace: true,
@@ -1148,8 +1153,7 @@ const FormationEditor = () => {
   const commentIndex = commentFor ? (doc?.formations.findIndex((f) => f.id === commentFor.id) ?? -1) : -1;
   const openMemo = (e, drop = false) => {
     if (!currentFormation) return;
-    const anchor = window.innerWidth >= 900 && window.innerHeight > 500 ? e.currentTarget.getBoundingClientRect() : null;
-    setCommentFor({ id: currentFormation.id, anchor, drop });
+    setCommentFor({ id: currentFormation.id, anchor: anchorOf(e), drop });
   };
   const commentFormation = commentIndex >= 0 ? doc.formations[commentIndex] : null;
   const currentTimes = times[currentIndex];
@@ -1992,141 +1996,125 @@ const FormationEditor = () => {
     />
   ) : null;
 
-  /* ───────── 재생 모드: 무대를 크게, 재생 설정은 펼쳐 두고 ───────── */
-  if (!editMode) {
-    // 재생 줄 빠른 버튼: 구간 반복 · 시작 카운트 설정 창을 바로 연다
-    const loopReady = loop.start != null && loop.end != null;
-    const loopOn = loop.on && loopReady;
-    const countUnit = beatProps?.enabled && beatProps?.bpm && beatProps?.countInBeats ? "박" : "초";
-    const countShown = countUnit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
-    const openQuick = (e, kind) => {
-      const anchor = window.innerWidth >= 900 && window.innerHeight > 500 ? e.currentTarget.getBoundingClientRect() : null;
-      setQuickSheet({ kind, anchor });
-    };
-    const quickSheetEl = quickSheet ? (
-      <OptionSheet
-        title="시작 카운트"
-        anchor={quickSheet.anchor}
-        onClose={() => setQuickSheet(null)}
-      >
-        <PlaybackSettings
-          only={quickSheet.kind}
-          rate={rate}
-          onRate={changeRate}
-          loop={loop}
-          onLoopPoint={setLoopPoint}
-          onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
-          onLoopClear={() => setLoop(EMPTY_LOOP)}
-          countdownSec={countdownSec}
-          onCountdownSec={changeCountdownSec}
+  // 재생 중에 바로 쓰는 설정 (재생 줄 · 폰 세로 무대 아래 줄 · 설정 창이 같이 쓴다)
+  const loopProps = {
+    loop,
+    onLoopPoint: setLoopPoint,
+    onLoopToggle: (on) => setLoop((prev) => ({ ...prev, on })),
+    onLoopClear: () => setLoop(EMPTY_LOOP),
+  };
+  const playbackSettings = {
+    rate,
+    onRate: changeRate,
+    ...loopProps,
+    countdownSec,
+    onCountdownSec: changeCountdownSec,
+    beat: beatProps,
+  };
+  const countUnit = beatProps?.enabled && beatProps?.bpm && beatProps?.countInBeats ? "박" : "초";
+  const countShown = countUnit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
+  const countText = countInLabel(countShown, countUnit);
+  const openCount = (e) => setCountSheet({ anchor: anchorOf(e) });
+  const openPlayback = (e) => setPlaybackSheet({ anchor: anchorOf(e) });
+  const openExport = (e) => setExportOpen(anchorOf(e) ?? true);
+
+  // 두 모드가 같이 쓰는 창
+  const sheetsEl = (
+    <>
+      {countSheet ? (
+        <OptionSheet title="시작 카운트" anchor={countSheet.anchor} onClose={() => setCountSheet(null)}>
+          <PlaybackSettings {...playbackSettings} only="count" />
+        </OptionSheet>
+      ) : null}
+      <PlaybackSheet
+        open={playbackSheet}
+        onClose={closePlaybackSheet}
+        choreoId={choreoId}
+        canEdit={canEdit}
+        assetId={doc.audioAssetId}
+        onChangeAsset={changeAsset}
+        onAssetDeleted={(id) => {
+          if (latestRef.current.doc?.audioAssetId === id) changeAsset(null);
+        }}
+        onDownload={(id) => void handleDownloadAudio(id)}
+        settings={playbackSettings}
+      />
+      {beatModalOpen && beatProps ? (
+        <BeatModal
           beat={beatProps}
+          // 재생 설정 창에서 넘어왔으면 뒤로 가기로 돌아가고, 닫기는 둘 다 닫는다
+          onBack={playbackSheet ? closeBeatModal : undefined}
+          onClose={() => {
+            closePlaybackSheet();
+            closeBeatModal();
+          }}
         />
-      </OptionSheet>
-    ) : null;
-    // 이동 중에도 도착할 대형 이름을 바로 보여주고, 이동 중인 건 옆에 작은 표시로
-    const nowLabel = formationLabel(currentFormation, currentIndex);
-    // 설정 카드: 모바일은 아래에서 올라오는 시트, PC 는 오른쪽 패널에 펼쳐 둔다
-    const playerCards = (
-      <>
-        <OptionCard title="보기 옵션">
-          <OptionTiles>
-            <OptionTile
-              icon={IoLayersOutline}
-              label="이전 대형"
-              active={showGhost}
-              pressed={showGhost}
-              onClick={() => setShowGhost((v) => !v)}
-            />
-            <OptionTile
-              icon={IoArrowForwardCircleOutline}
-              label="다음 대형"
-              active={showNext}
-              pressed={showNext}
-              onClick={() => setShowNext((v) => !v)}
-            />
-            <OptionTile
-              icon={IoSyncOutline}
-              label="앞뒤 회전"
-              active={flipped}
-              pressed={flipped}
-              onClick={toggleFlipped}
-            />
-            <OptionTile
-              icon={IoSwapHorizontalOutline}
-              label="좌우 반전"
-              active={mirrored}
-              pressed={mirrored}
-              onClick={toggleMirrored}
-            />
-            <OptionTile
-              icon={IoCubeOutline}
-              label="3D 보기"
-              active={view3d}
-              pressed={view3d}
-              onClick={() => setView3d((v) => !v)}
-            />
-          </OptionTiles>
-        </OptionCard>
-        <PlaybackSettings
-          rate={rate}
-          onRate={changeRate}
-          loop={loop}
-          onLoopPoint={setLoopPoint}
-          onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
-          onLoopClear={() => setLoop(EMPTY_LOOP)}
-          countdownSec={countdownSec}
-          onCountdownSec={changeCountdownSec}
-          beat={beatProps}
+      ) : null}
+      {commentFormation ? (
+        <FormationNote
+          key={commentFormation.id}
+          formation={commentFormation}
+          index={commentIndex}
+          canEdit={canEdit}
+          onSave={(text) => commit(setNote(doc, commentIndex, text))}
+          anchor={commentFor?.anchor ?? null}
+          drop={Boolean(commentFor?.drop)}
+          onClose={() => setCommentFor(null)}
         />
-        <OptionCard title="더 보기">
-            <OptionTiles>
-              <OptionTile
-                icon={IoShareOutline}
-                label="내보내기"
-                onClick={() => {
-                  setPlayerMenuOpen(false);
-                  setExportOpen(true);
-                }}
-              />
-              {doc.audioAssetId ? (
-                <OptionTile
-                  icon={IoDownloadOutline}
-                  label="음원 받기"
-                  onClick={() => void handleDownloadAudio(doc.audioAssetId)}
-                />
-              ) : null}
-            </OptionTiles>
-          </OptionCard>
-        {canEdit ? (
-          <button type="button" className="fmOptEdit" onClick={() => switchMode("edit")}>
-            <IoCreateOutline aria-hidden /> 편집 모드로
-          </button>
-        ) : null}
-      </>
-    );
-    return (
-      <div className={`fmEditor fmPlayer${stageFocus ? " fmEditor--focus" : ""}`}>
-        {quickSheetEl}
-        {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
-        {commentFormation ? (
-          <FormationNote
-            key={commentFormation.id}
-            formation={commentFormation}
-            index={commentIndex}
-            canEdit={canEdit}
-            onSave={(text) => commit(setNote(doc, commentIndex, text))}
-            anchor={commentFor?.anchor ?? null}
-            drop={Boolean(commentFor?.drop)}
-            onClose={() => setCommentFor(null)}
-          />
-        ) : null}
-        {exportOpen ? <ExportSheet
+      ) : null}
+      {exportOpen ? (
+        <ExportSheet
           doc={doc}
           modal={modal}
           anchor={exportOpen === true ? null : exportOpen}
           flipped={flipped}
           onClose={() => setExportOpen(false)}
-        /> : null}
+        />
+      ) : null}
+    </>
+  );
+  const exportBtn = (
+    <button type="button" className="fmIconBtn" onClick={openExport} aria-label="내보내기" title="내보내기">
+      <IoShareOutline aria-hidden />
+    </button>
+  );
+
+  // 이동 중에도 도착할 대형 이름을 바로 보여주고, 이동 중인 건 위에 작은 표시로
+  const nowLabel = formationLabel(currentFormation, currentIndex);
+  const nameEl = (
+    <span className="fmPlayer__namePill" aria-live="polite">
+      <span className="fmPlayer__nameIdx">
+        {currentIndex + 1}
+        <small> / {formationCount}</small>
+      </span>
+      <strong key={nowLabel} className="fmPlayer__nameText">
+        {nowLabel}
+      </strong>
+      {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
+    </span>
+  );
+  const stageNoteEl = currentNote ? (
+    <p
+      key={currentFormation?.id}
+      // 좁은 화면: 카운트 자리 아래로. 숫자가 나올 때마다 오르내리지 않게 카운트가 켜져 있는지로 정한다
+      className={`fmStageNote${beatEnabled && doc.bpm && beatDisplayMode !== "off" ? " fmStageNote--low" : ""}`}
+      aria-live="polite"
+    >
+      {currentNote}
+    </p>
+  ) : null;
+  /* ───────── 재생 모드 (PC · 폰 가로): 무대를 크게, 재생 설정은 펼쳐 두고 ───────── */
+  if (!editMode && !tall) {
+    const viewTiles = {
+      flipped: [flipped, toggleFlipped],
+      mirrored: [mirrored, toggleMirrored],
+      view3d: [view3d, () => setView3d((v) => !v)],
+      ghost: [showGhost, toggleGhost],
+      next: [showNext, toggleNext],
+    };
+    return (
+      <div className={`fmEditor fmPlayer${stageFocus ? " fmEditor--focus" : ""}`}>
+        {sheetsEl}
         <header className="fmBar">
           <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
             <IoArrowBack aria-hidden />
@@ -2136,22 +2124,18 @@ const FormationEditor = () => {
             <IoPlay aria-hidden />
             재생 모드
           </span>
-          <div className="fmPlayer__menuWrap">
-            <button
-              type="button"
-              className="fmIconBtn"
-              onClick={() => setPlayerMenuOpen((v) => !v)}
-              aria-expanded={playerMenuOpen}
-              aria-label="설정"
-              title="설정"
-            >
-              <IoOptionsOutline aria-hidden />
-            </button>
-            {playerMenuOpen ? (
-              <OptionSheet title="설정" onClose={closePlayerMenu}>
-                {playerCards}
-              </OptionSheet>
+          <div className="fmPlayer__actions">
+            {canEdit ? (
+              <button
+                type="button"
+                className="fmBtn fmBtn--small fmBar__mode"
+                onClick={() => switchMode("edit")}
+                title="편집 모드로"
+              >
+                <IoCreateOutline aria-hidden /> 편집
+              </button>
             ) : null}
+            {exportBtn}
           </div>
         </header>
 
@@ -2206,13 +2190,8 @@ const FormationEditor = () => {
             )}
             {/* 지금 대형 이름: 무대 왼쪽 아래에 겹쳐서 (칸을 따로 차지하지 않게) */}
             {!stageFocus ? (
-              <div className={`fmPlayer__name${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
-                <span className="fmPlayer__nameIdx">
-                  {currentIndex + 1}
-                  <small> / {formationCount}</small>
-                </span>
-                <strong key={nowLabel} className="fmPlayer__nameText">{nowLabel}</strong>
-                {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
+              <div className="fmPlayer__name">
+                {nameEl}
                 {canEdit ? (
                   <button
                     type="button"
@@ -2222,16 +2201,13 @@ const FormationEditor = () => {
                     title="메모"
                   >
                     <IoChatbubbleOutline aria-hidden />
+                    {currentNote ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
                   </button>
                 ) : null}
               </div>
             ) : null}
             {/* 지금 대형 메모: 재생 중에도 무대 위에 띄워 둔다 */}
-            {currentNote && !stageFocus ? (
-              <p key={currentFormation?.id} className="fmStageNote" aria-live="polite">
-                {currentNote}
-              </p>
-            ) : null}
+            {currentNote && !stageFocus ? stageNoteEl : null}
             {focusOverlay}
             {beatDisplay}
             {countdown != null ? (
@@ -2276,12 +2252,7 @@ const FormationEditor = () => {
               <span className="fmPlayer__time">{formatTime(clampedTime)}</span>
               <div className="fmPlayer__buttons">
                 <RateQuick rate={rate} onRate={changeRate} />
-                <LoopQuick
-                  loop={loop}
-                  onLoopPoint={setLoopPoint}
-                  onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
-                  onLoopClear={() => setLoop(EMPTY_LOOP)}
-                />
+                <LoopQuick {...loopProps} />
                 <button
                   type="button"
                   className="fmPlayer__side"
@@ -2302,16 +2273,18 @@ const FormationEditor = () => {
                   {playing || countdown != null ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
                 </button>
                 <VolumeControl volume={volume} onVolume={changeVolume} className="fmPlayer__side" />
-                <button
-                  type="button"
-                  className={`fmPlayer__quick${countShown > 0 ? " fmPlayer__quick--on" : ""}`}
-                  onClick={(e) => openQuick(e, "count")}
-                  aria-label={`시작 카운트 설정 (${countInLabel(countShown, countUnit)})`}
-                  title="시작 카운트"
-                >
-                  <IoStopwatchOutline aria-hidden />
-                  {countShown > 0 ? <span className="fmPlayer__quickText">{countInLabel(countShown, countUnit)}</span> : null}
-                </button>
+                <CountQuick text={countText} on={countShown > 0} onOpen={openCount} />
+                {landscape ? (
+                  <button
+                    type="button"
+                    className="fmPlayer__side"
+                    onClick={openPlayback}
+                    aria-label="재생 설정 열기"
+                    title="재생 설정"
+                  >
+                    <IoOptionsOutline aria-hidden />
+                  </button>
+                ) : null}
               </div>
               <span className="fmPlayer__time fmPlayer__time--end">{formatTime(endMs)}</span>
             </div>,
@@ -2322,9 +2295,19 @@ const FormationEditor = () => {
             <p className="fmPlayer__audioNote">연결된 음원이 없어 대형만 재생해요.</p>
           ) : null}
 
-          <section className="fmPlayer__settings" aria-label="설정">
-            {playerCards}
-          </section>
+          {landscape ? (
+            <ViewTiles view={viewTiles} />
+          ) : (
+            <PlayerPanel
+              view={viewTiles}
+              settings={playbackSettings}
+              hasAudio={Boolean(doc.audioAssetId)}
+              canEdit={canEdit}
+              onOpenAudio={openPlayback}
+              onExport={openExport}
+              onDownload={() => void handleDownloadAudio(doc.audioAssetId)}
+            />
+          )}
         </main>
         <div className="fmAudioDock" ref={setAudioSlot} />
       </div>
@@ -2336,7 +2319,7 @@ const FormationEditor = () => {
         <AudioBar
           quick={!narrow}
           choreoId={choreoId}
-          canEdit={editMode}
+          canEdit={canEdit}
           assetId={doc.audioAssetId}
           audioStatus={audioInfo.status}
           playing={playing}
@@ -2346,22 +2329,14 @@ const FormationEditor = () => {
           onRewind={rewind}
           timeMs={clampedTime}
           durationMs={endMs}
-          onChangeAsset={changeAsset}
-          onAssetDeleted={(id) => {
-            if (latestRef.current.doc?.audioAssetId === id) changeAsset(null);
-          }}
           rate={rate}
           onRate={changeRate}
-          loop={loop}
-          onLoopPoint={setLoopPoint}
-          onLoopToggle={(on) => setLoop((prev) => ({ ...prev, on }))}
-          onLoopClear={() => setLoop(EMPTY_LOOP)}
-          countdownSec={countdownSec}
-          onCountdownSec={changeCountdownSec}
-          beat={beatProps}
+          loopProps={loopProps}
+          countText={countShown > 0 ? countText : null}
           volume={volume}
           onVolume={changeVolume}
-          onDownload={(id) => void handleDownloadAudio(id)}
+          settingsOpen={Boolean(playbackSheet)}
+          onOpenSettings={openPlayback}
         />
   );
   const selectionBar = editSelShown ? (
@@ -2385,7 +2360,7 @@ const FormationEditor = () => {
 
   return (
     <div className={`fmEditor${stageFocus ? " fmEditor--focus" : ""}${selDocked && editSelShown ? " fmEditor--selDocked" : ""}`}>
-      {beatModalOpen && beatProps ? <BeatModal beat={beatProps} onClose={closeBeatModal} /> : null}
+      {sheetsEl}
       <header className="fmBar">
         <button type="button" className="fmIconBtn" onClick={() => void goBack()} aria-label="대형 목록으로">
           <IoArrowBack aria-hidden />
@@ -2416,14 +2391,23 @@ const FormationEditor = () => {
         ) : (
           <h1 className="fmBar__title fmBar__title--static">{doc.title}</h1>
         )}
-        <button
-          type="button"
-          className="fmBtn fmBtn--small fmBar__mode"
-          onClick={() => switchMode("play")}
-          title="재생 모드로"
-        >
-          <IoPlayCircleOutline aria-hidden /> 재생
-        </button>
+        {!canEdit ? (
+          <span className="fmPlayer__badge">
+            <IoPlay aria-hidden />
+            재생 모드
+          </span>
+        ) : tall ? (
+          <ModeSwitch mode={editMode ? "edit" : "play"} onChange={switchMode} />
+        ) : (
+          <button
+            type="button"
+            className="fmBtn fmBtn--small fmBar__mode"
+            onClick={() => switchMode("play")}
+            title="재생 모드로"
+          >
+            <IoPlayCircleOutline aria-hidden /> 재생
+          </button>
+        )}
         <span
           className={`fmBar__status fmBar__status--${saveState}`}
           aria-live="polite"
@@ -2441,13 +2425,13 @@ const FormationEditor = () => {
             최신본 불러오기
           </button>
         ) : null}
-        {editMode ? (
+        {canEdit ? (
           <div className="fmBar__group">
             <button
               type="button"
               className="fmIconBtn"
               onClick={history.undo}
-              disabled={!history.canUndo}
+              disabled={!history.canUndo || !editMode}
               aria-label="되돌리기"
               title="되돌리기 (Ctrl+Z)"
             >
@@ -2457,7 +2441,7 @@ const FormationEditor = () => {
               type="button"
               className="fmIconBtn"
               onClick={history.redo}
-              disabled={!history.canRedo}
+              disabled={!history.canRedo || !editMode}
               aria-label="다시 하기"
               title="다시 하기 (Ctrl+Shift+Z)"
             >
@@ -2465,15 +2449,7 @@ const FormationEditor = () => {
             </button>
           </div>
         ) : null}
-        <button
-          type="button"
-          className="fmIconBtn"
-          onClick={(e) => setExportOpen(window.innerWidth >= 900 && window.innerHeight > 500 ? e.currentTarget.getBoundingClientRect() : true)}
-          aria-label="내보내기"
-          title="내보내기"
-        >
-          <IoShareOutline aria-hidden />
-        </button>
+        {exportBtn}
         {canEdit ? (
           <button
             type="button"
@@ -2511,7 +2487,7 @@ const FormationEditor = () => {
               type="button"
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
               aria-pressed={showGhost}
-              onClick={() => setShowGhost((v) => !v)}
+              onClick={toggleGhost}
               title="모든 인원의 이전 대형 위치와 이동 경로 보기 (고른 사람은 항상 보여요)"
             >
               <IoLayersOutline aria-hidden /> 이전 대형
@@ -2520,7 +2496,7 @@ const FormationEditor = () => {
               type="button"
               className={`fmToggle${showNext ? " fmToggle--on" : ""}`}
               aria-pressed={showNext}
-              onClick={() => setShowNext((v) => !v)}
+              onClick={toggleNext}
               title="다음 대형 위치와 지금 자리에서 갈 경로 보기"
             >
               <IoArrowForwardCircleOutline aria-hidden /> 다음 대형
@@ -2546,7 +2522,28 @@ const FormationEditor = () => {
                   <IoCheckmarkDoneOutline aria-hidden /> 다중 선택
                 </button>
               </>
-            ) : null}
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`fmToggle${mirrored ? " fmToggle--on" : ""}`}
+                  aria-pressed={mirrored}
+                  onClick={toggleMirrored}
+                  title="연습실 거울 앞에서 보듯 좌우를 바꿔 보기"
+                >
+                  <IoSwapHorizontalOutline aria-hidden /> 좌우 반전
+                </button>
+                <button
+                  type="button"
+                  className={`fmToggle${flipped ? " fmToggle--on" : ""}`}
+                  aria-pressed={flipped}
+                  onClick={toggleFlipped}
+                  title="관객 자리를 위쪽에 두고 보기"
+                >
+                  <IoSwapVerticalOutline aria-hidden /> 관객 위로
+                </button>
+              </>
+            )}
           </div>
 
           <div className={`fmStageWrap${beatFlash ? " fmStageWrap--one" : ""}`}>
@@ -2596,10 +2593,11 @@ const FormationEditor = () => {
                 nextFrom={nextPath.from}
                 nextStart={nextPath.start}
                 flipped={flipped}
+                mirrored={!editMode && mirrored}
                 selectedIds={visibleSelection}
                 canEdit={stageEditable}
                 tween={tween > 0 && !playing && !dragging}
-                multiSelectMode={multiSelectMode}
+                multiSelectMode={editMode && multiSelectMode}
                 onSelectionChange={handleStageSelection}
                 onDragStart={handleDragStart}
                 onDrag={handleDrag}
@@ -2617,22 +2615,10 @@ const FormationEditor = () => {
             )}
             {/* 지금 대형 이름: 재생 모드처럼 무대 왼쪽 아래에 겹쳐서 (도구 줄 버튼이 밀리지 않게) */}
             {!stageFocus && !(editMode && markMode) ? (
-              <div className={`fmPlayer__name fmPlayer__name--edit${view.moving ? " fmPlayer__name--moving" : ""}`} aria-live="polite">
-                <span className="fmPlayer__nameIdx">
-                  {currentIndex + 1}
-                  <small> / {formationCount}</small>
-                </span>
-                <strong key={formationLabel(currentFormation, currentIndex)} className="fmPlayer__nameText">
-                  {formationLabel(currentFormation, currentIndex)}
-                </strong>
-                {view.moving ? <span className="fmMovingTag">이동 중</span> : null}
-              </div>
+              <div className="fmPlayer__name">{nameEl}</div>
             ) : null}
-            {currentNote && playing && !stageFocus ? (
-              <p key={currentFormation?.id} className="fmStageNote" aria-live="polite">
-                {currentNote}
-              </p>
-            ) : null}
+            {/* 지금 대형 메모: 멈춰 있을 때도 띄우고, 끄는 동안은 옮길 자리를 가리지 않게 숨긴다 */}
+            {currentNote && !stageFocus && !dragging ? stageNoteEl : null}
             {editMode && markMode ? (
               <MarkBar
                 tool={markTool}
@@ -2666,18 +2652,29 @@ const FormationEditor = () => {
 
           {/* 무대 아래 조작 구역: 검은 무대 위에 떠 있는 반투명 패널 */}
           <div className="fmDeck">
+            {/* 폰 세로는 두 줄: 윗줄(메모 · 줌)은 두 모드가 같고 아랫줄만 바뀐다 (20-memo-mobile.css) */}
             <div className="fmActions">
-              <button
-                type="button"
-                className="fmActions__btn"
-                onClick={() => setSheet("dancers")}
-                title={editMode ? "인원 추가 · 이름 · 색" : "인원 보기"}
-              >
-                <IoPeopleOutline aria-hidden /> 인원 {doc.dancers.length}
-              </button>
-              <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
-                <IoResizeOutline aria-hidden /> 무대 설정
-              </button>
+              {editMode ? (
+                <>
+                  <button
+                    type="button"
+                    className="fmActions__btn"
+                    onClick={() => setSheet("dancers")}
+                    title="인원 추가 · 이름 · 색"
+                  >
+                    <IoPeopleOutline aria-hidden /> 인원 {doc.dancers.length}
+                  </button>
+                  <button type="button" className="fmActions__btn" onClick={() => setSheet("stage")}>
+                    <IoResizeOutline aria-hidden /> 무대 설정
+                  </button>
+                </>
+              ) : (
+                <>
+                  <RateQuick pill rate={rate} onRate={changeRate} />
+                  <LoopQuick pill {...loopProps} />
+                  <CountQuick pill text={countText} on={countShown > 0} onOpen={openCount} />
+                </>
+              )}
               {canEdit || currentNote ? (
                 <button
                   type="button"
@@ -2829,25 +2826,6 @@ const FormationEditor = () => {
         />
       ) : null}
 
-      {commentFormation ? (
-        <FormationNote
-          key={commentFormation.id}
-          formation={commentFormation}
-          index={commentIndex}
-          canEdit={canEdit}
-          onSave={(text) => commit(setNote(doc, commentIndex, text))}
-          anchor={commentFor?.anchor ?? null}
-          drop={Boolean(commentFor?.drop)}
-          onClose={() => setCommentFor(null)}
-        />
-      ) : null}
-      {exportOpen ? <ExportSheet
-          doc={doc}
-          modal={modal}
-          anchor={exportOpen === true ? null : exportOpen}
-          flipped={flipped}
-          onClose={() => setExportOpen(false)}
-        /> : null}
       {sheet ? (
         <EditorSheet
           title={sheet === "dancers" ? "인원" : sheet === "backups" ? "백업 · 되돌리기" : "무대"}

@@ -13,7 +13,7 @@
   .fmTools {
     padding-top: 4px;
   }
-  /* 폭이 900px 넘는 폰도 PC 처럼 나란히 두지 않고 위→아래로 */
+  /* 폭이 820px 넘는 폰도 PC 처럼 나란히 두지 않고 위→아래로 */
   .fmBody {
     flex-direction: column;
     overflow-y: auto;
@@ -41,7 +41,8 @@
   .fmActions__break {
     display: none;
   }
-  .fmActions__memo {
+  .fmActions__memo,
+  .fmActions__zoom {
     order: 0;
   }
   /* 맨 아래 칸: 재생 줄. 타임라인은 그 위에 무대를 덮어 띄우고 손잡이로 접었다 폈다 */

@@ -617,7 +617,7 @@
   font-weight: 800;
   text-anchor: middle;
 }
-/* 템플릿: 줄 → V → 원 (편집기 여는 중과 같은 움직임) */
+/* 프리셋: 줄 → V → 원 (편집기 여는 중과 같은 움직임) */
 .fmDemo__shape {
   transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px));
   animation: fmDemoShape 4.2s cubic-bezier(0.5, 1.4, 0.4, 1) infinite;

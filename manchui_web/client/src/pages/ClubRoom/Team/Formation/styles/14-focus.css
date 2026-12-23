@@ -3,8 +3,9 @@
 .fmDeck {
   display: grid;
 }
-/* PC: 한 줄. 재생 버튼은 줄 한가운데, 설정 버튼은 왼쪽, 음원은 오른쪽 */
-@media (min-width: 900px) {
+/* PC: 한 줄. 재생 버튼은 줄 한가운데, 설정 버튼은 왼쪽, 음원은 오른쪽.
+ * 1040px 보다 좁으면 설정 버튼과 시간이 겹쳐서 두 줄로 둔다 (앱의 패드 화면과 같음) */
+@media (min-width: 1040px) and (min-height: 501px) {
   .fmDeck {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
@@ -274,7 +275,7 @@
 }
 
 /* PC 재생 설정 창: 검은 테두리 판 없이 한 장의 카드로 (안쪽 카드는 줄로만 나눈다) */
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmOptSheet--pop .fmOptSheet__panel {
     padding: 4px 6px;
     background: var(--club-surface);

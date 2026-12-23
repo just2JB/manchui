@@ -129,7 +129,7 @@ input.fmBar__title:focus {
   min-width: 0;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmBody {
     flex-direction: row;
     overflow: hidden;
@@ -186,7 +186,7 @@ input.fmBar__title:focus {
   min-height: 260px;
   padding: 6px 8px;
 }
-@media (min-width: 900px) {
+@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
   .fmStageWrap {
     flex: 1;
     height: auto;
@@ -407,7 +407,6 @@ input.fmBar__title:focus {
   font-size: 0.26px;
   font-weight: 500;
   text-anchor: middle;
-  dominant-baseline: hanging;
   paint-order: stroke;
   stroke: var(--club-bg);
   stroke-width: 0.07px;

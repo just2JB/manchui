@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoAdd, IoCopyOutline, IoPlaySkipForward, IoTrashOutline } from "react-icons/io5";
+import { IoAdd, IoCopyOutline, IoPlaySkipForward, IoRemove, IoTrashOutline } from "react-icons/io5";
 import {
   MIN_HOLD_MS,
   NAME_MAX,
@@ -379,6 +379,7 @@ const FormationTimeline = ({
 
   /* ───────── 머무는 시간 손잡이 ───────── */
   const resizeRef = useRef(null);
+  const [resizingIndex, setResizingIndex] = useState(null); // 길이를 끄는 중인 카드 (몇 초인지 띄운다)
   const handleResizeDown = (event, index) => {
     if (event.button !== 0) return;
     event.stopPropagation();
@@ -388,6 +389,7 @@ const FormationTimeline = ({
       startX: event.clientX,
       startHold: Number(doc.formations[index].holdMs) || MIN_HOLD_MS,
     };
+    setResizingIndex(index);
     onHoldPreviewStart();
   };
   const handleResizeMove = (event) => {
@@ -401,6 +403,7 @@ const FormationTimeline = ({
     if (!resizeRef.current) return;
     event.stopPropagation();
     resizeRef.current = null;
+    setResizingIndex(null);
     onHoldPreviewEnd();
   };
 
@@ -572,6 +575,9 @@ const FormationTimeline = ({
                         {reorder.to === reorder.from ? "그대로" : `→ ${reorder.to + 1}번째`}
                       </span>
                     ) : null}
+                    {resizingIndex === index ? (
+                      <span className="fmTl__badge fmTl__badge--hold">{(formation.holdMs / 1000).toFixed(2)}s</span>
+                    ) : null}
                     {commentCounts?.get(formation.id) ? <span className="fmTl__cmtDot" aria-hidden="true" /> : null}
                     {canEdit && !reorder ? (
                       <span
@@ -606,8 +612,28 @@ const FormationTimeline = ({
         </div>
       </div>
       <div className="fmTl__playhead" aria-hidden="true" />
-      {/* 마지막 대형 끝으로 (확대·축소는 Ctrl+휠 · 두 손가락) */}
+      {/* 확대·축소 (Ctrl+휠 · 두 손가락으로도) · 마지막 대형 끝으로 */}
       <div className="fmTlZoom">
+        <button
+          type="button"
+          className="fmTlZoom__btn"
+          onClick={() => zoomTo(zoomRef.current / ZOOM_STEP)}
+          disabled={pxPerMs <= ZOOM_MIN + 1e-4}
+          aria-label="타임라인 축소"
+          title="축소"
+        >
+          <IoRemove aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="fmTlZoom__btn"
+          onClick={() => zoomTo(zoomRef.current * ZOOM_STEP)}
+          disabled={pxPerMs >= ZOOM_MAX - 1e-4}
+          aria-label="타임라인 확대"
+          title="확대"
+        >
+          <IoAdd aria-hidden />
+        </button>
         <button
           type="button"
           className="fmTlZoom__btn"

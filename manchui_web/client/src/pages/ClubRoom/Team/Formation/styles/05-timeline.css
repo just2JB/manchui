@@ -170,6 +170,13 @@
   font-weight: 700;
   white-space: nowrap;
 }
+.fmTl__badge--hold {
+  right: 14px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .fmTl--reordering .fmTl__track {
   z-index: 1;
 }
@@ -187,21 +194,37 @@
 }
 .fmTl__label {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   margin-top: auto; /* 그림이 빠지는 좁은 카드에서도 글자는 아래에 */
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
 }
 .fmTl__num {
   flex: none;
+  min-width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text-muted);
+  font-size: 0.625rem;
   font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.fmTl__card--active .fmTl__num {
+  background: var(--club-text);
+  color: var(--club-bg);
 }
 .fmTl__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--club-text-muted);
+  color: var(--club-text);
+  font-weight: 600;
 }
 .fmTl__handle {
   position: absolute;
@@ -478,38 +501,38 @@
   background: var(--club-bg);
 }
 
-/* 타임라인 확대·축소 (눈금 줄 오른쪽) */
+/* 타임라인 확대·축소 · 마지막 대형 끝으로 (눈금 줄 오른쪽) */
 .fmTlZoom {
   position: absolute;
-  top: 0;
-  right: 4px;
+  top: 3px;
+  right: 8px;
   z-index: 2;
   display: flex;
   gap: 2px;
-  padding: 1px;
+  padding: 2px;
+  border: 1px solid var(--club-surface-2);
   border-radius: 999px;
-  background: var(--club-surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--club-surface) 92%, transparent);
 }
 .fmTlZoom__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--club-text-muted);
-  font-size: 0.8rem;
+  color: var(--club-text);
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 .fmTlZoom__btn:hover:not(:disabled) {
   background: var(--club-hover);
-  color: var(--club-text);
 }
 .fmTlZoom__btn:disabled {
-  opacity: 0.35;
+  opacity: 0.3;
   cursor: default;
 }
 
@@ -527,27 +550,3 @@
 
 /* 프리셋 창: 가운데 내용이 길면 이 부분만 스크롤 */
 /* 참여 인원 */
-
-/* 마지막 대형 끝으로 버튼: 위 가장자리에서 조금 띄우고, PC 는 크게 */
-.fmTlZoom {
-  top: 5px;
-  right: 8px;
-}
-@media (min-width: 900px) {
-  .fmTlZoom {
-    top: 8px;
-    right: 12px;
-    padding: 2px;
-  }
-  .fmTlZoom__btn {
-    width: 32px;
-    height: 30px;
-    font-size: 1.05rem;
-  }
-}
-/* 타임라인 세로 가운데에 */
-.fmTlZoom,
-.fmTlZoom:is(*) {
-  top: 50%;
-  transform: translateY(-50%);
-}

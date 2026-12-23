@@ -225,11 +225,9 @@
 
 /* 배속: −/+ · 슬라이더 · 빠른 선택 */
 .fmRate {
-  padding: 0 2px;
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-bottom: 6px;
+  gap: 6px;
 }
 .fmRate .fmIconBtn {
   width: 32px;

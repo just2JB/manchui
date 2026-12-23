@@ -27,3 +27,7 @@ export function placePanel(panel, host, box) {
   panel.style.top = `${Math.round(spot.top)}px`;
   panel.style.visibility = "visible";
 }
+
+/** PC · 패드에서 누른 버튼 옆에 창을 띄울 자리. 폰은 아래에서 올라오는 시트라 null */
+export const anchorOf = (e) =>
+  window.innerWidth >= 820 && window.innerHeight > 500 ? e.currentTarget.getBoundingClientRect() : null;

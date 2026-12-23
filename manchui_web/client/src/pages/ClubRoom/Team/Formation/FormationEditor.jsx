@@ -525,7 +525,7 @@ const FormationEditor = () => {
     let cancelled = false;
     void (async () => {
       const reload = await modal(
-        "다른 사람이 이 대형을 먼저 수정했어요.\n최신 내용을 불러올까요? (지금 바꾼 내용은 사라져요)",
+        "다른 사람이 이 대형을 먼저 수정했어요.\n최신 내용을 불러올까요? 지금 바꾼 내용은 사라져요.",
         "confirm",
       );
       if (cancelled) return;
@@ -1316,7 +1316,7 @@ const FormationEditor = () => {
         level={sharedPose(currentFormation?.positions, poseIds).level}
         onLevel={(level) => commit(setPose(doc, currentIndex, poseIds, { level }))}
       />
-      <p className="fm3dPose__hint">원을 돌려 방향 (8방향)</p>
+      <p className="fm3dPose__hint">돌려서 방향 바꾸기</p>
     </div>
   ) : null;
   const facingRing = poseActive
@@ -1452,7 +1452,7 @@ const FormationEditor = () => {
     if (!canEdit || !doc || i < 1) return;
     const at = Math.round(atMs);
     if (!sectionFits(i, at)) {
-      beatMessage("곡 처음·앞뒤 구간과 0.5초 넘게 떨어진 시각으로 넣어 주세요.");
+      beatMessage("곡 처음 · 앞뒤 구간과 0.5초 넘게 떨어져야 해요.");
       return;
     }
     beatMessage("");
@@ -1465,7 +1465,7 @@ const FormationEditor = () => {
     const atMs = Math.round(clampedTime);
     const bounds = [0, ...tempoChanges.map((c) => c.atMs)];
     if (atMs >= endMs || bounds.some((b) => Math.abs(b - atMs) < TEMPO_GAP_MS)) {
-      beatMessage("곡 처음·다른 구간과 0.5초 넘게 떨어진 곳에서 나눌 수 있어요. 재생 위치를 옮겨 주세요.");
+      beatMessage("곡 처음 · 다른 구간과 0.5초 넘게 떨어져야 해요.");
       return null;
     }
     const sec = beatGrid[gridSectionAt(atMs, beatGrid)];
@@ -1507,14 +1507,14 @@ const FormationEditor = () => {
         commit({ ...latest, tempoChanges: list.map((c, k) => (k === i - 1 ? { ...c, bpm: result.bpm, offsetMs } : c)) });
         setBeatTask({
           analyzing: false,
-          message: `이 구간을 ${result.bpm} BPM으로 잡았어요. 2배·절반으로 느껴지면 ×2 · ÷2, 1박은 − + 로 맞춰 주세요.`,
+          message: `이 구간 ${result.bpm} BPM · 빠르기가 다르면 ×2 · ÷2`,
         });
         return;
       }
       commit({ ...latest, bpm: result.bpm, beatOffsetMs: earliestBarOffset(result.offsetMs, result.bpm) });
       setBeatTask({
         analyzing: false,
-        message: `${result.bpm} BPM으로 잡았어요. 박이 2배·절반으로 느껴지면 ×2 · ÷2, 첫 박은 − + 로 맞춰 주세요.`,
+        message: `${result.bpm} BPM · 빠르기가 다르면 ×2 · ÷2`,
       });
     } catch {
       // 기다리는 사이 음원이 바뀌었으면 알릴 것이 없다
@@ -1752,7 +1752,7 @@ const FormationEditor = () => {
       if (!editMode || ids.length === 0) return;
       const names = doc.dancers.filter((d) => ids.includes(d.id)).map((d) => d.name);
       const label = names.length === 1 ? `${names[0]}님을` : `${names.length}명을`;
-      const ok = await modal(`${label} 인원에서 뺄까요?\n모든 대형에서 빠져요. (되돌리기 가능)`, "confirm");
+      const ok = await modal(`${label} 인원에서 뺄까요?\n모든 대형에서 빠져요.`, "confirm");
       if (!ok) return;
       commit(removeDancers(doc, ids));
       setSelectedIds(new Set());
@@ -2290,9 +2290,9 @@ const FormationEditor = () => {
             </div>,
           )}
           {audioInfo.status === "error" ? (
-            <p className="fmPlayer__audioNote">음원을 불러오지 못해 대형만 재생해요.</p>
+            <p className="fmPlayer__audioNote">음원을 불러오지 못했어요</p>
           ) : !doc.audioAssetId ? (
-            <p className="fmPlayer__audioNote">연결된 음원이 없어 대형만 재생해요.</p>
+            <p className="fmPlayer__audioNote">음원 없음</p>
           ) : null}
 
           {landscape ? (
@@ -2488,7 +2488,7 @@ const FormationEditor = () => {
               className={`fmToggle${showGhost ? " fmToggle--on" : ""}`}
               aria-pressed={showGhost}
               onClick={toggleGhost}
-              title="모든 인원의 이전 대형 위치와 이동 경로 보기 (고른 사람은 항상 보여요)"
+              title="모든 인원의 이전 위치와 이동 경로"
             >
               <IoLayersOutline aria-hidden /> 이전 대형
             </button>
@@ -2892,7 +2892,7 @@ const FormationEditor = () => {
                 onStartMarking={startMarking}
                 onClearMarks={() => commit(setMarks(doc, []))}
                 onDelete={async () => {
-                  const ok = await modal(`'${doc.title}'을(를) 휴지통으로 옮길까요?\n휴지통에서 되살릴 수 있고, 보관 기간이 지나면 완전히 지워져요.`, "confirm");
+                  const ok = await modal(`'${doc.title}'을(를) 휴지통으로 옮길까요?`, "confirm");
                   if (!ok) return;
                   try {
                     await deleteChoreography(choreoId);

@@ -139,7 +139,7 @@ const PlaybackSettings = ({
                 </button>
               ) : null}
             </div>
-            <p className="fmOptDetail__hint">원하는 위치에 두고 시작 · 끝을 누르면 지금 위치로 찍혀요.</p>
+            <p className="fmOptDetail__hint">누르면 지금 위치로 정해져요.</p>
           </div>
         ) : null}
 

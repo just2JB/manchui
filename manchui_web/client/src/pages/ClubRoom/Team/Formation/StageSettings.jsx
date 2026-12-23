@@ -310,7 +310,7 @@ const StageSettings = ({
                   </svg>
                 ))}
               </span>
-              <span>{marks.length > 0 ? `${marks.length}개 표시됨` : "T자 · X자 · +자 · 선 · 점, 색도 고를 수 있어요"}</span>
+              <span>{marks.length > 0 ? `${marks.length}개 표시됨` : "T자 · X자 · +자 · 선 · 점"}</span>
             </div>
             <button type="button" className="fmStageSet__markBtn" onClick={onStartMarking}>
               <IoBrushOutline aria-hidden /> 마킹 · 사물 놓기

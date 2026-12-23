@@ -76,7 +76,7 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
     if (busy) return;
     const name = backup.label || formatWhen(backup.createdAt);
     const ok = await modal(
-      `'${name}' 시점으로 되돌릴까요?\n지금 모습은 자동 백업에 남아서 다시 돌아올 수 있어요.`,
+      `'${name}' 시점으로 되돌릴까요?\n지금 모습은 자동 백업에 남아요.`,
       "confirm",
     );
     if (!ok) return;
@@ -160,7 +160,6 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
       {canEdit ? (
         <div className="fmBackup__card">
           <strong className="fmBackup__title">지금 버전 저장</strong>
-          <p className="fmBackup__hint">이름을 붙여 두면 지울 때까지 보관돼요.</p>
           <div className="fmBackup__save">
             <input
               className="fmBackup__input"
@@ -186,16 +185,16 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
           <div className="fmBackup__group">
             <p className="fmBackup__groupTitle">저장한 버전 {manual.length > 0 ? manual.length : ""}</p>
             {manual.length === 0 ? (
-              <p className="fmBackup__hint">아직 저장한 버전이 없어요.</p>
+              <p className="fmBackup__hint">저장한 버전 없음</p>
             ) : (
               <ul className="fmBackup__list">{manual.map(row)}</ul>
             )}
           </div>
           <div className="fmBackup__group">
             <p className="fmBackup__groupTitle">자동 백업</p>
-            <p className="fmBackup__hint">편집하면 10분에 한 번 바뀌기 전 모습을 남겨요. 최근 10개까지.</p>
+            <p className="fmBackup__hint">10분마다 · 최근 10개</p>
             {auto.length === 0 ? (
-              <p className="fmBackup__hint">아직 자동 백업이 없어요.</p>
+              <p className="fmBackup__hint">자동 백업 없음</p>
             ) : (
               <ul className="fmBackup__list">{auto.map(row)}</ul>
             )}

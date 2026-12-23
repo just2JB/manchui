@@ -35,7 +35,7 @@ const PlaybackSheet = ({
   const handleDelete = async (asset) => {
     if (deleting) return;
     const name = asset.title || asset.originalName;
-    const ok = await modal(`'${name}' 음원을 지울까요?\n지우면 대형만 재생돼요.`, "confirm");
+    const ok = await modal(`'${name}' 음원을 지울까요?`, "confirm");
     if (!ok) return;
     setDeleting(asset._id);
     try {
@@ -79,7 +79,7 @@ const PlaybackSheet = ({
         {isPending ? (
           <p className="fmAudio__menuHint">불러오는 중…</p>
         ) : assets.length === 0 ? (
-          <p className="fmAudio__menuHint">아직 올린 음원이 없어요.</p>
+          <p className="fmAudio__menuHint">올린 음원 없음</p>
         ) : (
           <ul className="fmAudio__list">
             {assets.map((asset) => {

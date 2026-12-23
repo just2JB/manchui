@@ -222,7 +222,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               {tapOpen ? (
                 <div className="fmTapFind">
                   <p className="fmTapFind__hint">
-                    {beat.playing ? "음악에 맞춰 박마다 눌러요 · 4번부터 BPM이 나와요" : "음악을 틀고 박마다 눌러요 · 4번부터 BPM이 나와요"}
+                    박자에 맞춰 네 번 이상 누르기
                   </p>
                   <div className="fmTapFind__row">
                     {beat.playing ? (
@@ -236,7 +236,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                     )}
                     <button type="button" className="fmTapFind__pad" onPointerDown={tap}>
                       {tapResult ? `${tapResult.bpm}` : taps.length ? `${taps.length}` : "탭"}
-                      <small>{tapResult ? "BPM" : taps.length ? "번 눌렀어요" : "박마다"}</small>
+                      <small>{tapResult ? "BPM" : taps.length ? "번" : "박마다"}</small>
                     </button>
                   </div>
                   <div className="fmTapFind__row">
@@ -315,7 +315,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               </div>
               {beat.assetId && !beat.synced ? (
                 <p className="fmSyncBadge">
-                  {beat.rateOff ? "배속 재생 중에는 메트로놈이 조금 어긋날 수 있어요" : "음원을 준비하는 중이에요 · 잠시 뒤 박이 더 정확해져요"}
+                  {beat.rateOff ? "배속에서는 메트로놈이 조금 어긋날 수 있어요" : "음원 준비 중"}
                 </p>
               ) : null}
               {bpm ? null : <p className="fmTapHint">먼저 위에서 BPM을 정해 주세요</p>}
@@ -370,7 +370,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               </div>
               {bpm ? (
                 <p className="fmTapHint fmTapHint--guide">
-                  구간마다 1박이 따로예요 · 1박에 재생 위치를 두고 &apos;여기를 1박으로&apos;, 빨간 1박 선을 끌거나 − + 로 맞춰요 · 보라 선을 끌면 구간 시작이 옮겨져요
+                  빨간 선 1박 · 보라 선 구간 시작 · 끌어서 옮기기
                 </p>
               ) : null}
             </section>
@@ -424,7 +424,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                   </span>
                 </span>
               </label>
-              {!bpm ? <p className="fmBpm__readonly">템포를 정하면 박 소리를 낼 수 있어요.</p> : null}
+              {!bpm ? <p className="fmBpm__readonly">템포를 먼저 정해 주세요</p> : null}
               {bpm ? (
                 <>
                   <p className="fmBeatModal__label">박 소리</p>

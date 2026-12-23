@@ -222,7 +222,7 @@ const SelectionBar = ({
             <span className="fmSelBar__value">{label}</span>
           </div>
           <div className="fmSelBar__line fmSelBar__line--opts">
-            <label className="fmSelBar__anchor" title="기준 사람은 제자리에 두고 나머지를 움직여요">
+            <label className="fmSelBar__anchor" title="기준 사람은 제자리">
               <span>기준</span>
               <select
                 value={active.anchor ?? ""}

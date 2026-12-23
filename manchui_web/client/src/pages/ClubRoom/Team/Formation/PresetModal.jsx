@@ -310,7 +310,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                       })}
                     </div>
                     {!allJoined && joined.length > 0 ? (
-                      <p className="fmPs__hint">빠진 사람은 무대 양쪽 끝으로 가요.</p>
+                      <p className="fmPs__hint">빠진 사람은 무대 양쪽 끝에 배치</p>
                     ) : null}
                   </section>
 
@@ -345,7 +345,6 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                           );
                         })}
                       </div>
-                      <p className="fmPs__hint">미리보기 무대에서 댄서를 눌러도 센터로 정해져요.</p>
                     </section>
                   ) : null}
                 </div>
@@ -353,7 +352,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
                 <>
                   <section className="fmPs__section" aria-label="모양">
                     {catalog.length === 0 ? (
-                      <p className="fmPs__hint">프리셋에 넣을 사람을 한 명 이상 골라 주세요.</p>
+                      <p className="fmPs__hint">참여할 사람을 한 명 이상 골라 주세요.</p>
                     ) : (
                       <>
                         <div className="fmPs__cats" role="tablist" aria-label="프리셋 종류">

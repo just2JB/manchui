@@ -153,7 +153,7 @@ const DancerPanel = ({
 
       {doc.dancers.length === 0 ? (
         <p className="fmPanel__empty">
-          {canEdit ? "아래에서 팀원이나 댄서를 추가해 주세요." : "아직 인원이 없어요."}
+          아직 댄서가 없어요
         </p>
       ) : (
         <ul className="fmPanel__list">
@@ -249,7 +249,7 @@ const DancerPanel = ({
                 ) : null}
               </div>
               {shownMembers.length === 0 ? (
-                <p className="fmPanel__hint">추가할 팀원 중엔 없어요.</p>
+                <p className="fmPanel__hint">찾는 팀원 없음</p>
               ) : (
                 <div className="fmPanel__chips">
                   {shownMembers.map((member) => {
@@ -282,7 +282,7 @@ const DancerPanel = ({
             <IoPersonAdd aria-hidden />
             댄서 추가
           </button>
-          {full ? <p className="fmPanel__hint">인원은 {MAX_DANCERS}명까지 넣을 수 있어요.</p> : null}
+          {full ? <p className="fmPanel__hint">최대 {MAX_DANCERS}명</p> : null}
         </div>
       ) : null}
       {doc.dancers.length > 0 && doc.formations.length > 0 ? (
@@ -298,9 +298,9 @@ const DancerPanel = ({
           </button>
           {centerOpen ? (
             <>
-              <p className="fmCenterStat__hint">대형마다 가운데에서 가장 앞에 선 사람을 센터로 세요.</p>
+              <p className="fmCenterStat__hint">대형마다 맨 앞 가운데 사람 기준</p>
               {centerRows.length === 0 ? (
-                <p className="fmCenterStat__hint">아직 센터인 사람이 없어요.</p>
+                <p className="fmCenterStat__hint">센터 없음</p>
               ) : (
                 <ul className="fmCenterStat__list">
                   {centerRows.map(({ dancer, ms }) => {
@@ -320,7 +320,7 @@ const DancerPanel = ({
                   })}
                 </ul>
               )}
-              <p className="fmCenterStat__sub">대형별 센터{canEdit ? " · 바꿀 수 있어요" : ""}</p>
+              <p className="fmCenterStat__sub">대형별 센터</p>
               <ol className="fmCenterStat__forms">
                 {doc.formations.map((formation, i) => {
                   const row = center.perFormation[i];

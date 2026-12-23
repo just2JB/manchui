@@ -26,7 +26,6 @@ const noticeSchema = new mongoose.Schema(
     /** 단계: 기수끼리 같은 일을 한 줄에 놓는 이름 (예: 곡장 모집). 비우면 제목으로 맞춘다 */
     step: { type: String, default: "", trim: true, maxlength: 40 },
     body: { type: String, default: "", maxlength: 20000 },
-    authorName: { type: String, default: "", trim: true, maxlength: 40 },
   },
   { timestamps: true },
 );

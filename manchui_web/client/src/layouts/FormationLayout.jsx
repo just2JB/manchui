@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
-import FormationAuthProvider from "../pages/Formation/FormationAuthProvider";
-import FormationSplash from "../pages/Formation/FormationSplash";
-import { FAVICON_SVG, SERVICE_NAME } from "../pages/Formation/formationBrand";
+import FormationAuthProvider from "../pages/Formation/shell/FormationAuthProvider";
+import FormationSplash from "../pages/Formation/shell/FormationSplash";
+import { FAVICON_SVG, SERVICE_NAME } from "../pages/Formation/shell/formationBrand";
 import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
 import "../pages/Formation/FormationApp.css";

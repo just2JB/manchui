@@ -1,4 +1,4 @@
-import { easeInOut, interpolatePositions, stateAt } from "../formationModel.js";
+import { easeInOut, interpolatePositions, stateAt } from "./formationModel.js";
 
 /**
  * 재생 위치에 따라 바뀌는 무대 모습.

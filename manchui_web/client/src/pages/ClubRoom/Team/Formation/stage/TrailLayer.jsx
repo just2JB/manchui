@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { DANCER_RADIUS, curveAnchors, isTwoPointCurve } from "../formationModel";
+import { DANCER_RADIUS, curveAnchors, isTwoPointCurve } from "../model/formationModel";
 import { PATH_TRIM, arrowHead, curveGeometry, viewControls } from "./geometry";
 import { useSlowStageFrame } from "./useStageFrame";
 

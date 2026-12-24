@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import useEvent from "../../../../../hooks/useEvent";
-import { isTwoPointCurve } from "../formationModel";
+import { isTwoPointCurve } from "../model/formationModel";
 import { DRAG_THRESHOLD_PX, rectFrom, toStagePoint, unitsPerPixel } from "./geometry";
 
 /** 이만큼 누르고 있으면: 사람은 메뉴, 빈 곳은 영역 고르기, 동선 위 원은 점 1개 ↔ 2개 */

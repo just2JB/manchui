@@ -1,5 +1,5 @@
-import { PEAKS_PER_SEC } from "../beatDetect";
-import { gridCount, gridIndexAt, gridTime } from "../formationModel";
+import { PEAKS_PER_SEC } from "./beatDetect";
+import { gridCount, gridIndexAt, gridTime } from "../model/formationModel";
 import { formatFineClock } from "./clock";
 
 const TEMPO_COLOR = "#a78bfa";

@@ -11,13 +11,13 @@ import {
   IoTrashOutline,
 } from "react-icons/io5";
 import { createChoreography, fetchTeamChoreographies } from "../../../../api/choreographyApi";
-import StageMenu from "./StageMenu";
-import FormationCard, { CardSkeletons } from "./FormationCard";
+import PopMenu from "./ui/PopMenu";
+import FormationCard, { CardSkeletons } from "./list/FormationCard";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
-import { TITLE_MAX, createInitialDoc, uniqueTitle } from "./formationModel";
-import { parseShareFile } from "./formationShare";
+import { TITLE_MAX, createInitialDoc, uniqueTitle } from "./model/formationModel";
+import { parseShareFile } from "./model/formationShare";
 import { copyTitle, useChoreoActions } from "./list/useChoreoActions";
 import { usePrefetchEditor } from "./list/usePrefetch";
 import "./Formation.css";
@@ -216,7 +216,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       )}
 
       {addMenu ? (
-        <StageMenu
+        <PopMenu
           x={addMenu.x}
           y={addMenu.y}
           label="새 대형"
@@ -234,7 +234,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       ) : null}
 
       {cardMenu ? (
-        <StageMenu
+        <PopMenu
           x={cardMenu.x}
           y={cardMenu.y}
           label={`${cardMenu.item.title} 메뉴`}

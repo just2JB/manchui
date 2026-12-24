@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { IoCopyOutline, IoTrashOutline } from "react-icons/io5";
 import useEvent from "../../../../../hooks/useEvent";
-import { NAME_MAX } from "../formationModel";
+import { NAME_MAX } from "../model/formationModel";
 
 /**
  * 대형 카드 메뉴: 이름 고치기 · 바로 뒤에 복사 · 지우기.

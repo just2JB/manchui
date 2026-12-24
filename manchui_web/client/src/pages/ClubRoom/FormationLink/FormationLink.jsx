@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { approveLinkRequest, fetchLinkRequest, PROVIDER_LABEL } from "../../../api/formationAccountApi";
 import { useAuth } from "../../../context/AuthContext";
-import { SERVICE_NAME } from "../../Formation/formationBrand";
+import { SERVICE_NAME } from "../../Formation/shell/formationBrand";
 import "./FormationLink.css";
 
 const LOGIN = `/club/login?from=${encodeURIComponent("/club/formation-link")}`;

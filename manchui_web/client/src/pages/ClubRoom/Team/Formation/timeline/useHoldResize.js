@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import useEvent from "../../../../../hooks/useEvent";
-import { MIN_HOLD_MS } from "../formationModel";
+import { MIN_HOLD_MS } from "../model/formationModel";
 
 const RESIZE_STEP_MS = 50;
 

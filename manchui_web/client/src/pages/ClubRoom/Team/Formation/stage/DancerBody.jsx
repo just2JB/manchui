@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { DANCER_RADIUS } from "../formationModel";
+import { DANCER_RADIUS } from "../model/formationModel";
 
 /** 점 색이 밝으면 진한 숫자, 어두우면 흰 숫자 */
 function numberInk(hex) {

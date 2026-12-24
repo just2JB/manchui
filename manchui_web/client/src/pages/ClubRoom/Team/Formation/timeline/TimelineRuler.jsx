@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { formatTime, gridCount, gridIndexAt, gridTime } from "../formationModel";
+import { formatTime, gridCount, gridIndexAt, gridTime } from "../model/formationModel";
 
 const TICK_STEPS_SEC = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
 /** 박자 눈금 사이가 이보다 좁으면 숨긴다 (px) */

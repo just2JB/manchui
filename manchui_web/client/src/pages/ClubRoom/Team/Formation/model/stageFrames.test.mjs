@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formationTimes } from "../formationModel.js";
+import { formationTimes } from "./formationModel.js";
 import { createStageFrames, fixedFrames, spotKey, spotOf } from "./stageFrames.js";
 import { capTicker, createTicker } from "./ticker.js";
 

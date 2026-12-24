@@ -4,7 +4,7 @@
  * (검색 로봇 · 카카오톡 미리보기는 JS 를 안 돌리고 처음 받은 HTML 만 본다),
  * 화면에서는 RouteSeo 가 페이지를 옮길 때 같은 값으로 바꾼다.
  */
-import { FAVICON_SVG } from "../pages/Formation/formationBrand.js";
+import { FAVICON_SVG } from "../pages/Formation/shell/formationBrand.js";
 
 export const SITE_URL = "https://www.maaaaaaanchui.com";
 

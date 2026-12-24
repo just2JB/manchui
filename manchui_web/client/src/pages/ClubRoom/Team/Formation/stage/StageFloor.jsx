@@ -1,5 +1,5 @@
 import React, { memo, useState } from "react";
-import { distanceMarks, gridXs, gridYs, stageOutline } from "../formationModel";
+import { distanceMarks, gridXs, gridYs, stageOutline } from "../model/formationModel";
 import { AUDIENCE_GAP, PAD } from "./stageLayout";
 
 /**

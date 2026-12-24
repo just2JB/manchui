@@ -1,4 +1,4 @@
-import { DANCER_RADIUS, cubicPoint, curveControls } from "../formationModel";
+import { DANCER_RADIUS, cubicPoint, curveControls } from "../model/formationModel";
 
 /** 동선 양 끝을 이만큼 잘라 점 안으로 파고들지 않게 한다 (m) */
 export const PATH_TRIM = DANCER_RADIUS + 0.06;

@@ -1,6 +1,6 @@
 import React from "react";
-import BeatDock from "../BeatDock";
-import { gridIndexAt } from "../formationModel";
+import BeatDock from "./BeatDock";
+import { gridIndexAt } from "../model/formationModel";
 import { useTicker } from "../playback/useTicker";
 import { countOf } from "./liveCount";
 import { useBpmNow } from "./useBpmNow";

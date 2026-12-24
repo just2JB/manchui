@@ -10,8 +10,8 @@ import {
 } from "../../../api/formationAccountApi";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { readTripMessage } from "../../../utils/signInTrip";
-import { SERVICE_NAME } from "../../Formation/formationBrand";
-import { useSignInProviders } from "../../Formation/useSignInProviders";
+import { SERVICE_NAME } from "../../Formation/shell/formationBrand";
+import { useSignInProviders } from "../../Formation/login/useSignInProviders";
 
 const accountKey = ["formation-account"];
 

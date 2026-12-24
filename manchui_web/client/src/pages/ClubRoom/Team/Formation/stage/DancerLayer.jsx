@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useLayoutEffect, useState } from "react";
-import { DANCER_RADIUS } from "../formationModel";
+import { DANCER_RADIUS } from "../model/formationModel";
 import DancerBody from "./DancerBody";
 import { useFrameValue } from "./useStageFrame";
 

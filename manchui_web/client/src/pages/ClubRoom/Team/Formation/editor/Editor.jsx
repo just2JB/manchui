@@ -31,45 +31,46 @@ import {
 } from "react-icons/io5";
 import { saveChoreography } from "../../../../../api/choreographyApi";
 import { downloadAudio } from "../../../../../api/assetsApi";
-import { detectBeat } from "../beatDetect";
-import BeatModal from "../BeatModal";
-import VolumeControl from "../VolumeControl";
-import { OptionSheet } from "../OptionTiles";
+import { detectBeat } from "../beat/beatDetect";
+import BeatModal from "../beat/BeatModal";
+import VolumeControl from "../playback/VolumeControl";
+import { OptionSheet } from "../ui/OptionTiles";
 import { choreoQuery, dropChoreo, putSaved } from "../../../../../queries/choreoQueries";
-import { useFormationTeam } from "../useFormationTeam";
+import { useFormationTeam } from "../list/useFormationTeam";
 import { useManchuiModal } from "../../../../../hooks/ManchuiModal";
 import useEvent from "../../../../../hooks/useEvent";
 import { getMemberDisplayName } from "../../teamUtils";
-import useEditorHistory from "../useEditorHistory";
-import useChoreoAudio from "../useChoreoAudio";
-import { getAudioContext } from "../syncPlayer";
-import FormationStage from "../FormationStage";
-import FormationTimeline from "../FormationTimeline";
-import FormationNote from "../FormationNote";
-import PoseControls from "../PoseControls";
+import useEditorHistory from "./useEditorHistory";
+import useChoreoAudio from "../playback/useChoreoAudio";
+import { getAudioContext } from "../playback/syncPlayer";
+import FormationStage from "../stage/FormationStage";
+import FormationTimeline from "../timeline/FormationTimeline";
+import FormationNote from "../panels/FormationNote";
+import PoseControls from "../panels/PoseControls";
 
-const Formation3D = React.lazy(() => import("../Formation3D"));
-import ExportSheet from "../ExportSheet";
-import AudioBar from "../AudioBar";
-import PlaybackSettings from "../PlaybackSettings";
-import PlaybackSheet from "../PlaybackSheet";
-import PlayerPanel, { ViewTiles } from "../PlayerPanel";
-import { CountQuick, LoopQuick, RateQuick } from "../QuickControls";
-import ModeSwitch from "../ModeSwitch";
-import DancerPanel from "../DancerPanel";
-import DancerMenu from "../DancerMenu";
-import SelectionBar from "../SelectionBar";
-import SelDock from "../SelDock";
+const Formation3D = React.lazy(() => import("../stage3d/Formation3D"));
+import ExportSheet from "../panels/ExportSheet";
+import AudioBar from "../playback/AudioBar";
+import PlaybackSettings from "../playback/PlaybackSettings";
+import PlaybackSheet from "../playback/PlaybackSheet";
+import PlayerPanel, { ViewTiles } from "../playback/PlayerPanel";
+import { CountQuick, LoopQuick, RateQuick } from "../playback/QuickControls";
+import ModeSwitch from "./ModeSwitch";
+import DancerPanel from "../panels/DancerPanel";
+import DancerMenu from "../panels/DancerMenu";
+import SelectionBar from "../panels/SelectionBar";
+import SelDock from "./SelDock";
 import { useEditorScreen } from "./useEditorScreen";
 import { useStageMotion } from "./useStageMotion";
-import { useDismissOutside } from "../useDismissOutside";
-import StageSettings from "../StageSettings";
-import BackupPanel from "../BackupPanel";
-import MarkBar from "../MarkBar";
-import StageMenu, { MarkIcon } from "../StageMenu";
-import AddFormationMenu from "../AddFormationMenu";
-import PresetModal from "../PresetModal";
-import Formation3DBoundary from "../Formation3DBoundary";
+import { useDismissOutside } from "../ui/useDismissOutside";
+import StageSettings from "../panels/StageSettings";
+import BackupPanel from "../panels/BackupPanel";
+import MarkBar from "../panels/MarkBar";
+import PopMenu from "../ui/PopMenu";
+import { MarkIcon } from "../stage/MarkGlyph";
+import AddFormationMenu from "../panels/AddFormationMenu";
+import PresetModal from "../panels/PresetModal";
+import Formation3DBoundary from "../stage3d/Formation3DBoundary";
 import {
   COUNTDOWN_OPTIONS,
   COUNT_5678,
@@ -122,7 +123,7 @@ import {
   stageShape,
   totalDurationMs,
   updateDancers,
-} from "../formationModel";
+} from "../model/formationModel";
 import {
   FLIP_STORAGE_KEY,
   RATE_STORAGE_KEY,
@@ -143,10 +144,10 @@ import {
   BEAT_DISPLAY_STORAGE_KEY,
   FLASH_ONE_STORAGE_KEY,
   readBeatDisplay,
-} from "../editorStorage";
-import { anchorOf } from "../placePanel";
-import EditorSheet from "../EditorSheet";
-import FocusOverlay from "../FocusOverlay";
+} from "./editorStorage";
+import { anchorOf } from "../model/placePanel";
+import EditorSheet from "./EditorSheet";
+import FocusOverlay from "./FocusOverlay";
 import LiveBeat from "../beat/LiveBeat";
 import { createStageFrames, spotKey, spotOf } from "../model/stageFrames";
 import { capTicker, createTicker } from "../model/ticker";
@@ -154,9 +155,9 @@ import LiveTime from "../playback/LiveTime";
 import RewindButton from "../playback/RewindButton";
 import { useTicker } from "../playback/useTicker";
 import StageWrap from "../stage/StageWrap";
-import useEditorShortcuts from "../useEditorShortcuts";
-import { flushSaves, hasUnsaved } from "../saveFlow";
-import { recordRecentPlay } from "../recentPlays";
+import useEditorShortcuts from "./useEditorShortcuts";
+import { flushSaves, hasUnsaved } from "../model/saveFlow";
+import { recordRecentPlay } from "../list/recentPlays";
 import { useAuth } from "../../../../../context/AuthContext";
 import "../Formation.css";
 
@@ -2629,7 +2630,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       ) : null}
 
       {stageMenu ? (
-        <StageMenu
+        <PopMenu
+          label="무대 메뉴"
           x={stageMenu.x}
           y={stageMenu.y}
           onClose={() => setStageMenu(null)}

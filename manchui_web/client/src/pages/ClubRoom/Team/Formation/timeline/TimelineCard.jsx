@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { formationLabel, formatTime } from "../formationModel";
+import { formationLabel, formatTime } from "../model/formationModel";
 
 /** 카드 안 작은 무대 그림. floor: stageFloor() 가 준 것 · dot: 점 반지름 */
 const Thumb = memo(({ floor, dot, dancers, positions }) => (

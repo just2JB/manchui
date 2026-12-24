@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { IoChevronForward, IoPlay } from "react-icons/io5";
-import { readRecentPlays } from "../Team/Formation/recentPlays";
+import { readRecentPlays } from "../Team/Formation/list/recentPlays";
 import { toVisibleTeamColor } from "../Team/teamColorPresets";
 
 function playedAgo(at, now) {

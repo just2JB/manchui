@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { copyChoreography } from "../../../../../api/choreographyApi";
 import { useManchuiModal } from "../../../../../hooks/ManchuiModal";
 import { dropChoreo, putCreated } from "../../../../../queries/choreoQueries";
-import { TITLE_MAX, uniqueTitle } from "../formationModel";
+import { TITLE_MAX, uniqueTitle } from "../model/formationModel";
 
 /** 복사본 이름. 같은 목록에 없는 이름으로 */
 export const copyTitle = (item, list) => uniqueTitle(`${item.title} 복사본`.slice(0, TITLE_MAX), list);

@@ -1,6 +1,6 @@
 import React, { memo, useRef } from "react";
-import { MarkGlyph } from "../MarkBar";
-import { markObject } from "../formationModel";
+import { MarkGlyph } from "./MarkGlyph";
+import { markObject } from "../model/formationModel";
 import { DRAG_THRESHOLD_PX } from "./geometry";
 
 /**

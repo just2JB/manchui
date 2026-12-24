@@ -1,4 +1,4 @@
-import { totalDurationMs } from "../formationModel.js";
+import { totalDurationMs } from "./formationModel.js";
 
 /** 사람이 이보다 많으면 카드에 동선을 그리지 않는다 (server/utils/choreographySummary.js 와 같은 값) */
 const TRAIL_MAX = 10;

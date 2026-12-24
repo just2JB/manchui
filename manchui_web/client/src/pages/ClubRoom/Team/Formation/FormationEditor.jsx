@@ -5,10 +5,10 @@ import { setFormationShareKey } from "../../../../api/apiClient";
 import { useAuth } from "../../../../context/AuthContext";
 import { lazyPart } from "../../../../layouts/lazyPage";
 import { choreoQuery, peekSummary } from "../../../../queries/choreoQueries";
-import FormationLoading from "./FormationLoading";
+import FormationLoading from "./editor/FormationLoading";
 import OpeningView from "./editor/OpeningView";
 import { loadEditor } from "./editor/loadEditor";
-import { forgetRecentPlay } from "./recentPlays";
+import { forgetRecentPlay } from "./list/recentPlays";
 import "./Formation.css";
 
 const Editor = lazyPart(loadEditor);

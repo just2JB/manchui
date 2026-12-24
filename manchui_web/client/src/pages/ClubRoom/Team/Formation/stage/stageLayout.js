@@ -1,4 +1,4 @@
-import { stageShape } from "../formationModel";
+import { stageShape } from "../model/formationModel";
 
 /** 무대 둘레 여백과 관객 쪽 여백 (m) */
 export const PAD = 0.8;

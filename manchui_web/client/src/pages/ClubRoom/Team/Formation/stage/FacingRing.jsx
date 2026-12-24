@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { placePanel } from "../placePanel";
+import { placePanel } from "../model/placePanel";
 
 /**
  * 3D 설정: 고른 사람들 둘레의 원. 손잡이를 돌려 보는 쪽을 정한다 (45° 단위).

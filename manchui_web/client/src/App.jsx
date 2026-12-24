@@ -89,7 +89,7 @@ const router = createBrowserRouter([
           {
             // 대형 편집기는 대형 서비스(/formation)로 옮겼다
             path: "team/:teamId/formation/:choreoId",
-            lazy: page(() => import("./pages/Formation/LegacyFormationRedirect")),
+            lazy: page(() => import("./pages/Formation/home/LegacyFormationRedirect")),
           },
           { path: "team/new", lazy: page(() => import("./pages/ClubRoom/Team/TeamCreate")) },
           { path: "team/:teamId/settings", lazy: page(() => import("./pages/ClubRoom/Team/TeamSettings")) },
@@ -107,18 +107,18 @@ const router = createBrowserRouter([
     hydrateFallbackElement: routeFallback,
     errorElement: routeError,
     children: [
-      { path: "login", lazy: page(() => import("./pages/Formation/FormationLogin")) },
-      { path: "auth", lazy: page(() => import("./pages/Formation/FormationReturn")) },
-      { path: "about", lazy: page(() => import("./pages/Formation/FormationIntro")) },
-      { path: "privacy", lazy: page(() => import("./pages/Formation/FormationPrivacy")) },
-      { path: "terms", lazy: page(() => import("./pages/Formation/FormationTerms")) },
-      { path: "delete-account", lazy: page(() => import("./pages/Formation/FormationDeleteAccount")) },
+      { path: "login", lazy: page(() => import("./pages/Formation/login/FormationLogin")) },
+      { path: "auth", lazy: page(() => import("./pages/Formation/login/FormationReturn")) },
+      { path: "about", lazy: page(() => import("./pages/Formation/about/FormationIntro")) },
+      { path: "privacy", lazy: page(() => import("./pages/Formation/legal/FormationPrivacy")) },
+      { path: "terms", lazy: page(() => import("./pages/Formation/legal/FormationTerms")) },
+      { path: "delete-account", lazy: page(() => import("./pages/Formation/legal/FormationDeleteAccount")) },
       {
         element: <ProtectedRoute loginPath="/formation/login" />,
         children: [
-          { index: true, lazy: page(() => import("./pages/Formation/FormationHome")) },
-          { path: "team/:teamId", lazy: page(() => import("./pages/Formation/FormationTeam")) },
-          { path: "trash", lazy: page(() => import("./pages/Formation/FormationTrash")) },
+          { index: true, lazy: page(() => import("./pages/Formation/home/FormationHome")) },
+          { path: "team/:teamId", lazy: page(() => import("./pages/Formation/home/FormationTeam")) },
+          { path: "trash", lazy: page(() => import("./pages/Formation/home/FormationTrash")) },
           {
             // 개인 대형 (공유 링크면 ?key=)
             path: "me/:choreoId",

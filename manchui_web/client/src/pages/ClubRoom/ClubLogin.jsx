@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { IoChevronBack, IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import Cup, { CUP_TYPES } from "../../components/Cup/Cup";
 import "./ClubLogin.css";
-import { useMediaQuery } from "./Team/Formation/useMediaQuery";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import {
   loginClubRoom,

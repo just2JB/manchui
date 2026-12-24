@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { IoArrowBack, IoCubeOutline, IoMusicalNotes, IoPeopleOutline } from "react-icons/io5";
-import { readFlipped, readMirrored } from "../editorStorage";
-import { normalizeStage, pickDoc } from "../formationModel";
+import { readFlipped, readMirrored } from "./editorStorage";
+import { normalizeStage, pickDoc } from "../model/formationModel";
 import { summarize } from "../model/choreoSummary";
 import DancerBody from "../stage/DancerBody";
 import StageFloor from "../stage/StageFloor";

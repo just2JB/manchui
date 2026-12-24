@@ -12,8 +12,8 @@ import AddFormationMenu from "../panels/AddFormationMenu";
 import BackupPanel from "../panels/BackupPanel";
 import DancerMenu from "../panels/DancerMenu";
 import DancerPanel from "../panels/DancerPanel";
-import PresetModal from "../panels/PresetModal";
 import StageSettings from "../panels/StageSettings";
+import PresetModal from "../preset/PresetModal";
 import { MarkIcon } from "../stage/MarkGlyph";
 import PopMenu from "../ui/PopMenu";
 import EditorSheet from "./EditorSheet";
@@ -83,11 +83,11 @@ const EditorModals = ({
       {preset ? (
         <PresetModal
           doc={doc}
-          base={preset.ids ? now.formation : doc.formations[last]}
+          base={(preset.ids ? now.formation : doc.formations[last]).positions}
           baseLabel={preset.ids ? now.label : formationLabel(doc.formations[last], last)}
           flipped={view.flipped}
           view3d={view.view3d}
-          onlyIds={preset.ids}
+          onlyIds={preset.ids ?? null}
           onConfirm={(positions) => {
             close("preset");
             if (preset.ids) moves.arrange(preset.ids, positions);

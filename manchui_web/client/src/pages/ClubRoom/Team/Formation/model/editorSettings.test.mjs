@@ -35,6 +35,8 @@ test("없거나 못 쓰는 값이면 기본값", () => {
 test("범위를 벗어난 값은 안쪽으로", () => {
   kept.set(SETTINGS.volume.key, "7");
   assert.equal(readSetting(SETTINGS.volume), 1);
+  kept.set(SETTINGS.soundSync.key, "-900");
+  assert.equal(readSetting(SETTINGS.soundSync), -500);
 });
 
 test("브라우저 저장소를 못 써도 멈추지 않는다", () => {

@@ -125,8 +125,9 @@
 }
 .fmTiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
 }
 .fmTile {
   display: flex;
@@ -181,7 +182,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.71875rem;
+  /* 좁은 폰에서도 다섯 칸의 이름이 다 보이게 */
+  font-size: clamp(0.625rem, 2.9vw, 0.71875rem);
   color: var(--club-text-muted);
 }
 .fmTile__value {

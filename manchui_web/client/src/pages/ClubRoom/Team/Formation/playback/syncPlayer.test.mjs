@@ -48,7 +48,7 @@ class FakeContext {
 
 globalThis.Audio = FakeAudio;
 globalThis.window = { AudioContext: FakeContext };
-const { SyncPlayer, getAudioContext } = await import("./syncPlayer.js");
+const { SyncPlayer, getAudioContext, outputLagMs } = await import("./syncPlayer.js");
 const ctx = getAudioContext();
 const BUFFER = { duration: 10 };
 
@@ -118,4 +118,14 @@ test("끝까지 틀면 끝난 것으로 보이고, 다시 틀면 처음부터 �
   assert.deepEqual([player.ended, player.paused, player.currentTime], [true, true, 10]);
   await player.play();
   assert.deepEqual([player.ended, player.paused, ctx.sources[1].offset], [false, false, 0]);
+});
+
+test("소리 장치의 지연: 모르면 0, 터무니없이 길면 한도까지만", () => {
+  assert.equal(outputLagMs(), 0);
+  Object.assign(ctx, { baseLatency: 0.01, outputLatency: 0 });
+  assert.equal(outputLagMs(), 0);
+  ctx.outputLatency = 0.19;
+  assert.equal(outputLagMs(), 200);
+  ctx.outputLatency = 3;
+  assert.equal(outputLagMs(), 500);
 });

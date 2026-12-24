@@ -35,5 +35,7 @@ describe("구간 반복", () => {
     assert.equal(loopStartPoint(2000, loop, 8000), 2000);
     assert.equal(loopStartPoint(5000, loop, 8000), 1000);
     assert.equal(loopStartPoint(0, loop, 8000), 1000);
+    // 끝을 막 찍은 자리: 끝 소리가 잠깐 나지 않게 바로 처음부터
+    assert.equal(loopStartPoint(loop.end - 0.4, loop, 8000), 1000);
   });
 });

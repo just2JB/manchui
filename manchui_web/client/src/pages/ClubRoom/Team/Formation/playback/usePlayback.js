@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useEvent from "../../../../../hooks/useEvent";
 import { countInAt, countInDone, countInSeconds, planCountIn } from "../model/countIn";
 import { countInLength, countInNumber } from "../model/formationModel";
-import { NO_LOOP, activeLoop, loopStartPoint, withLoopOn, withLoopPoint } from "../model/loop";
+import { NEAR_END_MS, NO_LOOP, activeLoop, loopStartPoint, withLoopOn, withLoopPoint } from "../model/loop";
+import { createHeardLine } from "../model/soundSync";
 import { capTicker, createTicker } from "../model/ticker";
 import { createClicks } from "./clicks";
-import { createAudioClock, createFreeClock } from "./musicClock";
+import { createAudioClock, createFreeClock, createOutputLag } from "./musicClock";
+import { outputLagMs } from "./syncPlayer";
 
 /** 끌어 옮기던 손이 이만큼 멈추면 다시 튼다 (ms) */
 const SCRUB_RESUME_MS = 180;
@@ -14,7 +16,10 @@ const WAKE_LIMIT_MS = 300;
 
 /**
  * 재생. 음원이 있으면 음원 위치가, 없으면 스스로 흐르는 시계가 재생 위치다.
- * 배속(음높이 유지) · 구간 반복 · 시작 카운트(초 · 박자) · 메트로놈을 맡는다.
+ * 배속(음높이 유지) · 구간 반복 · 시작 카운트(초 · 박자) · 메트로놈 · 소리 싱크를 맡는다.
+ *
+ * 소리와 화면을 나눠서 본다. 소리 쪽(advance)은 박을 예약하고 음원을 되돌리면서 위치를 line 에 적고,
+ * 화면 쪽(draw)은 그 소리가 들리는 때에 맞춰 line 에서 꺼내 보인다 (model/soundSync.js).
  *
  * 재생 위치는 프레임마다 바뀌므로 상태로 두지 않고 time 으로 준다: 필요한 조각만 구독한다 (useTicker).
  *
@@ -22,22 +27,28 @@ const WAKE_LIMIT_MS = 300;
  * settings: 재생 설정 값 · onStart: 재생을 시작할 때 · onFail: 음원을 못 틀었을 때
  */
 export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings, onStart, onFail }) {
-  const { rate, volume, countdownSec, countInBeats, metronome, clickVolume } = settings;
+  const { rate, volume, soundSync, countdownSec, countInBeats, metronome, clickVolume } = settings;
   const musicOff = Boolean(grid) && settings.musicOff;
   const { audio } = audioInfo;
   const audioReady = audioInfo.status === "ready";
   const endMs = Math.max(formationsEnd, audioReady ? audioInfo.durationMs : 0);
+  /** 음원 끝 (음원이 없거나 길이를 모르면 Infinity) */
+  const audioEnd = audioReady && audioInfo.durationMs > 0 ? audioInfo.durationMs : Infinity;
 
   const [position] = useState(() => createTicker(0));
   // 대형을 줄여 끝이 앞당겨지면 그 끝에 멈춰 보인다
   const time = useMemo(() => capTicker(position, endMs), [position, endMs]);
+  /** 소리가 지난 자리들. 박자로 세는 시작 카운트(model/countIn.js)는 여기에 붙여 둔다 */
+  const [line] = useState(createHeardLine);
   const [playing, setPlaying] = useState(false);
   const [countdown, setCountdown] = useState(null); // 남은 카운트, 안 세는 중이면 null
   const [loop, setLoop] = useState(NO_LOOP);
   const loopRef = useRef(loop);
+  const syncRef = useRef(soundSync);
   useEffect(() => {
     loopRef.current = loop;
-  }, [loop]);
+    syncRef.current = soundSync;
+  }, [loop, soundSync]);
 
   // 재생 준비 중 (음원 불러오기 · 소리가 나기를 기다림)
   const [waiting, setWaitingState] = useState(false);
@@ -57,8 +68,13 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
 
   const [clicks] = useState(createClicks);
   const [freeClock] = useState(createFreeClock);
-  const secondsTimerRef = useRef(null); // 초로 세는 카운트
-  const countInRef = useRef(null); // 박자로 세는 카운트 (model/countIn.js)
+  const [lag] = useState(() => createOutputLag(outputLagMs));
+  /** 재생기가 소리를 넘긴 뒤 이만큼 있다가 들린다 (ms): 소리 장치의 지연 + 사용자가 맞춘 값 */
+  const heardLate = useCallback(() => lag.get() + syncRef.current, [lag]);
+  /** 초로 세는 동안 할 일들 (타이머). 안 세는 중이면 null */
+  const secondsRef = useRef(null);
+  /** 소리가 끝난 때. 화면은 마지막 소리가 들릴 때까지 더 간다 */
+  const overRef = useRef(null);
   const scrubRef = useRef({ active: false, timer: null });
   /** 재생 루프가 읽는 박자 값. version 이 바뀌면 시계와 박 위치를 새로 잡는다 */
   const beatRef = useRef({ grid: null, on: false, musicOff: false, version: 0 });
@@ -73,6 +89,8 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
   useEffect(() => clicks.setLevel(clickVolume), [clicks, clickVolume]);
 
   useEffect(() => {
+    // 예약해 둔 박은 앞 빠르기로 잰 것이라 다시 잡는다
+    beatRef.current.version += 1;
     if (audio) {
       audio.defaultPlaybackRate = rate;
       audio.playbackRate = rate;
@@ -91,17 +109,19 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
     }
   }, [volume, grid, metronome, musicOff, audio, audioReady]);
 
-  const stopSeconds = useCallback(() => {
-    window.clearInterval(secondsTimerRef.current);
-    secondsTimerRef.current = null;
-    setCountdown(null);
+  /** 카운트 숫자. 프레임마다 불러도 바뀔 때만 다시 그린다 */
+  const countRef = useRef(null);
+  const showCount = useCallback((number) => {
+    if (number === countRef.current) return;
+    countRef.current = number;
+    setCountdown(number);
   }, []);
-  /** 박자로 세던 카운트를 그만둔다 */
-  const stopCountIn = useCallback(() => {
-    if (!countInRef.current) return;
-    countInRef.current = null;
-    setCountdown(null);
-  }, []);
+  /** 세던 시작 카운트를 그만둔다 */
+  const stopCount = useCallback(() => {
+    for (const id of secondsRef.current ?? []) window.clearTimeout(id);
+    secondsRef.current = null;
+    showCount(null);
+  }, [showCount]);
   /** 재생 위치를 옮긴 뒤 다시 틀려고 예약해 둔 것을 취소한다 */
   const cancelScrub = useCallback(() => {
     window.clearTimeout(scrubRef.current.timer);
@@ -110,20 +130,25 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
   // 음원을 바꾸거나 화면을 떠나면 세던 카운트 · 다시 틀기 예약 · 기다리던 시작도 멈춘다 (불러오기를 기다리던 것은 새 음원을 이어서 기다린다)
   useEffect(
     () => () => {
-      stopSeconds();
+      stopCount();
       cancelScrub();
       if (!pendingPlayRef.current) dropStart();
     },
-    [assetId, stopSeconds, cancelScrub, dropStart],
+    [assetId, stopCount, cancelScrub, dropStart],
   );
-  // 재생이 끝나거나 멈추면 박자 카운트도 끝
+  // 재생이 멈추면 숫자도 지운다 (멈춘 채 초로 세는 중이면 둔다)
   useEffect(() => {
-    if (!playing) stopCountIn();
-  }, [playing, stopCountIn]);
+    if (!playing && !secondsRef.current) showCount(null);
+  }, [playing, showCount]);
 
-  const startPlayback = useEvent(async (start) => {
+  /** start 부터 튼다. countIn: 박자로 셀 시작 카운트 */
+  const startPlayback = useEvent(async (start, countIn = null) => {
     dropStart();
+    cancelScrub();
     const turn = startTurnRef.current;
+    overRef.current = null;
+    lag.follow(Infinity);
+    line.start(start, countIn);
     position.set(start);
     onStart();
     clicks.startAt(start, beatRef.current.grid);
@@ -142,131 +167,181 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
     );
     if (turn !== startTurnRef.current) return;
     setWaiting(false);
-    if (started) setPlaying(true);
-    else onFail();
+    if (started) {
+      setPlaying(true);
+      return;
+    }
+    showCount(null);
+    onFail();
   });
 
-  const planAt = (start) => planCountIn({ grid: countInBeats ? grid : null, startAt: start, endMs, option: countdownSec });
+  /** start 에서 트는 방법: 틀 자리와 박자로 셀 카운트. 초로 세야 하면 null */
+  const planAt = (start) =>
+    countdownSec > 0
+      ? planCountIn({ grid: countInBeats ? grid : null, startAt: start, endMs, option: countdownSec })
+      : { from: start, countIn: null };
 
-  /** 초로 세는 시작 카운트: 멈춘 채 세고 끝나면 start 부터 재생 */
-  const countBySeconds = (start) => {
-    // 카운트 뒤의 play()는 터치 직후가 아니라 iOS가 막을 수 있어, 지금 한 번 열어 둔다
-    if (audioReady) {
-      const turn = startTurnRef.current;
-      audio.muted = true;
-      audio
-        .play()
-        .then(() => {
-          // 느린 회선에서 카운트가 먼저 끝나 이미 재생을 시작했으면 멈추지 않는다
-          if (turn === startTurnRef.current) audio.pause();
-        })
-        .catch(() => {})
-        .finally(() => {
-          audio.muted = beatRef.current.musicOff;
-        });
-    }
-    position.set(start);
-    const option = countInSeconds(countdownSec);
-    const total = countInLength(option);
-    let k = 0;
-    const count = () => {
-      setCountdown(countInNumber(option, k));
-      clicks.beep(total - k === 1 ? "go" : "count");
-    };
-    count();
-    secondsTimerRef.current = window.setInterval(() => {
-      k += 1;
-      if (k < total) {
-        count();
-        return;
-      }
-      stopSeconds();
-      void startPlayback(start);
-    }, 1000);
+  /** 카운트 뒤의 play()는 터치 직후가 아니라 iOS가 막을 수 있어, 누른 지금 한 번 열어 둔다 */
+  const openAudio = () => {
+    const turn = startTurnRef.current;
+    audio.muted = true;
+    audio
+      .play()
+      .then(() => {
+        // 느린 회선에서 카운트가 먼저 끝나 이미 재생을 시작했으면 멈추지 않는다
+        if (turn === startTurnRef.current) audio.pause();
+      })
+      .catch(() => {})
+      .finally(() => {
+        audio.muted = beatRef.current.musicOff;
+      });
   };
 
-  /** 반복 구간의 처음으로: 이어서 틀 위치. 시작 카운트를 켜 뒀으면 되돌 때도 센다 (초로 세면 멈추고 null) */
-  const wrapLoop = useEvent((start) => {
-    if (countdownSec <= 0) return start;
-    const plan = planAt(start);
-    if (plan) {
-      countInRef.current = plan.countIn;
-      return plan.from;
+  /**
+   * 초로 세는 시작 카운트: 멈춘 채 세고 끝나면 start 부터 재생.
+   * again: 반복 구간 끝에서 되돌아 세는 것. 아직 들리지 않은 소리가 있으면 화면은 거기까지 보이고 멈춘다
+   */
+  const countBySeconds = (start, again = false) => {
+    const option = countInSeconds(countdownSec);
+    const total = countInLength(option);
+    if (!again) lag.follow(Infinity);
+    const late = heardLate();
+    const timers = [];
+    secondsRef.current = timers;
+    const after = (ms, run) => timers.push(window.setTimeout(run, ms));
+    const beep = (k) => clicks.beep(total - k === 1 ? "go" : "count");
+    /** 화면을 시작 자리에 세우고 첫 숫자를 보인다 */
+    const stand = () => {
+      setPlaying(false);
+      line.start(start);
+      position.set(start);
+      showCount(countInNumber(option, 0));
+    };
+    if (again && late > 0) {
+      line.turn(start);
+      after(late, stand);
+    } else {
+      stand();
     }
-    audio?.pause();
-    setPlaying(false);
-    countBySeconds(start);
-    return null;
+    if (again) audio?.pause();
+    else if (audioReady) openAudio();
+    beep(0);
+    for (let k = 1; k < total; k += 1) {
+      after(k * 1000, () => beep(k));
+      after(k * 1000 + late, () => showCount(countInNumber(option, k)));
+    }
+    // 마지막 숫자는 음악이 들리기 시작할 때까지 둔다
+    after(total * 1000, () => {
+      secondsRef.current = null;
+      void startPlayback(start);
+    });
+  };
+
+  /** 반복 구간의 처음으로 되돌아 트는 방법 (planAt). 시작 카운트를 켜 뒀으면 되돌 때도 센다 (초로 세면 멈추고 null) */
+  const wrapLoop = useEvent((start) => {
+    const plan = planAt(start);
+    if (!plan) countBySeconds(start, true);
+    return plan;
   });
 
   useEffect(() => {
     if (!playing) return undefined;
     let raf = 0;
-    let shown = null;
     let { version } = beatRef.current;
     const music = audioReady ? createAudioClock(audio) : freeClock;
+    /** 지금 무엇으로 트는지: 다 푼 음원(Web Audio)인가 */
+    const onBuffer = () => audioReady && audio.usingBuffer;
+    let buffered = onBuffer();
     const restart = () => {
       clicks.drop();
       music.reset();
     };
-    const seek = (t) => {
+    /** 반복 구간의 처음부터 이어서 튼다 */
+    const goBack = ({ from, countIn }) => {
       restart();
-      position.set(t);
+      clicks.startAt(from, beatRef.current.grid);
+      line.turn(from, countIn);
       if (!audioReady) {
-        freeClock.start(t);
+        freeClock.start(from);
         return;
       }
-      audio.currentTime = t / 1000;
+      audio.currentTime = from / 1000;
       if (audio.paused) audio.play().catch(() => setPlaying(false));
     };
-    /** 박자로 세는 중이면 지금 숫자를 보인다 */
-    const showCount = (t, now) => {
-      const countIn = countInRef.current;
-      if (!countIn) return;
-      if (!now || countInDone(countIn, t)) {
-        shown = null;
-        stopCountIn();
-        return;
-      }
-      const number = countInAt(countIn, t, now);
-      if (number === shown) return;
-      shown = number;
-      setCountdown(number);
-    };
-    const tick = () => {
-      if (version !== beatRef.current.version) {
-        version = beatRef.current.version;
+
+    /** 소리 쪽: 박을 예약하고 지금 위치를 적는다. 반복 구간이나 곡의 끝에 닿았으면 되돌리거나 끝낸다 */
+    const advance = () => {
+      const beat = beatRef.current;
+      if (version !== beat.version) {
+        version = beat.version;
         restart();
       }
-      const t = music.now();
-      const { grid: now, on } = beatRef.current;
-      showCount(t, now);
-      if (on) clicks.wake();
-      // 음원이 아직 소리 내기 전이면 박 예약을 미룬다 (움직이기 시작한 뒤 실제 시각으로)
-      if (now && music.started()) {
-        clicks.schedule({ t, rate: music.rate(), grid: now, on, countIn: countInRef.current, quiet: scrubRef.current.active });
+      if (buffered !== onBuffer()) {
+        // 재생기가 바뀌었다 (배속 · 음원을 다 풀었을 때): 그 자리에서 다시 소리가 나기를 기다린다
+        buffered = onBuffer();
+        restart();
+        line.turn(music.now(), line.tag());
       }
+      const at = music.now();
       const ended = audioReady && audio.ended;
+      // <audio> 는 지금 들리는 위치를 말한다: 소리 장치에는 그 지연만큼 뒤까지 이미 넘겼다. Web Audio 는 넘기는 위치를 말한다
+      const ago = audioReady && !buffered ? lag.get() : 0;
+      const t = ended ? at : at + ago * music.rate();
+      const started = music.started();
+      if (beat.on) clicks.wake();
       const range = activeLoop(loopRef.current, endMs);
-      if (range && (t >= range.end || t >= endMs || ended)) {
-        const from = wrapLoop(range.start);
-        if (from == null) return;
-        seek(from);
-      } else if (ended || t >= endMs) {
-        if (!ended) audio?.pause();
-        position.set(ended ? t : endMs);
+      const last = range ? Math.min(range.end, endMs) : endMs;
+      // 음원이 아직 소리 내기 전이면 박 예약을 미룬다 (움직이기 시작한 뒤 실제 시각으로)
+      if (beat.grid && started) {
+        clicks.schedule({ t, rate: music.rate(), grid: beat.grid, on: beat.on, countIn: line.tag(), until: range ? last : undefined });
+      }
+
+      if (!ended && t < last) {
+        if (started) line.note(at, ago);
+        return;
+      }
+      if (started) line.note(Math.min(t, last), ended ? ago : 0);
+      if (range) {
+        const plan = wrapLoop(range.start);
+        if (plan) goBack(plan);
+        return;
+      }
+      clicks.drop();
+      overRef.current = performance.now() - (ended ? ago : 0);
+    };
+
+    /** 화면 쪽: 지금 들리는 소리의 위치와 카운트 숫자 */
+    const draw = () => {
+      const late = heardLate();
+      if (overRef.current != null && performance.now() - overRef.current >= late) {
+        if (audioReady && !audio.paused) audio.pause();
+        position.set(line.last());
         setPlaying(false);
         return;
-      } else {
-        position.set(t);
       }
+      const { at, on, tag } = line.look(late, music.rate());
+      position.set(at);
+      // 소리가 나기를 기다리는 동안은 보이던 숫자를 그대로 둔다
+      if (!on) return;
+      const now = beatRef.current.grid;
+      showCount(tag && now && !countInDone(tag, at) ? countInAt(tag, at, now) : null);
+    };
+
+    const tick = () => {
       raf = window.requestAnimationFrame(tick);
+      // 끌어 옮기는 동안은 놓을 자리를 그대로 보인다
+      if (scrubRef.current.active) return;
+      lag.follow();
+      // 초로 세는 중(반복)이거나 곡이 끝났으면 남은 소리를 화면에 마저 보이기만 한다
+      if (!secondsRef.current && overRef.current == null) advance();
+      draw();
     };
     // 백그라운드에서 돌아오면: 잠든 소리 장치를 깨우고, 밀린 박을 몰아서 치지 않게 박 위치를 다시 잡는다
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       clicks.resume();
       restart();
+      line.start(music.now(), line.tag());
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pageshow", onVisible);
@@ -277,21 +352,28 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
       window.removeEventListener("pageshow", onVisible);
       clicks.drop();
     };
-  }, [playing, audioReady, audio, endMs, position, clicks, freeClock, wrapLoop, stopCountIn]);
+  }, [playing, audioReady, audio, endMs, position, line, lag, heardLate, clicks, freeClock, wrapLoop, showCount]);
 
   const stop = useEvent(() => {
     if (!playing) return;
     cancelScrub();
+    stopCount();
     audio?.pause();
     setPlaying(false);
-    stopCountIn();
   });
+
+  /** 재생을 눌렀을 때 시작할 자리: 끝이면 처음, 반복 구간 밖이면 반복 시작 */
+  const startPoint = (range) => {
+    const at = time.get();
+    return loopStartPoint(at >= audioEnd - NEAR_END_MS ? 0 : at, range, endMs);
+  };
 
   const toggle = useEvent(async () => {
     // 준비 중에 다시 누르면 취소
     if (waitingRef.current) {
       pendingPlayRef.current = false;
       dropStart();
+      stopCount();
       audio?.pause();
       return;
     }
@@ -305,16 +387,15 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
       setWaiting(true);
       return;
     }
-    if (secondsTimerRef.current) {
-      stopSeconds();
+    if (secondsRef.current) {
+      stopCount();
       return;
     }
-    const start = loopStartPoint(time.get(), loop, endMs);
+    const start = startPoint(loop);
     // 박 소리는 재생 중(터치 밖)에 나므로, 누른 지금 소리 장치를 깨워 둔다 (iOS)
     await clicks.ready(WAKE_LIMIT_MS);
     const plan = planAt(start);
-    if (plan?.countIn) countInRef.current = plan.countIn;
-    if (plan || countdownSec <= 0) await startPlayback(plan ? plan.from : start);
+    if (plan) await startPlayback(plan.from, plan.countIn);
     else countBySeconds(start);
   });
   // 기다리던 음원이 준비되면(또는 못 불러오면) 그때 재생
@@ -328,15 +409,14 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
   /** 카운트 없이 지금 위치부터 튼다 */
   const playHere = useEvent(() => {
     if (playing) return;
-    if (secondsTimerRef.current) stopSeconds();
-    void startPlayback(loopStartPoint(time.get(), NO_LOOP, endMs));
+    stopCount();
+    void startPlayback(startPoint(NO_LOOP));
   });
 
   /** 재생 위치를 t 로 옮긴다. last: 갈 수 있는 끝 (방금 늘어난 대형은 지금 끝보다 뒤일 수 있다) */
   const seek = useEvent((t, last = endMs) => {
     // 카운트 중에 위치를 바꾸면 카운트는 취소한다
-    if (secondsTimerRef.current) stopSeconds();
-    stopCountIn();
+    stopCount();
     const next = Math.min(Math.max(0, t), last);
     if (playing) {
       const scrub = scrubRef.current;
@@ -346,10 +426,9 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
       clicks.drop();
       window.clearTimeout(scrub.timer);
       scrub.timer = window.setTimeout(() => {
-        // 손을 멈추면: 멈춤 → 재생과 똑같이 새 위치의 구간 템포 · 박을 찾아 메트로놈과 같이 다시 튼다
-        scrub.active = false;
         setPlaying(false);
-        void startPlayback(next);
+        // 손을 멈추면: 멈춤 → 재생과 똑같이 새 위치의 구간 템포 · 박을 찾아 메트로놈과 같이 다시 튼다. 끝으로 옮겼으면 멈춘다
+        if (next < Math.min(last, audioEnd)) void startPlayback(next);
       }, SCRUB_RESUME_MS);
     }
     position.set(next);

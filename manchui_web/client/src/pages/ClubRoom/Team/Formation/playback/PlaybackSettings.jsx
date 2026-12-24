@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   IoAdd,
   IoClose,
+  IoHeadsetOutline,
   IoPulseOutline,
   IoRemove,
   IoRepeat,
@@ -19,7 +20,9 @@ import {
 } from "../model/formationModel";
 import { useBpmNow } from "../beat/useBpmNow";
 import { shownCountIn } from "../model/countIn";
+import { syncMark } from "../model/soundSync";
 import { OptionCard, OptionTile, OptionTiles } from "../ui/OptionTiles";
+import SyncDetail from "./SyncDetail";
 
 /** 박자 카운트 타일: 재생 위치의 템포를 보여 주고, 누르면 박자 창 */
 const BeatTile = ({ beat }) => {
@@ -36,7 +39,7 @@ const BeatTile = ({ beat }) => {
 };
 
 /**
- * '재생 옵션' 카드: 배속 · 구간 반복 · 재생 전 카운트 · 박자 카운트.
+ * '재생 옵션' 카드: 배속 · 구간 반복 · 재생 전 카운트 · 박자 카운트 · 소리 싱크.
  * 타일을 누르면 카드 아래에 그 설정이 펼쳐진다 (한 번에 하나). 박자 카운트는 모달을 연다.
  * countIn: 지금 시작 카운트 (shownCountIn) · beat: 박자 카운트 (beat/useBeat.js 의 props)
  * only: "loop" | "count" 이면 카드 · 타일 없이 그 설정만 (재생 줄 버튼에서 여는 창)
@@ -50,10 +53,12 @@ const PlaybackSettings = ({
   onLoopClear,
   countIn,
   onCountdownSec,
+  soundSync,
+  onSoundSync,
   beat,
   only = null,
 }) => {
-  const [detail, setDetail] = useState(null); // "rate" | "loop" | "count" | null
+  const [detail, setDetail] = useState(null); // "rate" | "loop" | "count" | "sync" | null
   // 박자 카운트를 켜야 박자로 셀 수 있다. 초로 셀 때는 고를 수 없는 것(5·6·7·8)을 뺀다
   const canBeatCount = Boolean(beat.enabled && beat.bpm);
   const countOptions = COUNTDOWN_OPTIONS.map((value) => ({
@@ -191,6 +196,8 @@ const PlaybackSettings = ({
             </div>
           </div>
         ) : null}
+
+        {shown === "sync" ? <SyncDetail ms={soundSync} onChange={onSoundSync} /> : null}
     </>
   );
   if (only) return detailEl;
@@ -224,6 +231,14 @@ const PlaybackSettings = ({
           onClick={() => toggle("count")}
         />
         <BeatTile beat={beat} />
+        <OptionTile
+          icon={IoHeadsetOutline}
+          label="소리 싱크"
+          value={syncMark(soundSync)}
+          active={soundSync !== 0}
+          open={detail === "sync"}
+          onClick={() => toggle("sync")}
+        />
       </OptionTiles>
 
       {detailEl}

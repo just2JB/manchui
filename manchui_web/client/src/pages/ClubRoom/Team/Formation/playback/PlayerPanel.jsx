@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   IoArrowForwardCircleOutline,
   IoClose,
   IoCubeOutline,
   IoDownloadOutline,
+  IoHeadsetOutline,
   IoLayersOutline,
   IoMusicalNotes,
   IoPulseOutline,
@@ -13,11 +14,19 @@ import {
 } from "react-icons/io5";
 import { useBpmNow } from "../beat/useBpmNow";
 import { RATE_PRESETS, formatRate, formatTime } from "../model/formationModel";
+import { syncMark } from "../model/soundSync";
 import PlaybackSettings from "./PlaybackSettings";
+import SyncDetail from "./SyncDetail";
 
-/** 동그란 아이콘 + 이름 + 지금 값 */
-const PlayerTile = ({ icon: Icon, label, value, on = false, pressed, onClick }) => (
-  <button type="button" className={`fmPTile${on ? " fmPTile--on" : ""}`} aria-pressed={pressed} onClick={onClick}>
+/** 동그란 아이콘 + 이름 + 지금 값. open: 아래에 설정을 펼치는 타일이면 펼쳤는지 */
+const PlayerTile = ({ icon: Icon, label, value, on = false, open, pressed, onClick }) => (
+  <button
+    type="button"
+    className={`fmPTile${on ? " fmPTile--on" : ""}${open ? " fmPTile--open" : ""}`}
+    aria-pressed={pressed}
+    aria-expanded={open}
+    onClick={onClick}
+  >
     <span className="fmPTile__icon">
       <Icon aria-hidden />
     </span>
@@ -61,7 +70,8 @@ const BeatTile = ({ beat }) => {
 
 /** PC · 패드 재생 모드 오른쪽 칸: 연습하며 자주 바꾸는 설정을 펼쳐 둔다 */
 const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport, onDownload }) => {
-  const { rate, onRate, loop, onLoopPoint, onLoopToggle, onLoopClear, beat } = settings;
+  const { rate, onRate, loop, onLoopPoint, onLoopToggle, onLoopClear, soundSync, onSoundSync, beat } = settings;
+  const [syncOpen, setSyncOpen] = useState(false);
   const loopReady = loop.start != null && loop.end != null;
   const loopOn = loop.on && loopReady;
   return (
@@ -119,6 +129,14 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
       <div className="fmPTiles">
         <BeatTile beat={beat} />
         <PlayerTile
+          icon={IoHeadsetOutline}
+          label="소리 싱크"
+          value={syncMark(soundSync)}
+          on={soundSync !== 0}
+          open={syncOpen}
+          onClick={() => setSyncOpen((open) => !open)}
+        />
+        <PlayerTile
           icon={IoMusicalNotes}
           label="음원"
           value={hasAudio ? "연결됨" : canEdit ? "연결하기" : "없음"}
@@ -126,6 +144,7 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
           onClick={onOpenAudio}
         />
       </div>
+      {syncOpen ? <SyncDetail ms={soundSync} onChange={onSoundSync} /> : null}
 
       <h2 className="fmSide__title">더 보기</h2>
       <div className="fmPTiles">

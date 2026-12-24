@@ -7,6 +7,25 @@
 
 /** 음원 시각이 바뀌지 않는 동안 흐른 시간으로 메우는 한도 */
 const FILL_MS = 250;
+/** 소리 지연은 한 번에 이만큼씩만 따라간다 (ms) */
+const LAG_STEP_MS = 2;
+
+/**
+ * 소리 장치에 넘긴 소리가 들리기까지 걸리는 시간 (ms).
+ * 알려 오는 값은 조금씩 흔들리고, 장치를 연 뒤 잠깐은 모른다. 화면이 튀지 않게 천천히 따라가고, 모를 때는 알던 값을 쓴다.
+ * read: 브라우저가 알려 주는 값 (syncPlayer.js 의 outputLagMs)
+ */
+export function createOutputLag(read) {
+  let lag = 0;
+  return {
+    get: () => lag,
+    /** 재생 중 프레임마다. 재생을 시작하는 때처럼 화면이 튀어도 되면 step 을 Infinity 로 */
+    follow(step = LAG_STEP_MS) {
+      const told = read();
+      if (told > 0) lag += Math.min(step, Math.max(-step, told - lag));
+    },
+  };
+}
 
 /**
  * 음원의 재생 위치.

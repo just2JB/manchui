@@ -93,6 +93,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     onRate: options.setRate,
     volume: options.volume,
     onVolume: options.setVolume,
+    soundSync: options.soundSync,
+    onSoundSync: options.setSoundSync,
     loop: play.loop,
     onLoopPoint: play.setLoopPoint,
     onLoopToggle: play.setLoopOn,

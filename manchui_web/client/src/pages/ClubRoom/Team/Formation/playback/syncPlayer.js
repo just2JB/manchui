@@ -13,6 +13,8 @@ let sharedCtx = null;
 const START_LEAD_SEC = 0.04;
 /** 잠든 소리 장치가 깨어나기를 기다리는 한도 (ms) */
 const WAKE_LIMIT_MS = 1500;
+/** 소리 장치가 알려 오는 지연을 믿는 한도 (ms) */
+const MAX_LAG_MS = 500;
 
 /** 음원·메트로놈이 함께 쓰는 소리 장치 (하나만) */
 export function getAudioContext() {
@@ -21,6 +23,15 @@ export function getAudioContext() {
   if (!Ctx) return null;
   sharedCtx = new Ctx();
   return sharedCtx;
+}
+
+/**
+ * 소리 장치에 넘긴 소리가 들리기까지 걸리는 시간 (ms). 블루투스 이어폰이면 길다.
+ * 알려 주지 않는 브라우저이거나 장치를 막 열어 아직 모르면 0
+ */
+export function outputLagMs() {
+  const { baseLatency = 0, outputLatency = 0 } = sharedCtx ?? {};
+  return outputLatency > 0 ? Math.min(MAX_LAG_MS, (baseLatency + outputLatency) * 1000) : 0;
 }
 
 /** AudioBuffer 를 AudioContext 로 트는 부분. paused · ended · play 는 <audio> 와 뜻이 같다 */

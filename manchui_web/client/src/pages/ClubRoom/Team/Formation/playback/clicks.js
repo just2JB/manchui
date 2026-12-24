@@ -1,5 +1,5 @@
-import { gridCount, gridIndexAt, gridTime } from "../model/formationModel";
-import { getAudioContext } from "./syncPlayer";
+import { gridCount, gridIndexAt, gridTime } from "../model/formationModel.js";
+import { getAudioContext } from "./syncPlayer.js";
 
 /** 박 소리를 이만큼 앞까지 미리 예약한다 (ms). 화면이 잠깐 멈칫해도(무대 · 파형 그리기) 박을 놓치지 않게 넉넉히 */
 const LOOKAHEAD_MS = 250;
@@ -114,9 +114,10 @@ export function createClicks() {
 
     /**
      * 재생 중 매 프레임: 곧 올 박을 예약한다.
-     * t: 지금 곡 시각 · on: 메트로놈 · countIn: 세는 중인 시작 카운트 · quiet: 소리 없이 따라가기만
+     * t: 지금 소리 장치에 넘기는 곡 시각 · on: 메트로놈 · countIn: 이번에 세는 시작 카운트
+     * until: 여기서 되돌아간다 (반복 구간의 끝). 거기 걸린 박은 되돌아간 자리의 첫 박이 대신한다
      */
-    schedule({ t, rate, grid, on, countIn, quiet }) {
+    schedule({ t, rate, grid, on, countIn, until = Infinity }) {
       const now = gridIndexAt(t, grid);
       // 앞뒤로 1박 넘게 건너뛰었으면 소리 없이 따라간다
       if (last == null || now > last + 1 || now < last - 1) last = now;
@@ -131,11 +132,13 @@ export function createClicks() {
         counted = countIn;
         for (let k = countIn.first; k <= countIn.go; k += 1) beepAt(k >= countIn.go ? "go" : "count", k);
       }
-      while (gridTime(last + 1, grid) <= t + LOOKAHEAD_MS * rate) {
+      // 구간 끝은 1ms 단위로 반올림돼 있어서 그만큼 앞까지만 친다
+      const ahead = Math.min(t + LOOKAHEAD_MS * rate, until - 1);
+      while (gridTime(last + 1, grid) <= ahead) {
         last += 1;
         // 카운트 박과 그 앞은 건너뛰고, 진짜 시작 쪽 박부터 메트로놈
         const inCount = countIn && last <= countIn.go;
-        if (on && !inCount && !quiet && ctx?.state === "running") {
+        if (on && !inCount && ctx?.state === "running") {
           beepAt(gridCount(last, grid).beat === 1 ? "accent" : "tick", last);
         }
       }

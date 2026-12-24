@@ -1,4 +1,5 @@
 import { COUNTDOWN_OPTIONS, clampRate } from "./formationModel.js";
+import { cleanSync } from "./soundSync.js";
 
 /** 이 브라우저에 기억하는 편집기 설정 */
 
@@ -25,6 +26,8 @@ export const SETTINGS = {
   mirrored: flag("manchui.formation.mirror"),
   rate: { key: "manchui.formation.rate", fallback: 1, clean: clampRate },
   volume: { key: "manchui.formation.volume", fallback: 1, clean: unit },
+  /** 소리 싱크 (ms): + 면 소리를 앞당긴다 (model/soundSync.js) */
+  soundSync: { key: "manchui.formation.soundSync", fallback: 0, clean: cleanSync },
   countdown: { key: "manchui.formation.countdown", fallback: 0, clean: oneOf(COUNTDOWN_OPTIONS) },
   /** 시작 카운트를 박자로 셀지 (박자 카운트를 켰을 때만). 기본은 초 */
   countInBeats: flag("manchui.formation.countInBeats"),

@@ -11,7 +11,7 @@ import {
   sendSignupEmailCode,
   verifySignupEmailCode,
   completeKakaoSignup,
-  getKakaoLoginUrl,
+  goKakaoLogin,
   parseKakaoSignupToken,
   saveKakaoSignupSession,
   clearKakaoSignupSession,
@@ -22,6 +22,7 @@ import { getKeepLogin } from "../../api/keepLogin";
 import KeepLoginCheck from "../../components/KeepLoginCheck";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
+import { readTripMessage } from "../../utils/signInTrip";
 import DotField from "../../components/DotField/DotField";
 /* 로그인은 이메일 · 비밀번호를 한 화면에 */
 const LOGIN_STEP_COUNT = 1;
@@ -186,14 +187,18 @@ const ClubLogin = () => {
     navigate(redirectTo, { replace: true });
   }, [sessionReady, user, navigate, redirectTo, isKakaoSignupMode]);
 
+  // 카카오에 다녀온 결과
+  const [kakaoError] = useState(() => {
+    const error = searchParams.get("error");
+    return error && readTripMessage(error, "카카오 로그인에 실패했습니다. 다시 시도해 주세요.");
+  });
+  useEffect(() => {
+    if (kakaoError) void manchuiModal(kakaoError);
+  }, [kakaoError, manchuiModal]);
+
   useEffect(() => {
     const kakaoSignup = searchParams.get("kakaoSignup");
     const signupToken = searchParams.get("signupToken");
-    const error = searchParams.get("error");
-
-    if (error) {
-      void manchuiModal(decodeURIComponent(error));
-    }
 
     if (kakaoSignup === "1" && signupToken) {
       const payload = parseKakaoSignupToken(signupToken);
@@ -229,7 +234,7 @@ const ClubLogin = () => {
         }
       }
     }
-  }, [searchParams, manchuiModal]);
+  }, [searchParams]);
 
   /* 자동완성이 이벤트 없이 늦게 들어오면 버튼 문구·state가 뒤처질 수 있어 짧게 동기화 */
   useEffect(() => {
@@ -577,7 +582,7 @@ const ClubLogin = () => {
   };
 
   const startKakaoLogin = () => {
-    window.location.href = getKakaoLoginUrl(redirectTo, keepLogin);
+    goKakaoLogin(redirectTo, keepLogin);
   };
 
   const runSignup = async () => {

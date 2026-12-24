@@ -9,6 +9,7 @@ import {
   unlinkFormationAccount,
 } from "../../../api/formationAccountApi";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
+import { readTripMessage } from "../../../utils/signInTrip";
 import { SERVICE_NAME } from "../../Formation/formationBrand";
 import { useSignInProviders } from "../../Formation/useSignInProviders";
 
@@ -25,16 +26,21 @@ const FormationAccountRow = () => {
   const { data: account, isPending, isError, refetch } = useQuery({ queryKey: accountKey, queryFn: fetchFormationAccount });
 
   // 로그인 회사에 다녀온 결과
-  const linked = searchParams.get("formationLink");
-  const linkError = searchParams.get("formationLinkError");
+  const [result, setResult] = useState(() => {
+    const error = searchParams.get("formationLinkError");
+    if (error) return readTripMessage(error, "연동하지 못했어요. 다시 해 주세요.");
+    if (!searchParams.get("formationLink")) return null;
+    return `${SERVICE_NAME} 계정과 연동했어요. ${SERVICE_NAME}에서 만취 팀의 대형도 볼 수 있어요.`;
+  });
   useEffect(() => {
-    if (!linked && !linkError) return;
+    if (!result) return;
+    setResult(null);
     const next = new URLSearchParams(searchParams);
     next.delete("formationLink");
     next.delete("formationLinkError");
     setSearchParams(next, { replace: true });
-    void manchuiModal(linkError || `${SERVICE_NAME} 계정과 연동했어요. ${SERVICE_NAME}에서 만취 팀의 대형도 볼 수 있어요.`);
-  }, [linked, linkError, searchParams, setSearchParams, manchuiModal]);
+    void manchuiModal(result);
+  }, [result, searchParams, setSearchParams, manchuiModal]);
 
   const run = async (job, fallback) => {
     setBusy(true);

@@ -153,9 +153,9 @@ export async function goLink(from = HOME) {
 export async function finishReturn({ ticket, linkTicket, error }) {
   const { verifier, from = HOME } = JSON.parse(sessionStorage.getItem(PENDING_KEY) || "{}");
   sessionStorage.removeItem(PENDING_KEY);
+  // 이 탭에서 떠난 적이 없다: 이미 쓴 주소를 다시 열었거나 남이 보낸 주소다. 주소에 적힌 말(error)은 보여 주지 않는다
+  if (!verifier) return { to: from, ...(account ? {} : { error: "로그인을 마치지 못했어요. 다시 해 주세요." }) };
   if (error) return { to: from, error };
-  // 이미 쓴 주소를 다시 열었다
-  if (!verifier) return { to: from };
   try {
     if (ticket) startSession((await post("/exchange", { ticket, verifier })).data);
     else if (linkTicket) {

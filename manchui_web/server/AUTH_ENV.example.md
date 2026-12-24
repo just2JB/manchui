@@ -43,6 +43,9 @@ FORMATION_APPLE_PRIVATE_KEY=
 # Optional: extra allowed frontend origins (comma-separated)
 # CLIENT_URLS=https://preview.example.com
 
+# 배포 서버에만: Vercel 을 거친 요청을 가려낸다. 아래 "방문자 IP 와 요청 횟수 제한" 절 참고
+# ORIGIN_SECRET=
+
 # Email verification (signup)
 # 배포(Render/Railway 등)에서는 SMTP 포트(587/465)가 차단될 수 있어 Resend(HTTPS) 권장
 RESEND_API_KEY=
@@ -150,22 +153,40 @@ API 는 `routes/formationAuth.js`. 대형 웹은 `CLIENT_URL` · `CLIENT_URLS` �
 
 ## Production (Vercel + API server)
 
-프론트(Vercel)가 `/api` 를 API 서버로 넘긴다 (`client/vercel.json` rewrites). 그래서 브라우저에는 API 가 프론트와 같은 주소로 보이고,
+프론트(Vercel)가 `/api` 를 API 서버로 넘긴다 (`client/vercel.json` routes). 그래서 브라우저에는 API 가 프론트와 같은 주소로 보이고,
 refresh 쿠키가 iOS Safari 에서도 막히지 않아 액세스 토큰을 메모리에만 둔다.
 
 **Vercel (client) Environment Variables** — 빌드 시점에 박힘
 - `VITE_SERVER_URL` = **비움** (같은 주소 `/api` 사용). API 주소를 직접 넣으면 예전처럼 토큰을 localStorage 에 둔다
+- `ORIGIN_SECRET` = 아래 "방문자 IP 와 요청 횟수 제한" 참고 (이것만 요청할 때 읽는다)
 
 **Server `.env`** (Render)
 - `CLIENT_URL` = 실제 프론트 URL (예: `https://www.maaaaaaanchui.com`)
 - `KAKAO_REDIRECT_URI` = **프론트 주소** 의 콜백 (예: `https://www.maaaaaaanchui.com/api/auth/kakao/callback`). 로그인을 시작한 주소와 콜백 주소가 같아야 확인용 쿠키가 맞는다
 - 카카오 콘솔 Redirect URI 에도 위 주소 등록
-- `TRUST_PROXY=2` (Vercel + Render 두 단계 뒤의 실제 IP 로 로그인 시도 횟수를 센다)
+- `ORIGIN_SECRET` = Vercel 에 넣은 것과 같은 값. **Vercel 에 먼저** 넣는다
 - `COOKIE_SAME_SITE=lax` (같은 주소라 none 이 필요 없다), `COOKIE_DOMAIN` 은 비움
 
 카카오 로그인 · 연동은 시작한 브라우저의 쿠키(`kakaoOAuthNonce`)와 state 를 맞춰 본다. vercel.app 주소로 들어와 로그인하면 콜백 주소(www)와 달라 실패하므로, Vercel 에서 vercel.app 주소를 www 로 넘기도록 해 둔다.
 
 배포 후 프론트에서 카카오 로그인 → API 콜백 → `kakaoTicket`으로 세션 교환 (`POST /api/auth/kakao/exchange`).
+
+### 방문자 IP 와 요청 횟수 제한
+
+로그인 · 인증번호 · 가입 확인은 방문자 IP 마다 횟수를 센다 (`middleware/rateLimits.js`, IP 는 `utils/clientIp.js` 가 고른다).
+사이트로 온 요청은 설정 없이도 바르게 센다. 다만 API 서버 주소(onrender.com)로 바로 요청하면 IP 를 지어낼 수 있어서,
+Vercel 이 `/api` 요청에 `ORIGIN_SECRET` 을 붙이고 서버가 맞춰 본 뒤에만 Vercel 이 적은 IP 를 믿는다.
+
+1. 값 만들기: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+2. Vercel 환경 변수에 `ORIGIN_SECRET` 으로 넣고 **다시 배포**한다. `VITE_` 를 붙이면 화면 코드에 들어가 누구나 보게 되니 붙이지 않는다
+3. Render 환경 변수에 같은 이름, 같은 값으로 넣는다. Vercel 보다 먼저 넣으면 그사이 방문자들이 Vercel 주소 몇 개로 묶여 함께 막힐 수 있다
+
+확인: 아래를 두 번 실행해 `remaining` 이 하나씩 줄면 된다. 둘째 줄은 IP 를 지어낸 요청이라 `ORIGIN_SECRET` 을 넣은 뒤에만 줄어든다.
+
+```bash
+curl -si https://www.maaaaaaanchui.com/api/join/check/none | grep -i ratelimit:
+curl -si -H "x-forwarded-for: 203.0.113.$((RANDOM % 250))" https://manchui-backend.onrender.com/api/join/check/none | grep -i ratelimit:
+```
 
 ## Email verification (production)
 

@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const express = require("express");
-const { passwordChangeLimiter, roomFindLimiter, waitSeconds } = require("./rateLimits");
+const { loginLimiter, passwordChangeLimiter, roomFindLimiter, waitSeconds } = require("./rateLimits");
 
 async function withServer(run) {
   const app = express();
@@ -11,6 +11,7 @@ async function withServer(run) {
     next();
   });
   app.post("/find", roomFindLimiter, (req, res) => res.json({ waitSeconds: waitSeconds(req) }));
+  app.post("/login", loginLimiter, (_req, res) => res.status(401).json({}));
   app.post("/edit/:data", passwordChangeLimiter, (req, res) => res.status(req.get("x-wrong") ? 400 : 201).json({}));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -38,6 +39,20 @@ test("빈 방 찾기: 부원은 10초에 한 번, 사람마다 따로 센다", a
     assert.match(again.body.message, /10초/);
 
     assert.equal((await find({ "x-user": "member-b" })).status, 200);
+  });
+});
+
+test("로그인 실패: 거쳐 온 프록시 주소가 요청마다 달라도 방문자마다 센다", async () => {
+  const from = (visitor, nth) => ({
+    "x-forwarded-for": `${visitor}, 54.180.0.${nth}, 172.70.0.${nth}, 10.0.0.${nth}`,
+    "cf-connecting-ip": `54.180.0.${nth}`,
+  });
+  await withServer(async (_find, post) => {
+    for (let i = 1; i <= 20; i += 1) {
+      assert.equal((await post("/login", from("198.51.100.7", i))).status, 401);
+    }
+    assert.equal((await post("/login", from("198.51.100.7", 21))).status, 429);
+    assert.equal((await post("/login", from("198.51.100.8", 22))).status, 401);
   });
 });
 

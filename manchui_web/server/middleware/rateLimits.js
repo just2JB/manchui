@@ -1,12 +1,15 @@
-const { rateLimit } = require("express-rate-limit");
+const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
+const { clientIp } = require("../utils/clientIp");
 
 /**
  * 로그인 · 인증번호 같은 API 의 반복 시도를 IP 기준으로 막는다.
  * 동아리방은 학교 와이파이처럼 여러 명이 같은 IP 를 쓸 수 있어서,
  * 맞히기 공격 대상(로그인 · 인증번호 확인 · 게스트 비밀번호)은 실패한 요청만 센다.
- * (app.set("trust proxy", 1) 이라 프록시 뒤 실제 IP 를 쓴다)
  */
 const WINDOW_MS = 15 * 60 * 1000;
+
+/** 방문자 IP. IPv6 는 한 집이 주소를 여러 개 쓰므로 앞부분(/56)만 본다 */
+const byIp = (req) => ipKeyGenerator(clientIp(req));
 
 /** 다음 요청까지 기다릴 초. 제한을 세지 않은 요청은 0 */
 function waitSeconds(req) {
@@ -14,12 +17,12 @@ function waitSeconds(req) {
   return resetTime ? Math.max(0, Math.ceil((resetTime.getTime() - Date.now()) / 1000)) : 0;
 }
 
-function makeLimiter({ limit, windowMs = WINDOW_MS, failedOnly = false, message, keyGenerator, skip }) {
+function makeLimiter({ limit, windowMs = WINDOW_MS, failedOnly = false, message, keyGenerator = byIp, skip }) {
   return rateLimit({
     windowMs,
     limit,
+    keyGenerator,
     ...(skip ? { skip } : {}),
-    ...(keyGenerator ? { keyGenerator } : {}),
     skipSuccessfulRequests: failedOnly,
     standardHeaders: "draft-7",
     legacyHeaders: false,

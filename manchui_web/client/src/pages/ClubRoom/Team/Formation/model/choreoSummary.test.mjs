@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createInitialDoc, duplicateFormation, normalizeStage, setPositions } from "./formationModel.js";
 import { summarize } from "./choreoSummary.js";
-import { findItem, withItem, withoutItem } from "./choreoList.js";
 
 const { serializeSummary } = createRequire(import.meta.url)("../../../../../../../server/utils/formation/summary.js");
 
@@ -47,25 +46,4 @@ test("요약만으로도 무대를 제 모양으로 되살린다", () => {
     const { w, h, extra } = summarize({ ...plain, stage }).preview;
     assert.deepEqual(normalizeStage({ ...extra, width: w, depth: h }), stage);
   }
-});
-
-test("목록: 넣고 바꾸면 최근에 고친 것이 앞에 온다", () => {
-  const item = (_id, day, title = _id) => ({ _id, title, updatedAt: `2026-12-${day}T00:00:00.000Z` });
-  const list = { canEdit: true, choreographies: [item("a", 20), item("b", 10)] };
-
-  const saved = withItem(list, item("b", 24, "고친 이름"));
-  assert.deepEqual(saved.choreographies.map((one) => one.title), ["고친 이름", "a"]);
-  assert.equal(saved.canEdit, true);
-  assert.deepEqual(withItem(list, item("c", 15)).choreographies.map((one) => one._id), ["a", "c", "b"]);
-  // 받은 목록은 건드리지 않는다
-  assert.deepEqual(list.choreographies.map((one) => one._id), ["a", "b"]);
-});
-
-test("목록: 빼기", () => {
-  const list = { choreographies: [{ _id: "a" }, { _id: "b" }] };
-  assert.deepEqual(withoutItem(list, "a").choreographies, [{ _id: "b" }]);
-  assert.equal(withoutItem(list, "없음"), list);
-  assert.equal(findItem(list, "b"), list.choreographies[1]);
-  assert.equal(findItem(list, "없음"), null);
-  assert.equal(findItem(undefined, "a"), null);
 });

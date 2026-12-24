@@ -5,7 +5,6 @@
  */
 
 const MAX_AUDIO_BYTES = 50 * 1024 * 1024; // 50MB (4~5분 WAV 정도)
-const MAX_TEAM_AUDIO_FILES = 100;
 
 const AUDIO_TYPES = {
   mp3: { mimeType: "audio/mpeg", matches: isMpegAudio },
@@ -60,7 +59,6 @@ function cleanFileName(fileName) {
 
 module.exports = {
   MAX_AUDIO_BYTES,
-  MAX_TEAM_AUDIO_FILES,
   SUPPORTED_AUDIO_EXTENSIONS: Object.keys(AUDIO_TYPES),
   resolveAudioType,
   matchesAudioSignature,

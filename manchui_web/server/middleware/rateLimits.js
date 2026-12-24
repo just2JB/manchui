@@ -103,8 +103,18 @@ const roomFindLimiter = makeLimiter({
 /** 대형 앱의 로그인 · 연동 마무리: 실패 30번 / 15분 */
 const formationAuthLimiter = makeLimiter({ limit: 30, failedOnly: true });
 
+const byActor = (req) => `formation:${req.actor.authorId}`;
+
+/** 대형 저장: 한 사람이 900번 / 15분 (편집기는 고치는 동안 1초쯤에 한 번 저장한다). requireFormationAuth 뒤에 둔다 */
+const formationSaveLimiter = makeLimiter({ limit: 900, keyGenerator: byActor });
+
+/** 대형 · 저장한 버전 · 음원 만들기: 한 사람이 120번 / 15분. requireFormationAuth 뒤에 둔다 */
+const formationCreateLimiter = makeLimiter({ limit: 120, keyGenerator: byActor });
+
 module.exports = {
   formationAuthLimiter,
+  formationSaveLimiter,
+  formationCreateLimiter,
   loginLimiter,
   loginAccountLimiter,
   signupLimiter,

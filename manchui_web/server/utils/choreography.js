@@ -31,6 +31,8 @@ const DEFAULT_HOLD_MS = 4000;
 const DEFAULT_TRANSITION_MS = 2000;
 
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+/** 자리는 { [댄서 id]: 위치 } 로 담는다. 객체에 원래 있는 이름(__proto__ · constructor …)은 id 로 받지 않는다 */
+const isCleanId = (id) => ID_RE.test(id) && !(id in {});
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** 대형 편집 권한: leaders(곡장·부곡장만) / members(팀원 모두) */
@@ -170,7 +172,7 @@ function cleanChoreographyPayload(body, team) {
   const dancers = [];
   for (const raw of rawDancers) {
     const id = String(raw?.id ?? "");
-    if (!ID_RE.test(id) || dancerIds.has(id)) {
+    if (!isCleanId(id) || dancerIds.has(id)) {
       return { ok: false, message: "인원 정보가 올바르지 않아요." };
     }
     dancerIds.add(id);
@@ -195,7 +197,7 @@ function cleanChoreographyPayload(body, team) {
   const formations = [];
   for (const raw of rawFormations) {
     const id = String(raw?.id ?? "");
-    if (!ID_RE.test(id) || formationIds.has(id)) {
+    if (!isCleanId(id) || formationIds.has(id)) {
       return { ok: false, message: "대형 정보가 올바르지 않아요." };
     }
     formationIds.add(id);

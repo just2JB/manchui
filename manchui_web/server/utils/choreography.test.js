@@ -42,6 +42,8 @@ describe("필수 값", () => {
   test("id 가 겹치거나 이상하면 거절", () => {
     assert.equal(clean({ dancers: [{ id: "d1" }, { id: "d1" }] }).ok, false);
     assert.equal(clean({ dancers: [{ id: "a b" }] }).ok, false);
+    assert.equal(clean({ dancers: [{ id: "__proto__" }] }).ok, false);
+    assert.equal(clean({ dancers: [{ id: "constructor" }] }).ok, false);
     assert.equal(clean({ formations: [{ id: "f1" }, { id: "f1" }] }).ok, false);
   });
 });

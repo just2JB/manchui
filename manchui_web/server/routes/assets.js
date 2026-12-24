@@ -2,7 +2,7 @@
  * 음원 파일 API (저장소: Cloudflare R2).
  *
  * 음원은 대형 하나에 붙는다(scope: choreography). 그 대형을 볼 수 있으면 듣고, 고칠 수 있으면 올리고 지운다.
- * 예전 팀 음원(scope: team)은 팀원이 그대로 쓸 수 있다.
+ * 예전 팀 음원(scope: team)은 새로 올리지 않고, 있던 것은 팀원이 그대로 듣고 지운다.
  *
  * 올리기: upload-intents(주소 발급) → 브라우저가 R2 에 직접 PUT → complete(검증)
  * 듣기: :id/url 로 1시간짜리 서명 주소를 받아 <audio> 에 넣는다.
@@ -15,6 +15,8 @@ const Team = require("../models/Team");
 const Choreography = require("../models/Choreography");
 const { choreographyAccess } = require("../utils/choreographyAccess");
 const requireFormationAuth = require("../middleware/requireFormationAuth");
+const { formationCreateLimiter } = require("../middleware/rateLimits");
+const { AUDIO_FULL, hasRoomForAudio } = require("../utils/formationQuota");
 const requireExecutive = require("../middleware/requireExecutive");
 const { isTeamLeader } = require("../utils/teamRoles");
 const { isTeamMember } = require("../utils/choreography");
@@ -24,7 +26,6 @@ const path = require("path");
 const storage = require("../services/storage");
 const {
   MAX_AUDIO_BYTES,
-  MAX_TEAM_AUDIO_FILES,
   SUPPORTED_AUDIO_EXTENSIONS,
   resolveAudioType,
   matchesAudioSignature,
@@ -51,6 +52,8 @@ const PLAY_URL_TTL_SECONDS = 60 * 60; // 재생 중 앞뒤로 이동해도 끊�
 const MAX_PENDING_PER_USER = 5;
 /** 대형 하나에 붙일 수 있는 음원 수 */
 const MAX_CHOREO_AUDIO_FILES = 5;
+const TOO_MANY_FILES = `대형 하나에 음원은 ${MAX_CHOREO_AUDIO_FILES}개까지 올릴 수 있어요. 안 쓰는 음원을 지워 주세요.`;
+const countReadyFiles = (choreographyId) => Asset.countDocuments({ choreographyId, status: "ready" });
 
 const isId = (id) => mongoose.isValidObjectId(id);
 
@@ -154,34 +157,6 @@ router.get("/status", requireExecutive, async (req, res) => {
   }
 });
 
-/* ───────── 팀 음원 목록 ───────── */
-router.get("/team/:teamId", requireFormationAuth, async (req, res) => {
-  try {
-    const team = await loadTeamForMember(req, res, req.params.teamId);
-    if (!team) return;
-    const assets = await Asset.find({ teamId: team._id, kind: "audio", status: "ready" })
-      .sort({ createdAt: -1 })
-      .lean();
-    // 지우기: 올린 사람 또는 곡장·부곡장
-    const leader = isTeamLeader(team, req.actor.memberId);
-    res.json({
-      assets: assets.map((a) => ({
-        ...serializeAsset(a),
-        canDelete: leader || isSelf(req.actor, a.uploadedBy),
-      })),
-      limits: {
-        maxBytes: MAX_AUDIO_BYTES,
-        maxFiles: MAX_TEAM_AUDIO_FILES,
-        extensions: SUPPORTED_AUDIO_EXTENSIONS,
-      },
-      storageReady: storage.isStorageConfigured(),
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "음원 목록을 불러오지 못했어요." });
-  }
-});
-
 /* ───────── 대형 하나의 음원 목록 ───────── */
 router.get("/choreography/:choreoId", requireFormationAuth, async (req, res) => {
   try {
@@ -217,26 +192,17 @@ router.get("/choreography/:choreoId", requireFormationAuth, async (req, res) => 
 });
 
 /* ───────── 1) 올릴 주소 발급 ───────── */
-router.post("/upload-intents", requireFormationAuth, async (req, res) => {
+router.post("/upload-intents", requireFormationAuth, formationCreateLimiter, async (req, res) => {
   try {
     if (!storage.isStorageConfigured()) return storageUnavailable(res);
 
-    const { teamId, choreographyId } = req.body || {};
     const fileName = cleanFileName(req.body?.fileName);
     const size = Number(req.body?.size);
     const title = String(req.body?.title ?? "").trim().slice(0, 100);
 
-    // 대형 음원(지금 방식) 또는 예전 팀 음원
-    let choreo = null;
-    let team = null;
-    if (choreographyId) {
-      const loaded = await loadChoreoAccess(req, res, choreographyId, "edit");
-      if (!loaded) return;
-      choreo = loaded.choreo;
-    } else {
-      team = await loadTeamForMember(req, res, teamId);
-      if (!team) return;
-    }
+    const loaded = await loadChoreoAccess(req, res, req.body?.choreographyId, "edit");
+    if (!loaded) return;
+    const { choreo } = loaded;
 
     const type = resolveAudioType(fileName);
     if (!fileName || !type) {
@@ -250,21 +216,8 @@ router.post("/upload-intents", requireFormationAuth, async (req, res) => {
       });
     }
 
-    if (choreo) {
-      const readyCount = await Asset.countDocuments({ choreographyId: choreo._id, status: "ready" });
-      if (readyCount >= MAX_CHOREO_AUDIO_FILES) {
-        return res.status(400).json({
-          message: `대형 하나에 음원은 ${MAX_CHOREO_AUDIO_FILES}개까지 올릴 수 있어요. 안 쓰는 음원을 지워 주세요.`,
-        });
-      }
-    } else {
-      const readyCount = await Asset.countDocuments({ teamId: team._id, status: "ready" });
-      if (readyCount >= MAX_TEAM_AUDIO_FILES) {
-        return res.status(400).json({
-          message: `팀 음원은 ${MAX_TEAM_AUDIO_FILES}개까지 올릴 수 있어요. 안 쓰는 음원을 지워 주세요.`,
-        });
-      }
-    }
+    if ((await countReadyFiles(choreo._id)) >= MAX_CHOREO_AUDIO_FILES) return res.status(400).json({ message: TOO_MANY_FILES });
+    if (!choreo.teamId && !(await hasRoomForAudio(req.actor, size))) return res.status(400).json({ message: AUDIO_FULL });
     const recentPending = await Asset.countDocuments({
       uploadedBy: { $in: req.actor.ids },
       status: "pending",
@@ -275,15 +228,13 @@ router.post("/upload-intents", requireFormationAuth, async (req, res) => {
     }
 
     // 키는 서버가 만든다 (사용자 파일 이름을 경로에 쓰지 않음)
-    const objectKey = choreo
-      ? `choreographies/${choreo._id}/audio/${crypto.randomUUID()}.${type.ext}`
-      : `teams/${team._id}/audio/${crypto.randomUUID()}.${type.ext}`;
+    const objectKey = `choreographies/${choreo._id}/audio/${crypto.randomUUID()}.${type.ext}`;
     const asset = await Asset.create({
       kind: "audio",
-      scope: choreo ? "choreography" : "team",
+      scope: "choreography",
       // 팀 대형 음원도 teamId 를 남겨 팀을 지울 때 함께 정리된다
-      teamId: choreo ? choreo.teamId ?? null : team._id,
-      choreographyId: choreo ? choreo._id : null,
+      teamId: choreo.teamId ?? null,
+      choreographyId: choreo._id,
       objectKey,
       originalName: fileName,
       title: title || fileName.replace(/\.[^.]+$/, ""),
@@ -314,7 +265,7 @@ router.post("/upload-intents", requireFormationAuth, async (req, res) => {
 });
 
 /* ───────── 2) 업로드 완료 확인 ───────── */
-router.post("/:id/complete", requireFormationAuth, async (req, res) => {
+router.post("/:id/complete", requireFormationAuth, formationCreateLimiter, async (req, res) => {
   try {
     if (!storage.isStorageConfigured()) return storageUnavailable(res);
     if (!isId(req.params.id)) return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
@@ -352,6 +303,11 @@ router.post("/:id/complete", requireFormationAuth, async (req, res) => {
       return fail("음원 파일이 아니거나 확장자와 형식이 달라요.");
     }
 
+    // 주소를 여러 개 받아 두고 한꺼번에 올렸을 수 있다
+    if (asset.scope === "choreography" && (await countReadyFiles(asset.choreographyId)) >= MAX_CHOREO_AUDIO_FILES) {
+      return fail(TOO_MANY_FILES);
+    }
+
     asset.status = "ready";
     await asset.save();
     res.json({ asset: serializeAsset(asset) });
@@ -386,26 +342,6 @@ router.get("/:id/url", requireFormationAuth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "재생 주소를 만들지 못했어요." });
-  }
-});
-
-/* ───────── 이름 바꾸기 ───────── */
-router.patch("/:id", requireFormationAuth, async (req, res) => {
-  try {
-    if (!isId(req.params.id)) return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
-    const asset = await Asset.findById(req.params.id);
-    if (!asset || asset.status !== "ready") {
-      return res.status(404).json({ message: "파일을 찾을 수 없습니다." });
-    }
-    if (!(await checkAssetAccess(req, res, asset, asset.scope === "choreography" ? "edit" : "view"))) return;
-    const title = String(req.body?.title ?? "").trim().slice(0, 100);
-    if (!title) return res.status(400).json({ message: "이름을 입력해 주세요." });
-    asset.title = title;
-    await asset.save();
-    res.json({ asset: serializeAsset(asset) });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "이름을 바꾸지 못했어요." });
   }
 });
 

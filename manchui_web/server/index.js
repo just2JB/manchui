@@ -7,9 +7,6 @@ const helmet = require("helmet");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// 앞에 있는 프록시 수. Vercel 프록시(/api) 뒤면 Vercel + Render 라 2 (TRUST_PROXY=2)
-app.set("trust proxy", Math.max(1, Number.parseInt(process.env.TRUST_PROXY, 10) || 1));
-
 function collectAllowedOrigins() {
   const origins = new Set();
   const addOrigin = (raw) => {

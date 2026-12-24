@@ -17,7 +17,7 @@ const TimelineMenu = ({ menu, name, canDuplicate, canDelete, onRename, onDuplica
     if (save && draft != null) onRename(menu.index, draft);
     onClose();
   };
-  useMenuDismiss(boxRef, () => close(false), () => close(true));
+  useMenuDismiss(boxRef, () => close(false), { onOutside: () => close(true) });
 
   return createPortal(
     <div

@@ -42,13 +42,35 @@ export function useBackdrop(onClose) {
   };
 }
 
-/** 누른 자리에 뜨는 메뉴: Esc 와, 바깥을 누르거나 창 크기가 바뀌면(onOutside, 없으면 onClose) 닫는다 */
-export function useMenuDismiss(boxRef, onClose, onOutside = onClose) {
+/** 지금 누르기 시작한 것을 없던 일로: 그 밑의 것이 눌리지도, 손을 뗄 때 클릭되지도 않는다 */
+function swallowPress(press) {
+  press.preventDefault();
+  press.stopPropagation();
+  const over = new AbortController();
+  const options = { capture: true, signal: over.signal };
+  window.addEventListener("click", (click) => {
+    over.abort();
+    click.preventDefault();
+    click.stopPropagation();
+  }, options);
+  // 클릭이 되지 않고 끝났으면(끌기 · 오른쪽 버튼) 다음 입력은 건드리지 않는다
+  for (const next of ["pointerdown", "pointercancel", "keydown"]) {
+    window.addEventListener(next, () => over.abort(), options);
+  }
+}
+
+/**
+ * 누른 자리에 뜨는 메뉴: Esc 와, 바깥을 누르거나 창 크기가 바뀌면 닫는다.
+ * onOutside: 바깥을 누르면 onClose 대신 할 일. alone: 바깥을 누르면 닫기만 하고 그 밑의 것은 누르지 않는다
+ */
+export function useMenuDismiss(boxRef, onClose, { onOutside = onClose, alone = false } = {}) {
   useEscape(() => onClose());
   const leave = useEvent(() => onOutside());
   useEffect(() => {
     const onDown = (event) => {
-      if (!boxRef.current?.contains(event.target)) leave();
+      if (boxRef.current?.contains(event.target)) return;
+      if (alone) swallowPress(event);
+      leave();
     };
     window.addEventListener("pointerdown", onDown, true);
     window.addEventListener("resize", leave);
@@ -56,7 +78,7 @@ export function useMenuDismiss(boxRef, onClose, onOutside = onClose) {
       window.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("resize", leave);
     };
-  }, [boxRef, leave]);
+  }, [boxRef, leave, alone]);
 }
 
 /** active 인 동안 root 안의 다른 곳을 누르면 닫는다. keep 선택자에 걸리는 곳(무대 · 메뉴 · 떠 있는 창 등)은 그대로 둔다 */

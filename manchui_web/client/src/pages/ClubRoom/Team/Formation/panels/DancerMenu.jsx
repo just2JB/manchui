@@ -13,11 +13,13 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPos
   const boxRef = useRef(null);
   const count = dancers.length;
 
-  useMenuDismiss(boxRef, onClose, () => {
-    // 고치던 이름은 닫기 전에 반영되도록 먼저 포커스를 뺀다
-    const active = document.activeElement;
-    if (active && boxRef.current?.contains(active)) active.blur();
-    onClose();
+  useMenuDismiss(boxRef, onClose, {
+    onOutside: () => {
+      // 고치던 이름은 닫기 전에 반영되도록 먼저 포커스를 뺀다
+      const active = document.activeElement;
+      if (active && boxRef.current?.contains(active)) active.blur();
+      onClose();
+    },
   });
 
   if (count === 0) return null;

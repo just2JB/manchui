@@ -6,11 +6,11 @@ import { useMenuDismiss } from "./useDismiss";
 /**
  * 누른 자리에 뜨는 메뉴 (무대를 꾹 누르거나 우클릭 · 대형 목록의 카드 메뉴).
  * items: [{ key, icon, label, onClick, disabled, danger, keepOpen }] (keepOpen: 눌러도 닫지 않음, 하위 메뉴로 바꿀 때)
- * jelly: 누른 자리에서 떡처럼 튀어나오게. 편집기에서는 쓰지 않는다
+ * jelly: 목록 화면의 메뉴. 누른 자리에서 떡처럼 튀어나오고, 바깥을 누르면 닫기만 한다
  */
 const PopMenu = ({ x, y, items, onClose, label, jelly = false }) => {
   const boxRef = useRef(null);
-  useMenuDismiss(boxRef, onClose);
+  useMenuDismiss(boxRef, onClose, { alone: jelly });
   useLayoutEffect(() => {
     if (jelly) popJelly(boxRef.current);
   }, [jelly]);

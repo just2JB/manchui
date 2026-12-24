@@ -170,6 +170,18 @@ body[data-club-theme="light"] .dHome {
 .dCard__more:hover { color: var(--h-text) !important; }
 .dCard__empty { padding: 4px 0; font-size: .875rem; color: var(--h-muted); }
 .dCard__empty a { color: var(--h-text) !important; font-weight: 600; text-decoration: underline !important; text-underline-offset: 3px; }
+/* 빈 상태: 아이콘 · 한 줄 · 버튼 (ClubHomeEmpty) */
+.dEmpty { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 132px; padding: 8px 0; text-align: center; }
+.dEmpty__icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--h-raised); color: var(--h-muted); font-size: 22px;
+}
+.dEmpty__text { margin: 0; font-size: .875rem; color: var(--h-muted); }
+.dEmpty__action {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: var(--h-radius-control);
+  background: var(--h-raised); color: var(--h-text) !important; font-size: .8125rem; font-weight: 600;
+}
+.dEmpty__action:hover { background: var(--h-hover); }
 /* 할 일 개수: 빨간 글씨 + 옅은 빨강 알약 */
 .dBadge {
   display: inline-flex; align-items: center; height: 20px; margin-left: 4px; padding: 0 8px;
@@ -301,6 +313,9 @@ a.dList__row:hover { background: var(--h-raised); }
   .dCard--pair { padding: 14px; }
   .dCard--pair .dCard__title { margin-bottom: 8px !important; font-size: .9375rem; }
   .dCard--pair .dCard__empty { font-size: .8125rem; line-height: 1.45; }
+  .dCard--pair .dEmpty { min-height: 120px; gap: 8px; }
+  .dCard--pair .dEmpty__icon { width: 40px; height: 40px; font-size: 20px; }
+  .dCard--pair .dEmpty__text { font-size: .8125rem; }
   .dCard--pair .dList__row { grid-template-columns: auto minmax(0, 1fr); gap: 8px; min-height: 48px; margin-inline: -6px; padding: 6px; }
   .dCard--pair .dList__action { display: none; }
   /* 최근 재생: 글자 대신 동그란 재생 버튼만 */

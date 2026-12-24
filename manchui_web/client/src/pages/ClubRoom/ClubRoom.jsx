@@ -1,7 +1,7 @@
 import { useRefreshOnFocus } from "../../hooks/useRefreshOnFocus";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { IoChevronForward, IoNotificationsOutline } from "react-icons/io5";
+import { IoCalendarClearOutline, IoCheckmarkDoneOutline, IoChevronForward, IoNotificationsOutline } from "react-icons/io5";
 import { useAuth } from "../../context/AuthContext";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import ClubPageSkeleton from "./ClubPageSkeleton";
@@ -22,6 +22,7 @@ import {
 import ClubHomeCalendar from "./Home/ClubHomeCalendar";
 import ClubHomePracticeCarousel from "./Home/ClubHomePracticeCarousel";
 import ClubHomeRecentPlays from "./Home/ClubHomeRecentPlays";
+import ClubHomeEmpty from "./Home/ClubHomeEmpty";
 import "./Home/ClubHomeLayout.css";
 import "./Home/ClubHomeDark.css";
 import "./ClubRoomRetry.css";
@@ -269,7 +270,7 @@ const ClubRoom = () => {
           {pollsFailed
             ? <LoadFailed onRetry={invalidateHome}>일정 종합을 불러오지 못했어요</LoadFailed>
             : sortedPolls.length === 0
-            ? <p className="dCard__empty">응답할 일정 종합이 없어요</p>
+            ? <ClubHomeEmpty icon={IoCheckmarkDoneOutline} text="응답할 일정이 없어요" />
             : <ul className="dList">
               {sortedPolls.map(poll => <li key={poll._id}>
                 <Link to={`/club/poll/${poll._id}`} className="dList__row" data-done={poll.responded || undefined}
@@ -293,7 +294,7 @@ const ClubRoom = () => {
           {reservationsFailed
             ? <LoadFailed onRetry={invalidateHome}>예약을 불러오지 못했어요</LoadFailed>
             : upcomingReservations.length === 0
-            ? <p className="dCard__empty">예약이 없어요 · <Link to="/club/reservation">예약하기</Link></p>
+            ? <ClubHomeEmpty icon={IoCalendarClearOutline} text="예정된 예약이 없어요" actionLabel="예약하기" actionTo="/club/reservation" />
             : <ul className="dList">
               {upcomingReservations.map(reservation => <li key={reservation._id} className="dList__row dList__row--static">
                 <span className="dList__date">

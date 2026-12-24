@@ -8,6 +8,8 @@ import * as THREE from "three";
 export const THIGH = 0.45;
 export const SHIN = 0.45;
 export const DEG = Math.PI / 180;
+/** 세워 그린 도형을 바닥에 눕힌다 */
+export const FLAT = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
 
 /** 몸 높이 → 무릎 굽힘 · 상체 숙임 (라디안). 0~2 사이 값은 이어서 */
 function poseFor(level) {

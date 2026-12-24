@@ -5,6 +5,8 @@ export const PATH_TRIM = DANCER_RADIUS + 0.06;
 
 /** 이보다 덜 움직였으면 끈 것이 아니라 누른 것으로 본다 (px) */
 export const DRAG_THRESHOLD_PX = 4;
+/** 이만큼 누르고 있으면: 사람은 메뉴, 빈 곳은 영역 고르기, 동선 위 원은 점 1개 ↔ 2개 */
+export const LONG_PRESS_MS = 500;
 
 /* ───────── 화면 px ↔ 무대 m ───────── */
 

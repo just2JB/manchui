@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { IoArrowBack, IoCubeOutline, IoMusicalNotes, IoPeopleOutline } from "react-icons/io5";
-import { readFlipped, readMirrored } from "./editorStorage";
+import { SETTINGS, readFlag } from "../model/editorSettings";
 import { normalizeStage, pickDoc } from "../model/formationModel";
 import { summarize } from "../model/choreoSummary";
 import DancerBody from "../stage/DancerBody";
 import StageFloor from "../stage/StageFloor";
 import { stageLayout } from "../stage/stageLayout";
-import { useEditorScreen } from "./useEditorScreen";
+import { useEditorScreen } from "./hooks/useEditorScreen";
 
 /**
  * 편집기가 준비될 때까지: 목록에 보이던 제목과 무대를 편집기와 같은 자리에 먼저 그린다.
@@ -116,7 +116,7 @@ const AudioHold = () => (
 /** 첫 대형의 무대. 이름은 요약에 없어 편집기가 뜰 때 나온다 */
 const StageSketch = ({ preview, mirrored, className = "" }) => {
   // 보는 방향은 편집기가 기억하는 대로
-  const [view] = useState(() => ({ flipped: readFlipped(), mirrored: readMirrored() }));
+  const [view] = useState(() => ({ flipped: readFlag(SETTINGS.flipped), mirrored: readFlag(SETTINGS.mirrored) }));
   const { w, h, dots, extra } = preview;
   const stage = useMemo(() => normalizeStage({ ...extra, width: w, depth: h }), [w, h, extra]);
   const layout = useMemo(

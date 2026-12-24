@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoChevronBack, IoChevronForward, IoClose, IoCubeOutline } from "react-icons/io5";
 import { TbArrowsMaximize, TbArrowsMinimize } from "react-icons/tb";
 import FormationStage from "../stage/FormationStage";
 import Formation3DBoundary from "../stage3d/Formation3DBoundary";
 import { fixedFrames } from "../model/stageFrames";
+import { useEscape } from "../ui/useDismiss";
 import {
   SPACING_PRESETS,
   assignSpots,
@@ -90,11 +91,7 @@ const PresetModal = ({ doc, base, baseLabel, flipped, view3d = false, onlyIds = 
   const activeCenterId = centerId && joinedIds.has(centerId) ? centerId : null;
   const allJoined = joined.length === doc.dancers.length;
 
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(() => onClose());
 
   const toggleJoined = (id) =>
     setJoinedIds((prev) => {

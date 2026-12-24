@@ -33,24 +33,11 @@ const SeekBar = ({ time, endMs, onScrub }) => {
 
 /**
  * 무대 전체 보기에서 무대 위에 띄우는 것: 대형 이름 · 메모(위) · 재생 조절(아래).
- * time: 재생 위치 시계 · leaveMs: 다음 대형으로 움직이기 시작하는 때 (이동 중이거나 마지막 대형이면 null)
+ * now: useStageNow 의 값 · play: usePlayback 의 값
  */
 const FocusOverlay = ({
-  index,
-  count,
-  label,
-  note = "",
-  moving,
-  leaveMs,
-  playing,
-  counting,
-  waiting,
-  time,
-  endMs,
-  onPrev,
-  onNext,
-  onTogglePlay,
-  onScrub,
+  now: { index, count, label, note, moving, leaveMs, selectPrevious, selectNext, scrub },
+  play: { playing, counting, waiting, time, endMs, toggle },
 }) => (
   <>
     <div className={`fmFocusName${moving ? " fmFocusName--moving" : ""}`} aria-live="polite">
@@ -74,7 +61,7 @@ const FocusOverlay = ({
         <button
           type="button"
           className="fmFocusPlay__btn"
-          onClick={onPrev}
+          onClick={selectPrevious}
           disabled={index === 0 && !moving}
           aria-label="이전 대형"
           title="이전 대형"
@@ -84,7 +71,7 @@ const FocusOverlay = ({
         <button
           type="button"
           className={`fmFocusPlay__btn fmFocusPlay__btn--main${waiting ? " fmPlay--waiting" : ""}`}
-          onClick={onTogglePlay}
+          onClick={() => void toggle()}
           aria-label={playing ? "일시정지" : counting ? "카운트 취소" : "재생"}
           title="재생 · 일시정지 (Space)"
         >
@@ -93,7 +80,7 @@ const FocusOverlay = ({
         <button
           type="button"
           className="fmFocusPlay__btn"
-          onClick={onNext}
+          onClick={selectNext}
           disabled={index >= count - 1}
           aria-label="다음 대형"
           title="다음 대형"
@@ -105,7 +92,7 @@ const FocusOverlay = ({
           <small> / {formatTime(endMs)}</small>
         </span>
       </div>
-      <SeekBar time={time} endMs={endMs} onScrub={onScrub} />
+      <SeekBar time={time} endMs={endMs} onScrub={scrub} />
     </div>
   </>
 );

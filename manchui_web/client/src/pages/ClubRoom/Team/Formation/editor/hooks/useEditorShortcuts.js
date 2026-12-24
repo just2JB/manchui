@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { SNAP_STEP, removeMark, updateMark } from "../model/formationModel";
-import { isTypingTarget } from "./editorStorage";
+import { SNAP_STEP } from "../../model/formationModel";
+import { isTypingTarget } from "../../ui/isTypingTarget";
 
 /** 간격 단축키 한 번에 좁히기 · 넓히기 배율 */
-export const SPACING_IN = 0.9;
-export const SPACING_OUT = 1 / 0.9;
+const SPACING_IN = 0.9;
+const SPACING_OUT = 1 / 0.9;
 
 /**
  * 대형 편집기 단축키.
  * 리스너는 한 번만 달고, 눌린 순간의 최신 값(ctx)을 ref 로 읽는다.
- * ctx: doc · editMode · history · commit · 선택/마킹 상태와 그 setter · 동작 함수들
+ * ctx: Editor.jsx 가 나눠 갖는 상태와 동작 (history · play · now · selection · marks · moves · dancers …)
  */
 export default function useEditorShortcuts(ctx) {
   const ref = useRef(ctx);
@@ -19,9 +19,8 @@ export default function useEditorShortcuts(ctx) {
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      const c = ref.current;
-      const { doc } = c;
-      if (!doc || isTypingTarget(event.target)) return;
+      const { history, play, now, selection, marks, moves, ...c } = ref.current;
+      if (isTypingTarget(event.target)) return;
       const mod = event.ctrlKey || event.metaKey;
       // 한글 자판이면 key 가 'ㅋ' 처럼 나오므로 글자 단축키는 자판 위치(code)로 본다
       const key = event.code?.startsWith("Key") ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
@@ -37,59 +36,55 @@ export default function useEditorShortcuts(ctx) {
       if (key === " " && !mod) {
         // 스페이스는 늘 재생 · 멈춤만 (버튼에 초점이 있어도 그 버튼을 누르지 않게)
         event.preventDefault();
-        if (!event.repeat) void c.togglePlay();
+        if (!event.repeat) void play.toggle();
       } else if ((key === "[" || key === "]") && !mod) {
         event.preventDefault();
-        c.changeSpacing(key === "[" ? SPACING_IN : SPACING_OUT);
+        moves.changeSpacing(key === "[" ? SPACING_IN : SPACING_OUT);
       } else if (key === "home" && !mod) {
         event.preventDefault();
-        c.rewind();
+        play.rewind();
       } else if (mod && key === "z" && !event.shiftKey) {
         event.preventDefault();
-        if (c.editMode) c.history.undo();
+        if (c.editMode) history.undo();
       } else if (mod && (key === "y" || (key === "z" && event.shiftKey))) {
         event.preventDefault();
-        if (c.editMode) c.history.redo();
-      } else if (mod && key === "c" && c.selection.size > 0 && c.stageEditable) {
+        if (c.editMode) history.redo();
+      } else if (mod && key === "c" && selection.ids.size > 0 && c.editable) {
         event.preventDefault();
-        c.copyPositions();
-      } else if (mod && key === "v" && c.hasClipboard && c.stageEditable) {
+        moves.copy();
+      } else if (mod && key === "v" && moves.canPaste && c.editable) {
         event.preventDefault();
-        c.pastePositions();
+        moves.paste();
       } else if (mod && key === "a") {
         event.preventDefault();
-        c.setSelectedIds(new Set(doc.dancers.map((d) => d.id)));
-      } else if (key === "escape" && c.markMode) {
-        if (c.selectedMarkId) c.setSelectedMarkId(null);
-        else c.setMarkMode(false);
-      } else if (key.startsWith("arrow") && c.markMode && c.selectedMarkId) {
+        selection.set(history.doc.dancers.map((d) => d.id));
+      } else if (key === "escape" && marks.on) {
+        if (marks.selected) marks.select(null);
+        else marks.stop();
+      } else if (key.startsWith("arrow") && marks.selected) {
         // 고른 마킹을 화살표로 옮기기 (Shift = 크게)
         event.preventDefault();
-        const mark = (doc.stage.marks ?? []).find((m) => m.id === c.selectedMarkId);
-        if (mark) {
-          const { dx, dy } = arrowDelta();
-          c.commit(updateMark(doc, mark.id, { x: mark.x + dx, y: mark.y + dy }));
-        }
-      } else if ((key === "delete" || key === "backspace") && c.markMode && c.selectedMarkId) {
+        const { dx, dy } = arrowDelta();
+        marks.nudge(dx, dy);
+      } else if ((key === "delete" || key === "backspace") && marks.selected) {
         event.preventDefault();
-        c.commit(removeMark(doc, c.selectedMarkId));
-        c.setSelectedMarkId(null);
+        marks.remove();
       } else if (key === "escape") {
-        if (c.stageFocus && c.selection.size === 0) c.setStageFocus(false);
-        else c.setSelectedIds(new Set());
-      } else if ((key === "delete" || key === "backspace") && c.selection.size > 0) {
+        if (c.focused && selection.ids.size === 0) c.onUnfocus();
+        else selection.clear();
+      } else if ((key === "delete" || key === "backspace") && selection.ids.size > 0) {
         event.preventDefault();
-        void c.removeSelected([...c.selection]);
+        void c.dancers.remove([...selection.ids]);
       } else if (key.startsWith("arrow")) {
-        if (c.selection.size > 0 && c.stageEditable) {
+        if (selection.ids.size > 0 && c.editable) {
           event.preventDefault();
           const { dx, dy } = arrowDelta();
-          c.nudgeSelection(dx, dy);
+          moves.nudge(dx, dy);
         } else if (key === "arrowleft" || key === "arrowright") {
-          // 아무도 안 골랐으면 좌우 화살표로 대형 넘기기 (이동 중이면 앞뒤 대형으로)
+          // 아무도 안 골랐으면 좌우 화살표로 대형 넘기기
           event.preventDefault();
-          if (key === "arrowleft") c.selectFormation(c.currentIndex - 1);
-          else c.selectFormation(c.moving ? c.currentIndex : c.currentIndex + 1);
+          if (key === "arrowleft") now.selectPrevious();
+          else now.selectNext();
         }
       }
     };

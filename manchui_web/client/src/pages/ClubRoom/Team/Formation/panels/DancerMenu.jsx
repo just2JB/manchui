@@ -1,9 +1,9 @@
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
-import { IoTrashOutline } from "react-icons/io5";
+import { IoCubeOutline, IoTrashOutline } from "react-icons/io5";
 import { DANCER_COLORS } from "../model/formationModel";
+import { useMenuDismiss } from "../ui/useDismiss";
 import { DancerNameInput } from "./DancerPanel";
-import { IoCubeOutline } from "react-icons/io5";
 
 /**
  * 댄서를 꾹 누르거나 우클릭하면 그 자리에 뜨는 메뉴.
@@ -13,24 +13,12 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPos
   const boxRef = useRef(null);
   const count = dancers.length;
 
-  useEffect(() => {
-    const onDown = (e) => {
-      if (boxRef.current?.contains(e.target)) return;
-      // 고치던 이름은 닫기 전에 반영되도록 먼저 포커스를 뺀다
-      const active = document.activeElement;
-      if (active && boxRef.current?.contains(active)) active.blur();
-      onClose();
-    };
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onClose);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onClose);
-    };
-  }, [onClose]);
+  useMenuDismiss(boxRef, onClose, () => {
+    // 고치던 이름은 닫기 전에 반영되도록 먼저 포커스를 뺀다
+    const active = document.activeElement;
+    if (active && boxRef.current?.contains(active)) active.blur();
+    onClose();
+  });
 
   if (count === 0) return null;
   const sharedColor = dancers.every((d) => d.color === dancers[0].color) ? dancers[0].color : null;

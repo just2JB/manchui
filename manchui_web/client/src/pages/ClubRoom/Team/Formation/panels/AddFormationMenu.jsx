@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { IoCopyOutline, IoDuplicateOutline, IoShapesOutline } from "react-icons/io5";
+import { useMenuDismiss } from "../ui/useDismiss";
 
 const MENU_WIDTH = 300;
 
@@ -10,19 +11,7 @@ const MENU_WIDTH = 300;
  */
 const AddFormationMenu = ({ anchor, currentLabel, onDuplicateCurrent, onDuplicateLast, onPreset, onClose }) => {
   const boxRef = useRef(null);
-
-  useEffect(() => {
-    const onDown = (e) => {
-      if (!boxRef.current?.contains(e.target)) onClose();
-    };
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  useMenuDismiss(boxRef, onClose);
 
   // 버튼 위쪽에 띄우되 화면 밖으로 나가지 않게
   const style = useMemo(() => {

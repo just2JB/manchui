@@ -1,41 +1,27 @@
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { IoCopyOutline, IoTrashOutline } from "react-icons/io5";
-import useEvent from "../../../../../hooks/useEvent";
 import { NAME_MAX } from "../model/formationModel";
+import { useMenuDismiss } from "../ui/useDismiss";
 
 /**
  * 대형 카드 메뉴: 이름 고치기 · 바로 뒤에 복사 · 지우기.
  * 고친 이름은 메뉴가 닫힐 때 한 번만 반영한다 (Esc 는 취소)
  */
 const TimelineMenu = ({ menu, name, canDuplicate, canDelete, onRename, onDuplicate, onDelete, onClose }) => {
+  const boxRef = useRef(null);
   const draftRef = useRef(null);
-  const close = useEvent((save) => {
+  const close = (save) => {
     const draft = draftRef.current;
     draftRef.current = null;
     if (save && draft != null) onRename(menu.index, draft);
     onClose();
-  });
-
-  // 바깥 누르기 · Esc · 창 크기 바뀜
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && close(false);
-    const onDown = (e) => {
-      if (!e.target.closest?.(".fmMenu")) close(true);
-    };
-    const onResize = () => close(true);
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [close]);
+  };
+  useMenuDismiss(boxRef, () => close(false), () => close(true));
 
   return createPortal(
     <div
+      ref={boxRef}
       className="fmMenu"
       role="menu"
       style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.max(8, menu.y - 150) }}

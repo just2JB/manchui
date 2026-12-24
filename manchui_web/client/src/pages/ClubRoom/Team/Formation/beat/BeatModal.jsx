@@ -19,8 +19,9 @@ import BeatWave from "./BeatWave";
 import { formatClock } from "./clock";
 import SectionBar from "./SectionBar";
 import { useBpmNow } from "./useBpmNow";
-import { BEAT_DISPLAYS } from "../editor/editorStorage";
+import { BEAT_DISPLAYS } from "../model/editorSettings";
 import { useTicker } from "../playback/useTicker";
+import { useEscape } from "../ui/useDismiss";
 
 /** 첫 박 위치 표시: 1234 → "1.23s" */
 function formatOffset(ms) {
@@ -39,16 +40,8 @@ const BpmNow = ({ beat }) => useBpmNow(beat.time, beat.grid);
  * onBack: 재생 설정 창에서 넘어왔을 때만. 그 창으로 돌아간다 (Esc 도 한 단계씩)
  */
 const BeatModal = ({ beat, onBack, onClose }) => {
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== "Escape") return;
-      e.stopImmediatePropagation();
-      (onBack ?? onClose)();
-    };
-    // 아래에 깔린 재생 설정 창보다 먼저 받는다
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onBack, onClose]);
+  // 아래에 깔린 재생 설정 창보다 먼저 받는다
+  useEscape(() => (onBack ?? onClose)(), { top: true });
 
   const bpm = beat.bpm;
   const tabs = [

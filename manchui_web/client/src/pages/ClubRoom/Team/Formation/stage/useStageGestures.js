@@ -22,18 +22,11 @@ export function useStageGestures({
   frames,
   dancers,
   selectedIds,
-  canEdit,
+  drag,
+  curve,
   multiSelectMode,
   markMode,
   onSelectionChange,
-  onDragStart,
-  onDrag,
-  onDragEnd,
-  onCurveStart,
-  onCurve,
-  onCurveEnd,
-  onCurveReset,
-  onCurveSplit,
   onDancerMenu,
   onStageMenu,
   onMarkAdd,
@@ -74,8 +67,8 @@ export function useStageGestures({
   const abort = () => {
     const gesture = gestureRef.current;
     window.clearTimeout(gesture?.pressTimer);
-    if (gesture?.kind === "dancer" && gesture.moved && gesture.canDrag) onDragEnd();
-    if (gesture?.kind === "curve" && gesture.moved) onCurveEnd();
+    if (gesture?.kind === "dancer" && gesture.moved) gesture.drag?.onEnd();
+    if (gesture?.kind === "curve" && gesture.moved) gesture.curve.onEnd();
     if (gesture?.kind === "marquee") setMarquee(null);
     setArmedAt(null);
     gestureRef.current = null;
@@ -137,7 +130,8 @@ export function useStageGestures({
         dancerId,
         ids: [...next],
         startPoint: viewPointAt(event),
-        canDrag: canEdit && !toggledOff,
+        // 끄는 사이 재생을 시작해 못 고치게 되어도 끝까지 마치게 갖고 있는다
+        drag: toggledOff ? null : drag,
         // 여러 명이 선택된 상태에서 한 명을 그냥 누르면(끌지 않으면) 그 사람만 남긴다
         narrowOnTap: !additive && selectedIds.has(dancerId) && selectedIds.size > 1,
       },
@@ -165,11 +159,19 @@ export function useStageGestures({
     const t = !two ? 0.5 : slot === 0 ? 1 / 3 : 2 / 3;
     begin(
       event,
-      { kind: "curve", which, dancerId: id, slot, bend, mid: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t } },
+      {
+        kind: "curve",
+        curve,
+        which,
+        dancerId: id,
+        slot,
+        bend,
+        mid: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+      },
       (g) => {
         g.longPressed = true;
-        if (two) onCurveReset(which, id);
-        else onCurveSplit(which, id);
+        if (two) g.curve.onReset(which, id);
+        else g.curve.onSplit(which, id);
       },
     );
   });
@@ -239,8 +241,8 @@ export function useStageGestures({
         return;
       }
       if (gesture.armed) setArmedAt(null);
-      if (gesture.kind === "dancer" && gesture.canDrag) onDragStart(gesture.ids);
-      if (gesture.kind === "curve") onCurveStart();
+      if (gesture.kind === "dancer") gesture.drag?.onStart(gesture.ids);
+      if (gesture.kind === "curve") gesture.curve.onStart();
     }
 
     const point = viewPointAt(event);
@@ -252,12 +254,12 @@ export function useStageGestures({
       if (isTwoPointCurve(gesture.bend)) {
         bend = gesture.slot === 0 ? { ...gesture.bend, dx, dy } : { ...gesture.bend, dx2: dx, dy2: dy };
       }
-      onCurve(gesture.which, gesture.dancerId, bend);
+      gesture.curve.onMove(gesture.which, gesture.dancerId, bend);
     } else if (gesture.kind === "dancer") {
-      if (!gesture.canDrag) return;
+      if (!gesture.drag) return;
       const sign = flipped ? -1 : 1;
       const signX = mirrored ? -sign : sign;
-      onDrag(
+      gesture.drag.onMove(
         { dx: (point.x - gesture.startPoint.x) * signX, dy: (point.y - gesture.startPoint.y) * sign },
         gesture.dancerId,
         gesture.ids,
@@ -283,12 +285,12 @@ export function useStageGestures({
     window.clearTimeout(gesture.pressTimer);
     if (gesture.kind === "pan") return;
     if (gesture.kind === "curve") {
-      if (gesture.moved) onCurveEnd();
+      if (gesture.moved) gesture.curve.onEnd();
       return;
     }
     if (gesture.kind === "dancer") {
       if (gesture.longPressed) return;
-      if (gesture.moved && gesture.canDrag) onDragEnd();
+      if (gesture.moved && gesture.drag) gesture.drag.onEnd();
       else if (!cancelled && !gesture.moved && gesture.narrowOnTap) onSelectionChange(new Set([gesture.dancerId]));
       return;
     }

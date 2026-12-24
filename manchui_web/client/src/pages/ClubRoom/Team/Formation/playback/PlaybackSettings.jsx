@@ -10,8 +10,6 @@ import {
 } from "react-icons/io5";
 import {
   COUNTDOWN_OPTIONS,
-  COUNT_5678,
-  countInLabel,
   RATE_MAX,
   RATE_MIN,
   RATE_PRESETS,
@@ -20,6 +18,7 @@ import {
   formatTime,
 } from "../model/formationModel";
 import { useBpmNow } from "../beat/useBpmNow";
+import { shownCountIn } from "../model/countIn";
 import { OptionCard, OptionTile, OptionTiles } from "../ui/OptionTiles";
 
 /** 박자 카운트 타일: 재생 위치의 템포를 보여 주고, 누르면 박자 창 */
@@ -39,7 +38,7 @@ const BeatTile = ({ beat }) => {
 /**
  * '재생 옵션' 카드: 배속 · 구간 반복 · 재생 전 카운트 · 박자 카운트.
  * 타일을 누르면 카드 아래에 그 설정이 펼쳐진다 (한 번에 하나). 박자 카운트는 모달을 연다.
- * beat: { enabled, bpm, time, grid, countInBeats, onCountInBeats, onOpen, ... }
+ * countIn: 지금 시작 카운트 (shownCountIn) · beat: 박자 카운트 (beat/useBeat.js 의 props)
  * only: "loop" | "count" 이면 카드 · 타일 없이 그 설정만 (재생 줄 버튼에서 여는 창)
  */
 const PlaybackSettings = ({
@@ -49,18 +48,18 @@ const PlaybackSettings = ({
   onLoopPoint,
   onLoopToggle,
   onLoopClear,
-  countdownSec,
+  countIn,
   onCountdownSec,
   beat,
   only = null,
 }) => {
   const [detail, setDetail] = useState(null); // "rate" | "loop" | "count" | null
-  // 박자 기능을 켜고 '박자로 세기'를 고르면 박, 아니면 초
+  // 박자 카운트를 켜야 박자로 셀 수 있다. 초로 셀 때는 고를 수 없는 것(5·6·7·8)을 뺀다
   const canBeatCount = Boolean(beat.enabled && beat.bpm);
-  const unit = canBeatCount && beat.countInBeats ? "박" : "초";
-  // 5·6·7·8 은 박자로 셀 때만 (초로 세면 4초로)
-  const countOptions = unit === "박" ? COUNTDOWN_OPTIONS : COUNTDOWN_OPTIONS.filter((v) => v !== COUNT_5678);
-  const countShown = unit === "초" && countdownSec === COUNT_5678 ? 4 : countdownSec;
+  const countOptions = COUNTDOWN_OPTIONS.map((value) => ({
+    value,
+    shown: shownCountIn(value, canBeatCount && beat.countInBeats),
+  })).filter(({ value, shown }) => shown.value === value);
   const loopReady = loop.start != null && loop.end != null;
   const loopOn = loop.on && loopReady;
   const toggle = (key) => setDetail((d) => (d === key ? null : key));
@@ -178,16 +177,16 @@ const PlaybackSettings = ({
               ) : null}
             </div>
             <div className="fmChips" role="radiogroup" aria-label="재생 전 카운트">
-              {countOptions.map((value) => (
+              {countOptions.map(({ value, shown: { text } }) => (
                 <button
                   key={value}
                   type="button"
                   role="radio"
-                  aria-checked={countShown === value}
-                  className={`fmChip fmChip--grow${countShown === value ? " fmChip--on" : ""}`}
+                  aria-checked={countIn.value === value}
+                  className={`fmChip fmChip--grow${countIn.value === value ? " fmChip--on" : ""}`}
                   onClick={() => onCountdownSec(value)}
                 >
-                  {countInLabel(value, unit)}
+                  {text}
                 </button>
               ))}
             </div>
@@ -220,8 +219,8 @@ const PlaybackSettings = ({
         <OptionTile
           icon={IoStopwatchOutline}
           label="시작 카운트"
-          value={countInLabel(countShown, unit)}
-          active={countShown > 0}
+          value={countIn.text}
+          active={countIn.on}
           open={detail === "count"}
           onClick={() => toggle("count")}
         />

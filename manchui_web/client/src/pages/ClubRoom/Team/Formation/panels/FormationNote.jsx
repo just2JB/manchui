@@ -4,7 +4,7 @@ import { OptionSheet } from "../ui/OptionTiles";
 import { formationLabel, NOTE_MAX } from "../model/formationModel";
 
 /** 한 대형의 메모 하나: 편집 권한자가 쓰고 고친다 (닫을 때 저장), 나머지는 읽기만 */
-const FormationNote = ({ formation, index, canEdit, onSave, anchor = null, drop = false, onClose }) => {
+const FormationNote = ({ formation, index, canEdit, onSave, anchor = null, onClose }) => {
   const saved = formation.note ?? "";
   const [text, setText] = useState(saved);
   const close = () => {
@@ -13,7 +13,7 @@ const FormationNote = ({ formation, index, canEdit, onSave, anchor = null, drop 
   };
 
   return (
-    <OptionSheet title="메모" onClose={close} anchor={anchor} drop={drop}>
+    <OptionSheet title="메모" onClose={close} anchor={anchor}>
       <div className="fmMemo">
         <header className="fmMemo__head">
           <span className="fmMemo__num">{index + 1}</span>

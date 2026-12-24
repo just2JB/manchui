@@ -132,8 +132,8 @@ export const RateQuick = ({ rate, onRate, pill = false }) => {
   );
 };
 
-/** 시작 카운트: 누르면 설정 창 (text: "4초" · "8박" 같은 지금 값) */
-export const CountQuick = ({ text, on, onOpen, pill = false }) => (
+/** 시작 카운트: 누르면 설정 창. countIn: 지금 값 (model/countIn.js 의 shownCountIn) */
+export const CountQuick = ({ countIn: { text, on }, onOpen, pill = false }) => (
   <button
     type="button"
     className={quickClass(pill, on)}

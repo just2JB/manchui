@@ -26,11 +26,13 @@ const PlayerTile = ({ icon: Icon, label, value, on = false, pressed, onClick }) 
   </button>
 );
 
-/** 보기 타일 다섯 개. PC 는 오른쪽 칸 맨 위, 폰 가로는 무대 아래. view: { flipped, mirrored, view3d, ghost, next } 마다 [켜짐, 바꾸기] */
+/** 보기 타일 다섯 개. PC 는 오른쪽 칸 맨 위, 폰 가로는 무대 아래. view: useViewOptions 의 값 */
 export const ViewTiles = ({ view }) => {
   const tile = (key, icon, label, words = ["꺼짐", "켜짐"]) => {
-    const [on, onToggle] = view[key];
-    return <PlayerTile icon={icon} label={label} value={words[on ? 1 : 0]} on={on} pressed={on} onClick={onToggle} />;
+    const on = view[key];
+    return (
+      <PlayerTile icon={icon} label={label} value={words[on ? 1 : 0]} on={on} pressed={on} onClick={view.toggle[key]} />
+    );
   };
   return (
     <div className="fmPTiles">

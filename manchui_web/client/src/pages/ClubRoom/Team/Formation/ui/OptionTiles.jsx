@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "./useDismiss";
 
 /**
  * 설정 화면 공용 부품 (모바일 하단 시트 · PC 패널에서 같은 모양).
@@ -36,11 +37,7 @@ export const OptionTile = ({ icon: Icon, label, value, active = false, open = fa
 
 /** anchor: PC 에서 누른 버튼 위에 뜬다. drop 이면 버튼 아래로 (맨 위 버튼용) */
 export const OptionSheet = ({ title, onClose, anchor = null, drop = false, children }) => {
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(() => onClose());
 
   return createPortal(
     <div

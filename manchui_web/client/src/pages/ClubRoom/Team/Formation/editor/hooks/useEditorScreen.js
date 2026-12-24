@@ -1,4 +1,4 @@
-import { useMediaQuery } from "../../../../../hooks/useMediaQuery";
+import { useMediaQuery } from "../../../../../../hooks/useMediaQuery";
 
 const LANDSCAPE = "(orientation: landscape) and (max-height: 500px)";
 const NARROW = `(max-width: 819px), ${LANDSCAPE}`;

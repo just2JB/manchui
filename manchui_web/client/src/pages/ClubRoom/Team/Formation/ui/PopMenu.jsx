@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
+import { useMenuDismiss } from "./useDismiss";
 
 /**
  * 누른 자리에 뜨는 메뉴 (무대를 꾹 누르거나 우클릭 · 대형 목록의 카드 메뉴).
@@ -7,22 +8,7 @@ import { createPortal } from "react-dom";
  */
 const PopMenu = ({ x, y, items, onClose, label }) => {
   const boxRef = useRef(null);
-
-  useEffect(() => {
-    const onDown = (e) => {
-      if (boxRef.current?.contains(e.target)) return;
-      onClose();
-    };
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onClose);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onClose);
-    };
-  }, [onClose]);
+  useMenuDismiss(boxRef, onClose);
 
   const width = 220;
   const left = Math.min(Math.max(8, x - width / 2), window.innerWidth - width - 8);

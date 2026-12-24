@@ -34,6 +34,9 @@ function useOrientClass(flipped, mirrored) {
  * frames: 보일 자리 (model/stageFrames.js). 재생 · 이동 중에는 무대를 다시 그리지 않고 점만 옮긴다
  * ghost · curves: 이전 대형 자리와 거기서 오는 동선 · next · nextCurves: 다음 대형 자리와 갈 동선
  * nextFrom: 이동 중이면 출발 자리 · flipped · mirrored: 관객을 위쪽에 두고 보기 · 좌우 반전 (stage/stageLayout.js)
+ * drag: 사람 끌어 옮기기 { onStart(ids), onMove({ dx, dy }, grabbedId, ids), onEnd() } · 없으면 못 옮긴다
+ * curve: 동선 휘기 { onStart(), onMove(way, id, bend), onEnd(), onReset(way, id), onSplit(way, id) } · 없으면 손잡이 없음
+ *   (way "prev" = 앞 대형 → 지금 · "next" = 지금 → 다음. 3D 무대도 같은 약속)
  * 누르기 · 끌기는 stage/useStageGestures.js, 화면 이동 · 확대는 stage/useStageView.js
  */
 const FormationStage = (props) => {
@@ -49,12 +52,12 @@ const FormationStage = (props) => {
     flipped = false,
     mirrored = false,
     selectedIds,
-    canEdit = false,
+    drag = null,
+    curve = null,
     focused = false,
     onToggleFocus,
     // 확대·축소 버튼을 옮겨 그릴 곳 (모바일 편집 화면은 무대 밖 줄)
     zoomTarget = null,
-    onCurve,
     markMode = false,
     selectedMarkId = null,
     onMarkSelect,
@@ -121,7 +124,7 @@ const FormationStage = (props) => {
             next={next}
             nextFrom={nextFrom}
             nextCurves={nextCurves}
-            onBend={canEdit && onCurve ? pressCurve : null}
+            onBend={curve ? pressCurve : null}
           />
         ) : null}
 
@@ -142,7 +145,7 @@ const FormationStage = (props) => {
           frames={frames}
           layout={layout}
           selectedIds={selectedIds}
-          draggable={canEdit}
+          draggable={Boolean(drag)}
           onPress={pressDancer}
           onMenu={openDancerMenu}
         />

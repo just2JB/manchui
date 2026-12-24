@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { IoChevronForward, IoPlay } from "react-icons/io5";
+import { IoChevronForward, IoMusicalNotesOutline, IoPlay } from "react-icons/io5";
+import ClubHomeEmpty from "./ClubHomeEmpty";
 import { readRecentPlays } from "../Team/Formation/recentPlays";
 import { toVisibleTeamColor } from "../Team/teamColorPresets";
 
@@ -26,9 +27,7 @@ export default function ClubHomeRecentPlays({ userId }) {
         최근 재생한 안무
       </h2>
       {list.length === 0 ? (
-        <p className="dCard__empty">
-          팀 <Link to="/club/team">대형 탭</Link>에서 안무를 재생하면 여기에 떠요
-        </p>
+        <ClubHomeEmpty icon={IoMusicalNotesOutline} text="재생한 안무가 없어요" actionLabel="대형 보기" actionTo="/club/team" />
       ) : (
         <ul className="dList">
           {list.map((item) => (

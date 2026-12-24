@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { useEscape } from "./useDismiss";
+import { useBackdrop, useEscape } from "./useDismiss";
 
 /**
  * 설정 화면 공용 부품 (모바일 하단 시트 · PC 패널에서 같은 모양).
@@ -38,6 +38,7 @@ export const OptionTile = ({ icon: Icon, label, value, active = false, open = fa
 /** anchor: PC 에서 누른 버튼 위에 뜬다. drop 이면 버튼 아래로 (맨 위 버튼용) */
 export const OptionSheet = ({ title, onClose, anchor = null, drop = false, children }) => {
   useEscape(() => onClose());
+  const backdrop = useBackdrop(onClose);
 
   return createPortal(
     <div
@@ -56,7 +57,7 @@ export const OptionSheet = ({ title, onClose, anchor = null, drop = false, child
           : undefined
       }
     >
-      <div className="fmOptSheet__scrim" onPointerDown={onClose} aria-hidden="true" />
+      <div className="fmOptSheet__scrim" {...backdrop} aria-hidden="true" />
       <div className="fmOptSheet__panel" role="dialog" aria-modal="true" aria-label={title}>
         <span className="fmOptSheet__handle" aria-hidden="true" />
         {children}

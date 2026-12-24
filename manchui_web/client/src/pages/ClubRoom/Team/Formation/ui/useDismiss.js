@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import useEvent from "../../../../../hooks/useEvent";
 
 /*
@@ -19,6 +19,27 @@ export function useEscape(onEscape, { top = false } = {}) {
     window.addEventListener("keydown", onKey, top);
     return () => window.removeEventListener("keydown", onKey, top);
   }, [escape, top]);
+}
+
+/** 적던 글자 · 숫자를 반영시킨다 (포커스가 빠질 때 반영하는 칸). 아이폰은 버튼을 눌러도 입력칸에 포커스가 남는다 */
+export const settleInput = () => document.activeElement?.blur();
+
+/**
+ * 창 바깥 배경을 눌러 닫기: 돌려주는 것을 배경에 펼쳐 넣는다. 배경에서 눌러 배경에서 떼야 닫는다.
+ * 누르자마자 닫으면 손가락을 뗄 때 그 밑에 있던 버튼까지 눌리고, 창 안의 글자를 끌어 고르다 밖에서 떼도 닫힌다.
+ */
+export function useBackdrop(onClose) {
+  const pressed = useRef(false);
+  return {
+    onPointerDown: (event) => {
+      pressed.current = event.target === event.currentTarget;
+    },
+    onClick: (event) => {
+      if (!pressed.current || event.target !== event.currentTarget) return;
+      settleInput();
+      onClose();
+    },
+  };
 }
 
 /** 누른 자리에 뜨는 메뉴: Esc 와, 바깥을 누르거나 창 크기가 바뀌면(onOutside, 없으면 onClose) 닫는다 */

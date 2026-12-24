@@ -19,7 +19,7 @@ import PopMenu from "../ui/PopMenu";
 import EditorSheet from "./EditorSheet";
 import SaveAction from "./SaveAction";
 
-const PANEL_TITLE = { dancers: "인원", stage: "무대", backups: "백업 · 되돌리기" };
+const PANEL_TITLE = { dancers: "인원", stage: "무대 설정", backups: "백업 · 되돌리기" };
 
 /** 저장이 막혔을 때 백업 시트 맨 위 안내 */
 const SaveAlert = ({ save }) => (
@@ -148,7 +148,9 @@ const EditorModals = ({
       {panel ? (
         <EditorSheet
           title={PANEL_TITLE[panel.name]}
+          count={panel.name === "dancers" ? doc.dancers.length : undefined}
           side={panel.name === "backups" ? "right" : "left"}
+          tall={panel.name === "dancers"}
           onClose={() => close("panel")}
         >
           {panel.name === "backups" ? (
@@ -180,7 +182,7 @@ const EditorModals = ({
             />
           ) : (
             <StageSettings
-              doc={doc}
+              stage={doc.stage}
               canEdit={editMode}
               flipped={view.flipped}
               onToggleFlipped={view.toggle.flipped}

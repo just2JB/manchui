@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { IoCubeOutline, IoTrashOutline } from "react-icons/io5";
 import { DANCER_COLORS } from "../model/formationModel";
 import { useMenuDismiss } from "../ui/useDismiss";
-import { DancerNameInput } from "./DancerPanel";
+import DancerNameInput from "./DancerNameInput";
 
 /**
  * 댄서를 꾹 누르거나 우클릭하면 그 자리에 뜨는 메뉴.

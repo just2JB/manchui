@@ -21,7 +21,9 @@ import SectionBar from "./SectionBar";
 import { useBpmNow } from "./useBpmNow";
 import { BEAT_DISPLAYS } from "../model/editorSettings";
 import { useTicker } from "../playback/useTicker";
-import { useEscape } from "../ui/useDismiss";
+import PillSwitch from "../ui/PillSwitch";
+import Segments from "../ui/Segments";
+import { settleInput, useBackdrop, useEscape } from "../ui/useDismiss";
 
 /** 첫 박 위치 표시: 1234 → "1.23s" */
 function formatOffset(ms) {
@@ -42,6 +44,12 @@ const BpmNow = ({ beat }) => useBpmNow(beat.time, beat.grid);
 const BeatModal = ({ beat, onBack, onClose }) => {
   // 아래에 깔린 재생 설정 창보다 먼저 받는다
   useEscape(() => (onBack ?? onClose)(), { top: true });
+  const backdrop = useBackdrop(onClose);
+  /** 적던 BPM 을 반영하고 나간다 */
+  const leave = (to) => () => {
+    settleInput();
+    to();
+  };
 
   const bpm = beat.bpm;
   const tabs = [
@@ -76,31 +84,24 @@ const BeatModal = ({ beat, onBack, onClose }) => {
   const sound = beat.musicOff ? "only" : beat.metronome ? "on" : "off";
 
   return createPortal(
-    <div className="fmPreset fmBeatModal" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fmPreset fmBeatModal" role="presentation" {...backdrop}>
       <div className="fmPreset__dialog fmBeatModal__dialog" role="dialog" aria-modal="true" aria-label="박자 카운트">
         <header className={`fmPreset__head${onBack ? " fmBeatModal__head--back" : ""}`}>
           {onBack ? (
-            <button type="button" className="fmIconBtn" onClick={onBack} aria-label="재생 설정으로" title="재생 설정으로">
+            <button type="button" className="fmIconBtn" onClick={leave(onBack)} aria-label="재생 설정으로" title="재생 설정으로">
               <IoChevronBack aria-hidden />
             </button>
           ) : null}
           <h2>박자 카운트</h2>
           <div className="fmBeatModal__headRight">
-            <label className={`fmPill fmPill--color${beat.enabled ? " fmPill--on" : ""}`}>
-              <span className="fmPill__text">{beat.enabled ? "켜짐" : "꺼짐"}</span>
-              <input
-                type="checkbox"
-                role="switch"
-                className="fmPill__input"
-                checked={beat.enabled}
-                onChange={(e) => beat.onEnabled(e.target.checked)}
-                aria-label="박자 카운트 켜기"
-              />
-              <span className="fmPill__track" aria-hidden="true">
-                <span className="fmPill__thumb" />
-              </span>
-            </label>
-            <button type="button" className="fmIconBtn" onClick={onClose} aria-label="닫기">
+            <PillSwitch
+              tone="color"
+              label="박자 카운트 켜기"
+              text={beat.enabled ? "켜짐" : "꺼짐"}
+              checked={beat.enabled}
+              onChange={beat.onEnabled}
+            />
+            <button type="button" className="fmIconBtn" onClick={leave(onClose)} aria-label="닫기">
               <IoClose aria-hidden />
             </button>
           </div>
@@ -325,60 +326,28 @@ const BeatModal = ({ beat, onBack, onClose }) => {
           {tab === "display" ? (
             <section className="fmBeatModal__group">
               <p className="fmBeatModal__label">카운트 표시</p>
-              <div className="fmSeg" role="radiogroup" aria-label="카운트 표시">
-                {BEAT_DISPLAYS.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={beat.display === value}
-                    className={`fmSeg__btn${beat.display === value ? " fmSeg__btn--on" : ""}`}
-                    onClick={() => beat.onDisplay(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <Segments label="카운트 표시" options={BEAT_DISPLAYS} value={beat.display} onChange={beat.onDisplay} />
               <label className="fmBeatModal__row">
                 <span>1박마다 무대 테두리 깜빡이기</span>
-                <span className={`fmPill${beat.flashOne ? " fmPill--on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="fmPill__input"
-                    checked={beat.flashOne}
-                    onChange={(e) => beat.onFlashOne(e.target.checked)}
-                  />
-                  <span className="fmPill__track" aria-hidden="true">
-                    <span className="fmPill__thumb" />
-                  </span>
-                </span>
+                <PillSwitch as="span" checked={beat.flashOne} onChange={beat.onFlashOne} />
               </label>
               {!bpm ? <p className="fmBpm__readonly">아직 템포가 없어요</p> : null}
               {bpm ? (
                 <>
                   <p className="fmBeatModal__label">박 소리</p>
-                  <div className="fmSeg" role="radiogroup" aria-label="박 소리">
-                    {[
+                  <Segments
+                    label="박 소리"
+                    options={[
                       ["off", "끔"],
                       ["on", "음악 + 메트로놈"],
                       ["only", "메트로놈만"],
-                    ].map(([value, label]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        role="radio"
-                        aria-checked={sound === value}
-                        className={`fmSeg__btn${sound === value ? " fmSeg__btn--on" : ""}`}
-                        onClick={() => {
-                          beat.onMetronome(value !== "off");
-                          beat.onMusicOff(value === "only");
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                    ]}
+                    value={sound}
+                    onChange={(value) => {
+                      beat.onMetronome(value !== "off");
+                      beat.onMusicOff(value === "only");
+                    }}
+                  />
                   <p className="fmBeatModal__label">메트로놈 볼륨</p>
                   <div className={`fmVolume${sound === "off" ? " fmVolume--dim" : ""}`}>
                     <button

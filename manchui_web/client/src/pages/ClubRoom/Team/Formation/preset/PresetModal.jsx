@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { IoChevronForward, IoClose } from "react-icons/io5";
-import { useEscape } from "../ui/useDismiss";
+import { useBackdrop, useEscape } from "../ui/useDismiss";
 import PresetDancers from "./PresetDancers";
 import PresetPicker from "./PresetPicker";
 import PresetPreview from "./PresetPreview";
@@ -20,9 +20,10 @@ export default function PresetModal({ doc, base, baseLabel, flipped, view3d, onl
   const title = only ? "고른 사람 프리셋 배치" : "프리셋으로 대형 추가";
 
   useEscape(() => onClose());
+  const backdrop = useBackdrop(onClose);
 
   return createPortal(
-    <div className="fmPreset" role="presentation" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fmPreset" role="presentation" {...backdrop}>
       <div className="fmPreset__dialog fmPs" role="dialog" aria-modal="true" aria-label={title}>
         <header className="fmPs__head">
           <div className="fmPs__title">

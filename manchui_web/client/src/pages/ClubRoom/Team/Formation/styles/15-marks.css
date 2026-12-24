@@ -124,18 +124,6 @@
   cursor: pointer;
 }
 /* 설정 카드 */
-.fmStageSet__marksInfo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.75rem;
-  color: var(--club-text-muted);
-}
-.fmStageSet__marksIcons {
-  display: inline-flex;
-  gap: 2px;
-  color: var(--club-text);
-}
 .fmStageSet__markBtn {
   display: inline-flex;
   align-items: center;

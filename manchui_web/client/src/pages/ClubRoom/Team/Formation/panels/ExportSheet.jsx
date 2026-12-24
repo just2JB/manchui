@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 import { OptionCard, OptionSheet } from "../ui/OptionTiles";
+import PillSwitch from "../ui/PillSwitch";
 import {
   buildShareFile,
   canvasToBlob,
@@ -11,22 +12,6 @@ import {
   saveBlob,
   saveBlobs,
 } from "../model/formationShare";
-
-const Switch = ({ label, checked, onChange }) => (
-  <label className={`fmPill${checked ? " fmPill--on" : ""}`}>
-    <span className="fmPill__text">{label}</span>
-    <input
-      type="checkbox"
-      role="switch"
-      className="fmPill__input"
-      checked={checked}
-      onChange={(e) => onChange(e.target.checked)}
-    />
-    <span className="fmPill__track" aria-hidden="true">
-      <span className="fmPill__thumb" />
-    </span>
-  </label>
-);
 
 /** 내보내기: 정리표 이미지 · 데이터 파일 */
 const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) => {
@@ -128,11 +113,11 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
           </div>
         ) : null}
         <div className="fmExport__opts">
-          <Switch label="이름" checked={names} onChange={setNames} />
-          <Switch label="메모" checked={notes} onChange={setNotes} />
-          {hasMarks ? <Switch label="마킹 · 사물" checked={marks} onChange={setMarks} /> : null}
-          <Switch label="다크" checked={dark} onChange={setDark} />
-          <Switch label="관객 위" checked={audienceTop} onChange={setAudienceTop} />
+          <PillSwitch text="이름" checked={names} onChange={setNames} />
+          <PillSwitch text="메모" checked={notes} onChange={setNotes} />
+          {hasMarks ? <PillSwitch text="마킹 · 사물" checked={marks} onChange={setMarks} /> : null}
+          <PillSwitch text="다크" checked={dark} onChange={setDark} />
+          <PillSwitch text="관객 위" checked={audienceTop} onChange={setAudienceTop} />
         </div>
         <button
           type="button"

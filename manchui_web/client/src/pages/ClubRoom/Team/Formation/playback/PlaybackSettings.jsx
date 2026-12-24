@@ -22,6 +22,7 @@ import { useBpmNow } from "../beat/useBpmNow";
 import { shownCountIn } from "../model/countIn";
 import { syncMark } from "../model/soundSync";
 import { OptionCard, OptionTile, OptionTiles } from "../ui/OptionTiles";
+import PillSwitch from "../ui/PillSwitch";
 import SyncDetail from "./SyncDetail";
 
 /** 박자 카운트 타일: 재생 위치의 템포를 보여 주고, 누르면 박자 창 */
@@ -127,20 +128,7 @@ const PlaybackSettings = ({
           <div className="fmOptDetail">
             <div className="fmOptDetail__head">
               <span>구간 반복</span>
-              <label className={`fmPill fmPill--loop${loopOn ? " fmPill--on" : ""}${loopReady ? "" : " fmPill--disabled"}`}>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="fmPill__input"
-                  checked={loopOn}
-                  disabled={!loopReady}
-                  onChange={(e) => onLoopToggle(e.target.checked)}
-                  aria-label="구간 반복"
-                />
-                <span className="fmPill__track" aria-hidden="true">
-                  <span className="fmPill__thumb" />
-                </span>
-              </label>
+              <PillSwitch tone="loop" label="구간 반복" checked={loopOn} disabled={!loopReady} onChange={onLoopToggle} />
             </div>
             <div className="fmLoopPoints">
               <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("start")}>
@@ -165,19 +153,7 @@ const PlaybackSettings = ({
             <div className="fmOptDetail__head">
               <span>재생 전 카운트</span>
               {canBeatCount ? (
-                <label className={`fmPill${beat.countInBeats ? " fmPill--on" : ""}`}>
-                  <span className="fmPill__text">박자로 세기</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="fmPill__input"
-                    checked={beat.countInBeats}
-                    onChange={(e) => beat.onCountInBeats(e.target.checked)}
-                  />
-                  <span className="fmPill__track" aria-hidden="true">
-                    <span className="fmPill__thumb" />
-                  </span>
-                </label>
+                <PillSwitch text="박자로 세기" checked={beat.countInBeats} onChange={beat.onCountInBeats} />
               ) : null}
             </div>
             <div className="fmChips" role="radiogroup" aria-label="재생 전 카운트">

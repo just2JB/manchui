@@ -1,12 +1,15 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { whenIdle } from "../../utils/whenIdle";
 import { prefetchClubTab } from "./clubTabPrefetch";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./ClubRoomNavbar.css";
 import { IoPersonOutline, IoArrowBackOutline } from "react-icons/io5";
+import Gum from "../../components/Gum/Gum";
 import UserAvatar from "../../components/UserAvatar/UserAvatar";
+import { holdJelly } from "../../utils/jelly";
 import { ClubNavIcon } from "./ClubNavIcons";
+import { useNavMark } from "./useNavMark";
 import { useAuth } from "../../context/AuthContext";
 
 /** 하단 탭(모바일)과 사이드바(PC)가 같은 목록을 사용 */
@@ -45,82 +48,26 @@ const NAV_ITEMS = [
   },
 ];
 
-/**
- * 하단 탭의 선택 알약이 스윽 미끄러지게 한다.
- * 알약 하나를 선택된 버튼 위치로 transition 시키고(FLIP), 라벨이 생기며 밀려나는 다른 버튼들도
- * 이전 위치에서 새 위치로 부드럽게 옮긴다. 움직임 줄이기 설정이면 바로 자리만 맞춘다.
- */
-function useSlidingPill(navRef, pillRef, activeIndex, hidden) {
-  const lastLeftRef = useRef(null);
-
-  useLayoutEffect(() => {
-    const navEl = navRef.current;
-    const pill = pillRef.current;
-    if (!navEl || !pill) return undefined;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const buttons = [...navEl.querySelectorAll(".ClubRoomBottomNav__item")];
-
-    // 1) 다른 버튼들: 이전 위치 → 새 위치 (FLIP)
-    const nextLeft = buttons.map((b) => b.offsetLeft);
-    const prevLeft = lastLeftRef.current;
-    if (prevLeft && !reduce) {
-      buttons.forEach((b, i) => {
-        const dx = (prevLeft[i] ?? nextLeft[i]) - nextLeft[i];
-        if (!dx) return;
-        b.style.transition = "none";
-        b.style.transform = `translateX(${dx}px)`;
-      });
-      void navEl.offsetWidth; // 시작 위치를 확정
-      buttons.forEach((b) => {
-        b.style.transition = "";
-        b.style.transform = "";
-      });
-    }
-    lastLeftRef.current = nextLeft;
-
-    // 2) 알약: 선택된 버튼 자리로 (첫 표시와 크기 변경 때는 애니메이션 없이)
-    const place = (animate) => {
-      const active = buttons[activeIndex];
-      if (!active) {
-        pill.style.opacity = "0";
-        return;
-      }
-      if (!animate) pill.style.transition = "none";
-      pill.style.opacity = "1";
-      pill.style.width = `${active.offsetWidth}px`;
-      pill.style.transform = `translateX(${active.offsetLeft}px)`;
-      if (!animate) {
-        void pill.offsetWidth;
-        pill.style.transition = "";
-      }
-    };
-    place(Boolean(prevLeft) && !reduce);
-
-    // ResizeObserver 는 observe 직후 한 번 바로 호출되므로 그 첫 호출은 건너뛴다
-    // (건너뛰지 않으면 방금 시작한 미끄러짐을 끊고 제자리로 순간이동시킴)
-    let first = true;
-    const ro = new ResizeObserver(() => {
-      if (first) {
-        first = false;
-        return;
-      }
-      lastLeftRef.current = buttons.map((b) => b.offsetLeft);
-      place(false);
-    });
-    ro.observe(navEl);
-    return () => ro.disconnect();
-  }, [navRef, pillRef, activeIndex, hidden]);
-}
-
 const ClubRoomNavbar = () => {
   const location = useLocation();
   const nav = useNavigate();
   const { user } = useAuth();
-  const bottomNavRef = useRef(null);
-  const pillRef = useRef(null);
-  const activeIndex = NAV_ITEMS.findIndex((item) => item.isActive(location.pathname));
+  const barRef = useRef(null);
+  const barMarkRef = useRef(null);
+  const sideRef = useRef(null);
+  const sideMarkRef = useRef(null);
+  const here = NAV_ITEMS.findIndex((item) => item.isActive(location.pathname));
+  /** 방금 누른 탭: 새 화면을 그리기 전에 표시부터 옮긴다. 주소가 바뀌면 주소를 따른다 */
+  const [going, setGoing] = useState(null);
+  const [seenKey, setSeenKey] = useState(location.key);
+  if (seenKey !== location.key) {
+    setSeenKey(location.key);
+    setGoing(null);
+  }
+  const activeIndex = going ?? here;
   const hidden = location.pathname.includes("/club/team/join");
-  useSlidingPill(bottomNavRef, pillRef, activeIndex, hidden);
+  useNavMark(barRef, barMarkRef, activeIndex, hidden, "bar");
+  useNavMark(sideRef, sideMarkRef, activeIndex, hidden, "side");
   const queryClient = useQueryClient();
   const userId = user?._id;
 
@@ -135,26 +82,33 @@ const ClubRoomNavbar = () => {
     return <div className="ClubRoomNavbar ClubRoomNavbar--joinOnly" />;
   }
 
-  const goTab = (targetPath) => nav(targetPath);
+  const goTab = (index) => {
+    const { path } = NAV_ITEMS[index];
+    if (index === here) {
+      nav(path);
+      return;
+    }
+    setGoing(index);
+    // 표시가 움직이기 시작한 화면이 나간 다음에 새 화면을 그린다
+    requestAnimationFrame(() => setTimeout(() => nav(path)));
+  };
 
-  const items = NAV_ITEMS.map((item) => ({
-    ...item,
-    active: item.isActive(location.pathname),
-  }));
+  const items = NAV_ITEMS.map((item, index) => ({ ...item, active: index === activeIndex }));
 
   const itemClass = (base, { active }) => (active ? `${base} ${base}--active` : base);
 
   return (
     <>
-      <nav ref={bottomNavRef} className="ClubRoomBottomNav" aria-label="클럽룸 하단 메뉴">
-        <span ref={pillRef} className="ClubRoomBottomNav__pill" aria-hidden="true" />
-        {items.map((item) => {
+      <nav ref={barRef} className="ClubRoomBottomNav" aria-label="클럽룸 하단 메뉴">
+        <Gum ref={barMarkRef} className="ClubRoomBottomNav__mark" />
+        {items.map((item, index) => {
           return (
             <button
               key={item.path}
               type="button"
               className={itemClass("ClubRoomBottomNav__item", item)}
-              onClick={() => goTab(item.path)}
+              onClick={() => goTab(index)}
+              onPointerDown={(e) => holdJelly(e, e.currentTarget, "tab", e.currentTarget.firstElementChild)}
               onPointerEnter={() => warmTab(item.path)}
               onTouchStart={() => warmTab(item.path)}
               aria-label={item.label}
@@ -185,31 +139,36 @@ const ClubRoomNavbar = () => {
           <span className="ClubRoomSideNav__brandSub">어시스턴트</span>
         </Link>
 
-        <ul className="ClubRoomSideNav__list">
-          {items.map((item) => {
-            return (
-              <li key={item.path}>
-                <button
-                  type="button"
-                  className={itemClass("ClubRoomSideNav__item", item)}
-                  onClick={() => goTab(item.path)}
-              onPointerEnter={() => warmTab(item.path)}
-              onTouchStart={() => warmTab(item.path)}
-                  aria-current={item.active ? "page" : undefined}
-                >
-                  <ClubNavIcon name={item.icon} active={item.active} className="ClubRoomSideNav__icon" />
-                  <span>{item.sideLabel ?? item.label}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div ref={sideRef} className="ClubRoomSideNav__tabs">
+          <Gum ref={sideMarkRef} className="ClubRoomSideNav__mark" />
+          <ul className="ClubRoomSideNav__list">
+            {items.map((item, index) => {
+              return (
+                <li key={item.path}>
+                  <button
+                    type="button"
+                    className={itemClass("ClubRoomSideNav__item", item)}
+                    data-jelly="row"
+                    onClick={() => goTab(index)}
+                    onPointerEnter={() => warmTab(item.path)}
+                    onTouchStart={() => warmTab(item.path)}
+                    aria-current={item.active ? "page" : undefined}
+                  >
+                    <ClubNavIcon name={item.icon} active={item.active} className="ClubRoomSideNav__icon" />
+                    <span>{item.sideLabel ?? item.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
         <div className="ClubRoomSideNav__footer">
           {user ? (
             <button
               type="button"
               className="ClubRoomSideNav__user"
+              data-jelly="row"
               onClick={() => nav("/club/mypage")}
             >
               <span className="ClubRoomSideNav__avatar" aria-hidden>
@@ -228,11 +187,11 @@ const ClubRoomNavbar = () => {
             </button>
           ) : null}
           {user?.position === "임원진" && (
-            <Link to="/admin" className="ClubRoomSideNav__exit ClubRoomSideNav__admin">
+            <Link to="/admin" className="ClubRoomSideNav__exit ClubRoomSideNav__admin" data-jelly="row">
               관리자 페이지 이동 <span aria-hidden="true">→</span>
             </Link>
           )}
-          <Link to="/" className="ClubRoomSideNav__exit">
+          <Link to="/" className="ClubRoomSideNav__exit" data-jelly="row">
             <IoArrowBackOutline aria-hidden />
             메인 사이트로
           </Link>

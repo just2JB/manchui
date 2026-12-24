@@ -60,20 +60,21 @@ function narrow(el) {
   widened.set(el, setTimeout(() => delete el.dataset.held, HELD_MS));
 }
 
-/** 납작하게 누른다. 돌려준 함수를 부르면 되튄다 (다 눌리기 전에 불러도 다 눌린 다음에) */
-function squeeze(el, feel) {
+/** el 을 납작하게 누른다. 돌려준 함수를 부르면 되튄다 (다 눌리기 전에 불러도 다 눌린 다음에). button: 손이 누르고 있는 버튼 */
+function squeeze(el, feel, button) {
   const still = isReducedMotion();
   const down = el.animate([still ? { opacity: FEELS.icon.dim } : squashed(feel, 1, 1)], {
     duration: DOWN_MS,
     easing: "ease-out",
     fill: "forwards",
   });
-  if (!still) widen(el);
+  const shrinks = !still && el === button;
+  if (shrinks) widen(button);
   const back = () => {
     down.cancel();
     if (still) return;
     el.animate(backFrames(feel), BACK_TIME * 1000);
-    narrow(el);
+    if (shrinks) narrow(button);
   };
   return () => {
     if (down.playState === "finished") back();
@@ -81,12 +82,12 @@ function squeeze(el, feel) {
   };
 }
 
-/** pointerdown 을 받아, 떼거나 취소할 때까지 el 을 떡처럼 누른다 */
-export function holdJelly(event, el, feel) {
-  if (event.button !== 0 || !el.animate || el.matches(":disabled")) return;
+/** button 의 pointerdown 을 받아, 떼거나 취소할 때까지 떡처럼 누른다. part: 버튼 안의 한 부분만 눌리게 할 때 */
+export function holdJelly(event, button, feel, part = button) {
+  if (event.button !== 0 || !part?.animate || button.matches(":disabled")) return;
   let release = null;
   const press = () => {
-    release ??= squeeze(el, feel);
+    release ??= squeeze(part, feel, button);
   };
   const waiting = event.pointerType === "touch" ? setTimeout(press, TOUCH_WAIT_MS) : press();
 
@@ -102,7 +103,7 @@ export function holdJelly(event, el, feel) {
   const { signal } = over;
   window.addEventListener("pointerup", end, { signal });
   window.addEventListener("pointercancel", end, { signal });
-  el.addEventListener("pointerleave", end, { signal });
+  button.addEventListener("pointerleave", end, { signal });
 }
 
 const popAt = (t) => ({

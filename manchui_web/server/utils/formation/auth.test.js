@@ -11,11 +11,11 @@ process.env.FORMATION_KAKAO_REST_API_KEY = "kakao-key";
 delete process.env.KAKAO_REDIRECT_URI;
 
 const { allowedReturn, isChallenge, matchesChallenge, withParams } = require("./appReturn");
-const { signFor, readFor } = require("./purposeToken");
-const { buildActor, isSelf } = require("./formationActor");
-const { signFormationToken, readFormationToken } = require("./formationSession");
-const { signAccessToken, verifyAccessToken } = require("./tokens");
-const { providers, providerOf } = require("../services/socialLogin");
+const { signFor, readFor } = require("../purposeToken");
+const { buildActor, isSelf } = require("./actor");
+const { signFormationToken, readFormationToken } = require("./session");
+const { signAccessToken, verifyAccessToken } = require("../tokens");
+const { providers, providerOf } = require("../../services/socialLogin");
 
 test("앱으로 돌아가는 주소는 정해 둔 것만 받는다", () => {
   assert.equal(allowedReturn("yeogi://auth", {}), "yeogi://auth");

@@ -4,7 +4,8 @@ const User = require("../models/User");
 const Practice = require("../models/Practice");
 const TeamPoll = require("../models/TeamPoll");
 const { normalizeScheduleDate, todayKeyKst } = require("./scheduleDate");
-const { deleteTeamAssets, deleteTeamChoreographies } = require("./teamAssets");
+const { deleteTeamAssets } = require("./teamAssets");
+const { deleteTeamChoreographies } = require("./formation/remove");
 const { planTeamAfterRemoval, applyTeamPlan } = require("./teamHandover");
 
 /**

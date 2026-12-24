@@ -5,7 +5,7 @@ import { createInitialDoc, duplicateFormation, normalizeStage, setPositions } fr
 import { summarize } from "./choreoSummary.js";
 import { findItem, withItem, withoutItem } from "./choreoList.js";
 
-const { serializeSummary } = createRequire(import.meta.url)("../../../../../../../server/utils/choreographySummary.js");
+const { serializeSummary } = createRequire(import.meta.url)("../../../../../../../server/utils/formation/summary.js");
 
 /** 서버가 DB 에서 뽑아 만드는 요약 (SUMMARY_PROJECT 가 하는 일) */
 const serverSummary = (doc) =>

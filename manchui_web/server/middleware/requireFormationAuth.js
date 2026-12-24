@@ -1,8 +1,8 @@
 const FormationAccount = require("../models/FormationAccount");
 const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken } = require("../utils/tokens");
-const { readFormationToken } = require("../utils/formationSession");
-const { buildActor } = require("../utils/formationActor");
+const { readFormationToken } = require("../utils/formation/session");
+const { buildActor } = require("../utils/formation/actor");
 
 /** 토큰의 주인. 없는 계정이면 null. 연동은 요청마다 다시 봐서 풀면 바로 막힌다 */
 async function actorOf(token) {

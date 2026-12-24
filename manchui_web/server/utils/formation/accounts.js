@@ -1,12 +1,17 @@
-const FormationAccount = require("../models/FormationAccount");
-const User = require("../models/User");
-const Choreography = require("../models/Choreography");
-const { providers } = require("../services/socialLogin");
-const { revokeAllRefreshTokens } = require("./tokens");
-const { deleteUserChoreographies } = require("./teamAssets");
+const FormationAccount = require("../../models/FormationAccount");
+const User = require("../../models/User");
+const Choreography = require("../../models/Choreography");
+const { providers } = require("../../services/socialLogin");
+const { HttpError } = require("../http");
+const { revokeAllRefreshTokens } = require("../tokens");
+const { deleteUserChoreographies } = require("./remove");
 
 /** 사용자에게 그대로 보여 줄 수 있는 오류. 대형 앱 · 대형 웹에도 나오므로 만취라는 이름을 쓰지 않는다 */
-class AccountError extends Error {}
+class AccountError extends HttpError {
+  constructor(message) {
+    super(409, message);
+  }
+}
 
 const isDuplicate = (error) => error?.code === 11000;
 const providersOf = (account) => Object.keys(providers).filter((name) => account[`${name}Id`]);

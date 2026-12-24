@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { TRAIL_MAX, previewOf, serializeSummary } = require("./choreographySummary");
+const { TRAIL_MAX, previewOf, serializeSummary } = require("./summary");
 
 const people = (n) => Array.from({ length: n }, (_, i) => ({ id: `d${i}`, color: i ? "#fff" : undefined }));
 const spots = (n, y) => Object.fromEntries(people(n).map((d, i) => [d.id, { x: i + 0.123456, y, facing: 3 }]));

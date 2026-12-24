@@ -8,7 +8,7 @@ import { apiClient, isLoggedOutError, serverUrl, setFormationSession } from "./a
  * 다음에 바로 화면을 띄우려고 계정 이름만 기기에 적어 둔다.
  *
  * 로그인 · 연동 화면에 다녀오는 길은 앱과 같다: 떠나기 전에 비밀값(verifier)을 만들어 이 탭에 두고
- * 서버에는 지문(challenge)만 보낸다. 돌아올 때 받는 표는 비밀값이 있어야 쓸 수 있다 (서버 utils/appReturn.js).
+ * 서버에는 지문(challenge)만 보낸다. 돌아올 때 받는 표는 비밀값이 있어야 쓸 수 있다 (서버 utils/formation/appReturn.js).
  */
 const ACCOUNT_KEY = "yeogi.account.v1";
 const PENDING_KEY = "yeogi.pendingReturn.v1";

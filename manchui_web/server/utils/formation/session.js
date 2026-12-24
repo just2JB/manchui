@@ -5,7 +5,7 @@ const {
   createRefreshToken,
   continueSession,
   revokeRefreshToken,
-} = require("./tokens");
+} = require("../tokens");
 
 /**
  * 대형 앱 계정의 로그인. 세션을 잇는 규칙은 만취 계정과 같고(tokens.js), 토큰 종류와 쿠키는 따로다:

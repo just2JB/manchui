@@ -2,8 +2,6 @@
  * 안무(대형) 데이터 검사·정리.
  * 클라이언트가 보낸 값은 모양을 믿지 않고, 허용한 필드만 범위 안으로 맞춰 다시 만든다.
  */
-const { isTeamLeader } = require("./teamRoles");
-
 const LIMITS = {
   stageExtraMax: 10,
   marks: 60,
@@ -34,24 +32,6 @@ const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 /** 자리는 { [댄서 id]: 위치 } 로 담는다. 객체에 원래 있는 이름(__proto__ · constructor …)은 id 로 받지 않는다 */
 const isCleanId = (id) => ID_RE.test(id) && !(id in {});
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-
-/** 대형 편집 권한: leaders(곡장·부곡장만) / members(팀원 모두) */
-const EDIT_POLICIES = ["leaders", "members"];
-
-function isTeamMember(team, userId) {
-  if (!team || !userId) return false;
-  return (team.members || []).some((m) => String(m) === String(userId));
-}
-
-function editPolicyOf(team) {
-  return EDIT_POLICIES.includes(team?.formationEditPolicy) ? team.formationEditPolicy : "leaders";
-}
-
-function canEditChoreography(team, userId) {
-  if (!isTeamMember(team, userId)) return false;
-  if (isTeamLeader(team, userId)) return true;
-  return editPolicyOf(team) === "members";
-}
 
 function cleanText(value, max) {
   return String(value ?? "")
@@ -305,16 +285,4 @@ function cleanTempoChanges(list) {
   return kept;
 }
 
-module.exports = {
-  LIMITS,
-  DEFAULT_STAGE,
-  DEFAULT_HOLD_MS,
-  DEFAULT_TRANSITION_MS,
-  EDIT_POLICIES,
-  editPolicyOf,
-  canEditChoreography,
-  isTeamMember,
-  cleanText,
-  cleanMultiline,
-  cleanChoreographyPayload,
-};
+module.exports = { LIMITS, cleanChoreographyPayload };

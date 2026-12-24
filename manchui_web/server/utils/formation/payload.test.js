@@ -4,7 +4,7 @@
  */
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
-const { cleanChoreographyPayload, LIMITS } = require("./choreography");
+const { cleanChoreographyPayload, LIMITS } = require("./payload");
 
 const team = { members: ["u1", "u2"] };
 const base = (patch = {}) => ({

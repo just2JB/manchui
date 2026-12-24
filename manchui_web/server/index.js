@@ -125,6 +125,7 @@ function startServer() {
     logMailStartupStatus();
     require("./utils/jwtSecrets").logJwtSecretStatus();
   });
+  require("./utils/hourlyCleanup").startHourlyCleanup();
 }
 
 // DB 에 연결된 뒤에 요청을 받는다. 끝내 안 되면 종료해 호스팅이 다시 켜게 한다

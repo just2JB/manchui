@@ -3,7 +3,7 @@
  * 대형 앱 · 대형 웹은 만취와 따로 된 서비스라, 거기에 보이는 말에는 만취라는 이름을 쓰지 않는다.
  *
  * 앱 로그인: 앱이 브라우저 창으로 /:provider/start 를 연다 → 구글 · 카카오 · Apple → /:provider/callback
- *   → 표(ticket)를 들고 앱으로 → 앱이 /exchange 로 로그인 (표와 비밀값의 관계는 utils/appReturn.js)
+ *   → 표(ticket)를 들고 앱으로 → 앱이 /exchange 로 로그인 (표와 비밀값의 관계는 utils/formation/appReturn.js)
  * 앱에서 연동: /link/start 로 받은 만취 웹 주소를 브라우저 창으로 연다 → 만취에 로그인한 사람이 /link/approve
  *   → 표를 들고 앱으로 → 앱이 /link/complete. 웹에서 승인만 해서는 연동되지 않는다:
  *   남의 연동 주소를 받아 승인해도, 그 표는 승인한 사람의 기기로만 돌아가 주소를 보낸 사람은 쓸 수 없다.
@@ -17,16 +17,17 @@ const requireFormationAuth = require("../middleware/requireFormationAuth");
 const { formationAuthLimiter } = require("../middleware/rateLimits");
 const { requireAppAccount } = requireFormationAuth;
 const { providers, providerOf, fetchProfile } = require("../services/socialLogin");
+const { handle } = require("../utils/http");
 const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken, cookieOptions } = require("../utils/tokens");
 const { signFor, readFor } = require("../utils/purposeToken");
-const { allowedReturn, isChallenge, matchesChallenge, withParams } = require("../utils/appReturn");
+const { allowedReturn, isChallenge, matchesChallenge, withParams } = require("../utils/formation/appReturn");
 const {
   startFormationSession,
   resumeFormationSession,
   endFormationSession,
   clearFormationCookie,
-} = require("../utils/formationSession");
+} = require("../utils/formation/session");
 const {
   AccountError,
   findOrCreateAccount,
@@ -36,23 +37,12 @@ const {
   deleteAccount,
   onAppleNotice,
   describeAccount,
-} = require("../utils/formationAccounts");
+} = require("../utils/formation/accounts");
 
 const router = express.Router();
 
 const clientUrl = () => (process.env.CLIENT_URL || "").replace(/\/$/, "");
 const EXPIRED = "시간이 지났어요. 처음부터 다시 해 주세요.";
-
-/** 라우트의 오류를 한곳에서: 보여 줄 수 있는 말은 그대로, 나머지는 fallback */
-const handle = (fallback, job) => async (req, res) => {
-  try {
-    await job(req, res);
-  } catch (error) {
-    if (error instanceof AccountError) return res.status(409).json({ message: error.message });
-    console.error("formation auth:", error?.message);
-    res.status(500).json({ message: fallback });
-  }
-};
 
 /** 돌아갈 곳을 모를 때 브라우저 창에 보이는 글 */
 function showText(res, message) {

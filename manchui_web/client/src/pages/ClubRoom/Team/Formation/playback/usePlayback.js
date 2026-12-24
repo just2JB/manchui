@@ -48,6 +48,12 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
   }, []);
   /** 음원을 다 불러오면 바로 튼다 */
   const pendingPlayRef = useRef(false);
+  /** 재생을 시작한 차례. 소리가 나기를 기다리는 사이 그만두거나 다시 시작하면, 앞 차례의 결과는 버린다 */
+  const startTurnRef = useRef(0);
+  const dropStart = useCallback(() => {
+    startTurnRef.current += 1;
+    setWaiting(false);
+  }, [setWaiting]);
 
   const [clicks] = useState(createClicks);
   const [freeClock] = useState(createFreeClock);
@@ -101,13 +107,14 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
     window.clearTimeout(scrubRef.current.timer);
     scrubRef.current.active = false;
   }, []);
-  // 음원을 바꾸거나 화면을 떠나면 세던 카운트와 다시 틀기 예약도 멈춘다
+  // 음원을 바꾸거나 화면을 떠나면 세던 카운트 · 다시 틀기 예약 · 기다리던 시작도 멈춘다 (불러오기를 기다리던 것은 새 음원을 이어서 기다린다)
   useEffect(
     () => () => {
       stopSeconds();
       cancelScrub();
+      if (!pendingPlayRef.current) dropStart();
     },
-    [assetId, stopSeconds, cancelScrub],
+    [assetId, stopSeconds, cancelScrub, dropStart],
   );
   // 재생이 끝나거나 멈추면 박자 카운트도 끝
   useEffect(() => {
@@ -115,6 +122,8 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
   }, [playing, stopCountIn]);
 
   const startPlayback = useEvent(async (start) => {
+    dropStart();
+    const turn = startTurnRef.current;
     position.set(start);
     onStart();
     clicks.startAt(start, beatRef.current.grid);
@@ -125,16 +134,16 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
     }
     // 음원이 실제로 나오기 시작할 때까지 재생 버튼에 준비 중 표시
     setWaiting(true);
-    try {
-      audio.currentTime = start / 1000;
-      audio.playbackRate = rate;
-      await audio.play();
-      setPlaying(true);
-    } catch {
-      await onFail();
-    } finally {
-      setWaiting(false);
-    }
+    audio.currentTime = start / 1000;
+    audio.playbackRate = rate;
+    const started = await audio.play().then(
+      () => true,
+      () => false,
+    );
+    if (turn !== startTurnRef.current) return;
+    setWaiting(false);
+    if (started) setPlaying(true);
+    else onFail();
   });
 
   const planAt = (start) => planCountIn({ grid: countInBeats ? grid : null, startAt: start, endMs, option: countdownSec });
@@ -143,10 +152,14 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
   const countBySeconds = (start) => {
     // 카운트 뒤의 play()는 터치 직후가 아니라 iOS가 막을 수 있어, 지금 한 번 열어 둔다
     if (audioReady) {
+      const turn = startTurnRef.current;
       audio.muted = true;
       audio
         .play()
-        .then(() => audio.pause())
+        .then(() => {
+          // 느린 회선에서 카운트가 먼저 끝나 이미 재생을 시작했으면 멈추지 않는다
+          if (turn === startTurnRef.current) audio.pause();
+        })
         .catch(() => {})
         .finally(() => {
           audio.muted = beatRef.current.musicOff;
@@ -278,7 +291,8 @@ export function usePlayback({ audioInfo, assetId, formationsEnd, grid, settings,
     // 준비 중에 다시 누르면 취소
     if (waitingRef.current) {
       pendingPlayRef.current = false;
-      setWaiting(false);
+      dropStart();
+      audio?.pause();
       return;
     }
     if (playing) {

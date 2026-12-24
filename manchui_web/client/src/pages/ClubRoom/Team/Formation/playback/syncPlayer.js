@@ -11,6 +11,8 @@
 let sharedCtx = null;
 /** 음원 시작을 이만큼 뒤로 예약 (초) */
 const START_LEAD_SEC = 0.04;
+/** 잠든 소리 장치가 깨어나기를 기다리는 한도 (ms) */
+const WAKE_LIMIT_MS = 1500;
 
 /** 음원·메트로놈이 함께 쓰는 소리 장치 (하나만) */
 export function getAudioContext() {
@@ -21,17 +23,19 @@ export function getAudioContext() {
   return sharedCtx;
 }
 
-/** AudioBuffer 를 AudioContext 로 트는 부분 */
+/** AudioBuffer 를 AudioContext 로 트는 부분. paused · ended · play 는 <audio> 와 뜻이 같다 */
 class BufferEngine {
   constructor(ctx, buffer, output) {
     this.ctx = ctx;
     this.buffer = buffer;
     this.output = output;
+    /** 틀어 달라고 하면 바로 false (소리 장치가 깨어나기를 기다리는 동안에도) */
+    this.paused = true;
+    this.ended = false;
+    /** 소리를 내고 있을 때만 있다 */
     this.source = null;
     this.startCtx = 0;
     this.offset = 0;
-    this.playing = false;
-    this.ended = false;
   }
 
   get duration() {
@@ -39,21 +43,17 @@ class BufferEngine {
   }
 
   get currentTime() {
-    if (!this.playing) return this.offset;
+    if (!this.source) return this.offset;
     // 시작 예약 시각 전에는 시작 위치에 머문다
     return Math.min(this.duration, this.offset + Math.max(0, this.ctx.currentTime - this.startCtx));
   }
 
   set currentTime(sec) {
-    const t = Math.min(Math.max(0, Number(sec) || 0), this.duration);
+    const running = Boolean(this.source);
+    this.stopSource();
+    this.offset = Math.min(Math.max(0, Number(sec) || 0), this.duration);
     this.ended = false;
-    if (this.playing) {
-      this.stopSource();
-      this.offset = t;
-      this.startSource();
-    } else {
-      this.offset = t;
-    }
+    if (running) this.startSource();
   }
 
   startSource() {
@@ -65,7 +65,7 @@ class BufferEngine {
       if (this.source !== src) return;
       this.source = null;
       this.offset = this.duration;
-      this.playing = false;
+      this.paused = true;
       this.ended = true;
     };
     // "지금"으로 예약하면 처리될 땐 이미 지나 있어 조금 늦게 시작한다 → 살짝 뒤로 예약하고 그 시각을 기준으로
@@ -88,22 +88,25 @@ class BufferEngine {
   }
 
   async play() {
+    this.paused = false;
     if (this.ctx.state !== "running") {
       // 소리 장치가 안 깨어나면(누르지 않고 시작 등) 오래 기다리지 않고 실패로 알린다
-      await Promise.race([this.ctx.resume(), new Promise((r) => setTimeout(r, 1500))]);
-      if (this.ctx.state !== "running") throw new Error("audio context suspended");
+      await Promise.race([this.ctx.resume(), new Promise((r) => setTimeout(r, WAKE_LIMIT_MS))]);
+      if (this.paused) throw new Error("paused before start");
+      if (this.ctx.state !== "running") {
+        this.paused = true;
+        throw new Error("audio context suspended");
+      }
     }
-    if (this.playing) return;
+    if (this.source) return;
     if (this.offset >= this.duration - 0.01) this.offset = 0;
     this.ended = false;
-    this.playing = true;
     this.startSource();
   }
 
   pause() {
-    if (!this.playing) return;
     this.offset = this.currentTime;
-    this.playing = false;
+    this.paused = true;
     this.stopSource();
   }
 }
@@ -116,9 +119,10 @@ export class SyncPlayer {
   constructor() {
     this.element = typeof Audio !== "undefined" ? new Audio() : null;
     if (this.element) this.element.preload = "auto";
-    this.buffer = null;
     this.engine = null;
     this.gain = null;
+    /** 마지막으로 튼 결과 (Promise) */
+    this.starting = null;
     this.rate = 1;
     this.vol = 1;
     this.mute = false;
@@ -138,10 +142,8 @@ export class SyncPlayer {
   setBuffer(buffer) {
     const wasPlaying = !this.paused;
     const at = this.currentTime;
-    this.active?.pause();
-    this.engine?.stopSource();
+    this.pause();
     this.engine = null;
-    this.buffer = buffer;
     if (buffer) {
       const ctx = getAudioContext();
       if (ctx) {
@@ -167,7 +169,7 @@ export class SyncPlayer {
     if (after === before) return;
     before?.pause();
     if (after) after.currentTime = at;
-    if (playingNow && after) Promise.resolve(after.play()).catch(() => {});
+    if (playingNow) this.play().catch(() => {});
   }
 
   applyVolume() {
@@ -187,13 +189,11 @@ export class SyncPlayer {
   }
 
   get paused() {
-    if (this.usingBuffer) return !this.engine.playing;
-    return this.element ? this.element.paused : true;
+    return this.active?.paused ?? true;
   }
 
   get ended() {
-    if (this.usingBuffer) return this.engine.ended;
-    return this.element ? this.element.ended : false;
+    return this.active?.ended ?? false;
   }
 
   get seeking() {
@@ -256,9 +256,18 @@ export class SyncPlayer {
     this.applyVolume();
   }
 
+  /**
+   * 소리가 나기 시작하면 끝나는 Promise. 기다리는 사이 재생기가 바뀌면(다 풀림 · 배속 바뀜)
+   * 앞의 것은 멈추면서 실패하므로, 넘겨받은 쪽이 시작하기를 이어서 기다린다.
+   */
   play() {
-    if (this.usingBuffer) return this.engine.play();
-    return this.element ? this.element.play() : Promise.reject(new Error("no audio"));
+    if (!this.active) return Promise.reject(new Error("no audio"));
+    const starting = Promise.resolve(this.active.play()).catch((error) => {
+      if (this.starting === starting) throw error;
+      return this.starting;
+    });
+    this.starting = starting;
+    return starting;
   }
 
   pause() {

@@ -467,7 +467,7 @@
     grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
   }
 }
-@media (min-width: 820px) and (min-height: 501px), (min-width: 820px) and (orientation: portrait) {
+@media (min-width: 820px), (max-height: 500px) and (orientation: landscape) {
   .fmPs__body {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -494,6 +494,38 @@
   .fmPs__btn--primary {
     flex: none;
     min-width: 160px;
+  }
+}
+/* 폰 가로: 버튼을 제목 줄로 올려 미리보기와 고르기에 높이를 다 쓴다 (취소가 옆에 있어 닫기 버튼은 뺀다) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .fmPreset__dialog.fmPs {
+    display: grid;
+    grid-template: "head foot" auto "body body" minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  .fmPs__head {
+    grid-area: head;
+    padding: 8px 12px 8px 18px;
+  }
+  .fmPs__title {
+    white-space: nowrap;
+  }
+  .fmPs__head .fmIconBtn {
+    display: none;
+  }
+  .fmPs__body,
+  .fmPs .fmPreset__empty {
+    grid-area: body;
+  }
+  .fmPs__foot {
+    grid-area: foot;
+    align-items: center;
+    padding: 8px 12px 8px 0;
+    border-top: 0;
+  }
+  .fmPs__btn {
+    min-width: 0;
+    padding: 9px 16px;
+    font-size: 0.8125rem;
   }
 }
 

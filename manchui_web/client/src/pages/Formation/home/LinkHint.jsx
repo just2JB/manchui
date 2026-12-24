@@ -44,10 +44,10 @@ const LinkHint = () => {
     <div className="fmNotice">
       <IoLinkOutline className="fmNotice__icon" aria-hidden />
       <p className="fmNotice__text">동아리 팀 대형도 여기에서 보기</p>
-      <button type="button" className="fmNotice__btn" onClick={() => void link()} disabled={busy}>
+      <button type="button" className="fmNotice__btn" data-jelly="chip" onClick={() => void link()} disabled={busy}>
         연동하기
       </button>
-      <button type="button" className="fmNotice__close" onClick={close} aria-label="닫기">
+      <button type="button" className="fmNotice__close" data-jelly="icon" onClick={close} aria-label="닫기">
         <IoClose aria-hidden />
       </button>
     </div>

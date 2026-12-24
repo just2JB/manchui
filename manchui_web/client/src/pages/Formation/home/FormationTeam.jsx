@@ -19,7 +19,13 @@ const FormationTeam = () => {
       <FormationHeader />
       <main className="fmHome" style={team ? { "--team-accent": toVisibleTeamColor(team.teamColor) } : undefined}>
         <div className="fmHome__head">
-          <button type="button" className="fmHome__back" onClick={() => nav("/formation")} aria-label="팀 목록으로">
+          <button
+            type="button"
+            className="fmHome__back"
+            data-jelly="icon"
+            onClick={() => nav("/formation")}
+            aria-label="팀 목록으로"
+          >
             <IoArrowBack aria-hidden />
           </button>
           <h1 className="fmHome__teamName">

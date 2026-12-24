@@ -18,7 +18,14 @@ const FormationCard = ({ item, shared = false, onOpen, onPlay, onMenu, busy = fa
   const prefetch = usePrefetchChoreo(item._id);
   return (
     <li className="fmCard" aria-busy={busy} {...liProps}>
-      <button type="button" className="fmCard__open" onClick={onOpen} aria-label={`${item.title} 열기`} {...prefetch}>
+      <button
+        type="button"
+        className="fmCard__open"
+        data-jelly="card"
+        onClick={onOpen}
+        aria-label={`${item.title} 열기`}
+        {...prefetch}
+      >
         <StagePreview preview={item.preview} className="fmCard__stage" />
         <span className="fmCard__titleRow">
           <strong className="fmCard__title">{item.title}</strong>
@@ -28,6 +35,7 @@ const FormationCard = ({ item, shared = false, onOpen, onPlay, onMenu, busy = fa
       <button
         type="button"
         className="fmCard__more"
+        data-jelly="icon"
         onClick={onMenu}
         disabled={busy}
         aria-haspopup="menu"
@@ -36,7 +44,14 @@ const FormationCard = ({ item, shared = false, onOpen, onPlay, onMenu, busy = fa
         <IoEllipsisHorizontal aria-hidden />
       </button>
       <div className="fmCard__foot">
-        <button type="button" className="fmCard__play" onClick={onPlay} aria-label={`${item.title} 재생`} {...prefetch}>
+        <button
+          type="button"
+          className="fmCard__play"
+          data-jelly="chip"
+          onClick={onPlay}
+          aria-label={`${item.title} 재생`}
+          {...prefetch}
+        >
           <IoPlay aria-hidden />
           {item.durationMs == null ? "재생" : clock(item.durationMs)}
         </button>

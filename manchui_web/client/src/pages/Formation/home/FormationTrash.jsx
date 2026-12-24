@@ -69,6 +69,7 @@ const TrashSection = ({ title, accent, days, dayOptions, canSetDays, items, busy
             <button
               type="button"
               className="fmTrash__restore"
+              data-jelly="chip"
               disabled={Boolean(busy)}
               onClick={() => onRestore(item)}
               aria-label={`${item.title} 되살리기`}
@@ -78,6 +79,7 @@ const TrashSection = ({ title, accent, days, dayOptions, canSetDays, items, busy
             <button
               type="button"
               className="fmTrash__purge"
+              data-jelly="icon"
               disabled={Boolean(busy)}
               onClick={() => onPurge(item)}
               aria-label={`${item.title} 완전 삭제`}
@@ -137,7 +139,13 @@ const FormationTrash = () => {
       <FormationHeader />
       <main className="fmHome fmTrash">
         <div className="fmHome__head">
-          <button type="button" className="fmHome__back" onClick={() => nav("/formation")} aria-label="목록으로">
+          <button
+            type="button"
+            className="fmHome__back"
+            data-jelly="icon"
+            onClick={() => nav("/formation")}
+            aria-label="목록으로"
+          >
             <IoArrowBack aria-hidden />
           </button>
           <h1 className="fmHome__teamName">휴지통</h1>
@@ -147,7 +155,7 @@ const FormationTrash = () => {
         ) : trashQuery.isError ? (
           <div className="fmTab__empty">
             <p>휴지통을 불러오지 못했어요.</p>
-            <button type="button" className="fmBtn" onClick={() => void trashQuery.refetch()}>
+            <button type="button" className="fmBtn" data-jelly="chip" onClick={() => void trashQuery.refetch()}>
               다시 시도
             </button>
           </div>

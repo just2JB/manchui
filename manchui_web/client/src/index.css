@@ -7,6 +7,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 떡처럼 눌린 버튼(utils/jelly.js)은 납작해진다: 가장자리를 눌러도 버튼 밖을 누른 것이 되지 않게 누르는 자리를 넓힌다 */
+[data-held]::after {
+  content: "";
+  position: absolute;
+  inset: -16px;
+}
+
 /* 본문 폰트 Pretendard: src/main.jsx 에서 글자 범위별로 나뉜 woff2 를 불러온다 (필요한 조각만 받음) */
 
 /* MODERNIZ: 100% Free, 개인/상업용 사용 가능 (Eko Bimantara, dafont) */

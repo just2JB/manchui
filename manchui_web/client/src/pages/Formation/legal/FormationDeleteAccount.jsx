@@ -87,11 +87,21 @@ const FormationDeleteAccount = () => {
         intro={`${SERVICE_NAME} 앱과 웹에서 쓰는 계정과, 그 계정으로 클라우드에 저장한 내용을 지웁니다.`}
         action={
           user?.account ? (
-            <button type="button" className="legalDoc__action legalDoc__action--danger" onClick={() => void remove()}>
+            <button
+              type="button"
+              className="legalDoc__action legalDoc__action--danger"
+              data-jelly="chip"
+              onClick={() => void remove()}
+            >
               계정 삭제
             </button>
           ) : sessionReady ? (
-            <Link className="legalDoc__action" to={`/formation/login?from=${encodeURIComponent(PATH)}`} state={{ stay: true }}>
+            <Link
+              className="legalDoc__action"
+              data-jelly="chip"
+              to={`/formation/login?from=${encodeURIComponent(PATH)}`}
+              state={{ stay: true }}
+            >
               로그인하고 삭제
             </Link>
           ) : null

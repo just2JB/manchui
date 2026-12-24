@@ -74,7 +74,7 @@ const FormationLogin = () => {
               onClick={() => void start(provider)}
             />
           ))}
-          <Link className="fmAuth__club" to={`/club/login?from=${encodeURIComponent(redirectTo)}`}>
+          <Link className="fmAuth__club" data-jelly="wide" to={`/club/login?from=${encodeURIComponent(redirectTo)}`}>
             동아리 계정으로 로그인
           </Link>
           {error ? (
@@ -90,7 +90,9 @@ const FormationLogin = () => {
 
           <AppInstall />
           <LegalLinks>
-            <Link to="/formation/about">소개</Link>
+            <Link to="/formation/about" data-jelly="chip">
+              소개
+            </Link>
           </LegalLinks>
         </div>
       </div>

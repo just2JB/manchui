@@ -133,11 +133,11 @@ export default function LegalDocument({
 
           <footer className="legalDoc__foot">
             {otherDoc ? (
-              <Link to={otherDoc.to} className="legalDoc__footLink">
+              <Link to={otherDoc.to} className="legalDoc__footLink" data-jelly="chip">
                 {otherDoc.label} 보기 →
               </Link>
             ) : null}
-            <Link to={home.to} className="legalDoc__footLink legalDoc__footLink--sub">
+            <Link to={home.to} className="legalDoc__footLink legalDoc__footLink--sub" data-jelly="chip">
               {home.label}
             </Link>
           </footer>

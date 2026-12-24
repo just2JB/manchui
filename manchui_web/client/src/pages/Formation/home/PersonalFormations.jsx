@@ -135,7 +135,13 @@ const PersonalFormations = () => {
 
   const creating = busy === "create";
   const addButton = (
-    <button type="button" className="fmHome__new" onClick={() => void handleCreate()} disabled={busy != null}>
+    <button
+      type="button"
+      className="fmHome__new"
+      data-jelly="chip"
+      onClick={() => void handleCreate()}
+      disabled={busy != null}
+    >
       <IoAdd aria-hidden />
       {creating ? "만드는 중" : "새 대형"}
     </button>
@@ -151,7 +157,7 @@ const PersonalFormations = () => {
       ) : query.isError ? (
         <div className="fmTab__empty">
           <p>{query.error?.response?.data?.message ?? "내 대형을 불러오지 못했어요."}</p>
-          <button type="button" className="fmBtn" onClick={() => void query.refetch()}>
+          <button type="button" className="fmBtn" data-jelly="chip" onClick={() => void query.refetch()}>
             다시 시도
           </button>
         </div>
@@ -182,6 +188,7 @@ const PersonalFormations = () => {
 
       {menu ? (
         <PopMenu
+          jelly
           x={menu.x}
           y={menu.y}
           label={menu.step === "team" ? "복사할 팀" : `${menu.item.title} 메뉴`}

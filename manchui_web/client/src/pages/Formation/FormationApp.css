@@ -90,6 +90,7 @@
   min-width: 200px;
   padding: 6px;
   border-radius: 14px;
+  transform-origin: calc(100% - 19px) 0; /* 계정 버튼에서 튀어나온다 */
   background: var(--club-surface);
   box-shadow:
     0 0 0 1px rgba(var(--club-ink-rgb), 0.1),

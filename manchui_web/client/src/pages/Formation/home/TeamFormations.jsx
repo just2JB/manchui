@@ -69,7 +69,7 @@ const TeamFormations = () => {
       <HomeSection title="팀 대형">
         <div className="fmTab__empty">
           <p>{query.error?.response?.data?.message ?? "팀 대형을 불러오지 못했어요."}</p>
-          <button type="button" className="fmBtn" onClick={() => void query.refetch()}>
+          <button type="button" className="fmBtn" data-jelly="chip" onClick={() => void query.refetch()}>
             다시 시도
           </button>
         </div>
@@ -92,6 +92,7 @@ const TeamFormations = () => {
                 <button
                   type="button"
                   className="fmHome__add"
+                  data-jelly="icon"
                   onClick={() => void handleCreate(team)}
                   disabled={busy != null}
                   aria-busy={busy === team._id}
@@ -129,7 +130,14 @@ const TeamFormations = () => {
       })}
 
       {menu ? (
-        <PopMenu x={menu.x} y={menu.y} label={`${menu.item.title} 메뉴`} onClose={closeMenu} items={menuItems(menu)} />
+        <PopMenu
+          jelly
+          x={menu.x}
+          y={menu.y}
+          label={`${menu.item.title} 메뉴`}
+          onClose={closeMenu}
+          items={menuItems(menu)}
+        />
       ) : null}
     </>
   );

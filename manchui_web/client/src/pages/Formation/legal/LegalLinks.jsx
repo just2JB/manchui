@@ -7,7 +7,7 @@ const LegalLinks = ({ children }) => (
   <p className="fmLegal">
     {children}
     {Object.values(DOCS).map(({ to, label }) => (
-      <Link key={to} to={to}>
+      <Link key={to} to={to} data-jelly="chip">
         {label}
       </Link>
     ))}

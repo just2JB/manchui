@@ -24,7 +24,7 @@ const FormationAbout = ({ onStart, startLabel }) => (
           “제 자리 여기예요?”
           <br />그 질문에 답하는 춤 대형 편집기
         </p>
-        <button type="button" className="fmAbout__start" onClick={onStart}>
+        <button type="button" className="fmAbout__start" data-jelly="chip" onClick={onStart}>
           {startLabel}
         </button>
       </div>

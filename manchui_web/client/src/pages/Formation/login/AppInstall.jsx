@@ -15,7 +15,14 @@ const AppInstall = () => {
       </p>
       <div className="fmInstall__stores">
         {stores.map(({ key, label, url }) => (
-          <a key={key} className="fmInstall__store" href={url} target="_blank" rel="noopener noreferrer">
+          <a
+            key={key}
+            className="fmInstall__store"
+            data-jelly="wide"
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {key === "ios" ? <IoLogoApple aria-hidden /> : <IoLogoGooglePlaystore aria-hidden />}
             {label}에서 받기
           </a>

@@ -18,6 +18,7 @@ const ProviderButton = ({ provider, busy, disabled, onClick }) => (
   <button
     type="button"
     className={`fmAuth__provider fmAuth__provider--${provider}`}
+    data-jelly="wide"
     onClick={onClick}
     disabled={disabled}
     aria-busy={busy}

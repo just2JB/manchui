@@ -4,6 +4,7 @@ import { IoMoonOutline, IoSunnyOutline } from "react-icons/io5";
 import { useAuth } from "../../../context/AuthContext";
 import { ClubThemeContext } from "../../../hooks/useClubTheme";
 import UserAvatar from "../../../components/UserAvatar/UserAvatar";
+import { popJelly } from "../../../utils/jelly";
 import FormationMark from "./FormationMark";
 import { SERVICE_NAME } from "./formationBrand";
 import { DOCS } from "../legal/formationContact";
@@ -43,7 +44,7 @@ const FormationHeader = () => {
 
   return (
     <header className="fmAppBar">
-      <Link to="/formation" className="fmAppBar__brand">
+      <Link to="/formation" className="fmAppBar__brand" data-jelly="chip">
         <FormationMark size={30} />
         <span>{SERVICE_NAME}</span>
       </Link>
@@ -52,6 +53,7 @@ const FormationHeader = () => {
           <button
             type="button"
             className="fmAppBar__icon"
+            data-jelly="icon"
             onClick={theme.toggleTheme}
             aria-label={theme.theme === "dark" ? "밝은 화면으로" : "어두운 화면으로"}
           >
@@ -63,6 +65,7 @@ const FormationHeader = () => {
             <button
               type="button"
               className="fmAppBar__meBtn"
+              data-jelly="icon"
               onClick={() => setOpen((v) => !v)}
               aria-haspopup="menu"
               aria-expanded={open}
@@ -71,12 +74,12 @@ const FormationHeader = () => {
               <UserAvatar user={user} size={30} />
             </button>
             {open ? (
-              <div className="fmAppBar__menu" role="menu">
+              <div ref={popJelly} className="fmAppBar__menu" role="menu">
                 <p className="fmAppBar__menuName">
                   {user.username || user.nickname || "나"}
                   {account?.linked ? <span>동아리 계정 연동됨</span> : null}
                 </p>
-                <Link to="/formation/trash" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                <Link to="/formation/trash" role="menuitem" className="fmAppBar__menuItem" data-jelly="row" onClick={close}>
                   휴지통
                 </Link>
                 {account ? (
@@ -84,21 +87,22 @@ const FormationHeader = () => {
                     type="button"
                     role="menuitem"
                     className="fmAppBar__menuItem"
+                    data-jelly="row"
                     onClick={pick(account.linked ? unlink : link)}
                   >
                     {account.linked ? "동아리 계정 연동 풀기" : "동아리 계정 연동하기"}
                   </button>
                 ) : (
-                  <Link to="/club" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                  <Link to="/club" role="menuitem" className="fmAppBar__menuItem" data-jelly="row" onClick={close}>
                     동아리방으로
                   </Link>
                 )}
                 <hr className="fmAppBar__menuLine" />
-                <Link to="/formation/about" role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                <Link to="/formation/about" role="menuitem" className="fmAppBar__menuItem" data-jelly="row" onClick={close}>
                   소개
                 </Link>
                 {Object.values(DOCS).map(({ to, label }) => (
-                  <Link key={to} to={to} role="menuitem" className="fmAppBar__menuItem" onClick={close}>
+                  <Link key={to} to={to} role="menuitem" className="fmAppBar__menuItem" data-jelly="row" onClick={close}>
                     {label}
                   </Link>
                 ))}
@@ -107,6 +111,7 @@ const FormationHeader = () => {
                   type="button"
                   role="menuitem"
                   className="fmAppBar__menuItem"
+                  data-jelly="row"
                   onClick={pick(async () => {
                     await logout();
                     nav("/formation/login", { replace: true, state: { stay: true } });
@@ -119,6 +124,7 @@ const FormationHeader = () => {
                     type="button"
                     role="menuitem"
                     className="fmAppBar__menuItem fmAppBar__menuItem--danger"
+                    data-jelly="row"
                     onClick={pick(remove)}
                   >
                     계정 삭제
@@ -128,7 +134,7 @@ const FormationHeader = () => {
             ) : null}
           </div>
         ) : sessionReady ? (
-          <Link to="/formation/login" className="fmAppBar__login">
+          <Link to="/formation/login" className="fmAppBar__login" data-jelly="chip">
             로그인
           </Link>
         ) : null}

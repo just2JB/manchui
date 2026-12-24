@@ -1,27 +1,33 @@
-import React, { useRef } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { popJelly } from "../../../../../utils/jelly";
 import { useMenuDismiss } from "./useDismiss";
 
 /**
  * 누른 자리에 뜨는 메뉴 (무대를 꾹 누르거나 우클릭 · 대형 목록의 카드 메뉴).
  * items: [{ key, icon, label, onClick, disabled, danger, keepOpen }] (keepOpen: 눌러도 닫지 않음, 하위 메뉴로 바꿀 때)
+ * jelly: 누른 자리에서 떡처럼 튀어나오게. 편집기에서는 쓰지 않는다
  */
-const PopMenu = ({ x, y, items, onClose, label }) => {
+const PopMenu = ({ x, y, items, onClose, label, jelly = false }) => {
   const boxRef = useRef(null);
   useMenuDismiss(boxRef, onClose);
+  useLayoutEffect(() => {
+    if (jelly) popJelly(boxRef.current);
+  }, [jelly]);
 
   const width = 220;
   const left = Math.min(Math.max(8, x - width / 2), window.innerWidth - width - 8);
   // 손가락에 가리지 않게 누른 곳 위로, 자리가 없으면 아래로
   const above = y > window.innerHeight * 0.45;
+  const place = above ? { bottom: window.innerHeight - y + 14 } : { top: y + 14 };
 
   return createPortal(
     <div
       ref={boxRef}
-      className="fmMenu fmStageMenu"
+      className={`fmMenu fmStageMenu${jelly ? " fmMenu--jelly" : ""}`}
       role="menu"
       aria-label={label}
-      style={above ? { left, bottom: window.innerHeight - y + 14, width } : { left, top: y + 14, width }}
+      style={{ left, ...place, width, ...(jelly && { transformOrigin: `${x - left}px ${above ? "100%" : "0"}` }) }}
     >
       {items.map((item) => (
         <button

@@ -152,6 +152,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       <button
         type="button"
         className="fmCard__add"
+        data-jelly="card"
         onClick={openAddMenu}
         disabled={busy != null}
         aria-haspopup="menu"
@@ -173,7 +174,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       ) : query.isError ? (
         <div className="fmTab__empty">
           <p>{query.error?.response?.data?.message ?? "대형 목록을 불러오지 못했어요."}</p>
-          <button type="button" className="fmBtn" onClick={() => void query.refetch()}>
+          <button type="button" className="fmBtn" data-jelly="chip" onClick={() => void query.refetch()}>
             다시 시도
           </button>
         </div>
@@ -184,6 +185,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
             <button
               type="button"
               className="fmTab__create"
+              data-jelly="chip"
               onClick={openAddMenu}
               disabled={busy != null}
               aria-haspopup="menu"
@@ -217,6 +219,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
 
       {addMenu ? (
         <PopMenu
+          jelly
           x={addMenu.x}
           y={addMenu.y}
           label="새 대형"
@@ -235,6 +238,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
 
       {cardMenu ? (
         <PopMenu
+          jelly
           x={cardMenu.x}
           y={cardMenu.y}
           label={`${cardMenu.item.title} 메뉴`}

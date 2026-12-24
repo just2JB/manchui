@@ -192,7 +192,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
               {creating ? "만드는 중" : importing ? "가져오는 중" : "새 대형"}
             </button>
           ) : (
-            <p className="fmTab__emptyDesc">곡장 · 부곡장이 만들 수 있어요.</p>
+            <p className="fmTab__emptyDesc">곡장 · 부곡장만 만들 수 있어요</p>
           )}
         </div>
       ) : (
@@ -283,7 +283,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       ) : null}
 
       {!query.isPending && !canEdit && query.isSuccess ? (
-        <p className="fmTab__hint">보기 전용 · 편집 권한은 팀 설정에서 곡장 · 부곡장이 바꿔요.</p>
+        <p className="fmTab__hint">보기 전용 · 편집 권한은 곡장 · 부곡장이 정해요</p>
       ) : null}
     </div>
   );

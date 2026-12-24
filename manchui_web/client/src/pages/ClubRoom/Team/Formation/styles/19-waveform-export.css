@@ -165,7 +165,7 @@
     transition: none;
   }
 }
-/* 표시 탭: 설명 붙은 켜기·끄기 줄 */
+/* 표시 탭: 켜기 · 끄기 줄 */
 .fmBeatModal__row {
   display: flex;
   align-items: center;
@@ -174,12 +174,6 @@
   margin-top: 6px;
   font-size: 0.875rem;
   cursor: pointer;
-}
-.fmBeatModal__row small {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.75rem;
-  color: var(--club-text-muted);
 }
 
 

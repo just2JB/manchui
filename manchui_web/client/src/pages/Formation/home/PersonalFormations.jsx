@@ -173,7 +173,7 @@ const PersonalFormations = () => {
       ) : first ? (
         <div className="fmFirst">
           <StagePreview preview={SAMPLE} className="fmFirst__stage" />
-          <p className="fmFirst__title">첫 대형을 만들어 보세요</p>
+          <p className="fmFirst__title">아직 만든 대형이 없어요</p>
           {addButton}
         </div>
       ) : (

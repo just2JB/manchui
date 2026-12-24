@@ -140,11 +140,11 @@ const PlaybackSettings = ({
             <div className="fmLoopPoints">
               <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("start")}>
                 <span>시작</span>
-                <strong>{loop.start != null ? formatTime(loop.start) : "—"}</strong>
+                {loop.start != null ? <strong>{formatTime(loop.start)}</strong> : <span>지금 위치로</span>}
               </button>
               <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("end")}>
                 <span>끝</span>
-                <strong>{loop.end != null ? formatTime(loop.end) : "—"}</strong>
+                {loop.end != null ? <strong>{formatTime(loop.end)}</strong> : <span>지금 위치로</span>}
               </button>
               {loop.start != null || loop.end != null ? (
                 <button type="button" className="fmIconBtn" onClick={onLoopClear} aria-label="반복 구간 지우기" title="지우기">
@@ -152,7 +152,6 @@ const PlaybackSettings = ({
                 </button>
               ) : null}
             </div>
-            <p className="fmOptDetail__hint">누르면 지금 위치로 정해져요.</p>
           </div>
         ) : null}
 

@@ -251,7 +251,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                   {beat.rateOff ? "배속에서는 메트로놈이 조금 어긋날 수 있어요" : "음원 준비 중"}
                 </p>
               ) : null}
-              {bpm ? null : <p className="fmTapHint">먼저 위에서 BPM을 정해 주세요</p>}
+              {bpm ? null : <p className="fmTapHint">아직 템포가 없어요</p>}
               <BeatWave
                 assetId={beat.assetId}
                 getSource={beat.getSource}
@@ -315,7 +315,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                 <p className="fmBpm__readonly">
                   {bpm
                     ? sections.map((s, i) => (i === 0 ? `${s.bpm} BPM` : ` → ${formatClock(s.startMs)}부터 ${s.bpm} BPM`)).join("")
-                    : "박자 정보가 없어요"}
+                    : "아직 템포가 없어요"}
                 </p>
               )}
             </section>
@@ -340,10 +340,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                 ))}
               </div>
               <label className="fmBeatModal__row">
-                <span>
-                  1박마다 무대 테두리 깜빡이기
-                  <small>음악 없이 화면만 봐도 1박을 알 수 있어요</small>
-                </span>
+                <span>1박마다 무대 테두리 깜빡이기</span>
                 <span className={`fmPill${beat.flashOne ? " fmPill--on" : ""}`}>
                   <input
                     type="checkbox"
@@ -357,7 +354,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                   </span>
                 </span>
               </label>
-              {!bpm ? <p className="fmBpm__readonly">템포를 먼저 정해 주세요</p> : null}
+              {!bpm ? <p className="fmBpm__readonly">아직 템포가 없어요</p> : null}
               {bpm ? (
                 <>
                   <p className="fmBeatModal__label">박 소리</p>

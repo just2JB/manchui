@@ -179,7 +179,7 @@ const BeatWave = ({ assetId, getSource, grid, time, onSeek, onShift, onMoveBound
       />
       {wave.status !== "ready" ? (
         <p className="fmWave__status">
-          {!assetId ? "음원을 먼저 연결해 주세요" : wave.status === "loading" ? "파형을 불러오는 중…" : "파형을 불러오지 못했어요"}
+          {!assetId ? "아직 음원이 없어요" : wave.status === "loading" ? "파형을 불러오는 중…" : "파형을 불러오지 못했어요"}
         </p>
       ) : null}
     </div>

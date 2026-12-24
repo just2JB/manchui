@@ -26,7 +26,7 @@ const MarkBar = ({ tool, selected, count, max, onShape, onColor, onRotate, onSiz
     ? `고른 ${kindName} · 끌어서 옮기기`
     : count >= max
       ? `마킹 · 사물은 ${max}개까지예요`
-      : `빈 곳을 누르면 ${objectKind ? MARK_OBJECTS.find((o) => o.value === current.shape)?.label : "마킹"} 추가`;
+      : `${objectKind ? MARK_OBJECTS.find((o) => o.value === current.shape)?.label : "마킹"} · 무대 빈 곳을 눌러서 추가`;
 
   return (
     <div className="fmMarkBar" role="toolbar" aria-label="마킹 · 사물 편집">

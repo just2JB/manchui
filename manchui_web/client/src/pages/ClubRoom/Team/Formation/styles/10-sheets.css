@@ -211,11 +211,6 @@
 .fmOptDetail__head strong {
   font-variant-numeric: tabular-nums;
 }
-.fmOptDetail__hint {
-  margin: 0;
-  font-size: 0.71875rem;
-  color: var(--club-text-muted);
-}
 .fmChips {
   display: flex;
   flex-wrap: wrap;

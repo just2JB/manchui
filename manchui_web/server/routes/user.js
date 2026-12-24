@@ -20,21 +20,21 @@ const requireExecutive = require("../middleware/requireExecutive");
 const requireAuth = require("../middleware/requireAuth");
 const { deleteUserAvatars } = require("../utils/avatarFiles");
 const { cleanupDeletedUser } = require("../utils/userCleanup");
+const { normalizeEmail } = require("../utils/emailAddress");
+const { PROFILE_TOO_LONG, asString, isProfileTooLong } = require("../utils/profileInput");
 
 /** 본인이 마이페이지에서 고칠 수 있는 항목만 */
 const SELF_EDITABLE_FIELDS = new Set(["username", "Identification", "password"]);
 
-function asString(value) {
-  return typeof value === "string" ? value : "";
-}
 const kakaoAuthRouter = require("./kakaoAuth");
 const emailVerificationRouter = require("./emailVerification");
-const { loginLimiter, loginAccountLimiter, signupLimiter } = require("../middleware/rateLimits");
 const {
-  verifyEmailVerificationToken,
-  normalizeEmail,
-  findRegisteredUserByEmail,
-} = require("./emailVerification");
+  loginLimiter,
+  loginAccountLimiter,
+  passwordChangeLimiter,
+  signupLimiter,
+} = require("../middleware/rateLimits");
+const { verifyEmailVerificationToken, findRegisteredUserByEmail } = require("./emailVerification");
 
 router.use(kakaoAuthRouter);
 router.use(emailVerificationRouter);
@@ -60,6 +60,9 @@ router.post("/signup", signupLimiter, async (req, res) => {
 
     if (!username || !password || !Identification) {
       return res.status(400).json({ message: "입력값을 확인해 주세요." });
+    }
+    if (isProfileTooLong(username, Identification)) {
+      return res.status(400).json({ message: PROFILE_TOO_LONG });
     }
 
     if (!emailVerificationToken) {
@@ -247,7 +250,7 @@ router.post("/verify-token", async (req, res) => {
   }
 });
 
-router.post("/edit/:data", requireAuth, async (req, res) => {
+router.post("/edit/:data", requireAuth, passwordChangeLimiter, async (req, res) => {
   try {
     const dataName = req.params.data;
     if (!SELF_EDITABLE_FIELDS.has(dataName)) {
@@ -292,8 +295,11 @@ router.post("/edit/:data", requireAuth, async (req, res) => {
     }
 
     const nextValue = asString(formData[dataName]).trim();
-    if (!nextValue || nextValue.length > 50) {
+    if (!nextValue) {
       return res.status(400).json({ message: "입력값을 확인해 주세요." });
+    }
+    if (isProfileTooLong(nextValue)) {
+      return res.status(400).json({ message: PROFILE_TOO_LONG });
     }
     if (dataName === "Identification") {
       const existingIdentification = await User.findOne({ Identification: nextValue });

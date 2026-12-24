@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const EmailVerification = require("../models/EmailVerification");
+const { normalizeEmail, isValidEmail } = require("../utils/emailAddress");
 const { sendSignupVerificationEmail, formatMailError } = require("../utils/mail");
 const { emailSendLimiter, emailVerifyLimiter } = require("../middleware/rateLimits");
 
@@ -15,14 +16,6 @@ const VERIFICATION_TOKEN_TTL = "15m";
 
 function getVerificationSecret() {
   return process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
-}
-
-function normalizeEmail(email) {
-  return (email || "").trim().toLowerCase();
-}
-
-function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 function hashCode(code) {
@@ -117,9 +110,7 @@ router.post("/email/send-code", emailSendLimiter, async (req, res) => {
       return res.status(503).json({ message: error.message });
     }
     if (error.code === "MAIL_DELIVERY_FAILED") {
-      return res.status(502).json({
-        message: error.message || "인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-      });
+      return res.status(502).json({ message: error.message });
     }
     res.status(500).json({ message: "인증번호 발송에 실패했습니다." });
   }
@@ -150,16 +141,17 @@ router.post("/email/verify-code", emailVerifyLimiter, async (req, res) => {
       });
     }
 
-    if (record.attempts >= MAX_ATTEMPTS) {
+    // 횟수를 먼저 올린 뒤에 맞춰 본다: 한꺼번에 많이 보내도 정한 횟수까지만 맞춰 볼 수 있게
+    const { modifiedCount } = await EmailVerification.updateOne(
+      { _id: record._id, attempts: { $lt: MAX_ATTEMPTS } },
+      { $inc: { attempts: 1 } },
+    );
+    if (modifiedCount === 0) {
       return res.status(429).json({
         message: "인증 시도 횟수를 초과했습니다. 인증번호를 다시 요청해 주세요.",
       });
     }
-
-    const isMatch = hashCode(code) === record.codeHash;
-    if (!isMatch) {
-      record.attempts += 1;
-      await record.save();
+    if (hashCode(code) !== record.codeHash) {
       return res.status(400).json({ message: "인증번호가 올바르지 않습니다." });
     }
 
@@ -178,5 +170,4 @@ router.post("/email/verify-code", emailVerifyLimiter, async (req, res) => {
 
 module.exports = router;
 module.exports.verifyEmailVerificationToken = verifyEmailVerificationToken;
-module.exports.normalizeEmail = normalizeEmail;
 module.exports.findRegisteredUserByEmail = findRegisteredUserByEmail;

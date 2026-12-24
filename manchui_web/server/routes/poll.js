@@ -324,7 +324,8 @@ async function pushResponse(pollId, doc, guard) {
     {
       _id: pollId,
       closed: false,
-      [`responses.${MAX_RESPONSES - 1}`]: { $exists: false },
+      // 정원은 게스트에게만: 게스트는 이름만 적으면 들어와서, 자리를 다 채워 부원이 응답하지 못하게 할 수 있다
+      ...(doc.kind === "guest" && { [`responses.${MAX_RESPONSES - 1}`]: { $exists: false } }),
       ...guard,
     },
     { $push: { responses: { _id, ...doc, createdAt: now, updatedAt: now } } },

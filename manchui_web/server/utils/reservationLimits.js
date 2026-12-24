@@ -84,6 +84,10 @@ async function countGeneralReservations(userId) {
 }
 
 async function assertCanCreateGeneralReservation(userId) {
+  // 탈퇴한 뒤에도 받아 둔 토큰은 15분까지 쓸 수 있다
+  if (!(await User.exists({ _id: userId }))) {
+    return { ok: false, message: "계정을 찾을 수 없습니다." };
+  }
   const limit = await resolveUserReservationLimit(userId);
   const count = await countGeneralReservations(userId);
   if (count >= limit) {

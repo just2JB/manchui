@@ -25,6 +25,7 @@ import { getLinkThumbnailUrl, isInstagramLink } from "./linkThumbnailUrl";
 import "./RecommendEditor.css";
 
 const TITLE_MAX = 100;
+const BODY_MAX = 5000;
 
 /** 영상 제목에 붙는 군더더기: (Official Video) [MV] | 4K 등 */
 const TITLE_NOISE =
@@ -584,6 +585,7 @@ const RecommendEditor = () => {
                 className="recommendEditor__input recommendEditor__textarea"
                 value={form.body}
                 onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
+                maxLength={BODY_MAX}
                 placeholder="무드, 안무 포인트 등"
                 rows={4}
               />

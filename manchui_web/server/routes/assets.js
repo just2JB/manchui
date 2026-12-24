@@ -217,7 +217,7 @@ router.post("/upload-intents", requireFormationAuth, formationCreateLimiter, asy
     }
 
     if ((await countReadyFiles(choreo._id)) >= MAX_CHOREO_AUDIO_FILES) return res.status(400).json({ message: TOO_MANY_FILES });
-    if (!choreo.teamId && !(await hasRoomForAudio(req.actor, size))) return res.status(400).json({ message: AUDIO_FULL });
+    if (!(await hasRoomForAudio({ teamId: choreo.teamId, actor: req.actor }, size))) return res.status(400).json({ message: AUDIO_FULL });
     const recentPending = await Asset.countDocuments({
       uploadedBy: { $in: req.actor.ids },
       status: "pending",

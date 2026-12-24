@@ -1,6 +1,30 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { extractTitle, extractOgImage, isPublicHttpUrl } = require("./fetchOpenGraphImage");
+const dns = require("node:dns");
+const http = require("node:http");
+const net = require("node:net");
+const { extractTitle, extractOgImage, fetchLinkPreview, isPublicHttpUrl } = require("./fetchOpenGraphImage");
+
+/** 이 컴퓨터에 띄운 웹 서버. music.example 이라는 이름은 addresses 를 가리킨다 */
+async function withSite(t, addresses, run) {
+  const seen = [];
+  const server = http.createServer((req, res) => {
+    seen.push(req.url);
+    if (req.url === "/moved") return res.writeHead(302, { location: "/song" }).end();
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    res.end(`<title>노래</title><meta property="og:image" content="https://a.com/cover.png">`);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  t.mock.method(dns, "lookup", (host, options, done) => {
+    assert.equal(host, "music.example");
+    done(null, addresses.map((address) => ({ address, family: 4 })));
+  });
+  await run(`http://music.example:${server.address().port}`, seen);
+}
 
 test("내부 주소는 IPv6 로 적어도 막는다", () => {
   for (const host of [
@@ -84,4 +108,27 @@ test("닫히지 않은 태그만 반복된 1MB 문서도 바로 끝난다", () =
     extractOgImage(html);
     assert.ok(performance.now() - started < 1000, piece);
   }
+});
+
+test("이름이 내부 주소를 가리키면 연결하지 않는다", async (t) => {
+  for (const addresses of [["127.0.0.1"], ["203.0.113.5", "127.0.0.1"], []]) {
+    await withSite(t, addresses, async (site, seen) => {
+      assert.equal(await fetchLinkPreview(`${site}/song`), null);
+      assert.deepEqual(seen, []);
+    });
+    t.mock.restoreAll();
+  }
+});
+
+test("확인한 그 주소로 연결하고, 옮겨 간 주소도 따라간다", async (t) => {
+  t.mock.method(net.BlockList.prototype, "check", () => false); // 시험용 서버가 이 컴퓨터에 있어서
+  await withSite(t, ["127.0.0.1"], async (site, seen) => {
+    assert.deepEqual(await fetchLinkPreview(`${site}/moved`), {
+      title: "노래",
+      author: null,
+      thumbnailUrl: "https://a.com/cover.png",
+      siteName: null,
+    });
+    assert.deepEqual(seen, ["/moved", "/song"]);
+  });
 });

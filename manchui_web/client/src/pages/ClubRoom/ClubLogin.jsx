@@ -22,7 +22,7 @@ import { getKeepLogin } from "../../api/keepLogin";
 import KeepLoginCheck from "../../components/KeepLoginCheck";
 import { useAuth } from "../../context/AuthContext";
 import { safeInternalPath } from "../../utils/safeInternalPath";
-import { readTripMessage } from "../../utils/signInTrip";
+import { isBackFromSignIn, readTripMessage } from "../../utils/signInTrip";
 import DotField from "../../components/DotField/DotField";
 /* 로그인은 이메일 · 비밀번호를 한 화면에 */
 const LOGIN_STEP_COUNT = 1;
@@ -200,7 +200,7 @@ const ClubLogin = () => {
     const kakaoSignup = searchParams.get("kakaoSignup");
     const signupToken = searchParams.get("signupToken");
 
-    if (kakaoSignup === "1" && signupToken) {
+    if (kakaoSignup === "1" && signupToken && isBackFromSignIn()) {
       const payload = parseKakaoSignupToken(signupToken);
       if (payload?.purpose === "kakao_signup") {
         saveKakaoSignupSession({

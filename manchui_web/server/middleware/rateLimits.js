@@ -50,6 +50,15 @@ const loginAccountLimiter = makeLimiter({
   },
 });
 
+/** 비밀번호 바꾸기: 한 사람이 실패 10번 / 15분. 로그인된 채 둔 기기에서 지금 비밀번호를 맞혀 보는 것을 막는다. requireAuth 뒤에 둔다 */
+const passwordChangeLimiter = makeLimiter({
+  limit: 10,
+  failedOnly: true,
+  skip: (req) => req.params.data !== "password",
+  keyGenerator: (req) => `password:${req.userId}`,
+  message: "비밀번호를 여러 번 잘못 넣었습니다. 15분 뒤 다시 시도해 주세요.",
+});
+
 /** 이메일 회원가입 완료: 20번 / 15분 */
 const signupLimiter = makeLimiter({ limit: 20 });
 
@@ -85,7 +94,7 @@ const joinCheckLimiter = makeLimiter({
   message: "확인 요청이 너무 많아요. 15분 뒤 다시 시도해 주세요.",
 });
 
-/** 곡 추천 링크 미리보기: 한 사람이 60번 / 15분 (서버가 바깥 사이트에 대신 요청한다). requireAuth 뒤에 둔다 */
+/** 곡 추천 링크 미리보기 · 등록 · 수정: 한 사람이 60번 / 15분 (서버가 바깥 사이트에 대신 요청한다). requireAuth 뒤에 둔다 */
 const linkPreviewLimiter = makeLimiter({
   limit: 60,
   keyGenerator: (req) => `preview:${req.userId}`,
@@ -98,6 +107,12 @@ const roomFindLimiter = makeLimiter({
   skip: (req) => req.isExecutive === true,
   message: "10초에 한 번만 찾을 수 있어요. 잠시 후 다시 눌러 주세요.",
   keyGenerator: (req) => `rooms:${req.userId}`,
+});
+
+/** 연습실 예약: 한 사람이 30번 / 15분. 예약은 한 건씩 차례로 처리해서, 한 사람이 줄을 다 차지할 수 있다. requireAuth 뒤에 둔다 */
+const bookingLimiter = makeLimiter({
+  limit: 30,
+  keyGenerator: (req) => `booking:${req.userId}`,
 });
 
 /** 대형 앱의 로그인 · 연동 마무리: 실패 30번 / 15분 */
@@ -117,6 +132,7 @@ module.exports = {
   formationCreateLimiter,
   loginLimiter,
   loginAccountLimiter,
+  passwordChangeLimiter,
   signupLimiter,
   kakaoSignupLimiter,
   emailSendLimiter,
@@ -126,5 +142,6 @@ module.exports = {
   joinCheckLimiter,
   linkPreviewLimiter,
   roomFindLimiter,
+  bookingLimiter,
   waitSeconds,
 };

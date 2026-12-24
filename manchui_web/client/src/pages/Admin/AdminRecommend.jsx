@@ -260,6 +260,7 @@ const AdminRecommend = () => {
         <label htmlFor="rec-body">추천 설명</label>
         <textarea
           id="rec-body"
+          maxLength={5000}
           value={form.body}
           onChange={(e) =>
             setForm((f) => ({ ...f, body: e.target.value }))

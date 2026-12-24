@@ -8,7 +8,8 @@ const { getAccessToken } = require("../utils/getToken");
 
 const requireAuth = require("../middleware/requireAuth");
 const { kakaoSignupLimiter } = require("../middleware/rateLimits");
-const { normalizeEmail } = require("./emailVerification");
+const { normalizeEmail } = require("../utils/emailAddress");
+const { PROFILE_TOO_LONG, asString, isProfileTooLong } = require("../utils/profileInput");
 
 function getSignupSecret() {
   return process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
@@ -593,14 +594,19 @@ router.get("/kakao/callback", async (req, res) => {
 
 router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
   try {
-    const { signupToken, nickname, Identification } = req.body;
+    const signupToken = asString(req.body?.signupToken);
+    const nickname = asString(req.body?.nickname).trim();
+    const Identification = asString(req.body?.Identification).trim();
 
     if (!signupToken) {
       return res.status(400).json({ message: "카카오 가입 세션이 없습니다." });
     }
 
-    if (!Identification?.trim()) {
+    if (!Identification) {
       return res.status(400).json({ message: "아이디를 입력해 주세요." });
+    }
+    if (isProfileTooLong(nickname, Identification)) {
+      return res.status(400).json({ message: PROFILE_TOO_LONG });
     }
 
     let payload;
@@ -614,9 +620,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
 
     const { kakaoId, email, nickname: kakaoNickname } = payload;
     const remember = payload.remember !== false;
-    const finalUsername =
-      (nickname || "").trim() ||
-      (kakaoNickname || "").trim();
+    const finalUsername = nickname || (kakaoNickname || "").trim();
 
     if (!finalUsername) {
       return res.status(400).json({ message: "닉네임을 입력해 주세요." });
@@ -647,9 +651,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
       }
     }
 
-    const existingIdentification = await User.findOne({
-      Identification: Identification.trim(),
-    });
+    const existingIdentification = await User.findOne({ Identification });
     if (existingIdentification) {
       return res.status(409).json({ message: "중복되는 아이디 입니다." });
     }
@@ -659,7 +661,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
 
     const user = new User({
       username: finalUsername,
-      Identification: Identification.trim(),
+      Identification,
       email: normalizeEmail(email),
       password: hashedPassword,
       kakaoId,

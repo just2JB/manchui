@@ -9,8 +9,8 @@ const Choreography = require("../models/Choreography");
 const MAX_CHOREOGRAPHIES = 100;
 /** 휴지통에 있는 것까지 더한 수. 만들고 지우기를 되풀이해도 끝이 있게 한다 */
 const MAX_WITH_TRASH = 300;
-/** 한 사람이 개인 대형에 올린 음원을 모두 더한 크기 */
-const MAX_PERSONAL_AUDIO_BYTES = 1024 * 1024 * 1024;
+/** 음원을 모두 더한 크기. 개인 대형은 올린 사람마다, 팀 대형은 팀마다 센다 */
+const MAX_AUDIO_TOTAL_BYTES = 1024 * 1024 * 1024;
 
 /** owner: { teamId } 또는 { ownerId } */
 const countChoreographies = ({ teamId, ownerId }, where) =>
@@ -25,22 +25,19 @@ async function whyNoMoreChoreographies(owner) {
   return all >= MAX_WITH_TRASH ? "휴지통이 가득 찼어요. 휴지통을 비운 뒤 다시 해 주세요." : null;
 }
 
-const AUDIO_FULL = `음원 저장 공간 ${MAX_PERSONAL_AUDIO_BYTES / 1024 ** 3}GB가 가득 찼어요. 안 쓰는 음원을 지워 주세요.`;
+const AUDIO_FULL = `음원 저장 공간 ${MAX_AUDIO_TOTAL_BYTES / 1024 ** 3}GB가 가득 찼어요. 안 쓰는 음원을 지워 주세요.`;
 
-/** 이 사람의 개인 대형에 음원을 size 만큼 더 둘 수 있는지 */
-async function hasRoomForAudio(actor, size) {
+/** 이 팀(teamId 가 없으면 이 사람의 개인 대형)에 음원을 size 만큼 더 둘 수 있는지 */
+async function hasRoomForAudio({ teamId, actor }, size) {
+  const toId = (id) => new mongoose.Types.ObjectId(String(id));
+  const mine = teamId
+    ? { teamId: toId(teamId) }
+    : { scope: "choreography", teamId: null, uploadedBy: { $in: actor.ids.map(toId) } };
   const [used] = await Asset.aggregate([
-    {
-      $match: {
-        scope: "choreography",
-        teamId: null,
-        uploadedBy: { $in: actor.ids.map((id) => new mongoose.Types.ObjectId(id)) },
-        status: { $in: ["pending", "ready"] },
-      },
-    },
+    { $match: { ...mine, status: { $in: ["pending", "ready"] } } },
     { $group: { _id: null, bytes: { $sum: "$size" } } },
   ]);
-  return (used?.bytes ?? 0) + size <= MAX_PERSONAL_AUDIO_BYTES;
+  return (used?.bytes ?? 0) + size <= MAX_AUDIO_TOTAL_BYTES;
 }
 
 module.exports = { MAX_CHOREOGRAPHIES, AUDIO_FULL, countChoreographies, whyNoMoreChoreographies, hasRoomForAudio };

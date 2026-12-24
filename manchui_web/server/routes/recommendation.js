@@ -17,6 +17,21 @@ const {
 
 const router = express.Router();
 
+/** 목록에 글 전체가 실려 가서, 아주 긴 글 하나가 모두의 화면을 느리게 하지 않게 */
+const MAX_LENGTH = { title: 200, videoUrl: 2000, body: 5000, tag: 50 };
+const MAX_TAGS = 30;
+
+/** 너무 길면 보여 줄 말, 괜찮으면 null */
+function whyTooLong({ title, videoUrl, body, tags }) {
+  if (title.length > MAX_LENGTH.title) return `제목은 ${MAX_LENGTH.title}자까지 쓸 수 있습니다.`;
+  if (videoUrl.length > MAX_LENGTH.videoUrl) return "영상 링크가 너무 깁니다.";
+  if (body.length > MAX_LENGTH.body) return `글은 ${MAX_LENGTH.body}자까지 쓸 수 있습니다.`;
+  if (tags.length > MAX_TAGS || tags.some((tag) => tag.length > MAX_LENGTH.tag)) {
+    return `태그는 ${MAX_LENGTH.tag}자 이내로 ${MAX_TAGS}개까지 달 수 있습니다.`;
+  }
+  return null;
+}
+
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -256,28 +271,15 @@ router.get("/", optionalAuth, async (req, res) => {
       Object.assign(match, tagF);
     }
 
-    const sort = sortFromQuery(req.query.sort);
-    const limitRaw = req.query.limit;
-    const usePagination =
-      limitRaw != null && String(limitRaw).trim() !== "";
     const skip = Math.max(parseInt(req.query.skip, 10) || 0, 0);
-
-    let query = SongRecommendation.find(match)
-      .sort(sort)
-      .populate({ path: "authorId", select: "username Identification" });
-
-    let list;
-    let hasMore = false;
-    let limit = null;
-
-    if (usePagination) {
-      limit = Math.min(Math.max(parseInt(limitRaw, 10) || 20, 1), 50);
-      list = await query.skip(skip).limit(limit + 1).lean();
-      hasMore = list.length > limit;
-      if (hasMore) list = list.slice(0, limit);
-    } else {
-      list = await query.lean();
-    }
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
+    // 하나 더 읽어 다음 쪽이 있는지 본다
+    const list = await SongRecommendation.find(match)
+      .sort(sortFromQuery(req.query.sort))
+      .populate({ path: "authorId", select: "username Identification" })
+      .skip(skip)
+      .limit(limit + 1)
+      .lean();
 
     let likedSet = null;
     let scrapedSet = null;
@@ -297,13 +299,10 @@ router.get("/", optionalAuth, async (req, res) => {
       }
     }
 
-    const items = list.map((doc) =>
-      serializeRec(doc, req.userId, likedSet, scrapedSet, isExecutive),
-    );
-    if (usePagination) {
-      return res.json({ items, hasMore, skip, limit });
-    }
-    res.json({ items });
+    const items = list
+      .slice(0, limit)
+      .map((doc) => serializeRec(doc, req.userId, likedSet, scrapedSet, isExecutive));
+    res.json({ items, hasMore: list.length > limit, skip, limit });
   } catch (e) {
     res.status(500).json({ message: "목록을 불러오지 못했습니다." });
   }
@@ -313,7 +312,7 @@ router.get("/", optionalAuth, async (req, res) => {
 router.get("/preview", requireAuth, linkPreviewLimiter, async (req, res) => {
   try {
     const url = String(req.query.url || "").trim();
-    if (!isHttpUrl(url) || url.length > 2000) {
+    if (!isHttpUrl(url) || url.length > MAX_LENGTH.videoUrl) {
       return res.status(400).json({ message: "http(s) 링크가 아닙니다." });
     }
     const [preview, duplicate] = await Promise.all([
@@ -510,7 +509,7 @@ function isHttpUrl(value) {
   }
 }
 
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, linkPreviewLimiter, async (req, res) => {
   try {
     const { title, videoUrl, body = "", tagLine, tags: tagsBody } = req.body;
     if (
@@ -533,6 +532,9 @@ router.post("/", requireAuth, async (req, res) => {
     if (!isHttpUrl(url)) {
       return res.status(400).json({ message: "영상 링크는 http(s) 주소여야 합니다." });
     }
+    const draft = { title: String(title).trim(), videoUrl: url, body: String(body || ""), tags };
+    const tooLong = whyTooLong(draft);
+    if (tooLong) return res.status(400).json({ message: tooLong });
     let thumbnailUrl = null;
     try {
       thumbnailUrl = await fetchOpenGraphImage(url);
@@ -540,10 +542,7 @@ router.post("/", requireAuth, async (req, res) => {
       thumbnailUrl = null;
     }
     const doc = await SongRecommendation.create({
-      title: String(title).trim(),
-      videoUrl: url,
-      body: String(body || ""),
-      tags,
+      ...draft,
       authorId: req.userId,
       thumbnailUrl: thumbnailUrl || undefined,
     });
@@ -565,7 +564,7 @@ async function refreshThumbnail(recId, videoUrl) {
   }
 }
 
-router.patch("/:id", requireAuth, async (req, res) => {
+router.patch("/:id", requireAuth, linkPreviewLimiter, async (req, res) => {
   try {
     const recId = req.params.id;
     if (!mongoose.Types.ObjectId.isValid(recId)) {
@@ -583,22 +582,12 @@ router.patch("/:id", requireAuth, async (req, res) => {
     }
     const { title, videoUrl, body, tagLine, tags: tagsBody } = req.body;
     if (title !== undefined) rec.title = String(title).trim();
-    let sameLink = false;
     if (videoUrl !== undefined) {
       const v = String(videoUrl).trim();
       if (!isHttpUrl(v)) {
         return res.status(400).json({ message: "영상 링크는 http(s) 주소여야 합니다." });
       }
-      // 수정 화면은 링크를 안 바꿔도 늘 보낸다: 태그만 고쳤는데 썸네일이 지워지지 않게
-      sameLink = v === rec.videoUrl;
-      if (!sameLink) {
-        rec.videoUrl = v;
-        try {
-          rec.thumbnailUrl = (await fetchOpenGraphImage(v)) || null;
-        } catch {
-          rec.thumbnailUrl = null;
-        }
-      }
+      rec.videoUrl = v;
     }
     if (body !== undefined) rec.body = String(body ?? "");
     if (tagsBody !== undefined || tagLine !== undefined) {
@@ -613,9 +602,16 @@ router.patch("/:id", requireAuth, async (req, res) => {
         .status(400)
         .json({ message: "제목과 영상 링크는 비울 수 없습니다." });
     }
+    const tooLong = whyTooLong(rec);
+    if (tooLong) return res.status(400).json({ message: tooLong });
+    // 수정 화면은 링크를 안 바꿔도 늘 보낸다: 태그만 고쳤는데 썸네일이 지워지지 않게
+    const newLink = rec.isModified("videoUrl");
+    if (newLink) {
+      rec.thumbnailUrl = await fetchOpenGraphImage(rec.videoUrl).catch(() => null);
+    }
     await rec.save();
     res.json({ recommendation: rec });
-    if (sameLink) void refreshThumbnail(rec._id, rec.videoUrl);
+    if (videoUrl !== undefined && !newLink) void refreshThumbnail(rec._id, rec.videoUrl);
   } catch (e) {
     res.status(500).json({ message: "수정에 실패했습니다." });
   }

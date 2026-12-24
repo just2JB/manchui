@@ -590,7 +590,7 @@ router.post("/:id/copy", requireFormationAuth, formationCreateLimiter, async (re
     const full = await whyNoMoreChoreographies(team ? { teamId: team._id } : { ownerId: req.actor.id });
     if (full) return res.status(400).json({ message: full });
     const audio = await audioToCopy(choreo);
-    if (audio && !team && !(await hasRoomForAudio(req.actor, audio.size))) return res.status(400).json({ message: AUDIO_FULL });
+    if (audio && !(await hasRoomForAudio({ teamId: team?._id, actor: req.actor }, audio.size))) return res.status(400).json({ message: AUDIO_FULL });
     // 새 이름을 주면 그 이름으로 (예: "… 복사본")
     const named = typeof req.body?.title === "string" && req.body.title.trim() ? { ...source, title: req.body.title } : source;
     const cleaned = cleanChoreographyPayload(named, team);

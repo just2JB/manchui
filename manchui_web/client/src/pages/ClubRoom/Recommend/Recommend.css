@@ -288,12 +288,12 @@
 }
 
 .recommend__empty {
-  padding: 28px 16px;
+  padding: 40px 16px;
   text-align: center;
   color: var(--text-more);
   font-size: 0.95rem;
-  border: 1px dashed rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
   border-radius: var(--club-radius);
+  background: var(--club-surface);
 }
 
 .recommend__moreFailed {

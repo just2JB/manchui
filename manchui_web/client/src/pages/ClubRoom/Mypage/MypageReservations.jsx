@@ -102,7 +102,6 @@ const MypageReservations = () => {
         <section className="myRes__empty">
           <IoCalendarClearOutline className="myRes__emptyIcon" aria-hidden />
           <p className="myRes__emptyTitle">예정된 예약이 없어요</p>
-          <p className="myRes__emptyText">날짜와 시간만 고르면 바로 예약돼요.</p>
           <Link className="myRes__primary" to="/club/reservation">
             동아리방 예약하기
           </Link>

@@ -23,6 +23,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  min-height: 58px; /* 만들기 버튼이 없어도 목록이 같은 자리에서 시작하게 */
   margin-bottom: 18px;
 }
 
@@ -110,62 +111,28 @@
   gap: 12px;
 }
 
-/* 빈 상태 */
+/* 불러오지 못했을 때 (TeamLoadError) */
 .teamPage__empty {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-top: 12px;
   padding: 40px 20px 48px;
-  border: 1px dashed rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
-  border-radius: var(--club-radius);
   text-align: center;
-  background: radial-gradient(
-    ellipse 80% 60% at 50% 0%,
-    rgba(var(--club-accent-rgb, 255, 69, 58), 0.08),
-    transparent 70%
-  );
-}
-
-.teamPage__emptyIconWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  margin-bottom: 16px;
-  border-radius: var(--club-radius);
-  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.04);
-  border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.08);
-}
-
-.teamPage__emptyIcon {
-  font-size: 2.2rem;
-  color: var(--text-more);
-  opacity: 0.85;
 }
 
 .teamPage__emptyTitle {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
-.teamPage__emptyDesc {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.6;
-  color: var(--text-more);
-}
-
 .teamPage__emptyBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 22px;
+  margin-top: 16px;
   padding: 12px 22px;
   border: none;
   border-radius: var(--club-radius);
@@ -186,10 +153,6 @@
 
 .teamPage__emptyBtn:active {
   transform: scale(0.98);
-}
-
-.teamPage__emptyBtn svg {
-  font-size: 1.15rem;
 }
 
 .teamForm {
@@ -271,7 +234,7 @@
   cursor: not-allowed;
 }
 
-/* 팀 만들기 버튼은 빨강(브랜드 버튼 공통 규칙) 대신 흰 버튼 */
+/* 다시 시도 버튼은 빨강(브랜드 버튼 공통 규칙) 대신 흰 버튼 */
 body .teamPage .teamPage__emptyBtn,
 body .teamPage .teamPage__emptyBtn:hover:not(:disabled) {
   background: var(--text-primary);

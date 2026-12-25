@@ -183,7 +183,7 @@ const FormationTerms = () => (
       brand={SERVICE_NAME}
       home={{ to: "/formation/about", label: "서비스 소개" }}
       title="이용약관"
-      effectiveDate="2026년 12월 24일"
+      effectiveDate="2026년 12월 25일"
       summary={[
         { title: "무료", text: "앱과 웹을 무료로 씁니다." },
         { title: "만든 것은 이용자의 것", text: "대형과 메모의 권리는 이용자에게 있습니다." },

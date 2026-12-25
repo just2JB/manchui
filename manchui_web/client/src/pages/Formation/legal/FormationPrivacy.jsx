@@ -207,7 +207,7 @@ const FormationPrivacy = () => (
       brand={SERVICE_NAME}
       home={{ to: "/formation/about", label: "서비스 소개" }}
       title="개인정보 처리방침"
-      effectiveDate="2026년 12월 23일"
+      effectiveDate="2026년 12월 25일"
       intro={`${SERVICE_NAME} 앱과 웹이 어떤 정보를 받고, 어디에 쓰고, 언제 지우는지 알려 드립니다.`}
       summary={[
         { title: "로그인은 클라우드를 쓸 때만", text: "로그인하지 않으면 모든 내용이 기기에만 있어요." },

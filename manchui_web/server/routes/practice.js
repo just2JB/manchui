@@ -11,6 +11,7 @@ const {
 } = require("../utils/practiceInput");
 const { isDbId, findTeam, teamsOf } = require("../utils/teamLookup");
 const { getTeamLeaderIds, isTeamLeader } = require("../utils/teamRoles");
+const { sendError } = require("../utils/http");
 const requireAuth = require("../middleware/requireAuth");
 
 /** 연습을 고치고 지우는 것은 곡장 · 부곡장만 (화면과 같게) */
@@ -62,8 +63,7 @@ router.post("/create", requireAuth, async (req, res) => {
     await practice.save();
     res.status(201).json({ message: "연습 생성이 완료되었습니다" });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -103,8 +103,7 @@ router.post("/edit", requireAuth, async (req, res) => {
     }
     res.status(201).json({ message: "연습이 수정되었습니다", place });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -119,8 +118,7 @@ router.get("/teamPractice/:teamId", requireAuth, async (req, res) => {
       .lean();
     res.json({ teamPractice });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -135,8 +133,7 @@ router.get("/mine", requireAuth, async (req, res) => {
       .lean();
     res.json({ practices });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -164,8 +161,7 @@ router.get("/share/:teamId", async (req, res) => {
       })),
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -184,8 +180,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     await Practice.findByIdAndDelete(req.params.id);
     res.json({ message: "연습이 삭제되었습니다." });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 

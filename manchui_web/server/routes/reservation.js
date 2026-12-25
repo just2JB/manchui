@@ -27,6 +27,7 @@ const {
   filterActiveForAdminDisplay,
   purgeExpiredReservations,
 } = require("../utils/reservationRetention");
+const { sendError } = require("../utils/http");
 
 /**
  * 건수 · 겹침 확인과 저장을 한 예약씩 차례로 한다 (동시에 보내도 같은 시간에 두 건이 저장되지 않게).
@@ -149,7 +150,7 @@ async function createReservationHandler(req, res, bookingType) {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 }
 
@@ -198,7 +199,7 @@ router.get("/", async (req, res) => {
     );
     res.json(sortByDateThenStart(list).map(toPublicReservation));
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -221,7 +222,7 @@ router.get("/public/:id", async (req, res) => {
     }
     res.json(toPublicReservation(doc));
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -254,7 +255,7 @@ router.get("/mine", async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -265,7 +266,7 @@ router.get("/admin/limits", requireExecutive, async (req, res) => {
     const payload = await buildAdminLimitsPayload();
     res.json(payload);
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -287,7 +288,7 @@ router.put("/admin/limits/default", requireExecutive, async (req, res) => {
       defaultLimit: result.limit,
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -317,7 +318,7 @@ router.patch("/admin/limits/users/:userId", requireExecutive, async (req, res) =
       currentCount: count,
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -334,7 +335,7 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
     );
     res.json(sortByDateThenStart(raw));
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -347,7 +348,7 @@ router.post("/admin/delete-past", requireExecutive, async (req, res) => {
       deletedCount: result.deletedCount,
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -364,7 +365,7 @@ router.delete("/admin/by-id/:id", requireExecutive, async (req, res) => {
     }
     res.json({ message: "예약이 삭제되었습니다." });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -401,7 +402,7 @@ router.delete("/:id", async (req, res) => {
     await Reservation.findByIdAndDelete(id);
     res.json({ message: "예약이 삭제되었습니다." });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 

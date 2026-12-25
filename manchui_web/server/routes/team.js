@@ -17,6 +17,7 @@ const { planTeamAfterRemoval, applyTeamPlan } = require("../utils/teamHandover")
 const { avatarVersionOf } = require("../utils/avatarFiles");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
 const { placeName } = require("../utils/studioRooms");
+const { sendError } = require("../utils/http");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
 const PUBLIC_MEMBER_FIELDS = "username Identification position avatarKey";
@@ -58,8 +59,7 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
 
     res.json({ ...payload, pinnedTeamIds: await loadPinnedTeamIds() });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -125,8 +125,7 @@ router.get("/admin/practices", requireExecutive, async (req, res) => {
       pinnedTeamIds: await loadPinnedTeamIds(),
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -151,8 +150,7 @@ router.put("/admin/pins", requireExecutive, async (req, res) => {
     await setting.save();
     res.json({ pinnedTeamIds: ids });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -201,8 +199,7 @@ router.put("/admin/place-rates", requireExecutive, async (req, res) => {
     await setting.save();
     res.json({ placeRates: rates });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -229,8 +226,7 @@ router.post("/admin/practices/cost", requireExecutive, async (req, res) => {
     await Practice.updateMany({ _id: { $in: ids } }, { $set: { placeCost: cost } });
     res.json({ placeCost: cost });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -264,8 +260,7 @@ router.post("/admin/practices/place", requireExecutive, async (req, res) => {
       updatedCount: result.modifiedCount ?? result.nModified ?? 0,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -306,8 +301,7 @@ router.get("/admin/:teamId", requireExecutive, async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -331,8 +325,7 @@ router.get("/admin/:teamId/practices", requireExecutive, async (req, res) => {
 
     res.json({ practices });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -356,8 +349,7 @@ router.delete("/admin/:teamId", requireExecutive, async (req, res) => {
 
     res.json({ message: "팀이 삭제되었습니다." });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -389,8 +381,7 @@ router.post("/create", requireAuth, async (req, res) => {
       team,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -406,8 +397,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     await deleteTeamCompletely(team);
     res.json({ message: "팀이 삭제되었습니다." });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -437,8 +427,7 @@ router.post("/join", requireAuth, async (req, res) => {
     if (modifiedCount === 0) return alreadyJoined();
     return res.status(201).json({ message: "가입 완료되었습니다." });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -482,8 +471,7 @@ router.post("/remove-member", requireAuth, async (req, res) => {
     );
     return res.status(201).json({ message: "멤버를 보냈습니다." });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -517,8 +505,7 @@ router.post("/quit", requireAuth, async (req, res) => {
     }
     return res.status(201).json({ message: "팀에서 나왔어요." });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -548,8 +535,7 @@ router.post("/edit", requireAuth, async (req, res) => {
       newRequestSchedules: team.requestSchedules,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -580,8 +566,7 @@ router.post("/change-leader", requireAuth, async (req, res) => {
       message: "곡장이 위임되었습니다.",
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 //change-leader
@@ -632,8 +617,7 @@ router.post("/set-co-leader", requireAuth, async (req, res) => {
       coLeaderIds: team.coLeaderIds,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -659,8 +643,7 @@ router.get("/:teamId", requireAuth, async (req, res) => {
     });
     res.json({ team: teamPayload });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -695,8 +678,7 @@ router.get("/user/:userId", requireAuth, async (req, res) => {
         .filter((id) => activeTeamIds.has(String(id))),
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 

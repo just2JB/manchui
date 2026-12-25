@@ -13,6 +13,7 @@ const { isTeamLeader } = require("../utils/teamRoles");
 const { isValidDateKey } = require("../utils/practiceInput");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
 const { todayKeyKst } = require("../utils/scheduleDate");
+const { sendError } = require("../utils/http");
 
 const MAX_DATES = 31;
 const MAX_RESPONSES = 100;
@@ -173,8 +174,7 @@ router.post("/", requireAuth, async (req, res) => {
       poll: serializePoll(poll, team),
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -190,8 +190,7 @@ router.get("/team/:teamId", requireAuth, async (req, res) => {
     });
     res.json({ polls: polls.map((poll) => serializePoll(poll, team)) });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -233,8 +232,7 @@ router.get("/mine/open", requireAuth, async (req, res) => {
         }),
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -264,8 +262,7 @@ router.get("/:pollId", optionalAuth, async (req, res) => {
       teamPractices: await loadTeamPracticeSummaries(team._id),
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -407,8 +404,7 @@ router.post("/:pollId/guest", pollGuestLimiter, async (req, res) => {
       .status(201)
       .json({ response: serializeResponse(created), created: true });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -510,8 +506,7 @@ router.put("/:pollId/response", limitGuestSave, optionalAuth, async (req, res) =
     const saved = await loadResponse(poll._id, responseId);
     res.json({ response: serializeResponse(saved), joinedTeam });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -539,8 +534,7 @@ router.patch("/:pollId", requireAuth, async (req, res) => {
     await poll.save();
     res.json({ poll: serializePoll(poll, team) });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -551,8 +545,7 @@ router.delete("/:pollId", requireAuth, async (req, res) => {
     await TeamPoll.findByIdAndDelete(poll._id);
     res.json({ message: "일정 투표를 삭제했습니다." });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -574,8 +567,7 @@ router.delete("/:pollId/response/:responseId", requireAuth, async (req, res) => 
     const fresh = await TeamPoll.findById(poll._id);
     res.json({ poll: serializePoll(fresh, team) });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 

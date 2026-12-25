@@ -6,6 +6,7 @@ const Setting = require("../models/Setting");
 const requireExecutive = require("../middleware/requireExecutive");
 const { joinApplyLimiter, joinCheckLimiter } = require("../middleware/rateLimits");
 const { readApplication } = require("../utils/joinApplication");
+const { sendError } = require("../utils/http");
 
 const HISTORY_MAX_YEARS = 60;
 const HISTORY_MAX_ITEMS = 30;
@@ -52,7 +53,7 @@ router.get("/config", async (req, res) => {
       history: historyOut(setting),
     });
   } catch (err) {
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, err, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -109,7 +110,7 @@ router.put("/config", requireExecutive, async (req, res) => {
       message: "설정이 저장되었습니다.",
     });
   } catch (err) {
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, err, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -130,7 +131,7 @@ router.post("/apply", joinApplyLimiter, async (req, res) => {
     await Join.create({ ...application, generation: setting.currentGeneration ?? 1 });
     res.status(201).json({ message: "신청이 완료되었습니다." });
   } catch (error) {
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -143,7 +144,7 @@ router.get("/:userId", requireExecutive, async (req, res) => {
       message: "성공적으로 불러왔습니다.",
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -183,7 +184,7 @@ router.get("/check/:studentId", joinCheckLimiter, async (req, res) => {
       message: "성공적으로 불러왔습니다.",
     });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 
@@ -204,7 +205,7 @@ router.patch("/:id", requireExecutive, async (req, res) => {
     }
     res.json({ join, message: "상태가 변경되었습니다." });
   } catch (err) {
-    res.status(500).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, err, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -216,7 +217,7 @@ router.delete("/:id", requireExecutive, async (req, res) => {
     }
     res.json({ message: "신청내역이 삭제되었습니다." });
   } catch (error) {
-    res.status(500).json({ message: "서버 에러 발생" });
+    sendError(res, error, "서버 에러 발생");
   }
 });
 

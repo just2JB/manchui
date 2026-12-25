@@ -1,3 +1,5 @@
+const { errorReply, sendError } = require("../utils/http");
+
 /** 라우트에 닿기 전에 막힌 요청에 보여 줄 말 */
 const MESSAGES = {
   400: "요청 내용을 읽지 못했습니다.",
@@ -12,6 +14,8 @@ const MESSAGES = {
 // express 는 인자가 네 개인 것만 오류 처리로 본다
 function lastError(error, req, res, next) {
   if (res.headersSent) return next(error);
+  // 라우트가 놓친 검증 오류 · 동시 저장 충돌 · HttpError 는 라우트에서 잡은 것과 같게 답한다
+  if (errorReply(error)) return sendError(res, error);
   const status = MESSAGES[error?.status] ? error.status : 500;
   if (status === 500) console.error("unhandled:", req.method, req.path, error?.message);
   res.status(status).json({ message: MESSAGES[status] || "서버에 잠시 문제가 있습니다. 잠시 후 다시 시도해 주세요." });

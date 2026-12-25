@@ -1,4 +1,4 @@
-import { getKeepLogin } from "./keepLogin";
+import { getKeepLogin } from "./keepLogin.js";
 
 const ACCESS_TOKEN_KEY = "accessToken";
 const LEGACY_TOKEN_KEY = "token";

@@ -15,6 +15,7 @@ const { MAX_ROOMS, whole, readRoomInput, readStudioInput } = require("../utils/s
 const { bookingMessage } = require("../utils/bookingMessage");
 const { photoVersionOf } = require("../utils/studioPhoto");
 const { costFor } = require("../utils/roomRate");
+const { listStudios } = require("../utils/studioList");
 const { STUDIO_ADMIN_FIELDS, placeName, roomsOf, withNewKeys, attachRooms } = require("../utils/studioRooms");
 const { deleteAssets } = require("../utils/teamAssets");
 const { router: photoRouter, viewPhoto } = require("./studioPhoto");
@@ -29,7 +30,14 @@ const {
 } = require("../utils/roomFinder");
 
 const router = express.Router();
-/** 빈 방 찾기는 로그인한 부원도 쓴다. 나머지(연습실 관리)는 임원진 전용 */
+/** 목록과 빈 방 찾기는 로그인한 부원도 쓴다. 나머지(연습실 관리)는 임원진 전용 */
+router.get("/rooms", requireAuth, async (req, res) => {
+  try {
+    res.json({ studios: listStudios(await Studio.find().sort({ name: 1 }).lean()) });
+  } catch (error) {
+    fail(res, error);
+  }
+});
 router.post("/find", requireAuth, markExecutive, roomFindLimiter, findRooms);
 router.get("/photo/:studioId/:version", viewPhoto);
 router.use(requireExecutive);

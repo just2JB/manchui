@@ -20,6 +20,7 @@ import {
 } from "./clubFetchers";
 import { clubKeys, teamIdsKey } from "./clubQueryKeys";
 import { fetchMyOpenPolls, fetchTeamPolls } from "../api/pollApi";
+import { fetchNearbyStudios } from "../api/studioApi";
 const RECOMMEND_PAGE_SIZE = 16;
 
 export function useInvalidateClubReservations(userId) {
@@ -119,6 +120,15 @@ export function useAllReservationsQuery() {
     queryFn: fetchAllReservations,
     enabled: Boolean(serverUrl),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** 주변 연습실 목록 */
+export function useNearbyStudiosQuery() {
+  return useQuery({
+    queryKey: clubKeys.nearbyStudios(),
+    queryFn: fetchNearbyStudios,
+    enabled: Boolean(serverUrl),
   });
 }
 

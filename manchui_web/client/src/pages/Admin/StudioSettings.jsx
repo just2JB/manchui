@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { IoAdd, IoImageOutline } from "react-icons/io5";
 import { addPresetStudios, fetchStudios, saveStudio, saveStudioRoom, studioPhotoSrc } from "../../api/studioApi";
+import { SHOES_LABEL, recommendLabel } from "../../components/RoomSearch/roomLabels";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { rateLabel } from "../../utils/roomRate";
 import { adminPracticesQuery } from "./adminPractices";
@@ -11,21 +12,13 @@ import "./StudioSettings.css";
 
 const errorText = (err, fallback) => err.response?.data?.message || fallback;
 
-/** 추천 인원: "추천 5~8명" · "추천 10명부터" · "추천 4명까지" · 없으면 null */
-const recommendLabel = ({ recommendFrom: from, recommendTo: to }) => {
-  if (from && to) return `추천 ${from === to ? from : `${from}~${to}`}명`;
-  if (from) return `추천 ${from}명부터`;
-  return to ? `추천 ${to}명까지` : null;
-};
-
 function RoomTile({ studio, room, onOpen }) {
   const photo = studioPhotoSrc({ _id: studio._id, photoVersion: room.photoVersion || studio.photoVersion });
-  const shoes = room.indoorShoes ?? studio.indoorShoes;
   const facts = [
     room.capacity ? `${room.capacity}명` : null,
     recommendLabel(room),
     rateLabel(room),
-    shoes ? `실내화 ${shoes === "yes" ? "있음" : "없음"}` : null,
+    SHOES_LABEL[room.indoorShoes ?? studio.indoorShoes],
   ].filter(Boolean);
   return (
     <button type="button" className="studioTile" onClick={onOpen}>

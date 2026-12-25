@@ -1,0 +1,301 @@
+/* 주변 연습실: 빈 방 찾기 소개 + 연습실 목록 (NearbyRooms.jsx). 넓은 곳에서는 소개를 왼쪽에 세워 둔다 */
+.nearRooms {
+  container-type: inline-size;
+}
+.nearRooms__body,
+.nearRooms__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.nearRooms h2,
+.nearRooms p,
+.nearRooms dl,
+.nearRooms dd,
+.nearRooms ul {
+  margin: 0;
+  padding: 0;
+}
+.nearRooms ul {
+  list-style: none;
+}
+.nearRooms__find,
+.nearStudio,
+.nearRooms__message {
+  padding: 18px 16px;
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+}
+
+/* —— 빈 방 찾기 —— */
+.nearRooms__find {
+  display: grid;
+  gap: 16px;
+}
+.nearRooms h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.nearRooms__find > p {
+  margin-top: -10px;
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  word-break: keep-all;
+}
+.nearRooms__find dl {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.nearRooms__find dl > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+}
+.nearRooms__find dt {
+  color: var(--club-text-muted);
+}
+.nearRooms__find dd {
+  word-break: keep-all;
+}
+.nearRooms__go,
+.nearRooms__message button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border: 0;
+  border-radius: var(--club-radius);
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* 그림: 방 셋의 하루 시간표와 고른 시간 (FindSketch.jsx). 칸의 색은 동방 예약의 시간 막대와 같다 */
+.findSketch {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: 18px repeat(3, 18px);
+  gap: 6px 2px;
+  padding: 4px 0;
+}
+.findSketch__day {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: inherit;
+  column-gap: 2px;
+}
+.findSketch__day > * {
+  grid-row: 1;
+  border-radius: 4px;
+  background: var(--club-surface-2);
+}
+.findSketch__day > b {
+  background: color-mix(in srgb, var(--club-text) 30%, var(--club-surface));
+}
+.findSketch__picked {
+  grid-row: 1 / -1;
+  margin: -4px;
+  padding-top: 5px;
+  border: 1.5px solid var(--club-text);
+  border-radius: 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.findSketch__free {
+  display: grid;
+  place-items: center;
+  grid-row: 3;
+  border-radius: 4px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* —— 지점 하나 —— */
+.nearStudio {
+  overflow: hidden;
+}
+.nearStudio__photo {
+  display: block;
+  width: calc(100% + 32px);
+  margin: -18px -16px 16px;
+  aspect-ratio: 5 / 2;
+  max-height: 190px;
+  object-fit: cover;
+}
+.nearStudio__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.nearStudio__head h2 {
+  word-break: keep-all;
+}
+.nearStudio__head p {
+  grid-column: 1 / -1;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  word-break: keep-all;
+}
+.nearStudio__head p a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+.nearStudio__book,
+.nearStudio__by {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--club-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nearStudio__by {
+  color: var(--club-text-muted);
+  font-weight: 500;
+}
+.nearStudio ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 16px 36px;
+  margin-top: 16px;
+}
+
+/* —— 방 하나 —— */
+.nearRoom {
+  display: flex;
+  gap: 12px;
+}
+.nearRoom__photo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  background: var(--club-surface-2);
+  color: var(--club-text-muted);
+  font-size: 20px;
+}
+.nearRoom__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nearRoom__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+/* 이름과 요금이 한 줄에 안 들어가면 요금이 다음 줄로 간다 */
+.nearRoom__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 0.875rem;
+}
+.nearRoom__title strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  word-break: keep-all;
+}
+.nearRoom__more {
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  word-break: keep-all;
+}
+
+/* —— 불러오는 중 · 못 불러왔을 때 · 없을 때 —— */
+.nearRooms__skeleton {
+  height: 190px;
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+  animation: nearRoomsWait 1.2s ease-in-out infinite;
+}
+.nearRooms__message {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding-block: 36px;
+  color: var(--club-text-muted);
+  font-size: 0.9375rem;
+}
+.nearRooms__message button {
+  height: 44px;
+  padding: 0 20px;
+}
+.nearRooms__message button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+@keyframes nearRoomsWait {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nearRooms__skeleton {
+    animation: none;
+  }
+}
+
+/* 예약 탭에서 빈 방 찾기로 들어갔을 때의 제목 줄 */
+.nearRooms__top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 2px;
+}
+.nearRooms__top button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.nearRooms__top button:hover {
+  background: var(--club-surface);
+}
+.nearRooms__top h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+@container (min-width: 760px) {
+  .nearRooms__body {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .nearRooms__find {
+    position: sticky;
+    top: 24px;
+  }
+}

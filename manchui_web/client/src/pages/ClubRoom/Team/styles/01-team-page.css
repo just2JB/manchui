@@ -142,17 +142,11 @@
   font-size: 0.92rem;
   font-weight: 700;
   cursor: pointer;
-  transition:
-    filter 0.2s ease,
-    transform 0.15s ease;
+  transition: filter 0.2s ease;
 }
 
 .teamPage__emptyBtn:hover {
   filter: brightness(1.08);
-}
-
-.teamPage__emptyBtn:active {
-  transform: scale(0.98);
 }
 
 .teamForm {

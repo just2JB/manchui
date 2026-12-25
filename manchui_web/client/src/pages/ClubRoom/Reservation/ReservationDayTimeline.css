@@ -100,13 +100,10 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: filter 0.15s ease;
 }
 .dayTimeline__block:hover {
   filter: brightness(1.15);
-}
-.dayTimeline__block:active {
-  transform: scale(0.97);
 }
 .dayTimeline__block[data-mine] {
   background: var(--club-accent);

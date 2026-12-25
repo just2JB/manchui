@@ -51,7 +51,7 @@ function isWideBodyPath(pathname) {
 
 const ClubRoomLayout = () => {
   const { theme, toggleTheme } = useClubTheme();
-  useJellyButtons();
+  useJellyButtons(true);
   const location = useLocation();
   const {
     joinConfigLoading,

@@ -8,7 +8,9 @@
   margin-right: auto;
   padding: 3px;
   border-radius: 999px;
-  background: var(--club-surface-2);
+  --gum: var(--club-surface);
+  --gum-ground: var(--club-surface-2);
+  background: var(--gum-ground);
 }
 .teamTabs__tab {
   padding: 6px 14px;
@@ -26,9 +28,7 @@
   color: var(--club-text);
 }
 .teamTabs__tab--active {
-  background: var(--club-surface);
   color: var(--club-text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 .teamTabPanel {
   display: flex;

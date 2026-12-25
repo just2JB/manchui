@@ -1,0 +1,11 @@
+/* 고른 버튼의 표시가 떡처럼 옮겨 가는 줄 (GumTabs.jsx) */
+.gumTabs {
+  position: relative;
+  isolation: isolate;
+}
+.gumTabs__mark {
+  z-index: -1;
+}
+.gumTabs > button {
+  transition: color 0.2s ease;
+}

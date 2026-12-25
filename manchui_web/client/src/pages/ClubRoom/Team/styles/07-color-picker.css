@@ -81,9 +81,6 @@
 .teamColor__swatch:hover {
   transform: scale(1.08);
 }
-.teamColor__swatch:active {
-  transform: scale(0.94);
-}
 .teamColor__swatch--on {
   box-shadow:
     0 0 0 3px var(--background-dark, #000),

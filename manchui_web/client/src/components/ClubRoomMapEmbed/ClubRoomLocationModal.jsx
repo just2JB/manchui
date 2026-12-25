@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { popDialog } from "../../utils/jelly";
 import ClubRoomMapEmbed from "./ClubRoomMapEmbed";
 import "./ClubRoomLocationModal.css";
 
@@ -30,6 +31,7 @@ const ClubRoomLocationModal = ({ open, onClose }) => {
       }}
     >
       <div
+        ref={popDialog}
         className="clubRoomLocationModal__dialog"
         role="dialog"
         aria-modal="true"

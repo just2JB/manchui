@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { popDialog } from "../../../utils/jelly";
 import { useClubRoomRules } from "./clubRoomRulesContent";
 import "./Reservation.css";
 
@@ -35,6 +36,7 @@ export default function ReservationDoneModal({ info, onClose, onShowLocation }) 
       }}
     >
       <div
+        ref={popDialog}
         className="reservation__rulesDialog reservation__doneDialog"
         role="dialog"
         aria-modal="true"

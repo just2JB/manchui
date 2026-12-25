@@ -21,16 +21,22 @@
 
 /* 예약 탭: 동아리방 / 주변 연습실 */
 .reservation__views {
+  --gum: var(--club-text);
+  --gum-ground: var(--club-surface);
   display: flex;
-  gap: 6px;
+  align-self: flex-start;
+  width: fit-content;
   margin-bottom: 6px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--gum-ground);
 }
 .reservation__view {
-  height: 40px;
-  padding: 0 16px;
+  height: 38px;
+  padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--club-surface);
+  background: transparent;
   color: var(--club-text-muted);
   font: inherit;
   font-size: 0.875rem;
@@ -38,7 +44,6 @@
   cursor: pointer;
 }
 .reservation__view[aria-pressed="true"] {
-  background: var(--club-text);
   color: var(--club-bg);
 }
 
@@ -159,6 +164,8 @@
   top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
+  /* 옮기기 전의 왼쪽 위: 눈에는 위쪽 가운데에서 튀어나온다 (왼쪽 맞춤일 때는 왼쪽 위) */
+  transform-origin: 0 0;
   z-index: 30;
   display: grid;
   gap: 4px;
@@ -727,27 +734,8 @@
   border: 1px solid var(--club-border);
   border-bottom: none;
   box-shadow: var(--club-overlay-shadow);
-  animation: reservationSheetIn 0.28s ease-out;
-}
-
-@keyframes reservationSheetIn {
-  from {
-    transform: translateY(100%);
-    opacity: 0.85;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reservation__sheet {
-    animation: none;
-    background: var(--club-surface);
-    border: 1px solid var(--club-border);
-    box-shadow: var(--club-overlay-shadow);
-  }
+  /* 올라오며 늘어날 때 아래 끝이 화면에서 떨어지지 않게 (utils/jelly.js 의 riseSheet) */
+  transform-origin: 50% 100%;
 }
 
 .reservation__sheetHeader {
@@ -1079,12 +1067,7 @@
   touch-action: manipulation;
   transition:
     border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.1s ease;
-}
-
-.reservation__hourChip:active:not(:disabled) {
-  transform: scale(0.96);
+    background 0.15s ease;
 }
 
 @media (hover: hover) {
@@ -1282,15 +1265,11 @@ fieldset.reservation__field:disabled .reservation__hourChip {
   color: var(--text-primary);
   border: none;
   background: var(--club-accent);
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .reservation__btn--primary:hover:not(:disabled) {
   background: var(--club-accent-hover);
-}
-
-.reservation__btn--primary:active:not(:disabled) {
-  transform: scale(0.98);
 }
 
 .reservation__btn--primary:disabled {
@@ -2013,15 +1992,11 @@ html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn {
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  transition: background 0.15s ease, transform 0.12s ease;
+  transition: background 0.15s ease;
 }
 html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:hover,
 html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn:hover {
   background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
-}
-html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenBtn.reservation__rulesOpenBtn:active,
-html body .reservation__mapBtn.reservation__mapBtn.reservation__mapBtn:active {
-  transform: scale(0.96);
 }
 html body .reservation__rulesBar.reservation__rulesBar .reservation__rulesOpenIcon.reservation__rulesOpenIcon,
 html body .reservation__mapBtn .reservation__mapBtnIcon.reservation__mapBtnIcon {

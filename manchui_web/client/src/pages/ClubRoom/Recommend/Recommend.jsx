@@ -23,6 +23,7 @@ import {
   usePopularRecommendTagsQuery,
   useRecommendationsInfiniteQuery,
 } from "../../../queries/useClubQueries";
+import GumTabs from "../GumTabs";
 import RecommendationCard from "./RecommendationCard";
 import RecommendationCardSkeleton from "./RecommendationCardSkeleton";
 import { useListMotion } from "./useListMotion";
@@ -488,13 +489,13 @@ const Recommend = () => {
 
       {/* 많이 쓴 태그 · 정렬: 한 줄 */}
       <div className="recommend__filterRow">
-        <div
+        <GumTabs
           className="recommend__sortSeg"
           role="radiogroup"
           aria-label="정렬"
-          style={{ "--seg-i": sortIndex, "--seg-n": SORT_OPTIONS.length }}
+          active={sortIndex}
+          style={{ "--seg-n": SORT_OPTIONS.length }}
         >
-          <span className="recommend__sortSegThumb" aria-hidden />
           {SORT_OPTIONS.map((o) => (
             <button
               key={o.value}
@@ -507,7 +508,7 @@ const Recommend = () => {
               {o.label}
             </button>
           ))}
-        </div>
+        </GumTabs>
         {popularTags.length > 0 ? (
           <div className="recommend__tagRail" role="group" aria-label="많이 쓴 태그">
             {popularTags.map((tag) => {
@@ -526,7 +527,7 @@ const Recommend = () => {
             })}
           </div>
         ) : null}
-        <div className="recommend__viewToggle" role="radiogroup" aria-label="보기 방식">
+        <GumTabs className="recommend__viewToggle" role="radiogroup" aria-label="보기 방식" active={view === "list" ? 0 : 1}>
           <button
             type="button"
             role="radio"
@@ -549,7 +550,7 @@ const Recommend = () => {
           >
             <IoGridOutline aria-hidden />
           </button>
-        </div>
+        </GumTabs>
       </div>
 
       <button

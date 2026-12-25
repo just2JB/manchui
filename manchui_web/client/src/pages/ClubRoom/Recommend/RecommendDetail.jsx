@@ -27,6 +27,7 @@ import {
   isInstagramLink,
 } from "./linkThumbnailUrl";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
+import { popJelly } from "../../../utils/jelly";
 import {
   likePatchFromResponse,
   optimisticLikePatch,
@@ -293,7 +294,7 @@ const RecommendDetail = () => {
             <IoEllipsisVertical size={20} aria-hidden />
           </button>
           {manageMenuOpen ? (
-            <ul className="recommendDetail__moreMenu" role="menu" aria-label="글 관리">
+            <ul ref={popJelly} className="recommendDetail__moreMenu" role="menu" aria-label="글 관리">
               <li role="none">
                 <button
                   type="button"

@@ -289,13 +289,10 @@ body[data-club-theme="light"] .practiceManual__input {
   font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.12s ease;
+  transition: opacity 0.15s ease;
 }
 .practiceCreate__submit:hover:not(:disabled) {
   opacity: 0.9;
-}
-.practiceCreate__submit:active:not(:disabled) {
-  transform: scale(0.97);
 }
 .practiceCreate__submit:disabled {
   opacity: 0.4;

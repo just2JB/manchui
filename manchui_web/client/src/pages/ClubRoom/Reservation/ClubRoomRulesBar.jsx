@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoReaderOutline } from "react-icons/io5";
+import { popDialog } from "../../../utils/jelly";
 import { useClubRoomRules } from "./clubRoomRulesContent";
 import "./Reservation.css";
 
@@ -60,6 +61,7 @@ function ClubRoomRulesModalInner({ onClose }) {
       }}
     >
       <div
+        ref={popDialog}
         className="reservation__rulesDialog"
         role="dialog"
         aria-modal="true"

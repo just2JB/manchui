@@ -179,20 +179,19 @@
 }
 
 /* ---------- 탭 / 열 ---------- */
+/* 바깥 상자 없이 글자 버튼, 고른 탭만 바탕(GumTabs 의 표시) */
 .pollTabs {
+  --gum: var(--club-surface-2);
+  --gum-ground: var(--club-bg);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.04);
-  border: 1px solid var(--club-border);
 }
 
 .pollTabs__tab {
   min-height: 38px;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: none;
   color: var(--club-text-muted);
   font: inherit;
@@ -202,7 +201,6 @@
 }
 
 .pollTabs__tab--on {
-  background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
   color: var(--club-text);
 }
 
@@ -773,7 +771,7 @@
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.12s ease;
+  transition: opacity 0.15s ease;
 }
 
 .teamPolls__new svg {
@@ -788,10 +786,6 @@
 
 .teamPolls__new:hover {
   opacity: 0.9;
-}
-
-.teamPolls__new:active {
-  transform: scale(0.97);
 }
 
 .teamPolls__list {
@@ -1579,22 +1573,6 @@ button.teamPollCard__count[aria-expanded="true"] {
 .pollHero--nameOnly .pollHero__share {
   position: static;
   flex: none;
-}
-/* 탭: 바깥 상자 없이 글자 버튼, 고른 탭만 바탕 */
-.pollPage .pollTabs {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  gap: 4px;
-}
-.pollPage .pollTabs__tab {
-  border-radius: 999px;
-  color: var(--club-text-muted);
-}
-.pollPage .pollTabs__tab--on {
-  background: var(--club-surface-2);
-  color: var(--club-text);
 }
 .pollPage .pollWho {
   padding: 4px 2px 0;

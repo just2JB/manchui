@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import RoomSearch from "../../../components/RoomSearch/RoomSearch";
+import GumTabs from "../GumTabs";
 import { formatDateKey } from "../Team/teamCalendarUtils";
 import Reservation from "./Reservation";
 import "./Reservation.css";
@@ -19,7 +20,12 @@ const ReservationHome = () => {
       <header className="reservation__titleRow">
         <h1 className="reservation__title">예약</h1>
       </header>
-      <div className="reservation__views" role="group" aria-label="예약할 곳">
+      <GumTabs
+        className="reservation__views"
+        role="group"
+        aria-label="예약할 곳"
+        active={VIEWS.findIndex(({ key }) => key === view)}
+      >
         {VIEWS.map(({ key, label }) => (
           <button
             key={key}
@@ -31,7 +37,7 @@ const ReservationHome = () => {
             {label}
           </button>
         ))}
-      </div>
+      </GumTabs>
       {view === "rooms" ? (
         <RoomSearch todayKey={formatDateKey(new Date())} clubLink={(date) => `/club/reservation?date=${date}`} />
       ) : (

@@ -8,6 +8,7 @@ import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { DEVELOPER_CONTACT_MODAL_MESSAGE } from "../../../constants/developerContact";
 import { useAuth } from "../../../context/AuthContext";
 import MypageProfileCard from "./MypageProfileCard";
+import GumSwitch from "../GumSwitch";
 import { useInstallApp } from "../../../hooks/useInstallApp";
 
 function isKakaoLinkedUser(user) {
@@ -125,7 +126,7 @@ const Mypage = () => {
                 <span>다크 모드</span>
                 <span className="mypageHub__themeHint">{theme === "dark" ? "어두운 화면 사용 중" : "밝은 화면 사용 중"}</span>
               </span>
-              <span className="mypageHub__themeSwitch" data-checked={theme === "dark"} aria-hidden="true"><span /></span>
+              <GumSwitch on={theme === "dark"} />
             </button>
           </li>
         </ul>

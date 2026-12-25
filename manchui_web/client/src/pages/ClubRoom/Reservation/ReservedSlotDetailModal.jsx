@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { popDialog } from "../../../utils/jelly";
 import { formatReservationTimeRange } from "./reservationTimeFormat";
 import { getReservationBookerName } from "./reservationLookup";
 import "./Reservation.css";
@@ -51,6 +52,7 @@ export default function ReservedSlotDetailModal({ reservation, mine = false, onC
       }}
     >
       <div
+        ref={popDialog}
         className="reservation__detailDialog slotDetail"
         role="dialog"
         aria-modal="true"

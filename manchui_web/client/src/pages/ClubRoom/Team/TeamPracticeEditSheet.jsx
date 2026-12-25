@@ -3,6 +3,7 @@ import { IoCloseOutline, IoLocationOutline, IoTrashOutline } from "react-icons/i
 import { createPortal } from "react-dom";
 import apiClient from "../../../api/apiClient";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
+import { popDialog } from "../../../utils/jelly";
 import { getMemberDisplayName } from "./teamUtils";
 import TeamPracticeRooms from "./TeamPracticeRooms";
 import {
@@ -140,12 +141,14 @@ const TeamPracticeEditSheet = ({
       <button
         type="button"
         className="teamPracticeModal__backdrop"
+        data-jelly="none"
         aria-label="닫기"
         onClick={() => {
           if (!busy) onClose();
         }}
       />
       <div
+        ref={popDialog}
         className="teamPracticeModal teamPracticeEdit"
         style={{ "--team-accent": accentColor }}
         role="dialog"

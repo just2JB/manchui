@@ -1,0 +1,19 @@
+/* 켜고 끄는 스위치 그림 (GumSwitch.jsx) */
+.gumSwitch {
+  --gum: var(--club-text-muted);
+  --gum-ground: var(--club-surface-2);
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--gum-ground);
+}
+.gumSwitch[data-on] {
+  --gum: var(--club-on-action);
+  --gum-ground: var(--club-action);
+}
+.gumSwitch__knob {
+  top: 4px;
+  left: 4px;
+}

@@ -26,7 +26,6 @@
   border-radius: var(--club-radius, 8px);
   background: var(--club-surface, #18191c);
   box-shadow: var(--club-overlay-shadow, none);
-  animation: modalIn 0.22s ease-out;
 }
 
 .header {
@@ -110,23 +109,6 @@
 .cancelBtn:hover,
 .close:hover {
   background: var(--club-hover, #30353d);
-}
-
-@keyframes modalIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal {
-    animation: none;
-  }
 }
 
 @media screen and (max-width: 380px) {

@@ -9,6 +9,7 @@ import {
   fetchPoll,
   savePollResponse,
 } from "../../../api/pollApi";
+import GumTabs from "../GumTabs";
 import PollGrid from "./PollGrid";
 import {
   availabilityToSet,
@@ -552,7 +553,7 @@ const PollRespond = () => {
       </header>
 
       {leftPanel ? (
-        <div className="pollTabs" role="tablist" aria-label="보기 전환">
+        <GumTabs className="pollTabs" role="tablist" aria-label="보기 전환" active={tab === "mine" ? 0 : 1}>
           <button
             type="button"
             role="tab"
@@ -571,7 +572,7 @@ const PollRespond = () => {
           >
             모두의 시간 · {heatmap.total}
           </button>
-        </div>
+        </GumTabs>
       ) : null}
 
       <div className={`pollColumns pollColumns--${leftPanel ? tab : "group"}`}>

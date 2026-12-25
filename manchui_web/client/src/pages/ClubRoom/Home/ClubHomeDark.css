@@ -94,10 +94,9 @@ body[data-club-theme="light"] .dHome {
   width: 40px; height: 40px; margin-right: -8px; border-radius: 999px;
   background: transparent !important; color: var(--h-text) !important;
   font-size: 22px;
-  transition: background .15s, transform .15s;
+  transition: background .15s;
 }
 .dHome__bell:hover { background: var(--h-hover) !important; }
-.dHome__bell:active { transform: scale(.92); }
 /* 안 읽은 알림이 생기면 data-unread 로 빨간 점 (푸시 알림 붙일 때 사용) */
 .dHome__bell[data-unread]::after {
   content: ""; position: absolute; top: 9px; right: 10px;
@@ -219,11 +218,10 @@ body[data-club-theme="light"] .dHome {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   width: min(100%, 44px); height: 52px; border-radius: 8px;
   font-size: .9375rem; font-weight: 500;
-  transition: background .15s, color .15s, transform .15s;
+  transition: background .15s, color .15s;
 }
 .dCal__grid[data-expanded=true] .dCal__day { height: 44px; border-radius: 8px; }
 .dCal__day:hover:not([aria-pressed=true]) { background: var(--h-raised); }
-.dCal__day:active { transform: scale(.94); }
 .dCal__day[data-outside] { color: var(--h-off); }
 .dCal__day[aria-current=date] { color: var(--h-data); font-weight: 600; }
 .dCal__day[aria-pressed=true] { background: var(--h-invert-bg); color: var(--h-invert-text); font-weight: 600; }

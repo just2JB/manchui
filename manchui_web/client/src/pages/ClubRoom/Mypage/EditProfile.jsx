@@ -208,6 +208,7 @@ const EditProfile = () => {
             <label
               htmlFor={avatarInputId}
               className={`mypageHub__menuRow editProfile__avatarRow${avatarBusy ? " is-busy" : ""}`}
+              data-jelly="wide"
             >
               <span className="editProfile__label">프로필 사진</span>
               <span className="editProfile__value editProfile__value--action">

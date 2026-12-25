@@ -77,7 +77,7 @@ const SESSION_CHANNEL = "manchui.session";
 
 export function AuthProvider({ children }) {
   const [snapshot] = useState(readSnapshot);
-  const [user, setUser] = useState(snapshot);
+  const [user, setUserState] = useState(snapshot);
   /** 저장된 사용자가 있으면 바로 화면을 띄운다 (확인은 아래 verifySession 이 뒤에서) */
   const [sessionReady, setSessionReady] = useState(Boolean(snapshot));
 
@@ -85,13 +85,14 @@ export function AuthProvider({ children }) {
   const [unverified, setUnverified] = useState(false);
 
   const userId = userIdOf(user);
-  /** 지금 이 탭의 사용자 */
+  /** 지금 이 탭의 사용자 (그려진 화면 기준) */
   const userIdRef = useRef(userId);
+  useLayoutEffect(() => {
+    userIdRef.current = userId;
+  }, [userId]);
   /** 이 탭에서 마지막으로 로그인해 있던 사용자 (로그아웃해도 남긴다) */
   const lastUserIdRef = useRef(userId);
   const channelRef = useRef(null);
-  /** 서버에 닿지 않아 미룬 확인이 다른 탭의 알림에서 시작된 것인지 (다시 시도할 때도 알리지 않게) */
-  const quietRetryRef = useRef(false);
 
   useEffect(() => writeSnapshot(user), [user]);
 
@@ -107,8 +108,7 @@ export function AuthProvider({ children }) {
     if (switched) void queryClient.resetQueries();
   }, [userId]);
 
-  /** quiet: 다른 탭의 알림으로 다시 확인할 때. 그 결과는 다른 탭에 다시 알리지 않는다 (서로 로그아웃시키는 핑퐁 방지) */
-  const verifySession = useCallback(async ({ quiet = false } = {}) => {
+  const verifySession = useCallback(async () => {
     if (!serverUrl) {
       setSessionReady(true);
       return null;
@@ -123,11 +123,7 @@ export function AuthProvider({ children }) {
     const u = await fetchSessionUser();
     // undefined: 서버에 닿지 않음. 저장된 사용자를 그대로 두고 연결되면 다시 확인한다
     setUnverified(u === undefined);
-    quietRetryRef.current = u === undefined && quiet;
-    if (u !== undefined) {
-      if (quiet) userIdRef.current = userIdOf(u);
-      setUser(u);
-    }
+    if (u !== undefined) setUserState(u);
     setSessionReady(true);
     return u ?? null;
   }, []);
@@ -139,7 +135,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!unverified) return undefined;
     const retry = () => {
-      if (document.visibilityState === "visible") void verifySession({ quiet: quietRetryRef.current });
+      if (document.visibilityState === "visible") void verifySession();
     };
     window.addEventListener("online", retry);
     document.addEventListener("visibilitychange", retry);
@@ -151,20 +147,25 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     setAuthFailureHandler(() => {
-      setUser(null);
+      setUserState(null);
     });
-    // 다른 탭에서 계정을 바꿨으면 새 토큰은 그 사람 것이다. 화면의 사용자도 맞춘다.
-    // 바꾼 탭이 이미 알렸으니 이 탭은 다시 알리지 않는다 (userIdRef 를 먼저 맞춘다)
+    // 다른 탭에서 계정을 바꿨으면 새 토큰은 그 사람 것이다. 화면의 사용자도 맞춘다
     setSessionUserHandler((next) => {
-      const nextId = userIdOf(next);
-      if (!userIdRef.current || userIdRef.current === nextId) return;
-      userIdRef.current = nextId;
-      setUser(next);
+      setUserState((prev) => (prev && userIdOf(prev) !== userIdOf(next) ? next : prev));
     });
     return () => {
       setAuthFailureHandler(null);
       setSessionUserHandler(null);
     };
+  }, []);
+
+  /**
+   * 다른 탭에 알리는 것은 이 탭에서 직접 로그인 · 로그아웃 · 계정 삭제를 했을 때뿐이다.
+   * 확인 · refresh 로 저절로 알게 된 변화까지 알리면, 새 계정을 받지 못한 탭(쿠키가 막힌 환경)이
+   * 로그아웃을 알려 방금 로그인한 탭까지 로그아웃시킨다. 저절로 알게 된 변화는 다른 탭도 스스로 알게 된다.
+   */
+  const announce = useCallback((id) => {
+    channelRef.current?.postMessage(id);
   }, []);
 
   // 다른 탭에서 로그아웃하거나 계정을 바꾸면 이 탭도 바로 다시 확인한다
@@ -178,13 +179,11 @@ export function AuthProvider({ children }) {
       clearTabToken();
       // 로그아웃: 쿠키는 탭끼리 같으니 서버에 다시 묻지 않는다 (서버가 잠시 안 될 때도 로그아웃되게)
       if (event.data === null) {
-        userIdRef.current = null; // 다른 탭이 알린 로그아웃: 다시 알리지 않는다
         setUnverified(false);
-        setUser(null);
+        setUserState(null);
         return;
       }
-      // 새 계정을 이 탭에서 받지 못해도(쿠키가 막힌 환경) 그 탭까지 로그아웃시키지 않게 조용히 확인한다
-      void verifySession({ quiet: true });
+      void verifySession();
     };
     return () => {
       channelRef.current = null;
@@ -192,23 +191,31 @@ export function AuthProvider({ children }) {
     };
   }, [verifySession]);
 
-  useEffect(() => {
-    if (userIdRef.current === userId) return;
-    userIdRef.current = userId;
-    channelRef.current?.postMessage(userId);
-  }, [userId]);
+  /** 화면에서 쓰는 setUser: 다른 사람이 되면(로그인) 다른 탭에 알린다. 같은 사람의 정보 수정은 알리지 않는다 */
+  const setUser = useCallback(
+    (next) => {
+      if (typeof next !== "function") {
+        const nextId = userIdOf(next);
+        if (nextId !== userIdRef.current) announce(nextId);
+      }
+      setUserState(next);
+    },
+    [announce],
+  );
 
   /** 이 화면의 로그인 정보만 지운다 (계정 삭제처럼 서버가 이미 끝낸 경우) */
   const clearSession = useCallback(() => {
     clearAccessToken();
-    setUser(null);
-  }, []);
+    setUserState(null);
+    announce(null);
+  }, [announce]);
 
   /** 로그아웃: 서버의 세션까지 끝낸다 */
   const logout = useCallback(async () => {
     await logoutSession();
-    setUser(null);
-  }, []);
+    setUserState(null);
+    announce(null);
+  }, [announce]);
 
   const value = useMemo(
     () => ({
@@ -219,7 +226,7 @@ export function AuthProvider({ children }) {
       logout,
       clearSession,
     }),
-    [user, sessionReady, verifySession, logout, clearSession],
+    [user, setUser, sessionReady, verifySession, logout, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

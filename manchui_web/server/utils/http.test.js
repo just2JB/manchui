@@ -13,6 +13,7 @@ function fakeRes(req) {
 
 const INVALID = { message: "입력한 값을 확인해 주세요." };
 const CONFLICT = { message: "다른 곳에서 먼저 바뀌었어요. 새로 고친 뒤 다시 시도해 주세요." };
+const DUPLICATE = { message: "이미 같은 값으로 저장된 것이 있어요. 새로 고친 뒤 다시 확인해 주세요." };
 
 // DB 없이 진짜 mongoose 오류를 만든다
 const Thing = mongoose.model(
@@ -111,7 +112,7 @@ test("동시 저장 충돌 · 그새 지워진 문서 · 중복 키는 409", asy
   for (const error of conflicts) {
     const { code, body, warned, logged } = await answer(t, error);
     assert.equal(code, 409);
-    assert.deepEqual(body, CONFLICT);
+    assert.deepEqual(body, error.code === 11000 ? DUPLICATE : CONFLICT);
     assert.equal(logged, 0);
     assert.equal(warned.length, 1);
     assert.doesNotMatch(warned[0], /who@example\.com/);

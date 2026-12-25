@@ -11,13 +11,15 @@ class HttpError extends Error {
 
 const INVALID_INPUT = "입력한 값을 확인해 주세요.";
 const CONFLICT = "다른 곳에서 먼저 바뀌었어요. 새로 고친 뒤 다시 시도해 주세요.";
+/** 중복 키: 가입처럼 먼저 확인한 사이 같은 값이 저장된 경우 */
+const DUPLICATE = "이미 같은 값으로 저장된 것이 있어요. 새로 고친 뒤 다시 확인해 주세요.";
 
 const { CastError, DocumentNotFoundError, ValidationError, VersionError } = mongoose.Error;
 
 /**
  * 보낸 쪽이 고칠 수 있는 오류를 답으로 바꾼다. 서버 쪽 문제면 null.
  *   검증 · 형 변환 실패 → 400. 칸 이름은 서버 안쪽 이름이라 보내지 않는다
- *   동시 저장 충돌(버전이 다름 · 그새 지워짐 · 중복 키 11000) → 409
+ *   동시 저장 충돌(버전이 다름 · 그새 지워짐) · 중복 키(11000) → 409
  */
 function errorReply(error) {
   if (error instanceof HttpError) {
@@ -26,9 +28,10 @@ function errorReply(error) {
   if (error instanceof ValidationError || error instanceof CastError) {
     return { status: 400, body: { message: INVALID_INPUT } };
   }
-  if (error instanceof VersionError || error instanceof DocumentNotFoundError || error?.code === 11000) {
+  if (error instanceof VersionError || error instanceof DocumentNotFoundError) {
     return { status: 409, body: { message: CONFLICT } };
   }
+  if (error?.code === 11000) return { status: 409, body: { message: DUPLICATE } };
   return null;
 }
 

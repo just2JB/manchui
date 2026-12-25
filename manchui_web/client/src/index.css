@@ -8,7 +8,8 @@
 }
 
 /* 떡처럼 눌린 버튼(utils/jelly.js)은 납작해진다: 가장자리를 눌러도 버튼 밖을 누른 것이 되지 않게 누르는 자리를 넓힌다 */
-[data-held]::after {
+[data-held="after"]::after,
+[data-held="before"]::before {
   content: "";
   position: absolute;
   inset: -16px;

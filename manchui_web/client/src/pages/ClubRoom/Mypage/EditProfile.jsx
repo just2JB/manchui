@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import "./Mypage.css";
 import "./EditProfile.css";
 import MypageProfileCard from "./MypageProfileCard";
+import { cardTurn } from "./cardTurn";
 import FormationAccountRow from "./FormationAccountRow";
 import { MdOutlineKeyboardArrowRight } from "react-icons/md";
 import apiClient from "../../../api/apiClient";
@@ -168,7 +169,7 @@ const EditProfile = () => {
       <button
         type="button"
         className="mypageSaved__back"
-        onClick={() => nav("/club/mypage")}
+        onClick={() => nav("/club/mypage", cardTurn())}
       >
         ← 마이페이지
       </button>
@@ -208,6 +209,7 @@ const EditProfile = () => {
             <label
               htmlFor={avatarInputId}
               className={`mypageHub__menuRow editProfile__avatarRow${avatarBusy ? " is-busy" : ""}`}
+              data-jelly="wide"
             >
               <span className="editProfile__label">프로필 사진</span>
               <span className="editProfile__value editProfile__value--action">

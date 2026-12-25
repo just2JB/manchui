@@ -156,31 +156,21 @@
   margin-top: 10px;
   min-width: 0;
 }
-/* 정렬: 고른 칸 뒤로 알약이 미끄러져 간다 */
-.recommend__sortSeg {
-  position: relative;
+/* 정렬 · 보기 방식: 고른 칸의 표시는 GumTabs */
+.recommend__sortSeg,
+.recommend__viewToggle {
+  --gum: var(--club-surface-2, #2c2c2c);
+  --gum-ground: var(--club-surface, var(--box-1));
   flex: none;
-  display: grid;
-  grid-template-columns: repeat(var(--seg-n, 3), minmax(0, 1fr));
   padding: 3px;
   border-radius: 999px;
-  background: var(--club-surface, var(--box-1));
+  background: var(--gum-ground);
 }
-.recommend__sortSegThumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / var(--seg-n, 3));
-  border-radius: 999px;
-  background: var(--club-surface-2, rgba(255, 255, 255, 0.12));
-  box-shadow: inset 0 0 0 1px rgba(var(--club-ink-rgb, 255, 255, 255), 0.14);
-  transform: translateX(calc(100% * var(--seg-i, 0)));
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+.recommend__sortSeg {
+  display: grid;
+  grid-template-columns: repeat(var(--seg-n, 3), minmax(0, 1fr));
 }
 .recommend__sortSegBtn {
-  position: relative;
-  z-index: 1;
   height: 30px;
   padding: 0 12px;
   border: 0;
@@ -192,9 +182,6 @@
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-}
-.recommend__sortSegBtn {
-  transition: color 0.2s ease;
 }
 .recommend__sortSegBtn--on {
   color: var(--club-text, var(--text-primary));
@@ -288,12 +275,12 @@
 }
 
 .recommend__empty {
-  padding: 28px 16px;
+  padding: 40px 16px;
   text-align: center;
   color: var(--text-more);
   font-size: 0.95rem;
-  border: 1px dashed rgba(var(--club-ink-rgb, 255, 255, 255), 0.12);
   border-radius: var(--club-radius);
+  background: var(--club-surface);
 }
 
 .recommend__moreFailed {
@@ -1158,7 +1145,6 @@ button.recCard__hashtag--clickable {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .recommend__sortSegThumb,
   .recommend__list {
     transition: none;
   }
@@ -1169,12 +1155,8 @@ button.recCard__hashtag--clickable {
 
 /* —— 보기 방식 전환 (목록 · 그리드) —— */
 .recommend__viewToggle {
-  flex: none;
   display: inline-flex;
   margin-left: auto;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--club-surface, var(--box-1));
 }
 .recommend__viewBtn {
   display: grid;
@@ -1187,10 +1169,8 @@ button.recCard__hashtag--clickable {
   color: var(--club-text-muted, var(--text-more));
   font-size: 1.05rem;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
 }
 .recommend__viewBtn--on {
-  background: var(--club-surface-2, rgba(255, 255, 255, 0.12));
   color: var(--club-text, var(--text-primary));
 }
 /* 보기를 바꾸면 목록이 제자리에서 새로 나타난다 */

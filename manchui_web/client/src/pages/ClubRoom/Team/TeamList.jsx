@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { IoAdd, IoPeopleOutline, IoPlay } from "react-icons/io5";
+import { IoAdd, IoPlay } from "react-icons/io5";
 import { useAuth } from "../../../context/AuthContext";
 import {
   isClubInitialLoading,
@@ -8,6 +8,7 @@ import {
   usePrefetchTeam,
 } from "../../../queries/useClubQueries";
 import TeamListCard from "./TeamListCard";
+import TeamListEmpty from "./TeamListEmpty";
 import TeamListSkeleton from "./TeamListSkeleton";
 import TeamLoadError from "./TeamLoadError";
 import { isTeamLeader } from "./teamUtils";
@@ -23,7 +24,8 @@ const TeamList = () => {
   const teams = teamsQuery.data?.teams ?? [];
   const activeTeamIds = teamsQuery.data?.activeTeamIds ?? [];
   const loading = isClubInitialLoading(teamsQuery);
-
+  const empty = !loading && !teamsQuery.isLoadingError && teams.length === 0;
+  const create = () => nav("/club/team/new");
 
   return (
     <div className="teamPage teamPage--list">
@@ -31,16 +33,18 @@ const TeamList = () => {
         <div className="teamPage__headerText">
           <h1 className="teamPage__title">팀</h1>
         </div>
-        <button
-          type="button"
-          className="teamPage__headerAction"
-          onClick={() => nav("/club/team/new")}
-          disabled={loading}
-          aria-busy={loading || undefined}
-        >
-          <IoAdd aria-hidden />
-          만들기
-        </button>
+        {empty ? null : (
+          <button
+            type="button"
+            className="teamPage__headerAction"
+            onClick={create}
+            disabled={loading}
+            aria-busy={loading || undefined}
+          >
+            <IoAdd aria-hidden />
+            만들기
+          </button>
+        )}
       </header>
 
       {loading ? (
@@ -51,25 +55,8 @@ const TeamList = () => {
           onRetry={() => void teamsQuery.refetch()}
           retrying={teamsQuery.isFetching}
         />
-      ) : teams.length === 0 ? (
-        <div className="teamPage__empty">
-          <span className="teamPage__emptyIconWrap" aria-hidden>
-            <IoPeopleOutline className="teamPage__emptyIcon" />
-          </span>
-          <p className="teamPage__emptyTitle">아직 가입한 팀이 없어요</p>
-          <p className="teamPage__emptyDesc">
-            팀을 만들면 멤버와 함께
-            <br />
-            연습 일정을 쉽게 맞출 수 있어요.
-          </p>
-          <button
-            type="button"
-            className="teamPage__emptyBtn"
-            onClick={() => nav("/club/team/new")}
-          >
-            <IoAdd aria-hidden />팀 만들기
-          </button>
-        </div>
+      ) : empty ? (
+        <TeamListEmpty onCreate={create} />
       ) : (
         <>
           <div className="teamPage__list teamPage__list--tiles">

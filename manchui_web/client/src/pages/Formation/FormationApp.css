@@ -546,7 +546,7 @@
   font-size: 1rem;
 }
 
-/* ───────── 스플래시 (처음 들어올 때 한 번) : 편집기 여는 중 화면과 같은 작은 무대 ───────── */
+/* ───────── 스플래시 (처음 들어올 때 한 번) ───────── */
 .fmSplash {
   position: fixed;
   inset: 0;
@@ -573,7 +573,7 @@
   stroke: rgba(var(--club-ink-rgb), 0.1);
   stroke-width: 0.4;
 }
-/* 두 줄 → 물음표: 끌어다 놓듯 살짝 지나쳤다가 칸에 딱 (편집기 여는 중과 같은 움직임) */
+/* 두 줄 → 물음표: 끌어다 놓듯 살짝 지나쳤다가 칸에 딱 */
 .fmSplash__dot {
   fill: var(--club-text);
   transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px));
@@ -807,7 +807,7 @@
   font-weight: 800;
   text-anchor: middle;
 }
-/* 프리셋: 줄 → V → 원 (편집기 여는 중과 같은 움직임) */
+/* 프리셋: 줄 → V → 원 */
 .fmDemo__shape {
   transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px));
   animation: fmDemoShape 4.2s cubic-bezier(0.5, 1.4, 0.4, 1) infinite;

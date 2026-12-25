@@ -89,6 +89,8 @@ export function useCalendarMonthSlide(viewMonth, setViewMonth) {
   }, [viewMonth]);
 
   const onSwipeStart = useCallback((clientX, clientY) => {
+    // 손가락으로 넘기면 click 이 오지 않는다: 남겨 두면 다음에 누른 날짜를 삼킨다
+    swipeConsumedRef.current = false;
     swipeRef.current = { x: clientX, y: clientY };
   }, []);
 

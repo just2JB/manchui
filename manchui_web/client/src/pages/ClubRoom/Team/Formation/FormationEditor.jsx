@@ -5,9 +5,8 @@ import { setFormationShareKey } from "../../../../api/apiClient";
 import { useAuth } from "../../../../context/AuthContext";
 import { lazyPart } from "../../../../layouts/lazyPage";
 import { choreoQuery, peekSummary } from "../../../../queries/choreoQueries";
-import FormationLoading from "./editor/FormationLoading";
-import OpeningView from "./editor/OpeningView";
 import { loadEditor } from "./editor/loadEditor";
+import OpeningCover from "./editor/opening/OpeningCover";
 import { forgetRecentPlay } from "./list/recentPlays";
 import "./Formation.css";
 
@@ -49,13 +48,14 @@ const Opening = ({ teamId, choreoId, shareKey }) => {
   // 지워졌거나 볼 수 없게 된 대형. 갖고 있던 것을 먼저 보여 줬어도 여기서 막는다
   const lost = !belongs || [403, 404].includes(error?.response?.status);
   const opened = lost ? null : data;
+  const [drawn, setDrawn] = useState(false);
   const edit = new URLSearchParams(location.search).get("mode") === "edit" && opened?.canEdit !== false;
 
   useEffect(() => {
     if (lost) forgetRecentPlay(userId, choreoId);
   }, [lost, userId, choreoId]);
 
-  // 편집기는 그릴 것이 많다: 누르자마자 가벼운 화면으로 넘어가고, 편집기는 이어서 그린다
+  // 편집기는 그릴 것이 많다: 누르자마자 가벼운 화면으로 넘어가고, 편집기는 그 아래에서 이어서 그린다
   const ready = useDeferredValue(Boolean(opened), false);
 
   if (lost || (error && !opened)) {
@@ -73,18 +73,28 @@ const Opening = ({ teamId, choreoId, shareKey }) => {
       </div>
     );
   }
-  if (!opened && !listed) return <FormationLoading edit={edit} />;
-
-  const opening = <OpeningView listed={listed} choreography={opened?.choreography} edit={edit} onBack={goBack} />;
   return (
-    <Suspense fallback={opening}>
-      {ready && opened ? (
-        <Editor teamId={teamId} choreoId={choreoId} shareKey={shareKey} opened={opened} backTo={backTo} />
-      ) : (
-        opening
-      )}
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        {ready && opened ? (
+          <>
+            <Editor teamId={teamId} choreoId={choreoId} shareKey={shareKey} opened={opened} backTo={backTo} />
+            <Drawn onChange={setDrawn} />
+          </>
+        ) : null}
+      </Suspense>
+      <OpeningCover listed={listed} choreography={opened?.choreography} edit={edit} drawn={drawn} onBack={goBack} />
+    </>
   );
+};
+
+/** 곁의 편집기가 화면에 있는지 알린다 (편집기 코드를 받는 동안에는 아직 없다) */
+const Drawn = ({ onChange }) => {
+  useEffect(() => {
+    onChange(true);
+    return () => onChange(false);
+  }, [onChange]);
+  return null;
 };
 
 export default FormationEditor;

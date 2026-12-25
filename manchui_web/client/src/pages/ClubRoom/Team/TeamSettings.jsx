@@ -6,7 +6,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import apiClient from "../../../api/apiClient";
 import { useAuth } from "../../../context/AuthContext";
 import ClubPageSkeleton from "../ClubPageSkeleton";
+import GumTabs from "../GumTabs";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
+import { popJelly } from "../../../utils/jelly";
 import { clubKeys } from "../../../queries/clubQueryKeys";
 import {
   useInvalidateClubTeams,
@@ -447,7 +449,7 @@ const TeamSettings = () => {
                       {isBusy ? "…" : <IoEllipsisHorizontal aria-hidden />}
                     </button>
                     {isOpen ? (
-                      <div className="tMem__menu" role="menu">
+                      <div ref={popJelly} className="tMem__menu" role="menu">
                         {canManageCoLeader ? (
                           <button
                             type="button"
@@ -487,7 +489,12 @@ const TeamSettings = () => {
           <h2 id="team-settings-formation" className="tEd__blockTitle">
             대형 편집
           </h2>
-          <div className="tSeg" role="radiogroup" aria-label="대형 편집 권한">
+          <GumTabs
+            className="tSeg"
+            role="radiogroup"
+            aria-label="대형 편집 권한"
+            active={FORMATION_POLICIES.findIndex((option) => option.value === formationPolicy)}
+          >
             {FORMATION_POLICIES.map((option) => {
               const active = formationPolicy === option.value;
               return (
@@ -504,7 +511,7 @@ const TeamSettings = () => {
                 </button>
               );
             })}
-          </div>
+          </GumTabs>
         </section>
       ) : null}
 

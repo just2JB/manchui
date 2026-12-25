@@ -561,10 +561,6 @@
 
 .mypageHub__themeLabel { display: flex; flex-direction: column; gap: 5px; text-align: left; }
 .mypageHub__themeHint { color: var(--club-text-muted); font-size: .76rem; font-weight: 400; }
-.mypageHub__themeSwitch { display: inline-flex; align-items: center; flex-shrink: 0; width: 44px; height: 26px; padding: 3px; border: 1px solid var(--club-border); border-radius: 999px; background: var(--club-surface-2); }
-.mypageHub__themeSwitch > span { width: 18px; height: 18px; border-radius: 50%; background: var(--club-text-muted); }
-.mypageHub__themeSwitch[data-checked="true"] { background: var(--club-action); border-color: var(--club-action); }
-.mypageHub__themeSwitch[data-checked="true"] > span { transform: translateX(18px); background: var(--club-on-action); }
 
 .mypageHub.mypageOverview {
   max-width: 1080px;

@@ -24,6 +24,7 @@ import {
 } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
 import UserAvatar from "../../../components/UserAvatar/UserAvatar";
+import GumTabs from "../GumTabs";
 import TeamFormationTab from "./Formation/TeamFormationTab";
 import "./Team.css";
 
@@ -170,7 +171,12 @@ const TeamDetail = () => {
             <span className="teamHead__dot" aria-hidden="true" />
             {team.name}
           </h1>
-          <div className="teamTabs" role="tablist" aria-label="팀 메뉴">
+          <GumTabs
+            className="teamTabs"
+            role="tablist"
+            aria-label="팀 메뉴"
+            active={TEAM_TABS.findIndex((tab) => tab.key === activeTab)}
+          >
             {TEAM_TABS.map((tab) => (
               <button
                 key={tab.key}
@@ -185,7 +191,7 @@ const TeamDetail = () => {
                 {tab.label}
               </button>
             ))}
-          </div>
+          </GumTabs>
           <div className="teamHead__actions">
             {isMember ? (
               <button

@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef, useId } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef, useId } from "react";
 import { IoCloseOutline } from "react-icons/io5";
 import { createPortal } from "react-dom";
+import { popDialog } from "../utils/jelly";
 import styles from "./ManchuiModal.module.css";
 const ModalContext = createContext();
 
@@ -31,6 +32,10 @@ export const ModalProvider = ({ children }) => {
     resolveModal?.(result); // Promise 종료 (true 또는 false 반환)
     setState({ isOpen: false, message: "", resolve: null });
   }, [resolveModal]);
+
+  useLayoutEffect(() => {
+    if (state.isOpen) popDialog(dialogRef.current);
+  }, [state.isOpen]);
 
   const isConfirm = state.type === "confirm";
   useEffect(() => {

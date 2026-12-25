@@ -182,11 +182,7 @@
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
-}
-
-.mypageEdit__btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .mypageEdit__btn--primary {

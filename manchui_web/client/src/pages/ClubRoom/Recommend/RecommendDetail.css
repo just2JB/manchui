@@ -101,6 +101,7 @@
   border: 1px solid rgba(var(--club-ink-rgb, 255, 255, 255), 0.1);
   background: var(--box-1);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  transform-origin: 100% 0;
 }
 
 .recommendDetail__moreItem {

@@ -4,7 +4,7 @@ import { isReducedMotion } from "../../utils/jelly";
 
 /**
  * squeeze: 멈출 때 찌그러지는 길이(px, 탭의 그림을 자르지 않을 만큼), wallsOf: 표시가 넘어가지 못하는 양 끝.
- * side 의 표시는 세워 둔 것이라 두께가 줄의 폭이다
+ * side 의 표시는 세워 둔 것이라 두께가 줄의 폭이다. row 는 GumTabs 의 버튼들
  */
 const KINDS = {
   bar: {
@@ -19,6 +19,14 @@ const KINDS = {
     squeeze: 6,
     spotOf: (tab) => ({ start: tab.offsetTop, end: tab.offsetTop + tab.offsetHeight }),
     thickOf: (tab) => tab.offsetWidth,
+  },
+  row: {
+    item: ":scope > button",
+    squeeze: 6,
+    spotOf: (tab) => ({ start: tab.offsetLeft, end: tab.offsetLeft + tab.offsetWidth }),
+    thickOf: (tab) => tab.offsetHeight,
+    topOf: (tab) => tab.offsetTop,
+    wallsOf: (box) => ({ start: 1, end: box.offsetWidth - 1 }),
   },
 };
 
@@ -57,7 +65,7 @@ export function useNavMark(boxRef, markRef, activeIndex, hidden, kind) {
     const box = boxRef.current;
     const mark = markRef.current;
     if (!box || !mark) return undefined;
-    const { item, squeeze, spotOf, thickOf, wallsOf } = KINDS[kind];
+    const { item, squeeze, spotOf, thickOf, topOf, wallsOf } = KINDS[kind];
     if (gumRef.current?.root !== mark) {
       gumRef.current = createGum(mark);
       lastRef.current = null;
@@ -69,6 +77,7 @@ export function useNavMark(boxRef, markRef, activeIndex, hidden, kind) {
       mark.style.opacity = tab ? "1" : "0";
       const thick = tab ? thickOf(tab) : 0;
       if (!thick) return; // 고른 탭이 없거나, 이 화면 크기에서는 감춘 막대다
+      if (topOf) mark.style.top = `${topOf(tab)}px`;
       if (animate) gum.move(spotOf(tab), shapeOf(tab, thick), squeeze, wallsOf?.(box));
       else gum.place(spotOf(tab), shapeOf(tab, thick));
     };

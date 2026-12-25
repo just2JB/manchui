@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { IoCloseOutline, IoMapOutline } from "react-icons/io5";
 import ClubRoomLocationModal from "../../components/ClubRoomMapEmbed/ClubRoomLocationModal";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { riseSheet } from "../../utils/jelly";
 import { useAdminToast } from "./useAdminToast";
 import "../ClubRoom/Reservation/Reservation.css";
 import { formatReservationTimeRange } from "../ClubRoom/Reservation/reservationTimeFormat";
@@ -750,6 +751,7 @@ const AdminReservation = () => {
                 onClick={() => setSheetOpen(false)}
               />
               <form
+                ref={riseSheet}
                 className="reservation__sheet"
                 role="dialog"
                 aria-modal="true"

@@ -64,6 +64,7 @@ export default function MypageProfileCard({ user, isKakaoLinked, onOpen, avatarI
           <label
             htmlFor={avatarInputId}
             className={`profileCard__avatarEdit${avatarBusy ? " is-busy" : ""}`}
+            data-jelly="icon"
             aria-label="프로필 사진 바꾸기"
             onPointerMove={(e) => e.stopPropagation()}
           >

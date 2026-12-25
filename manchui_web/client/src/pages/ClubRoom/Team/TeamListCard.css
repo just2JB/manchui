@@ -112,6 +112,35 @@
   line-height: 1.15;
 }
 
+/* 팀이 없을 때 (TeamListEmpty): 팀 색이 없는 카드에 빈 자리들. 자리의 기준은 맨 앞자리 가운데 */
+.teamTile.teamTile--empty {
+  height: 200px;
+  background: #17181b;
+}
+.teamTile__spots {
+  position: absolute;
+  z-index: -1;
+  right: 88px;
+  bottom: 46px;
+}
+.teamTile__spot {
+  position: absolute;
+  top: -27px;
+  left: -27px;
+  width: 54px;
+  height: 54px;
+  border: 1.2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+}
+.teamTile__spot--front {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: #fff;
+  color: #0c0c0c;
+  font-size: 1.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .teamTile,
   .teamTile[data-active] {

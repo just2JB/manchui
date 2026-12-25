@@ -537,6 +537,7 @@ const TeamPracticeAvailabilityGrid = ({
                               ? "teamPracticeGrid__cell--inspect"
                               : "",
                           )}
+                          data-jelly="none"
                           style={{ "--avail-intensity": intensity }}
                           onClick={() => handleCellClick(dateKey, hour)}
                           onContextMenu={(event) =>

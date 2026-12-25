@@ -3,6 +3,7 @@ import { IoCopyOutline, IoImageOutline, IoOpenOutline } from "react-icons/io5";
 import { Link } from "react-router-dom";
 import { studioPhotoSrc } from "../../api/studioApi";
 import { perPerson } from "../../utils/roomRate";
+import { SHOES_LABEL } from "./roomLabels";
 import { timeLabel } from "./roomTime";
 import "./RoomSearch.css";
 
@@ -12,8 +13,6 @@ const STATUS_LABEL = {
   unknown: "확인 못 함",
   unlinked: "연결 안 됨",
 };
-
-const SHOES_LABEL = { yes: "실내화 있음", no: "실내화 없음" };
 
 const won = (value) => `${value.toLocaleString("ko-KR")}원`;
 

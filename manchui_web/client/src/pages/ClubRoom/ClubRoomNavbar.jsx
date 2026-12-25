@@ -108,6 +108,7 @@ const ClubRoomNavbar = () => {
               type="button"
               className={itemClass("ClubRoomBottomNav__item", item)}
               onClick={() => goTab(index)}
+              data-jelly="none"
               onPointerDown={(e) => holdJelly(e, e.currentTarget, "tab", e.currentTarget.firstElementChild)}
               onPointerEnter={() => warmTab(item.path)}
               onTouchStart={() => warmTab(item.path)}

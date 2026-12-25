@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { IoChevronBack, IoChevronForward } from "react-icons/io5";
+import { popJelly } from "../../../utils/jelly";
 
 const MONTH_LABELS = [
   "1월",
@@ -115,6 +116,7 @@ export default function ReservationMonthNav({
 
         {picker === "year" ? (
           <div
+            ref={popJelly}
             className="reservation__monthPicker reservation__monthPicker--year"
             role="listbox"
             aria-label="연도 선택"
@@ -136,6 +138,7 @@ export default function ReservationMonthNav({
 
         {picker === "month" ? (
           <div
+            ref={popJelly}
             className="reservation__monthPicker reservation__monthPicker--month"
             role="listbox"
             aria-label="월 선택"

@@ -16,6 +16,7 @@ export const clubKeys = {
   openPolls: (userId) => [...clubKeys.all, "openPolls", userId],
   reservationsAll: () => [...clubKeys.all, "reservations", "all"],
   reservationsMine: (userId) => [...clubKeys.all, "reservations", "mine", userId],
+  nearbyStudios: () => [...clubKeys.all, "nearbyStudios"],
   recommendations: (sort, q) => [
     ...clubKeys.all,
     "recommendations",

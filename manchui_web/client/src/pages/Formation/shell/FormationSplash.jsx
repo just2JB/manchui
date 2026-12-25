@@ -5,7 +5,7 @@ const SEEN_KEY = "fmSplashSeen";
 const SHOW_MS = 1800;
 const FADE_MS = 350;
 
-/* 편집기 여는 중 화면과 같은 작은 무대: 두 줄로 서 있다가 바로 물음표 대형으로. viewBox 100 × 64 */
+/* 작은 무대: 두 줄로 서 있다가 바로 물음표 대형으로. viewBox 100 × 64 */
 const FROM = [
   [18, 22], [34, 22], [50, 22], [66, 22], [82, 22],
   [26, 42], [42, 42], [58, 42], [74, 42],
@@ -29,7 +29,7 @@ function alreadySeen() {
 const opensChoreo = () => /^\/formation\/(me|team\/[^/]+)\/[^/]+/.test(window.location.pathname);
 
 /**
- * 처음 들어올 때 한 번 (브라우저 탭마다). 편집기 여는 중 화면처럼 칸 위에서 사람들이 탁탁 자리를 잡다가
+ * 처음 들어올 때 한 번 (브라우저 탭마다). 칸 위에서 사람들이 탁탁 자리를 잡다가
  * 바로 물음표 대형으로 모이고 → 이름. 뒤에서는 화면이 미리 그려진다. 누르면 바로 닫힘.
  */
 const FormationSplash = () => {

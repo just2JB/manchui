@@ -1240,7 +1240,7 @@
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
-  color: color-mix(in srgb, #fff 85%, var(--team-accent));
+  color: color-mix(in srgb, var(--text-primary) 85%, var(--team-accent));
   font-variant-numeric: tabular-nums;
 }
 .teamUpcoming__nextPlace {
@@ -1280,7 +1280,7 @@
 }
 .teamUpcoming__rowTime {
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, #fff 80%, var(--team-accent));
+  color: color-mix(in srgb, var(--text-primary) 80%, var(--team-accent));
 }
 .teamUpcoming__rowPlace {
   text-align: right;
@@ -1295,8 +1295,7 @@
   cursor: pointer;
   transition:
     border-color 0.2s ease,
-    background-color 0.2s ease,
-    transform 0.15s ease;
+    background-color 0.2s ease;
 }
 .teamUpcoming__next.teamUpcoming__item--clickable:hover {
   border-color: color-mix(in srgb, var(--team-accent) 55%, transparent);
@@ -1304,9 +1303,6 @@
 }
 .teamUpcoming__row.teamUpcoming__item--clickable:hover {
   background: rgba(var(--club-ink-rgb, 255, 255, 255), 0.07);
-}
-.teamUpcoming__item--clickable:active {
-  transform: scale(0.99);
 }
 
 /* 더 있는 연습 펼치기 */

@@ -1,7 +1,11 @@
 import axios from "axios";
 import { apiClient, serverUrl } from "./apiClient";
 
-/** 연습실(지점 · 방)과 빈 방 찾기. findRooms 말고는 임원진 전용 */
+/** 연습실(지점 · 방)과 빈 방 찾기. fetchNearbyStudios · findRooms 말고는 임원진 전용 */
+
+/** 부원이 보는 연습실 목록: 켜 둔 방의 이용 정보만 */
+export const fetchNearbyStudios = () => apiClient.get("/api/studio/rooms").then((res) => res.data.studios);
+
 /** → { studios, presets(한 번에 넣을 수 있는 예시 이름) } */
 export const fetchStudios = () => apiClient.get("/api/studio").then((res) => res.data);
 

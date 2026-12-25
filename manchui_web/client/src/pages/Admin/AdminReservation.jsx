@@ -30,27 +30,14 @@ import {
 import {
   useReservationNow,
 } from "../ClubRoom/Reservation/useReservationLiveSync";
+import {
+  formatDateKey,
+  isConsecutiveHours,
+  isPastDateKey as dateKeyIsPast,
+  startOfDay,
+  startOfMonth,
+} from "../ClubRoom/Reservation/reservationDates";
 
-
-function isConsecutiveHours(hours) {
-  if (hours.length <= 1) return true;
-  const s = [...hours].sort((a, b) => a - b);
-  for (let i = 1; i < s.length; i++) {
-    if (s[i] !== s[i - 1] + 1) return false;
-  }
-  return true;
-}
-
-function formatDateKey(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function startOfMonth(d) {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
 
 function memberLabel(r) {
   const u = r.userId;
@@ -267,11 +254,7 @@ const AdminReservation = () => {
   );
 
   const todayKey = formatDateKey(now);
-  const todayStart = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  ).getTime();
+  const todayStart = startOfDay(now);
 
   const reservedOnSelected = useMemo(() => {
     if (!selectedDateKey) return new Set();
@@ -287,15 +270,7 @@ const AdminReservation = () => {
 
   const canCreateReservation = true;
 
-  const isPastDateKey = useCallback(
-    (dateKey) => {
-      const [y, m, d] = dateKey.split("-").map(Number);
-      if (!y || !m || !d) return false;
-      const t = new Date(y, m - 1, d).getTime();
-      return t < todayStart;
-    },
-    [todayStart],
-  );
+  const isPastDateKey = useCallback((dateKey) => dateKeyIsPast(dateKey, todayKey), [todayKey]);
 
   const selectedDateIsPast = selectedDateKey
     ? isPastDateKey(selectedDateKey)

@@ -48,28 +48,10 @@ import {
   emptyReservationsMine,
 } from "../../../queries/useClubQueries";
 
+import { formatDateKey, isConsecutiveHours, startOfDay, startOfMonth } from "./reservationDates";
+
 const TEAM_NAME_MAX = 20;
 const HEADCOUNT_MAX = 99;
-
-function isConsecutiveHours(hours) {
-  if (hours.length <= 1) return true;
-  const s = [...hours].sort((a, b) => a - b);
-  for (let i = 1; i < s.length; i++) {
-    if (s[i] !== s[i - 1] + 1) return false;
-  }
-  return true;
-}
-
-function formatDateKey(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function startOfMonth(d) {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
 
 /** flag 가 0.25초 넘게 이어질 때만 true */
 function useSlowFlag(flag, ms = 250) {
@@ -157,11 +139,7 @@ const Reservation = () => {
   );
 
   const todayKey = formatDateKey(now);
-  const todayStart = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  ).getTime();
+  const todayStart = startOfDay(now);
 
   /** 화면을 켜 둔 채 날짜가 바뀌면 지난 날에 머물지 않고 오늘로 옮긴다 */
   useEffect(() => {

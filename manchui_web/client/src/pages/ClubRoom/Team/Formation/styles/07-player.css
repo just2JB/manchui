@@ -183,6 +183,12 @@
   background: var(--club-text);
   color: var(--club-bg);
 }
+/* 아래에 설정을 펼친 타일 */
+.fmPTile--open .fmPTile__icon {
+  box-shadow:
+    0 0 0 2px var(--club-bg),
+    0 0 0 3.5px var(--club-text);
+}
 .fmPTile__label,
 .fmPTile__value {
   max-width: 100%;

@@ -8,7 +8,7 @@ import { apiClient, isLoggedOutError, serverUrl, setFormationSession } from "./a
  * 다음에 바로 화면을 띄우려고 계정 이름만 기기에 적어 둔다.
  *
  * 로그인 · 연동 화면에 다녀오는 길은 앱과 같다: 떠나기 전에 비밀값(verifier)을 만들어 이 탭에 두고
- * 서버에는 지문(challenge)만 보낸다. 돌아올 때 받는 표는 비밀값이 있어야 쓸 수 있다 (서버 utils/appReturn.js).
+ * 서버에는 지문(challenge)만 보낸다. 돌아올 때 받는 표는 비밀값이 있어야 쓸 수 있다 (서버 utils/formation/appReturn.js).
  */
 const ACCOUNT_KEY = "yeogi.account.v1";
 const PENDING_KEY = "yeogi.pendingReturn.v1";
@@ -153,9 +153,9 @@ export async function goLink(from = HOME) {
 export async function finishReturn({ ticket, linkTicket, error }) {
   const { verifier, from = HOME } = JSON.parse(sessionStorage.getItem(PENDING_KEY) || "{}");
   sessionStorage.removeItem(PENDING_KEY);
+  // 이 탭에서 떠난 적이 없다: 이미 쓴 주소를 다시 열었거나 남이 보낸 주소다. 주소에 적힌 말(error)은 보여 주지 않는다
+  if (!verifier) return { to: from, ...(account ? {} : { error: "로그인을 마치지 못했어요. 다시 해 주세요." }) };
   if (error) return { to: from, error };
-  // 이미 쓴 주소를 다시 열었다
-  if (!verifier) return { to: from };
   try {
     if (ticket) startSession((await post("/exchange", { ticket, verifier })).data);
     else if (linkTicket) {

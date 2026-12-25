@@ -5,8 +5,9 @@
  * Instagram 등은 로그인·봇 차단으로 자주 실패할 수 있음.
  */
 
-const dns = require("dns").promises;
+const dns = require("dns");
 const net = require("net");
+const { Agent, fetch } = require("undici");
 
 const MAX_REDIRECTS = 3;
 
@@ -48,7 +49,7 @@ function hostnameOf(u) {
   return u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
 }
 
-/** 형식만 보는 빠른 검사 (썸네일 주소처럼 서버가 직접 받지 않는 값에 사용) */
+/** 형식만 보는 검사. 이름이 어디를 가리키는지는 연결할 때 publicLookup 이 본다 */
 function isPublicHttpUrl(urlString) {
   try {
     const u = new URL(urlString);
@@ -64,25 +65,28 @@ function isPublicHttpUrl(urlString) {
   }
 }
 
-/** 서버가 실제로 요청을 보내기 전: DNS 로 풀린 주소까지 모두 공인 주소인지 확인 */
-async function resolvesToPublicHost(urlString) {
-  if (!isPublicHttpUrl(urlString)) return false;
-  const h = hostnameOf(new URL(urlString));
-  if (net.isIP(h)) return !isPrivateIp(h);
-  try {
-    const addrs = await dns.lookup(h, { all: true, verbatim: true });
-    return addrs.length > 0 && addrs.every((a) => !isPrivateIp(a.address));
-  } catch {
-    return false;
-  }
+/**
+ * 이름을 풀어 나온 주소가 모두 공인 주소일 때만 연결한다.
+ * 미리 확인하고 나서 연결하면, 연결할 때 이름을 다시 풀어 그 사이에 내부 주소로 바꿔 둘 수 있다 (DNS 리바인딩).
+ */
+function publicLookup(hostname, options, done) {
+  dns.lookup(hostname, { ...options, all: true }, (error, found) => {
+    if (error) return done(error);
+    if (found.length === 0 || found.some(({ address }) => isPrivateIp(address))) {
+      return done(new Error("공인 주소가 아닙니다."));
+    }
+    return options.all ? done(null, found) : done(null, found[0].address, found[0].family);
+  });
 }
+
+const publicOnly = new Agent({ connect: { lookup: publicLookup } });
 
 /** 리디렉션을 직접 따라가며 매번 주소를 다시 검사한다 */
 async function fetchPublic(urlString, init) {
   let current = urlString;
   for (let i = 0; i <= MAX_REDIRECTS; i += 1) {
-    if (!(await resolvesToPublicHost(current))) return null;
-    const res = await fetch(current, { ...init, redirect: "manual" });
+    if (!isPublicHttpUrl(current)) return null;
+    const res = await fetch(current, { ...init, redirect: "manual", dispatcher: publicOnly });
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
       if (!location) return null;

@@ -1,3 +1,5 @@
+import { lazy } from "react";
+
 /** 마지막으로 저절로 새로 고친 때 (ms). 이 탭에만 남는다 */
 export const RELOADED_AT_KEY = "manchui.pageReloadedAt";
 /** 이 안에 또 실패하면 새로 받아도 안 되는 것이라, 되풀이하지 않고 오류 화면을 보여 준다 */
@@ -39,3 +41,6 @@ export const lazyPage = (load) => async () => {
     throw new PageLoadError(cause, navigator.onLine !== false && !hasUnsavedWork());
   }
 };
+
+/** 화면 안에서 나눠 받는 부품 (React.lazy). 못 받으면 페이지와 같게 다룬다 */
+export const lazyPart = (load) => lazy(async () => ({ default: (await lazyPage(load)()).Component }));

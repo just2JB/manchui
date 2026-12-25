@@ -375,34 +375,6 @@
   border-color: var(--club-text-muted);
 }
 
-/* 무대 설정: 관객 방향 */
-.fmStageFacing {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-.fmStageFacing__label {
-  grid-column: 1 / -1;
-  color: var(--club-text-muted);
-  font-size: 0.75rem;
-}
-.fmStageFacing__option {
-  padding: 8px;
-  border: 1px solid var(--club-surface-2);
-  border-radius: var(--club-radius-sm);
-  background: transparent;
-  color: var(--club-text-muted);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-.fmStageFacing__option--on {
-  border-color: var(--club-text);
-  background: var(--club-surface-2);
-  color: var(--club-text);
-}
-
 /* 여러 명 골랐을 때: 간격 좁히기 · 넓히기 (무대 위 가운데) */
 
 /* 대형 + 메뉴: 같은 크기 세 칸 (지금 대형 복제 · 마지막 대형 복제 · 프리셋) */

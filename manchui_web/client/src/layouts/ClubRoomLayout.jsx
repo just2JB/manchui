@@ -5,6 +5,7 @@ import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
 import "../pages/ClubRoom/clubLookNext.css";
 import { ClubThemeContext, useClubTheme } from "../hooks/useClubTheme";
+import { useJellyButtons } from "../hooks/useJellyButtons";
 import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTopOnRoute";
 import Loading from "../components/Loading/Loading";
 import PreparingPage from "./PreparingPage";
@@ -50,6 +51,7 @@ function isWideBodyPath(pathname) {
 
 const ClubRoomLayout = () => {
   const { theme, toggleTheme } = useClubTheme();
+  useJellyButtons();
   const location = useLocation();
   const {
     joinConfigLoading,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { IoChevronForward, IoMusicalNotesOutline, IoPlay } from "react-icons/io5";
 import ClubHomeEmpty from "./ClubHomeEmpty";
-import { readRecentPlays } from "../Team/Formation/recentPlays";
+import { readRecentPlays } from "../Team/Formation/list/recentPlays";
 import { toVisibleTeamColor } from "../Team/teamColorPresets";
 
 function playedAgo(at, now) {

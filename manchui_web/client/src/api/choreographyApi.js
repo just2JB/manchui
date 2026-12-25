@@ -35,6 +35,12 @@ export async function fetchPersonalChoreographies() {
   return data; // { choreographies }
 }
 
+/** 내가 속한 팀 모두의 대형 */
+export async function fetchMyTeamChoreographies() {
+  const { data } = await apiClient.get("/api/choreography/my-teams");
+  return data; // { teams, choreographies }
+}
+
 export async function createPersonalChoreography(payload) {
   const { data } = await apiClient.post("/api/choreography/personal", payload);
   return data.choreography;

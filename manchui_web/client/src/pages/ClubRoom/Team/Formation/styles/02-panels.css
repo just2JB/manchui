@@ -78,6 +78,14 @@
   font-size: 1rem;
   font-weight: 600;
 }
+.fmSheet__count {
+  color: var(--club-text-muted);
+  font-weight: 500;
+}
+/* 폰에서 늘 가장 높게: 찾기로 목록이 줄어도 입력칸 자리가 그대로다 (max-height 가 높이를 정한다) */
+.fmSheet--tall .fmSheet__panel {
+  height: 100%;
+}
 .fmSheet__body {
   overflow-y: auto;
 }
@@ -121,16 +129,6 @@
   padding: 14px;
   border-bottom: 1px solid var(--club-surface-2);
 }
-.fmPanel__title {
-  margin: 0 0 10px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.fmPanel__count {
-  margin-left: 4px;
-  color: var(--club-text-muted);
-  font-weight: 500;
-}
 .fmPanel__empty,
 .fmPanel__hint {
   margin: 0 0 8px;
@@ -149,8 +147,9 @@
   grid-template-columns: 28px 22px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
-  padding: 3px 4px;
-  border-radius: var(--club-radius-sm);
+  min-height: 44px;
+  padding: 0 2px 0 4px;
+  border-radius: 10px;
 }
 .fmPanel__row--selected {
   background: var(--club-active-bg);
@@ -208,8 +207,11 @@
   font-size: 0.6875rem;
 }
 .fmPanel__remove {
-  display: inline-flex;
-  padding: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -225,7 +227,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 4px 0 6px 36px;
+  padding: 4px 8px 10px 36px;
 }
 
 .fmPanel__add {
@@ -277,12 +279,14 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px;
+  height: 44px;
   border: 1px dashed var(--club-border);
-  border-radius: var(--club-radius-sm);
+  border-radius: 12px;
   background: transparent;
   color: var(--club-text);
   font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
 }
 .fmChip:disabled,
@@ -290,17 +294,4 @@
 .fmPanel__linkBtn:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.fmPanel__danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  color: var(--club-danger);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
 }

@@ -99,11 +99,6 @@ body[data-club-theme] .reservation__btn--primary {
 body[data-club-theme] .reservation__btn--primary:hover:not(:disabled) {
   background: var(--club-action-hover);
 }
-/* PC 사이드바 선택 표시: 페이지 색(--club-accent)과 무관하게 항상 같은 색 (ClubRoomNavbar.css --side-*) */
-body[data-club-theme] .ClubRoomSideNav__item--active {
-  background: var(--side-active-bg);
-  color: var(--side-active-text);
-}
 body[data-club-theme] .ClubRoomSideNav__logo { color: #fff; }
 body[data-club-theme="light"] .ClubRoomSideNav__logo { color: #000; }
 body[data-club-theme] .clubScheduleEditor__dateWeeklyBtn--loaded { color: var(--club-text); }

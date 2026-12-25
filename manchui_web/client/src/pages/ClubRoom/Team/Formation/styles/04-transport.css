@@ -240,6 +240,71 @@
   accent-color: var(--club-accent);
 }
 
+/* 소리 싱크: 가운데가 0 이라 가운데에서부터 채우고 눈금을 하나 둔다. --at: 지금 값의 자리 (0~1) */
+.fmSync__head {
+  min-height: 24px;
+}
+.fmSync__now {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.fmSync__now .fmIconBtn {
+  width: 24px;
+  height: 24px;
+  /* 이보다 작으면 일반 화면(1배)에서 화살촉이 깨져 보인다 */
+  font-size: 1rem;
+}
+.fmSync__slider {
+  --thumb: 16px;
+  --to: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
+  --rest: rgba(var(--club-ink-rgb), 0.2);
+  --line: linear-gradient(
+    to right,
+    var(--rest) min(50%, var(--to)),
+    var(--club-text) min(50%, var(--to)) max(50%, var(--to)),
+    var(--rest) max(50%, var(--to))
+  );
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: linear-gradient(rgba(var(--club-ink-rgb), 0.4) 0 0) center / 2px 14px no-repeat;
+  cursor: pointer;
+}
+.fmSync__slider:focus-visible {
+  outline: 2px solid var(--club-text);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.fmSync__slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.fmSync__slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.fmSync__slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--club-text);
+}
+.fmSync__slider::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-text);
+}
+
 .fmLoopPoints {
   display: flex;
   align-items: center;

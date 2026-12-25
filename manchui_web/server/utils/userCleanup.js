@@ -6,7 +6,8 @@ const Reservation = require("../models/Reservation");
 const SongRecommendation = require("../models/SongRecommendation");
 const { planTeamAfterRemoval, applyTeamPlan } = require("./teamHandover");
 const { deleteTeamCompletely, ghostMemberIds, dropFromUpcomingPractices } = require("./teamCleanup");
-const { deleteUserChoreographies, deleteUserAssets } = require("./teamAssets");
+const { deleteUserAssets } = require("./teamAssets");
+const { deleteUserChoreographies } = require("./formation/remove");
 const { isPastReservationEnd } = require("./reservationRetention");
 const FormationAccount = require("../models/FormationAccount");
 

@@ -1,0 +1,45 @@
+/* 떡처럼 늘어나는 표시 (Gum.jsx). 두께와 모서리는 utils/gum.js 가 넣는다 */
+.gum {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: var(--thick);
+  pointer-events: none;
+}
+.gum span,
+.gum svg {
+  position: absolute;
+  top: 0;
+  height: var(--thick);
+}
+.gum__whole,
+.gum__cap {
+  width: calc(var(--corner) * 2);
+}
+.gum__whole {
+  left: calc(var(--corner) * -1);
+}
+.gum__cap {
+  left: 0;
+  border-radius: var(--corner);
+  background: var(--gum);
+}
+/* 원래 길이 160 (utils/gum.js 의 BODY) 을 늘이고 줄여 쓴다 */
+.gum__body,
+.gum__bite {
+  left: calc(var(--corner) - 80px);
+  width: 160px;
+}
+.gum__body {
+  background: var(--gum);
+}
+.gum .gum__bite {
+  height: calc(var(--thick) * 0.6);
+  fill: var(--gum-ground);
+}
+.gum__bite[data-part="top"] {
+  top: calc(var(--thick) * -0.1);
+}
+.gum__bite[data-part="bottom"] {
+  top: calc(var(--thick) * 0.5);
+}

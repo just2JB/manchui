@@ -1,7 +1,4 @@
 const Asset = require("../models/Asset");
-const Choreography = require("../models/Choreography");
-const ChoreographyBackup = require("../models/ChoreographyBackup");
-const FormationComment = require("../models/FormationComment");
 const storage = require("../services/storage");
 
 /** 올리다 만 기록으로 보는 시간. 올리는 주소는 5분만 유효해서 하루면 넉넉하다 */
@@ -66,37 +63,7 @@ async function sweepUnusedAssets(now = Date.now()) {
 
 /** 팀을 지울 때 팀 음원 */
 const deleteTeamAssets = (teamId) => deleteAssets({ teamId });
-/** 대형을 지울 때 그 대형에만 붙은 음원 */
-const deleteChoreographyAudio = (choreoId) => deleteAssets({ choreographyId: choreoId });
 /** 계정을 지울 때 본인 파일 */
 const deleteUserAssets = (userId) => deleteAssets({ scope: "user", uploadedBy: userId });
 
-/** 대형과 딸린 것(백업 · 메모 · 음원) 모두 지우기 */
-async function removeChoreography(id) {
-  await Choreography.deleteOne({ _id: id });
-  await ChoreographyBackup.deleteMany({ choreographyId: id });
-  await FormationComment.deleteMany({ choreographyId: id });
-  await deleteChoreographyAudio(id);
-}
-
-async function removeChoreographiesWhere(filter) {
-  const list = await Choreography.find(filter).select("_id").lean();
-  for (const doc of list) await removeChoreography(doc._id);
-  return list.length;
-}
-
-/** 팀을 지울 때 팀 대형 */
-const deleteTeamChoreographies = (teamId) => removeChoreographiesWhere({ teamId });
-/** 계정을 지울 때 개인 대형 (팀 대형은 팀 것이라 남김) */
-const deleteUserChoreographies = (userId) => removeChoreographiesWhere({ ownerId: userId });
-
-module.exports = {
-  deleteAssets,
-  sweepUnusedAssets,
-  deleteTeamAssets,
-  deleteChoreographyAudio,
-  deleteUserAssets,
-  removeChoreography,
-  deleteTeamChoreographies,
-  deleteUserChoreographies,
-};
+module.exports = { deleteAssets, sweepUnusedAssets, deleteTeamAssets, deleteUserAssets };

@@ -1,3 +1,4 @@
+import { endSignInTrip, isBackFromSignIn, startSignInTrip } from "../utils/signInTrip";
 import {
   apiClient,
   beginLogout,
@@ -129,28 +130,6 @@ function clearKakaoLoginTicket() {
   );
 }
 
-function readKakaoCallbackAccessTokenFromHash() {
-  if (typeof window === "undefined") return null;
-  if (!isKakaoAuthCallbackPath(window.location.pathname)) return null;
-
-  const rawHash = window.location.hash.startsWith("#")
-    ? window.location.hash.slice(1)
-    : window.location.hash;
-  if (!rawHash) return null;
-
-  return new URLSearchParams(rawHash).get("accessToken");
-}
-
-function clearKakaoCallbackAccessTokenFromHash() {
-  if (typeof window === "undefined") return;
-  if (!window.location.hash) return;
-  window.history.replaceState(
-    null,
-    "",
-    `${window.location.pathname}${window.location.search}`,
-  );
-}
-
 async function exchangeKakaoLoginTicket(kakaoTicket) {
   if (!kakaoExchangePromise) {
     kakaoExchangePromise = apiClient
@@ -170,19 +149,11 @@ async function exchangeKakaoLoginTicket(kakaoTicket) {
 }
 
 export async function completeKakaoCallbackAuth() {
-  const kakaoTicket = readKakaoLoginTicket();
+  const kakaoTicket = isBackFromSignIn() ? readKakaoLoginTicket() : null;
   if (kakaoTicket) {
-    return applyLogin(await exchangeKakaoLoginTicket(kakaoTicket));
-  }
-
-  const accessTokenFromHash = readKakaoCallbackAccessTokenFromHash();
-  if (accessTokenFromHash) {
-    setAccessToken(accessTokenFromHash);
-    clearKakaoCallbackAccessTokenFromHash();
-    const { data } = await apiClient.post("/api/auth/verify-token", {});
-    const token = data.accessToken || data.token;
-    if (token) setAccessToken(token);
-    return data;
+    const data = await exchangeKakaoLoginTicket(kakaoTicket);
+    endSignInTrip();
+    return applyLogin(data);
   }
 
   if (getAccessToken()) {
@@ -204,9 +175,10 @@ export async function completeKakaoSignup({ signupToken, nickname, Identificatio
   return applyLogin(data);
 }
 
-export function getKakaoLoginUrl(fromPath = "/club", remember = true) {
+export function goKakaoLogin(fromPath = "/club", remember = true) {
   const params = new URLSearchParams({ from: fromPath, remember: remember ? "1" : "0" });
-  return `${serverUrl}/api/auth/kakao?${params}`;
+  startSignInTrip();
+  window.location.assign(`${serverUrl}/api/auth/kakao?${params}`);
 }
 
 export async function startKakaoLink(fromPath = "/club/mypage/profile") {
@@ -216,6 +188,7 @@ export async function startKakaoLink(fromPath = "/club/mypage/profile") {
   // 주소창으로 서버를 거쳐 카카오로 간다 (서버가 이 브라우저에 확인용 쿠키를 둔다)
   const target = data?.startPath ? `${serverUrl}${data.startPath}` : data?.authorizeUrl;
   if (target) {
+    startSignInTrip();
     window.location.assign(target);
   }
   return data;

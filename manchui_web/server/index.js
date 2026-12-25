@@ -43,13 +43,14 @@ const avatarRouter = require("./routes/avatar");
 const choreographyRouter = require("./routes/choreography");
 const studioRouter = require("./routes/studio");
 const formationAuthRouter = require("./routes/formationAuth");
+const lastError = require("./middleware/lastError");
 
 const checkCors = cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.has(origin)) {
       callback(null, true);
     } else {
-      callback(new Error("Not allowed by CORS"));
+      callback(Object.assign(new Error("Not allowed by CORS"), { status: 403 }));
     }
   },
   credentials: true,
@@ -94,6 +95,8 @@ app.get("/", (req, res) => {
   res.send("만취 웹사이트의 백엔드 서버 입니다.");
 });
 
+app.use(lastError);
+
 const DB_CONNECT_TRIES = 5;
 const DB_RETRY_MS = 5000;
 
@@ -119,6 +122,7 @@ function startServer() {
     logMailStartupStatus();
     require("./utils/jwtSecrets").logJwtSecretStatus();
   });
+  require("./utils/hourlyCleanup").startHourlyCleanup();
 }
 
 // DB 에 연결된 뒤에 요청을 받는다. 끝내 안 되면 종료해 호스팅이 다시 켜게 한다

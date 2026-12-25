@@ -1,4 +1,5 @@
 import axios from "axios";
+import { startSignInTrip } from "../utils/signInTrip";
 import { apiClient, serverUrl } from "./apiClient";
 
 /** 만취 웹에서 하는 대형 계정과의 1:1 연동. 대형 계정의 로그인은 formationSession.js */
@@ -20,6 +21,7 @@ export async function fetchFormationAccount() {
 /** 마이페이지에서 연동 시작: 주소창으로 서버를 거쳐 고른 회사로 간다 */
 export async function startFormationLink(provider) {
   const { data } = await apiClient.post("/api/formation-auth/link/web/start", { provider });
+  startSignInTrip();
   window.location.assign(`${serverUrl}${data.startPath}`);
 }
 

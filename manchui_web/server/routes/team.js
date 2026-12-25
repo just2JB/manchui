@@ -361,12 +361,20 @@ router.delete("/admin/:teamId", requireExecutive, async (req, res) => {
   }
 });
 
+/** 한 사람이 곡장인 팀 수. 팀마다 대형 · 음원을 둘 자리가 새로 생겨서 끝이 있어야 한다 */
+const MAX_LED_TEAMS = 30;
+
 router.post("/create", requireAuth, async (req, res) => {
   try {
     const { name, comment, teamColor } = req.body;
     const user = await User.findById(req.userId);
     if (!user) {
       return res.status(404).json({ message: "유저를 찾을 수 없습니다." });
+    }
+    if ((await Team.countDocuments({ leaderId: String(user._id) })) >= MAX_LED_TEAMS) {
+      return res.status(400).json({
+        message: `한 사람이 곡장인 팀은 ${MAX_LED_TEAMS}개까지 만들 수 있습니다. 끝난 팀을 삭제한 뒤 다시 시도해 주세요.`,
+      });
     }
     const team = new Team({
       name: String(name ?? "").slice(0, 60),

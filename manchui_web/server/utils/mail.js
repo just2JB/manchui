@@ -104,32 +104,24 @@ function formatMailError(error) {
   return parts.join(" | ");
 }
 
+/* 아래 두 오류의 message 는 가입하려는 사람에게 보인다. 고칠 방법과 메일 회사가 알려 준 내용은 서버 기록에만 남긴다 */
+
 function buildMailNotConfiguredError() {
-  const message = isProduction()
-    ? "메일 발송 설정이 없습니다. 배포 환경에 RESEND_API_KEY 또는 SMTP 설정을 추가해 주세요."
-    : "메일 발송 설정이 없습니다. SMTP 또는 RESEND_API_KEY를 .env에 설정해 주세요.";
-  const error = new Error(message);
+  console.error("[mail] 메일 발송 설정이 없습니다. 배포 환경에 RESEND_API_KEY 또는 SMTP 설정을 추가해 주세요.");
+  const error = new Error("지금은 인증번호를 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.");
   error.code = "MAIL_NOT_CONFIGURED";
   return error;
 }
 
-function buildMailDeliveryError(error, provider) {
-  const resendDetail = error?.message || "";
-  let message = "인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.";
-
-  if (provider === "resend") {
-    if (/domain is not verified/i.test(resendDetail)) {
-      message =
-        "Resend 발신 도메인이 인증되지 않았습니다. Gmail 주소는 사용할 수 없습니다. Resend에서 maaaaaaanchui.com 도메인을 인증한 뒤 RESEND_FROM=noreply@maaaaaaaanchui.com 으로 설정해 주세요.";
-    } else if (resendDetail) {
-      message = `메일 발송 오류: ${resendDetail}`;
-    }
+function buildMailDeliveryError(cause) {
+  if (/domain is not verified/i.test(cause?.message || "")) {
+    console.error(
+      "[mail] Resend 발신 도메인이 인증되지 않았습니다 (Gmail 주소는 쓸 수 없습니다). Resend에서 도메인을 인증한 뒤 RESEND_FROM 을 그 도메인의 주소로 설정해 주세요.",
+    );
   }
-
-  const deliveryError = new Error(message);
-  deliveryError.code = "MAIL_DELIVERY_FAILED";
-  deliveryError.cause = error;
-  return deliveryError;
+  const error = new Error("인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.", { cause });
+  error.code = "MAIL_DELIVERY_FAILED";
+  return error;
 }
 
 async function sendViaResend({ to, subject, text, html, logoAttachment }) {
@@ -224,7 +216,7 @@ async function sendSignupVerificationEmail(email, code, expiresMinutes = 10) {
       `[mail] verification failed via ${provider}:`,
       formatMailError(error),
     );
-    throw buildMailDeliveryError(error, provider);
+    throw buildMailDeliveryError(error);
   }
 }
 

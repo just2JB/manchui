@@ -48,6 +48,10 @@
   transform-origin: center top;
   animation: fmMotionPop 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* 목록의 카드 메뉴는 누른 자리에서 튀어나온다 (utils/jelly.js) */
+.fmMenu--jelly {
+  animation: none;
+}
 /* 무대 위에 뜨는 알약들 */
 .fmMarkBar,
 .fmFocusName {

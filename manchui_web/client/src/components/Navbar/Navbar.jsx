@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import FormationMark from "../../pages/Formation/FormationMark";
+import FormationMark from "../../pages/Formation/shell/FormationMark";
 import {
   isSameLinkDestination,
   scrollWindowTopAfterNav,

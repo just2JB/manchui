@@ -1,7 +1,19 @@
 /* 대형 여는 중 */
-/* 대형 불러오는 중: 작은 무대에서 대형이 바뀌는 모습 (편집기 = 칸 위에서 탁탁 자리 잡기, 재생 = 부드럽게 흐르며 재생 바) */
+/* 목록에 보이던 무대를 먼저 그리는 동안, 편집기에서 무대 둘레에 놓일 것들의 자리만 잡아 둔다 */
+.fmOpening__hold {
+  visibility: hidden;
+}
+
+/* 주소로 바로 열어 보여 줄 그림이 없을 때: 작은 무대에서 대형이 바뀌는 모습 (편집기 = 칸 위에서 탁탁 자리 잡기, 재생 = 부드럽게 흐르며 재생 바).
+ * 금방 열리면 깜빡이지 않게 잠깐 기다렸다가 나온다 */
 .fmLoad {
   gap: 14px;
+}
+.fmLoad > * {
+  animation: fmLoadIn 0.2s ease-out 0.3s backwards;
+}
+@keyframes fmLoadIn {
+  from { opacity: 0; }
 }
 .fmLoad__stage {
   width: min(240px, 64vw);

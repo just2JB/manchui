@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { deleteAvatar, uploadAvatar } from "../../../api/avatarApi";
 import { clubKeys } from "../../../queries/clubQueryKeys";
 import AvatarCropper from "../../../components/UserAvatar/AvatarCropper";
+import { readTripMessage } from "../../../utils/signInTrip";
 
 const EditProfile = () => {
   const { user, setUser, clearSession, verifySession } = useAuth();
@@ -85,10 +86,14 @@ const EditProfile = () => {
   const canLinkKakao =
     user && !user.kakaoId && user.authProvider !== "kakao";
 
+  // 카카오에 다녀온 결과
+  const [linkError] = useState(() => {
+    const error = searchParams.get("kakaoLinkError");
+    return error && readTripMessage(error, "카카오 연동에 실패했습니다. 다시 시도해 주세요.");
+  });
   useEffect(() => {
     const linkResult = searchParams.get("kakaoLink");
-    const linkError = searchParams.get("kakaoLinkError");
-    if (!linkResult && !linkError) return;
+    if (!linkResult && !searchParams.get("kakaoLinkError")) return;
 
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("kakaoLink");
@@ -114,7 +119,7 @@ const EditProfile = () => {
     };
 
     void run();
-  }, [searchParams, setSearchParams, verifySession, manchuiModal]);
+  }, [searchParams, setSearchParams, linkError, verifySession, manchuiModal]);
 
   const handleKakaoLink = async () => {
     if (kakaoLinkLoading || !canLinkKakao) return;

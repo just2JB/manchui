@@ -4,7 +4,9 @@ const router = express.Router();
 const Reservation = require("../models/Reservation");
 const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken } = require("../utils/tokens");
+const requireAuth = require("../middleware/requireAuth");
 const requireExecutive = require("../middleware/requireExecutive");
+const { bookingLimiter } = require("../middleware/rateLimits");
 const {
   assertCanCreateGeneralReservation,
   buildAdminLimitsPayload,
@@ -85,15 +87,7 @@ function parseHeadcount(headcount) {
  */
 async function createReservationHandler(req, res, bookingType) {
   try {
-    const userId =
-      bookingType === "admin"
-        ? req.adminUserId
-          ? String(req.adminUserId)
-          : null
-        : getUserIdFromReq(req);
-    if (!userId) {
-      return res.status(401).json({ message: "로그인이 필요합니다." });
-    }
+    const userId = String(bookingType === "admin" ? req.adminUserId : req.userId);
 
     const { date, teamName, time, headcount } = req.body || {};
 
@@ -183,7 +177,7 @@ function toPublicReservation(doc) {
 }
 
 /** 일반 예약 (로그인 필요) */
-router.post("/make", async (req, res) => {
+router.post("/make", requireAuth, bookingLimiter, async (req, res) => {
   await createReservationHandler(req, res, "general");
 });
 

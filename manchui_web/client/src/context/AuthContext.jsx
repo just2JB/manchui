@@ -13,6 +13,7 @@ import { getKeepLogin, hasPendingLogout } from "../api/keepLogin";
 import { setAuthFailureHandler, setSessionUserHandler, serverUrl } from "../api/apiClient";
 import {
   clearAccessToken,
+  clearTabToken,
   decodeJwtPayload,
   getAccessToken,
   keepTokenInMemory,
@@ -162,8 +163,8 @@ export function AuthProvider({ children }) {
     channelRef.current = channel;
     channel.onmessage = (event) => {
       if (!userIdRef.current || event.data === userIdRef.current) return;
-      // 이 탭 메모리에 남은 앞사람 토큰을 버린다 (localStorage 토큰은 그 탭이 이미 바꿔 두었다)
-      if (keepTokenInMemory) clearAccessToken();
+      // 이 탭에만 남은 앞사람 토큰(메모리 · sessionStorage)을 버린다 (localStorage 토큰은 그 탭이 이미 바꿔 두었다)
+      clearTabToken();
       // 로그아웃: 쿠키는 탭끼리 같으니 서버에 다시 묻지 않는다 (서버가 잠시 안 될 때도 로그아웃되게)
       if (event.data === null) {
         setUnverified(false);

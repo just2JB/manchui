@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   IoAlbumsOutline,
@@ -14,6 +14,7 @@ import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { useAuth } from "../../context/AuthContext";
 import { useAdminPracticeSummary } from "./adminPractices";
+import { useDialogFocus } from "./useDialogFocus";
 import { ADMIN_NAV_GROUPS, adminTabs, currentAdminItem } from "./adminNav";
 import "./AdminNavbar.css";
 
@@ -52,14 +53,8 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
       </b>
     ) : null;
 
-  useEffect(() => {
-    if (!sheetOpen) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") setSheetOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen]);
+  const sheetRef = useRef(null);
+  useDialogFocus(sheetRef, { open: sheetOpen, onEscape: () => setSheetOpen(false) });
 
   const handleLogout = async () => {
     setSheetOpen(false);
@@ -190,7 +185,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
       </nav>
 
       {sheetOpen ? (
-        <div className="adminSheet" role="dialog" aria-modal="true" aria-label="전체 메뉴">
+        <div className="adminSheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="전체 메뉴">
           <button type="button" className="adminSheet__backdrop" aria-label="닫기" tabIndex={-1} onClick={() => setSheetOpen(false)} />
           <div className="adminSheet__panel">
             <div className="adminSheet__head">

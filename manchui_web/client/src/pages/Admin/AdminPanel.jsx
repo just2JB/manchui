@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { IoChevronDown, IoChevronUp, IoClose } from "react-icons/io5";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useDialogFocus } from "./useDialogFocus";
 import "./AdminPanel.css";
 
 const isTyping = (el) => el && (el.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName));
@@ -10,7 +12,11 @@ const isTyping = (el) => el && (el.isContentEditable || ["INPUT", "SELECT", "TEX
  * 폰: 아래에서 올라오는 시트
  */
 export default function AdminPanel({ title, sub, onClose, onPrev, onNext, footer, children }) {
+  const rootRef = useRef(null);
   const boxRef = useRef(null);
+  // 폰은 배경을 덮는 시트라 Tab 을 안에 가두고, PC 는 목록을 같이 쓰므로 가두지 않는다 (AdminPanel.css 900px)
+  const wide = useMediaQuery("(min-width: 900px)");
+  useDialogFocus(rootRef, { modal: !wide, onEscape: onClose });
 
   // 넓은 화면에서 목록이 오른쪽 칸만큼 비켜 서게 (AdminPanel.css)
   useLayoutEffect(() => {
@@ -20,9 +26,9 @@ export default function AdminPanel({ title, sub, onClose, onPrev, onNext, footer
     };
   }, []);
 
+  // Esc 는 useDialogFocus 가 받는다 (위에 다른 시트가 있으면 그쪽만 닫히게)
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape") onClose();
       if (isTyping(event.target) || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "ArrowUp" && onPrev) {
         event.preventDefault();
@@ -35,7 +41,7 @@ export default function AdminPanel({ title, sub, onClose, onPrev, onNext, footer
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onPrev, onNext]);
+  }, [onPrev, onNext]);
 
   // 다른 건으로 바뀌면 맨 위부터
   useEffect(() => {
@@ -43,7 +49,7 @@ export default function AdminPanel({ title, sub, onClose, onPrev, onNext, footer
   }, [title, sub]);
 
   return (
-    <div className="aPanel" role="dialog" aria-label={title}>
+    <div className="aPanel" ref={rootRef} role="dialog" aria-modal={wide ? undefined : "true"} aria-label={title}>
       <button type="button" className="aPanel__backdrop" aria-label="닫기" tabIndex={-1} onClick={onClose} />
       <section className="aPanel__box" ref={boxRef}>
         <header className="aPanel__head">
@@ -61,7 +67,8 @@ export default function AdminPanel({ title, sub, onClose, onPrev, onNext, footer
               </button>
             </div>
           ) : null}
-          <button type="button" className="aPanel__close" onClick={onClose} aria-label="닫기" title="닫기 (Esc)">
+          {/* 열면 포커스는 닫기로 (첫 칸인 '이전'에 두면 Enter 에 다른 건이 열린다) */}
+          <button type="button" className="aPanel__close" onClick={onClose} aria-label="닫기" title="닫기 (Esc)" data-autofocus>
             <IoClose aria-hidden />
           </button>
         </header>

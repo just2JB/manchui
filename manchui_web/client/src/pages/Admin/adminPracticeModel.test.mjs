@@ -1,12 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { costSavedMessage, isUnsetPlace, placeSavedMessage, savedCounts } from "./adminPracticeModel.js";
+import { costSavedMessage, isUnsetPlace, periodParams, placeSavedMessage, savedCounts } from "./adminPracticeModel.js";
 
 test("미정 판별: 비었거나 '미확정'", () => {
   assert.equal(isUnsetPlace(""), true);
   assert.equal(isUnsetPlace("  미확정 "), true);
   assert.equal(isUnsetPlace(null), true);
   assert.equal(isUnsetPlace("동방"), false);
+});
+
+test("서버에 보낼 기간: 날짜 모양인 쪽만, 비운 쪽은 열어 둔다", () => {
+  assert.deepEqual(periodParams({ from: "2026-12-25" }), { from: "2026-12-25" });
+  assert.deepEqual(periodParams({ from: "2026-12-01", to: "2026-12-31" }), { from: "2026-12-01", to: "2026-12-31" });
+  assert.deepEqual(periodParams({ from: "", to: "2026-12-31" }), { to: "2026-12-31" });
+  assert.deepEqual(periodParams({ from: "2026-12", to: undefined }), {});
+  assert.deepEqual(periodParams(undefined), {});
 });
 
 test("저장 응답 건수: 찾은 수 · 바뀐 수, 예전 서버는 보낸 수로", () => {

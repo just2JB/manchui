@@ -18,7 +18,16 @@ const { avatarVersionOf } = require("../utils/avatarFiles");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
 const { placeName } = require("../utils/studioRooms");
 const { sendError } = require("../utils/http");
-const { readPracticeIds, bulkCounts } = require("../utils/adminPractices");
+const {
+  DB_ID_RE,
+  readPracticeIds,
+  bulkCounts,
+  parsePracticePeriod,
+  periodFilter,
+  isInPeriod,
+  countUnsetUpcoming,
+} = require("../utils/adminPractices");
+const { todayKeyKst } = require("../utils/scheduleDate");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
 const PUBLIC_MEMBER_FIELDS = "username Identification position avatarKey";
@@ -65,32 +74,27 @@ router.get("/admin/list", requireExecutive, async (req, res) => {
 });
 
 /**
- * 임원진: 모든 팀의 연습 (장소 배정 화면용)
- * 어제 이후 연습만, 팀 이름·색과 함께. 자주 쓴 장소 목록도 같이 준다.
+ * 임원진: 모든 팀의 연습 (장소 배정 · 기록 화면용), 팀 이름·색과 함께.
+ * ?from=YYYY-MM-DD&to=YYYY-MM-DD 로 그 기간만 (배정은 오늘부터, 기록은 고른 달).
+ * 기간을 주지 않는 예전 화면에는 예전처럼 모든 연습과 자주 쓴 장소 목록을 준다.
  */
 router.get("/admin/practices", requireExecutive, async (req, res) => {
   try {
-    const [teams, practices] = await Promise.all([
+    const { period, error } = parsePracticePeriod(req.query);
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+    const [teams, found] = await Promise.all([
       Team.find().select("name teamColor").lean(),
-      Practice.find()
+      Practice.find(period ? periodFilter(period) : {})
         .select(
           "teamId date time place members guestNames placeAssignedAt placeAssignedBy placeCost teamNameSnapshot teamColorSnapshot teamDeletedAt memberCountSnapshot",
         )
         .lean(),
     ]);
+    // 예전 모양 날짜는 쿼리로 다 거르지 못해 여기서 한 번 더
+    const practices = period ? found.filter((practice) => isInPeriod(practice.date, period)) : found;
     const teamById = new Map(teams.map((team) => [String(team._id), team]));
-
-    // 자주 쓴 장소: 전체 연습 기록에서 많이 쓴 순 (지금 화면은 쓰지 않는다. 열려 있는 예전 화면용)
-    const placeCount = new Map();
-    for (const practice of practices) {
-      const place = String(practice.place ?? "").trim();
-      if (!place || place === "미확정") continue;
-      placeCount.set(place, (placeCount.get(place) ?? 0) + 1);
-    }
-    const places = [...placeCount.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"))
-      .slice(0, 20)
-      .map(([place, count]) => ({ place, count }));
 
     res.json({
       practices: practices
@@ -119,7 +123,8 @@ router.get("/admin/practices", requireExecutive, async (req, res) => {
               (Array.isArray(practice.guestNames) ? practice.guestNames.length : 0),
           };
         }),
-      places,
+      // 자주 쓴 장소는 지금 화면이 쓰지 않는다. 기간 없이 부르는 예전 화면에만
+      ...(period ? {} : { places: topPlaces(practices) }),
       teams: teams.map((team) => ({ _id: String(team._id), name: team.name, teamColor: team.teamColor })),
       placeRates: await loadPlaceRates(),
       roomRates: await loadRoomRates(),
@@ -129,6 +134,49 @@ router.get("/admin/practices", requireExecutive, async (req, res) => {
     sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
+
+/**
+ * 임원진 메뉴 숫자: 연습실을 배정하기로 고른 팀의 오늘(한국 날짜) 이후 연습 가운데 연습실 미정 수.
+ * 숫자만 쓰는 곳이 연습 목록을 통째로 받지 않게
+ */
+router.get("/admin/practices/summary", requireExecutive, async (req, res) => {
+  try {
+    const today = todayKeyKst();
+    const teamIds = (await loadPinnedTeamIds()).filter((id) => DB_ID_RE.test(id));
+    if (teamIds.length === 0) {
+      return res.json({ unsetCount: 0 });
+    }
+    const [teams, practices] = await Promise.all([
+      Team.find({ _id: { $in: teamIds } }).select("_id").lean(),
+      // teamId · date 인덱스로 고른 팀의 오늘 이후만
+      Practice.find({ teamId: { $in: teamIds }, ...periodFilter({ from: today }) })
+        .select("teamId date place teamDeletedAt")
+        .lean(),
+    ]);
+    res.json({
+      unsetCount: countUnsetUpcoming(practices, {
+        today,
+        teamIds: teams.map((team) => String(team._id)),
+      }),
+    });
+  } catch (error) {
+    sendError(res, error, "서버 오류가 발생했습니다.");
+  }
+});
+
+/** 자주 쓴 장소: 받은 연습 기록에서 많이 쓴 순으로 20곳 */
+function topPlaces(practices) {
+  const placeCount = new Map();
+  for (const practice of practices) {
+    const place = String(practice.place ?? "").trim();
+    if (!place || place === "미확정") continue;
+    placeCount.set(place, (placeCount.get(place) ?? 0) + 1);
+  }
+  return [...placeCount.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"))
+    .slice(0, 20)
+    .map(([place, count]) => ({ place, count }));
+}
 
 async function loadPinnedTeamIds() {
   const setting = await Setting.findOne().select("pinnedTeamIds").lean();

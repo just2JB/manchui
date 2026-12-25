@@ -7,6 +7,17 @@ export const isUnsetPlace = (place) => {
   return !value || value === UNSET_PLACE;
 };
 
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 서버에 보낼 기간 ({ from, to }, 그날 포함): 날짜 모양인 쪽만.
+ * 기간 입력칸을 비우면 그쪽은 끝이 없다 (예전처럼 비운 쪽은 거르지 않는다)
+ */
+export const periodParams = ({ from, to } = {}) => ({
+  ...(DATE_KEY_RE.test(from ?? "") ? { from } : {}),
+  ...(DATE_KEY_RE.test(to ?? "") ? { to } : {}),
+});
+
 /**
  * 일괄 저장 응답 → { matched: 서버가 찾은 연습 수, updated: 그중 값이 바뀐 수 }.
  * 예전 서버는 matchedCount 가 없다: 모르면 보낸 것을 다 찾았다고 본다 (지워졌다고 잘못 알리지 않게)

@@ -7,7 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 import { fetchAllReservations } from "../../queries/clubFetchers";
 import { formatPracticeTimeShort, normalizeDateKey } from "../ClubRoom/Team/teamCalendarUtils";
 import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
-import { adminPracticesQuery, isUnsetPlace } from "./adminPractices";
+import { isUnsetPlace, upcomingPracticesQuery } from "./adminPractices";
 import { ArchiveAround } from "./ArchiveFlow.jsx";
 import { categoryOf, generationKey, groupOf } from "./archiveCatalogData.js";
 import { todayKey } from "./archiveFlow.js";
@@ -26,11 +26,13 @@ const useHomeSummary = (userId) => {
     if (!serverUrl) return undefined;
     let alive = true;
     const pick = (r, fn) => (r.status === "fulfilled" ? fn(r.value) : null);
+    const today = dateKey(new Date());
     Promise.allSettled([
       apiClient.get("/api/join/config"),
       userId ? apiClient.get(`/api/join/${userId}`, { withCredentials: true }) : Promise.reject(),
       fetchAllReservations(),
-      queryClient.fetchQuery(adminPracticesQuery),
+      // 연습실 배정 화면과 같은 '오늘부터' 목록 (함께 받아 둔다)
+      queryClient.fetchQuery(upcomingPracticesQuery(today)),
       apiClient.get("/api/auth/admin/members"),
     ]).then(([config, join, reservations, practicesRes, members]) => {
       if (!alive) return;
@@ -40,7 +42,6 @@ const useHomeSummary = (userId) => {
       const thisGen = joinList?.filter(
         (d) => d.generation === gen || (d.generation == null && gen === 1),
       );
-      const today = dateKey(new Date());
       const resList = pick(reservations, (r) => r);
       const memberList = pick(members, (r) => (Array.isArray(r.data?.members) ? r.data.members : []));
       // 앞으로의 연습: 연습실을 배정하기로 고른 팀만 (메뉴 숫자 · 배정 목록과 같게)

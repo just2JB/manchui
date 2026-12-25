@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   IoCheckmark,
@@ -17,19 +17,19 @@ import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAdminToast } from "./useAdminToast";
 import {
+  ADMIN_PRACTICES_KEY,
   UNSET_PLACE,
-  adminPracticesQuery,
+  enrichPractices,
   isUnsetPlace as isUnset,
+  patchAdminPractices,
+  recountUnsetPractices,
   useAdminPractices,
 } from "./adminPractices";
 import { costSavedMessage, placeSavedMessage, savedCounts } from "./adminPracticeModel";
 import {
   formatDateKey,
   formatPracticeTimeShort,
-  normalizeDateKey,
 } from "../ClubRoom/Team/teamCalendarUtils";
-import { parsePracticeHourRange } from "../ClubRoom/Team/practiceAvailabilityUtils";
-import { toVisibleTeamColor } from "../ClubRoom/Team/teamColorPresets";
 import AdminPracticeRecords from "./AdminPracticeRecords";
 import AdminPlaceCell from "./AdminPlaceCell";
 import RoomFinder from "./RoomFinder";
@@ -146,7 +146,12 @@ const AdminPracticePlace = () => {
   const modal = useManchuiModal();
   const { toast, showToast } = useAdminToast();
   const queryClient = useQueryClient();
-  const query = useAdminPractices();
+  const todayKey = formatDateKey(new Date());
+  // 오늘부터의 연습만 (관리자 홈과 함께 쓴다). 지난 연습은 기록 탭이 기간마다 따로 받는다
+  const query = useAdminPractices(
+    { from: todayKey },
+    { refetchInterval: 5 * 60_000, placeholderData: keepPreviousData },
+  );
   const practices = query.data?.practices ?? EMPTY;
   /** 장소별 시간당 요금 [{ place, hourlyRate }] */
   const placeRates = query.data?.placeRates ?? EMPTY;
@@ -161,25 +166,23 @@ const AdminPracticePlace = () => {
     : query.isError && !query.data
       ? query.error?.response?.data?.message || "연습 목록을 불러오지 못했습니다."
       : "";
-  /** 저장한 내용을 받아 둔 목록에 바로 반영 (저장 전에 떠난 조회가 옛 값으로 덮지 않게 취소) */
-  const patchData = async (patch) => {
-    await queryClient.cancelQueries({ queryKey: adminPracticesQuery.queryKey });
-    queryClient.setQueryData(adminPracticesQuery.queryKey, (prev) =>
-      prev ? { ...prev, ...patch(prev) } : prev,
-    );
-  };
-  const patchPractices = (ids, patch) =>
-    patchData((prev) => ({
+  /** 저장한 내용을 받아 둔 목록(배정 · 기록 · 홈) 모두에 바로 반영 */
+  const patchData = (patch) => patchAdminPractices(queryClient, patch);
+  const patchPractices = async (ids, patch) => {
+    await patchData((prev) => ({
       practices: prev.practices.map((practice) =>
         ids.includes(practice._id) ? { ...practice, ...patch } : practice,
       ),
     }));
+    // 연습실이 바뀌면 메뉴의 미정 숫자도 다시 센다
+    if ("place" in patch) void recountUnsetPractices(queryClient);
+  };
   /** 금액 저장 뒤 (matched: 서버가 찾은 수). 그사이 지워진 연습이 있으면 알리고 목록을 다시 받는다 */
   const costSaved = async (ids, cost, matched = ids.length) => {
     await patchPractices(ids, { placeCost: cost });
     const message = costSavedMessage({ sent: ids.length, matched });
     if (!message) return;
-    void queryClient.invalidateQueries({ queryKey: adminPracticesQuery.queryKey });
+    void queryClient.invalidateQueries({ queryKey: ADMIN_PRACTICES_KEY });
     showToast(message);
   };
   const [filter, setFilter] = useState("pending");
@@ -193,21 +196,8 @@ const AdminPracticePlace = () => {
   /** 배정(앞으로 연습에 장소 정하기) / 빈 방 찾기(달력) / 기록(달별 표·시트) / 연습실(빈 방 찾기에 쓸 지점 · 방) */
   const [view, setView] = useState("assign");
 
-  const todayKey = formatDateKey(new Date());
-
   // 날짜·시간 정리
-  const enriched = useMemo(
-    () =>
-      practices
-        .map((practice) => ({
-          ...practice,
-          dateKey: normalizeDateKey(practice.date),
-          range: parsePracticeHourRange(practice.time),
-          color: toVisibleTeamColor(practice.teamColor),
-        }))
-        .filter((practice) => practice.dateKey),
-    [practices],
-  );
+  const enriched = useMemo(() => enrichPractices(practices), [practices]);
 
   /** 모든 팀의 다가오는 연습. 겹치는 시간은 배정 대상이 아닌 팀까지 봐야 한다 */
   const allUpcoming = useMemo(
@@ -382,7 +372,7 @@ const AdminPracticePlace = () => {
       // 덜 찾았으면 그사이 지워진 연습이 있어 목록을 다시 받는다
       if (matched < ids.length)
         void queryClient.invalidateQueries({
-          queryKey: adminPracticesQuery.queryKey,
+          queryKey: ADMIN_PRACTICES_KEY,
         });
       if (!isUnset(saved) && matched === 0) {
         await modal("그사이 지워진 연습이라 배정하지 못했어요.");
@@ -545,8 +535,8 @@ const AdminPracticePlace = () => {
         ) : error ? (
           <p className="aPlace__status aPlace__status--error">{error}</p>
         ) : (
+          // 기록은 고른 기간의 연습을 따로 받는다. 요금은 어느 목록이나 같아 여기 것을 준다
           <AdminPracticeRecords
-            practices={enriched}
             onAssignPlace={(id, place) => assign([id], place)}
             assignBusy={busy}
             placeRates={placeRates}

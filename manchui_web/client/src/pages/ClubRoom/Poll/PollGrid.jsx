@@ -4,7 +4,7 @@ import { formatPollDate, formatPollHour, slotKey } from "./pollUtils";
 /*
  * 터치로 칠하기: 손가락을 대자마자 끌면 표 · 화면이 넘어가고, 잠깐 누르고 있다가 끌어야 칠한다.
  * 날짜가 많아 옆으로 넘기려던 손짓이 칸을 칠하지 않게. 짧게 톡 누르면 그 칸만 바뀐다.
- * 마우스 · 펜은 예전처럼 누르자마자 칠한다.
+ * 마우스 · 펜은 예전처럼 누르자마자 칠한다 (펜은 화면 위에 떠 있을 때 알아채 끌어도 넘어가지 않게 한다).
  */
 const HOLD_MS = 300;
 /** 누르고 기다리는 동안 이만큼 움직이면 넘기려는 것으로 본다 */
@@ -161,6 +161,14 @@ const PollGrid = ({
       if (pressRef.current || dragRef.current) event.preventDefault();
     };
 
+    // 두 번째 손가락(확대 · 두 손가락 넘기기)이 닿으면 표 밖이어도: 누르던 것 · 칠하던 것 모두 없던 일로
+    const handleOtherFinger = (event) => {
+      if (event.pointerType !== "touch" || event.isPrimary) return;
+      cancelPress();
+      endDrag(false);
+    };
+
+    window.addEventListener("pointerdown", handleOtherFinger, true);
     window.addEventListener("pointermove", handleMove);
     window.addEventListener("pointerup", handleUp);
     window.addEventListener("pointercancel", handleCancel);
@@ -168,6 +176,7 @@ const PollGrid = ({
     grid?.addEventListener("touchmove", holdScroll, { passive: false });
     grid?.addEventListener("contextmenu", holdMenu);
     return () => {
+      window.removeEventListener("pointerdown", handleOtherFinger, true);
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
       window.removeEventListener("pointercancel", handleCancel);
@@ -187,8 +196,8 @@ const PollGrid = ({
       startDrag(di, hi, event.pointerId);
       return;
     }
-    // 두 번째 손가락(확대 · 두 손가락 넘기기): 누르던 것 · 칠하던 것 모두 없던 일로
-    if (pressRef.current || dragRef.current) {
+    // 두 번째 손가락(확대 · 두 손가락 넘기기): 누르던 것 · 칠하던 것 모두 없던 일로, 새로 누르지도 않는다
+    if (!event.isPrimary || pressRef.current || dragRef.current) {
       cancelPress();
       endDrag(false);
       return;
@@ -236,6 +245,10 @@ const PollGrid = ({
       style={{ "--poll-cols": dates.length }}
       role="grid"
       aria-label={ariaLabel}
+      onPointerOver={(event) => {
+        // 펜은 닿기 전 화면 위에 떠 있을 때 알 수 있다. 펜이면 끌어도 표가 넘어가지 않게 (Poll.css [data-pen])
+        if (isEdit) event.currentTarget.toggleAttribute("data-pen", event.pointerType === "pen");
+      }}
       onPointerLeave={() => {
         if (!isEdit) onSlotFocus?.(null, { fromHover: true });
       }}

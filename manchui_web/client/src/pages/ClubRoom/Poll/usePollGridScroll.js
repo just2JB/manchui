@@ -50,7 +50,8 @@ export function usePollGridScroll() {
     // 상자 왼쪽 끝부터 고정된 시간 열 끝까지 + 칸 사이 틈
     const corner = node.querySelector(".pollGrid__corner")?.getBoundingClientRect();
     const frozenWidth =
-      (corner ? corner.right - node.getBoundingClientRect().left : 0) + (pitch - first.width);
+      Math.max(0, corner ? corner.right - node.getBoundingClientRect().left : 0) +
+      (pitch - first.width);
     const distance = pageStep({ viewWidth: node.clientWidth, frozenWidth, pitch });
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     node.scrollBy({ left: direction * distance, behavior: reduce ? "auto" : "smooth" });

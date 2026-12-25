@@ -199,6 +199,19 @@ const PollRespond = () => {
           void modal(`${teamName || "팀"}에 자동으로 합류했어요.`);
         }
       } catch (error) {
+        // 곡장 · 부곡장이 이 게스트 응답을 지웠다(또는 투표가 지워졌다): 저장할 곳이 없으니
+        // 입장 화면으로 돌아가 최신 투표를 다시 받는다 (같은 이름으로 다시 입장할 수 있다)
+        if (identity.kind === "guest" && error.response?.status === 404) {
+          storeGuestCredentials(pollId, null);
+          setIdentity(null);
+          setMySlots(new Set());
+          setSaveState("idle");
+          await modal(error.response?.data?.message ?? "게스트 정보를 찾을 수 없습니다.");
+          // 알림을 보는 동안 쌓인 저장도 버린다 (지워진 게스트로 다시 보내지 않게)
+          pendingRef.current = null;
+          void load();
+          return;
+        }
         setSaveState("error");
         await modal(error.response?.data?.message ?? "저장에 실패했습니다.");
       } finally {
@@ -208,7 +221,7 @@ const PollRespond = () => {
         if (pending) void flushSave(pending);
       }
     },
-    [poll, identity, applyResponse, modal, teamName],
+    [poll, identity, applyResponse, modal, teamName, pollId, load],
   );
 
   const handleCommit = useCallback(

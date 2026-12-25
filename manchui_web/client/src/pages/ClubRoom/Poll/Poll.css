@@ -365,6 +365,9 @@
   --poll-row: 26px;
   display: grid;
   grid-template-columns: 44px repeat(var(--poll-cols), minmax(40px, 1fr));
+  /* 날짜가 상자보다 많으면 표 상자도 칸 끝까지 넓힌다. 상자가 화면 폭에 머물면
+     옆으로 많이 넘겼을 때 고정된 시간 열이 상자 끝을 따라 화면 밖으로 밀려난다 */
+  min-width: min-content;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -443,6 +446,10 @@
 .pollGrid--edit .pollGrid__cell {
   cursor: pointer;
   touch-action: manipulation;
+}
+/* 펜은 누르자마자 칠한다: 펜으로 끌면 표가 넘어가지 않게 (PollGrid 가 펜이 떠 있을 때 붙인다) */
+.pollGrid--edit[data-pen] .pollGrid__cell {
+  touch-action: none;
 }
 
 .pollGrid--edit .pollGrid__cell--on {

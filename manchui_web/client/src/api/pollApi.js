@@ -68,3 +68,9 @@ export async function deletePoll(pollId) {
   await apiClient.delete(`/api/poll/${pollId}`);
 }
 
+/** DELETE /api/poll/:pollId/response/:responseId — 곡장·부곡장: 게스트 응답 하나 삭제. 바뀐 투표를 돌려준다 */
+export async function deletePollGuest(pollId, responseId) {
+  const res = await apiClient.delete(`/api/poll/${pollId}/response/${responseId}`);
+  return res.data?.poll ?? null;
+}
+

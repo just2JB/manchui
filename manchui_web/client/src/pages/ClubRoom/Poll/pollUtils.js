@@ -115,6 +115,20 @@ export function getRespondents(poll) {
   );
 }
 
+/**
+ * 곡장·부곡장이 정리할 게스트 응답 (들어온 순서). hours: 칠한 칸 수(한 칸 = 1시간).
+ * 칸을 안 칠한 게스트도 이름 · 응답 자리를 차지하므로 함께 보여 준다.
+ */
+export function getGuestResponses(poll) {
+  return (Array.isArray(poll?.responses) ? poll.responses : [])
+    .filter((response) => response?.kind === "guest")
+    .map((response) => ({
+      _id: response._id,
+      name: response.name,
+      hours: countSlots(response.availability),
+    }));
+}
+
 /** slotKey → 가능 응답 id 목록 */
 export function buildPollHeatmap(poll) {
   const respondents = getRespondents(poll);

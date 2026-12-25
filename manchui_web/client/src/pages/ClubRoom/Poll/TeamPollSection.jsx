@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IoAdd, IoShareOutline } from "react-icons/io5";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
-import { deletePoll, updatePoll } from "../../../api/pollApi";
+import { deletePoll, deletePollGuest, updatePoll } from "../../../api/pollApi";
 import PollAggregate from "./PollAggregate";
 import PollGrid from "./PollGrid";
 import {
+  getGuestResponses,
   getPendingTeamMembers,
   getRespondents,
   isPollActive,
@@ -41,11 +42,24 @@ function formatPollRange(dates) {
   return keys.length === 1 ? short(keys[0]) : `${short(keys[0])}–${short(keys[keys.length - 1])}`;
 }
 
-const PollCard = ({ poll, team, teamId, isLeader, currentUserId, onChanged, onDeleted }) => {
+const PollCard = ({
+  poll,
+  team,
+  teamId,
+  isLeader,
+  currentUserId,
+  onChanged,
+  onDeleted,
+  onRefresh,
+}) => {
   const nav = useNavigate();
   const modal = useManchuiModal();
   const [busy, setBusy] = useState(false);
   const [showWho, setShowWho] = useState(false);
+  const [showGuests, setShowGuests] = useState(false);
+  const guestListId = useId();
+  /** 곡장·부곡장만: 잘못 들어온 게스트 응답 정리 */
+  const guests = isLeader ? getGuestResponses(poll) : [];
   const active = isPollActive(poll);
   const respondents = getRespondents(poll);
   const responded = respondents.some(
@@ -85,6 +99,24 @@ const PollCard = ({ poll, team, teamId, isLeader, currentUserId, onChanged, onDe
       onDeleted(poll._id);
     } catch (error) {
       await modal(error.response?.data?.message ?? "삭제하지 못했습니다.");
+      setBusy(false);
+    }
+  };
+
+  const removeGuest = async (guest) => {
+    if (busy) return;
+    const ok = await modal(`게스트 ${guest.name}님의 응답을 삭제할까요?`, "confirm");
+    if (!ok) return;
+    setBusy(true);
+    try {
+      // 받은 투표로 바꾸면 위 표 · 응답 수도 바로 다시 센다
+      const next = await deletePollGuest(poll._id, guest._id);
+      if (next) onChanged(next);
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "삭제하지 못했어요.");
+      // 다른 곡장·부곡장이 먼저 지웠으면 목록을 새로 받아 맞춘다
+      if (error.response?.status === 404) onRefresh?.();
+    } finally {
       setBusy(false);
     }
   };
@@ -163,6 +195,17 @@ const PollCard = ({ poll, team, teamId, isLeader, currentUserId, onChanged, onDe
 
       {isLeader ? (
         <div className="teamPollCard__admin">
+          {guests.length > 0 ? (
+            <button
+              type="button"
+              className="pollBtn pollBtn--text teamPollCard__guestToggle"
+              aria-expanded={showGuests}
+              aria-controls={guestListId}
+              onClick={() => setShowGuests((v) => !v)}
+            >
+              게스트 {guests.length}
+            </button>
+          ) : null}
           <button
             type="button"
             className="pollBtn pollBtn--text"
@@ -180,6 +223,27 @@ const PollCard = ({ poll, team, teamId, isLeader, currentUserId, onChanged, onDe
             삭제
           </button>
         </div>
+      ) : null}
+
+      {/* '게스트 n'을 누르면: 게스트 이름 · 칠한 시간 · 삭제 */}
+      {showGuests && guests.length > 0 ? (
+        <ul id={guestListId} className="teamPollGuests" aria-label="게스트 응답">
+          {guests.map((guest) => (
+            <li key={guest._id} className="teamPollGuests__row">
+              <span className="teamPollGuests__name">{guest.name}</span>
+              <span className="teamPollGuests__hours">{guest.hours}시간</span>
+              <button
+                type="button"
+                className="pollBtn pollBtn--text pollBtn--danger"
+                aria-label={`${guest.name} 응답 삭제`}
+                onClick={() => void removeGuest(guest)}
+                disabled={busy}
+              >
+                삭제
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
     </article>
@@ -296,6 +360,7 @@ const TeamPollSection = ({
               currentUserId={currentUserId}
               onChanged={onPollChanged}
               onDeleted={onPollDeleted}
+              onRefresh={onRetry}
             />
           ) : null}
         </>

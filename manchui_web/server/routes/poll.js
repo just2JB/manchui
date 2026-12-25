@@ -10,6 +10,7 @@ const requireAuth = require("../middleware/requireAuth");
 const optionalAuth = require("../middleware/optionalAuth");
 const { pollGuestLimiter } = require("../middleware/rateLimits");
 const { isTeamLeader } = require("../utils/teamRoles");
+const { guestResponseMatch } = require("../utils/pollGuests");
 const { isValidDateKey } = require("../utils/practiceInput");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
 const { todayKeyKst } = require("../utils/scheduleDate");
@@ -440,12 +441,18 @@ router.put("/:pollId/response", limitGuestSave, optionalAuth, async (req, res) =
       }
       const ok = await bcrypt.compare(creds.password, response.passwordHash || "");
       if (!ok) {
-        return res.status(403).json({ message: "비밀번호가 맞지 않습니다." });
+        // code: 저장해 둔 비밀번호가 안 맞는다 = 곡장이 지운 뒤 다른 사람이 같은 이름으로 들어왔다.
+        // 화면은 마감(403)과 구분해 입장 화면으로 돌아간다
+        return res.status(403).json({ message: "비밀번호가 맞지 않습니다.", code: "GUEST_PASSWORD" });
       }
       await setResponseFields(poll._id, response._id, {
         availability: sanitizeAvailability(poll, availability),
       });
       const saved = await loadResponse(poll._id, response._id);
+      // 비밀번호를 확인한 사이 곡장·부곡장이 이 게스트 응답을 지웠으면 저장할 곳이 없다
+      if (!saved) {
+        return res.status(404).json({ message: "게스트 정보를 찾을 수 없습니다." });
+      }
       return res.json({ response: serializeResponse(saved), joinedTeam: false });
     }
 
@@ -549,22 +556,30 @@ router.delete("/:pollId", requireAuth, async (req, res) => {
   }
 });
 
-/** 팀장: 응답 하나 삭제 (잘못 들어온 게스트 등) */
+/**
+ * 곡장·부곡장: 게스트 응답 하나 삭제 (잘못 들어온 게스트 등).
+ * 부원 응답은 지우지 않는다. 지운 게스트 이름은 다시 입장할 수 있다.
+ */
 router.delete("/:pollId/response/:responseId", requireAuth, async (req, res) => {
   try {
     const { poll, team } = await requirePollLeader(req, res);
     if (!poll) return;
-    if (!/^[a-f0-9]{24}$/i.test(String(req.params.responseId))) {
-      return res.status(404).json({ message: "응답을 찾을 수 없습니다." });
+    const match = guestResponseMatch(req.params.responseId);
+    if (!match) {
+      return res.status(404).json({ message: "게스트 응답을 찾을 수 없어요." });
     }
+    // 다른 사람이 저장하는 중이어도 그 응답을 덮어쓰지 않게 이 응답만 빼낸다
     const result = await TeamPoll.updateOne(
       { _id: poll._id },
-      { $pull: { responses: { _id: req.params.responseId } } },
+      { $pull: { responses: match } },
     );
     if (result.modifiedCount === 0) {
-      return res.status(404).json({ message: "응답을 찾을 수 없습니다." });
+      return res.status(404).json({ message: "게스트 응답을 찾을 수 없어요." });
     }
     const fresh = await TeamPoll.findById(poll._id);
+    if (!fresh) {
+      return res.status(404).json({ message: "일정 투표를 찾을 수 없습니다." });
+    }
     res.json({ poll: serializePoll(fresh, team) });
   } catch (error) {
     sendError(res, error, "서버 오류가 발생했습니다.");

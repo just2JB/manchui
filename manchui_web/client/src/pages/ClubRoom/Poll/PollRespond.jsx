@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { IoShareOutline, IoPersonCircleOutline } from "react-icons/io5";
 import { useAuth } from "../../../context/AuthContext";
@@ -11,6 +11,8 @@ import {
 } from "../../../api/pollApi";
 import GumTabs from "../GumTabs";
 import PollGrid from "./PollGrid";
+import PollGridNav from "./PollGridNav";
+import { usePollGridScroll } from "./usePollGridScroll";
 import {
   availabilityToSet,
   buildPollHeatmap,
@@ -58,7 +60,7 @@ const PollRespond = () => {
   /** 불러오기에 실패한 뒤 '다시 시도'를 누른 횟수 */
   const [attempt, setAttempt] = useState(0);
 
-  const [identity, setIdentity] = useState(null);
+  const [identity, setIdentityState] = useState(null);
   const [mySlots, setMySlots] = useState(() => new Set());
   const [saveState, setSaveState] = useState("idle");
   const [tab, setTab] = useState("mine");
@@ -74,6 +76,19 @@ const PollRespond = () => {
   const savingRef = useRef(false);
   const pendingRef = useRef(null);
   const joinedNoticeRef = useRef(false);
+  /** 신원이 바뀔 때마다 1씩: 바뀌기 전에 떠난 저장의 결과가 새 신원의 화면을 건드리지 않게 */
+  const identityGenRef = useRef(0);
+  const setIdentity = useCallback((next) => {
+    identityGenRef.current += 1;
+    // 앞 신원으로 칠해 두고 아직 못 보낸 것은 새 신원으로 보내지 않는다
+    pendingRef.current = null;
+    setIdentityState(next);
+  }, []);
+  /** 저장 중에 쌓인 것은 지금 신원으로 보낸다 (끝난 저장의 flushSave 는 앞 신원의 것일 수 있다) */
+  const flushSaveRef = useRef(null);
+  /** 날짜가 많으면 표만 옆으로 넘긴다 ('내 시간 입력'은 화살표도) */
+  const mineScroll = usePollGridScroll();
+  const groupScroll = usePollGridScroll();
 
   const load = useCallback(async () => {
     if (!pollId) return;
@@ -126,7 +141,7 @@ const PollRespond = () => {
         }
       }
     })();
-  }, [sessionReady, load, pollId, user, attempt]);
+  }, [sessionReady, load, pollId, user, attempt, setIdentity]);
 
   const hours = useMemo(() => getPollHours(poll), [poll]);
   const heatmap = useMemo(() => buildPollHeatmap(poll), [poll]);
@@ -170,6 +185,7 @@ const PollRespond = () => {
         pendingRef.current = slots;
         return;
       }
+      const gen = identityGenRef.current;
       savingRef.current = true;
       setSaveState("saving");
       try {
@@ -188,23 +204,46 @@ const PollRespond = () => {
             isMember: true,
           }));
         }
+        // 그사이 다른 이름으로 바꿨으면 '저장됨' 표시 · 알림은 새 신원 것만
+        if (gen !== identityGenRef.current) return;
         setSaveState("saved");
         if (joinedTeam && !joinedNoticeRef.current) {
           joinedNoticeRef.current = true;
           void modal(`${teamName || "팀"}에 자동으로 합류했어요.`);
         }
       } catch (error) {
+        // 그사이 다른 이름으로 바꿨으면 앞 신원의 실패는 알리지 않는다
+        if (gen !== identityGenRef.current) return;
+        // 곡장 · 부곡장이 이 게스트 응답을 지웠거나(투표가 지워졌거나) 지운 뒤 다른 사람이 같은 이름으로
+        // 들어왔다(저장해 둔 비밀번호가 안 맞음): 저장할 곳이 없으니 입장 화면으로 돌아가 투표를 다시 받는다
+        const replaced = error.response?.data?.code === "GUEST_PASSWORD";
+        if (identity.kind === "guest" && (error.response?.status === 404 || replaced)) {
+          storeGuestCredentials(pollId, null);
+          setIdentity(null);
+          setMySlots(new Set());
+          setSaveState("idle");
+          void load();
+          await modal(
+            replaced
+              ? "이 이름의 게스트 정보가 바뀌었어요. 다시 입장해 주세요."
+              : (error.response?.data?.message ?? "게스트 정보를 찾을 수 없습니다."),
+          );
+          return;
+        }
         setSaveState("error");
         await modal(error.response?.data?.message ?? "저장에 실패했습니다.");
       } finally {
         savingRef.current = false;
         const pending = pendingRef.current;
         pendingRef.current = null;
-        if (pending) void flushSave(pending);
+        if (pending) void flushSaveRef.current?.(pending);
       }
     },
-    [poll, identity, applyResponse, modal, teamName],
+    [poll, identity, applyResponse, modal, teamName, pollId, load, setIdentity],
   );
+  useLayoutEffect(() => {
+    flushSaveRef.current = flushSave;
+  });
 
   const handleCommit = useCallback(
     (next) => {
@@ -328,7 +367,11 @@ const PollRespond = () => {
         <h2 className="pollPanel__title">모두의 가능 시간</h2>
         <span className="pollPanel__meta">{heatmap.total}명 응답</span>
       </div>
-      <div className="pollGridScroll">
+      <div
+        ref={groupScroll.ref}
+        className="pollGridScroll pollGridScroll--paged"
+        data-more-right={groupScroll.edges.right ? "" : undefined}
+      >
         <PollGrid
           dates={poll.dates}
           hours={hours}
@@ -382,21 +425,30 @@ const PollRespond = () => {
     <section className="pollPanel" aria-label={`${myName}님의 가능 시간`}>
       <div className="pollPanel__head pollPanel__head--mine">
         <h2 className="pollPanel__title pollPanel__title--tabbed">{myName}님의 가능 시간</h2>
-        <span
-          className={`pollSave pollSave--${saveState}`}
-          role="status"
-          aria-live="polite"
-        >
-          {saveState === "saving"
-            ? "저장 중…"
-            : saveState === "saved"
-              ? "저장됨"
-              : saveState === "error"
-                ? "저장 실패"
-                : "자동 저장"}
-        </span>
+        {/* 터치 화면에서만 보임: 바로 끌면 표가 넘어가고, 길게 누른 뒤 끌어야 칠한다 */}
+        <p className="pollPanel__gesture">길게 눌러 끌어서 칠해요</p>
+        <div className="pollPanel__tools">
+          <span
+            className={`pollSave pollSave--${saveState}`}
+            role="status"
+            aria-live="polite"
+          >
+            {saveState === "saving"
+              ? "저장 중…"
+              : saveState === "saved"
+                ? "저장됨"
+                : saveState === "error"
+                  ? "저장 실패"
+                  : "자동 저장"}
+          </span>
+          <PollGridNav edges={mineScroll.edges} onStep={mineScroll.step} />
+        </div>
       </div>
-      <div className="pollGridScroll">
+      <div
+        ref={mineScroll.ref}
+        className="pollGridScroll pollGridScroll--paged"
+        data-more-right={mineScroll.edges.right ? "" : undefined}
+      >
         <PollGrid
           dates={poll.dates}
           hours={hours}

@@ -1,10 +1,13 @@
+import { getKeepLogin } from "./keepLogin.js";
+
 const ACCESS_TOKEN_KEY = "accessToken";
 const LEGACY_TOKEN_KEY = "token";
 
 /**
  * 액세스 토큰 보관.
  * API 가 이 사이트와 같은 주소면(Vercel 이 /api 를 서버로 넘김) 메모리에만 둔다. 새로 고치면 refresh 쿠키(httpOnly)로 다시 받는다.
- * API 가 다른 사이트면 iOS Safari 가 그 쿠키를 막아 새로 고칠 때마다 로그아웃되므로 예전처럼 localStorage 에 둔다.
+ * API 가 다른 사이트면 iOS Safari 가 그 쿠키를 막아 새로 고칠 때마다 로그아웃되므로 예전처럼 저장소에 둔다.
+ * 이때 로그인 유지를 껐으면 sessionStorage 에 둬서 브라우저를 닫을 때 같이 지워지게 한다.
  */
 function isSameOriginApi() {
   if (typeof window === "undefined") return true;
@@ -33,10 +36,22 @@ function localStore() {
   }
 }
 
-function removeStoredTokens() {
-  const store = localStore();
+function sessionStore() {
+  try {
+    return typeof window === "undefined" ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function removeFrom(store) {
   store?.removeItem(ACCESS_TOKEN_KEY);
   store?.removeItem(LEGACY_TOKEN_KEY);
+}
+
+function removeStoredTokens() {
+  removeFrom(localStore());
+  removeFrom(sessionStore());
 }
 
 // 메모리 보관으로 바뀌면 예전에 저장해 둔 토큰은 지운다
@@ -44,6 +59,8 @@ if (keepTokenInMemory) removeStoredTokens();
 
 export function getAccessToken() {
   if (keepTokenInMemory) return memoryToken;
+  const session = sessionStore()?.getItem(ACCESS_TOKEN_KEY);
+  if (session) return session;
   const store = localStore();
   return store?.getItem(ACCESS_TOKEN_KEY) || store?.getItem(LEGACY_TOKEN_KEY) || null;
 }
@@ -56,7 +73,8 @@ export function setAccessToken(token) {
     memoryToken = token;
     return;
   }
-  const store = localStore();
+  const [store, other] = getKeepLogin() ? [localStore(), sessionStore()] : [sessionStore(), localStore()];
+  removeFrom(other);
   store?.setItem(ACCESS_TOKEN_KEY, token);
   store?.removeItem(LEGACY_TOKEN_KEY);
 }
@@ -64,6 +82,12 @@ export function setAccessToken(token) {
 export function clearAccessToken() {
   memoryToken = null;
   removeStoredTokens();
+}
+
+/** 다른 탭이 계정을 바꿨을 때: 이 탭에만 있는 토큰(메모리 · sessionStorage)만 버린다. localStorage 는 그 탭이 이미 바꿨다 */
+export function clearTabToken() {
+  memoryToken = null;
+  removeFrom(sessionStore());
 }
 
 /** 지금 토큰이 끝났거나 곧 끝나는지 (토큰이 없으면 false) */

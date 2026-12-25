@@ -20,10 +20,11 @@ import { getKeepLogin, hasPendingLogout, setKeepLogin, setPendingLogout } from "
  * 로그인 유지는 서버가 정한 값, 없으면 보낸 값, 그것도 없으면 마지막으로 고른 값
  */
 function applyLogin(data, sentRemember) {
-  setAccessToken(data.accessToken || data.token);
   const remember =
     typeof data.remember === "boolean" ? data.remember : (sentRemember ?? getKeepLogin());
+  // 토큰을 어디에 둘지(브라우저를 닫으면 지울지)가 이 값에 달려 있어 먼저 적는다
   setKeepLogin(remember !== false);
+  setAccessToken(data.accessToken || data.token);
   setPendingLogout(false);
   resetSessionState();
   return data;

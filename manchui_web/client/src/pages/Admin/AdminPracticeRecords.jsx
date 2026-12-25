@@ -349,15 +349,15 @@ const AdminPracticeRecords = ({
 
   const roomByPlace = useMemo(() => new Map(roomRates.map((room) => [room.place, room])), [roomRates]);
 
-  // 기간 안의 모든 연습 (팀·요금 거르기 전)
+  // 기간 안의 모든 연습 (팀·요금 거르기 전). 기간 칸을 비운 쪽은 끝이 없다 (서버에 보낸 기간과 같게)
   const periodRows = useMemo(
     () =>
       practices
         .filter(
           (practice) =>
             practice.dateKey &&
-            practice.dateKey >= period.from &&
-            practice.dateKey <= period.to,
+            (!period.from || practice.dateKey >= period.from) &&
+            (!period.to || practice.dateKey <= period.to),
         )
         .filter((practice) => !onlyAssigned || !isUnset(practice.place))
         .map((practice) => {

@@ -1,13 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { formatDateKey, normalizeDateKey } from "../ClubRoom/Team/teamCalendarUtils";
+import { isUnsetPlace } from "./adminPracticeModel.js";
 
-export const UNSET_PLACE = "미확정";
-
-export const isUnsetPlace = (place) => {
-  const value = String(place ?? "").trim();
-  return !value || value === UNSET_PLACE;
-};
+export { UNSET_PLACE, isUnsetPlace } from "./adminPracticeModel.js";
 
 /**
  * 모든 팀의 연습 목록 (관리자 홈 · 연습실 예약이 한 번 받은 것을 함께 쓴다).

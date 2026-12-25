@@ -18,6 +18,7 @@ const { avatarVersionOf } = require("../utils/avatarFiles");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
 const { placeName } = require("../utils/studioRooms");
 const { sendError } = require("../utils/http");
+const { readPracticeIds, bulkCounts } = require("../utils/adminPractices");
 
 /** 팀원 정보로 내려보낼 필드 (이메일·카카오 ID 등은 빼고) */
 const PUBLIC_MEMBER_FIELDS = "username Identification position avatarKey";
@@ -208,9 +209,7 @@ const MAX_ADMIN_PRACTICE_IDS = 200;
 /** 임원진: 연습 금액 직접 정하기 (cost 가 null 이면 다시 자동 계산) */
 router.post("/admin/practices/cost", requireExecutive, async (req, res) => {
   try {
-    const ids = (Array.isArray(req.body?.practiceIds) ? req.body.practiceIds : [])
-      .map(String)
-      .filter((id) => /^[a-f0-9]{24}$/i.test(id));
+    const ids = readPracticeIds(req.body);
     if (ids.length === 0) {
       return res.status(400).json({ message: "연습을 골라 주세요." });
     }
@@ -223,8 +222,9 @@ router.post("/admin/practices/cost", requireExecutive, async (req, res) => {
       raw === null || raw === undefined || raw === ""
         ? null
         : Math.max(0, Math.round(Number(raw) || 0));
-    await Practice.updateMany({ _id: { $in: ids } }, { $set: { placeCost: cost } });
-    res.json({ placeCost: cost });
+    const result = await Practice.updateMany({ _id: { $in: ids } }, { $set: { placeCost: cost } });
+    // 찾은 수가 보낸 수보다 적으면 그사이 지워진 연습 (화면이 알려 준다)
+    res.json({ placeCost: cost, ...bulkCounts(result) });
   } catch (error) {
     sendError(res, error, "서버 오류가 발생했습니다.");
   }
@@ -233,9 +233,7 @@ router.post("/admin/practices/cost", requireExecutive, async (req, res) => {
 /** 임원진: 연습 장소 한 번에 지정 (여러 개 가능). 비우면 미확정 */
 router.post("/admin/practices/place", requireExecutive, async (req, res) => {
   try {
-    const ids = (Array.isArray(req.body?.practiceIds) ? req.body.practiceIds : [])
-      .map(String)
-      .filter((id) => /^[a-f0-9]{24}$/i.test(id));
+    const ids = readPracticeIds(req.body);
     if (ids.length === 0) {
       return res.status(400).json({ message: "연습을 골라 주세요." });
     }
@@ -253,11 +251,12 @@ router.post("/admin/practices/place", requireExecutive, async (req, res) => {
       { _id: { $in: ids } },
       { $set: { place, placeAssignedAt, placeAssignedBy } },
     );
+    // matchedCount: 찾은 연습 (그사이 지워진 것은 빠진다), updatedCount: 그중 값이 바뀐 것 (이미 미정이던 것은 빠진다)
     res.json({
       place,
       placeAssignedAt,
       placeAssignedBy,
-      updatedCount: result.modifiedCount ?? result.nModified ?? 0,
+      ...bulkCounts(result),
     });
   } catch (error) {
     sendError(res, error, "서버 오류가 발생했습니다.");

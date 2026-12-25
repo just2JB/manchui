@@ -8,7 +8,7 @@ import apiClient from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
-import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset } from "./adminPractices";
+import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset, savedCounts } from "./adminPracticeModel";
 import { toCsv } from "./sheetCells";
 import { costFor, perPerson, rateLabel } from "../../utils/roomRate";
 
@@ -467,14 +467,14 @@ const AdminPracticeRecords = ({
     });
   };
 
-  /** 금액 저장 → 저장됐는지 */
+  /** 금액 저장 → 저장됐는지 (그사이 지워진 연습이면 알리는 것은 onCostSaved) */
   const saveCost = async (id, cost) => {
     try {
       const res = await apiClient.post(
         "/api/team/admin/practices/cost",
         { practiceIds: [id], cost },
       );
-      await onCostSaved([id], res.data?.placeCost ?? null);
+      await onCostSaved([id], res.data?.placeCost ?? null, savedCounts(res.data, 1).matched);
       return true;
     } catch (err) {
       await modal(err.response?.data?.message || "금액을 저장하지 못했습니다.");

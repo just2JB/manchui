@@ -22,6 +22,7 @@ import {
   isUnsetPlace as isUnset,
   useAdminPractices,
 } from "./adminPractices";
+import { costSavedMessage, placeSavedMessage, savedCounts } from "./adminPracticeModel";
 import {
   formatDateKey,
   formatPracticeTimeShort,
@@ -173,6 +174,14 @@ const AdminPracticePlace = () => {
         ids.includes(practice._id) ? { ...practice, ...patch } : practice,
       ),
     }));
+  /** 금액 저장 뒤 (matched: 서버가 찾은 수). 그사이 지워진 연습이 있으면 알리고 목록을 다시 받는다 */
+  const costSaved = async (ids, cost, matched = ids.length) => {
+    await patchPractices(ids, { placeCost: cost });
+    const message = costSavedMessage({ sent: ids.length, matched });
+    if (!message) return;
+    void queryClient.invalidateQueries({ queryKey: adminPracticesQuery.queryKey });
+    showToast(message);
+  };
   const [filter, setFilter] = useState("pending");
   const [teamFilter, setTeamFilter] = useState("all");
   const [selected, setSelected] = useState(() => new Set());
@@ -349,8 +358,10 @@ const AdminPracticePlace = () => {
     }
     setBusy(true);
     let saved = place || UNSET_PLACE;
-    /** 서버가 실제로 바꾼 연습 수 */
-    let count = 0;
+    /** 서버가 찾은 연습 수 (그사이 지워진 연습은 빠진다) */
+    let matched = 0;
+    /** 그중 실제로 바뀐 수 (이미 미정이던 연습은 빠진다) */
+    let updated = 0;
     try {
       for (let i = 0; i < ids.length; i += SAVE_LIMIT) {
         const chunk = ids.slice(i, i + SAVE_LIMIT);
@@ -359,29 +370,25 @@ const AdminPracticePlace = () => {
           { practiceIds: chunk, place },
         );
         saved = res.data?.place ?? saved;
-        count += res.data?.updatedCount ?? chunk.length;
+        const counts = savedCounts(res.data, chunk.length);
+        matched += counts.matched;
+        updated += counts.updated;
         await patchPractices(chunk, {
           place: saved,
           placeAssignedAt: res.data?.placeAssignedAt ?? null,
           placeAssignedBy: res.data?.placeAssignedBy ?? null,
         });
       }
-      // 덜 바뀌었으면 그사이 지워진 연습일 수 있어 목록을 다시 받는다 (이미 미정이던 연습도 세지 않는다)
-      const missing = ids.length - count;
-      if (missing > 0)
+      // 덜 찾았으면 그사이 지워진 연습이 있어 목록을 다시 받는다
+      if (matched < ids.length)
         void queryClient.invalidateQueries({
           queryKey: adminPracticesQuery.queryKey,
         });
-      if (!isUnset(saved) && count === 0) {
+      if (!isUnset(saved) && matched === 0) {
         await modal("그사이 지워진 연습이라 배정하지 못했어요.");
         return false;
       }
-      if (isUnset(saved))
-        showToast(count > 0 ? `${count}건을 미정으로 되돌렸어요` : "이미 미정이에요");
-      else
-        showToast(
-          `${saved} · ${count}건 배정했어요${missing > 0 ? ` (지워진 연습 ${missing}건 빠짐)` : ""}`,
-        );
+      showToast(placeSavedMessage({ place: saved, sent: ids.length, matched, updated }));
       setEditingId(null);
       setFinderId(null);
       setSelected(new Set());
@@ -390,7 +397,7 @@ const AdminPracticePlace = () => {
       return true;
     } catch (err) {
       await modal(
-        `${count > 0 ? `${count}건까지만 저장했어요.\n` : ""}${err.response?.data?.message || "장소 지정에 실패했습니다."}`,
+        `${matched > 0 ? `${matched}건까지만 저장했어요.\n` : ""}${err.response?.data?.message || "장소 지정에 실패했습니다."}`,
       );
       return false;
     } finally {
@@ -545,7 +552,7 @@ const AdminPracticePlace = () => {
             placeRates={placeRates}
             roomRates={roomRates}
             onRatesSaved={(rates) => patchData(() => ({ placeRates: rates }))}
-            onCostSaved={(ids, cost) => patchPractices(ids, { placeCost: cost })}
+            onCostSaved={costSaved}
           />
         )
       ) : (

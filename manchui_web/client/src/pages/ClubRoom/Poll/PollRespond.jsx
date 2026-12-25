@@ -28,6 +28,7 @@ import {
   formatPracticeTimeShort,
   getUpcomingPractices,
 } from "../Team/teamCalendarUtils";
+import "../Team/Team.css";
 import "./Poll.css";
 
 /** identity: { kind: "user" } | { kind: "guest", name, password } */

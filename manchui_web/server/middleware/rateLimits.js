@@ -129,7 +129,18 @@ const formationSaveLimiter = makeLimiter({ limit: 900, keyGenerator: byActor });
 /** 대형 · 저장한 버전 · 음원 만들기: 한 사람이 120번 / 15분. requireFormationAuth 뒤에 둔다 */
 const formationCreateLimiter = makeLimiter({ limit: 120, keyGenerator: byActor });
 
+/** CSP 위반 기록: 방문자마다 30번 / 1분. 넘친 것은 읽지 않고 204 로 끝낸다 (보낸 브라우저는 답을 보지 않는다) */
+const cspReportLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  keyGenerator: byIp,
+  standardHeaders: false,
+  legacyHeaders: false,
+  handler: (_req, res) => res.status(204).end(),
+});
+
 module.exports = {
+  cspReportLimiter,
   formationAuthLimiter,
   formationSaveLimiter,
   formationCreateLimiter,

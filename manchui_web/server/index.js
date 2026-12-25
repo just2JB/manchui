@@ -43,6 +43,7 @@ const avatarRouter = require("./routes/avatar");
 const choreographyRouter = require("./routes/choreography");
 const studioRouter = require("./routes/studio");
 const formationAuthRouter = require("./routes/formationAuth");
+const cspReportRouter = require("./routes/cspReport");
 const lastError = require("./middleware/lastError");
 
 const checkCors = cors({
@@ -57,7 +58,10 @@ const checkCors = cors({
 });
 // Apple 로그인은 Apple 의 화면이 결과를 이 주소에 POST 하며 돌아온다. 스크립트가 읽는 요청이 아니라 화면 이동이다
 const APPLE_CALLBACK = "/api/formation-auth/apple/callback";
-app.use((req, res, next) => (req.path === APPLE_CALLBACK ? next() : checkCors(req, res, next)));
+// CSP 위반 기록은 브라우저가 스스로 보낸다. Origin 이 없거나 미리보기 배포 주소일 수 있고, 답은 읽지 않는다
+const CSP_REPORT = "/api/csp-report";
+const SKIP_CORS = new Set([APPLE_CALLBACK, CSP_REPORT]);
+app.use((req, res, next) => (SKIP_CORS.has(req.path) ? next() : checkCors(req, res, next)));
 
 // 보안 헤더. 아바타 · 에셋은 다른 주소(사이트)의 <img> 로 불러오므로 cross-origin 으로 연다
 app.use(
@@ -70,6 +74,9 @@ app.use(
 const choreographyJson = express.json({ limit: "2mb" });
 app.post(["/api/choreography/team/:teamId", "/api/choreography/personal"], choreographyJson);
 app.put("/api/choreography/:id", choreographyJson);
+
+// CSP 위반 기록은 아래 파서보다 먼저: 브라우저가 쓰는 형식(application/csp-report 등)을 작은 크기로 따로 읽는다
+app.use(CSP_REPORT, cspReportRouter);
 
 // 요청 본문 크기 (express 기본값과 같은 100kb 를 명시)
 app.use(express.json({ limit: "100kb" }));

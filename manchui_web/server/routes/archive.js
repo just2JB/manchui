@@ -5,6 +5,7 @@ const requireExecutive = require("../middleware/requireExecutive");
 const { titleFromBody } = require("../utils/archiveNoticeTitle");
 const { normalizeGuide } = require("../utils/archiveGuide");
 const { wikiLinksOf } = require("../utils/archiveWikiLinks");
+const { sendError } = require("../utils/http");
 
 /**
  * 임원진 아카이브 (행사별 공지글 묶음). 전부 임원진만.
@@ -171,8 +172,7 @@ router.get("/", async (req, res) => {
       })),
     });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "아카이브를 불러오지 못했습니다." });
+    return sendError(res, e, "아카이브를 불러오지 못했습니다.");
   }
 });
 
@@ -211,8 +211,7 @@ router.get("/graph", async (req, res) => {
       })),
     });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "그래프를 불러오지 못했습니다." });
+    return sendError(res, e, "그래프를 불러오지 못했습니다.");
   }
 });
 
@@ -223,8 +222,7 @@ router.get("/:id", async (req, res) => {
     if (!event) return res.status(404).json({ message: "행사를 찾을 수 없습니다." });
     return res.json({ event });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "행사를 불러오지 못했습니다." });
+    return sendError(res, e, "행사를 불러오지 못했습니다.");
   }
 });
 
@@ -235,8 +233,7 @@ router.post("/", async (req, res) => {
     const event = await ArchiveEvent.create({ ...data, createdBy: req.adminUserId });
     return res.status(201).json({ event });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "행사를 만들지 못했습니다." });
+    return sendError(res, e, "행사를 만들지 못했습니다.");
   }
 });
 
@@ -251,8 +248,7 @@ router.patch("/:id", async (req, res) => {
     if (!event) return res.status(404).json({ message: "행사를 찾을 수 없습니다." });
     return res.json({ event });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "저장하지 못했습니다." });
+    return sendError(res, e, "저장하지 못했습니다.");
   }
 });
 
@@ -263,8 +259,7 @@ router.delete("/:id", async (req, res) => {
     if (!out) return res.status(404).json({ message: "행사를 찾을 수 없습니다." });
     return res.json({ ok: true });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "삭제하지 못했습니다." });
+    return sendError(res, e, "삭제하지 못했습니다.");
   }
 });
 
@@ -284,8 +279,7 @@ router.post("/:id/notices", async (req, res) => {
     await event.save();
     return res.status(201).json({ event: event.toObject() });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "공지를 추가하지 못했습니다." });
+    return sendError(res, e, "공지를 추가하지 못했습니다.");
   }
 });
 
@@ -306,8 +300,7 @@ router.patch("/:id/notices/:nid", async (req, res) => {
     await event.save();
     return res.json({ event: event.toObject() });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "저장하지 못했습니다." });
+    return sendError(res, e, "저장하지 못했습니다.");
   }
 });
 
@@ -350,8 +343,7 @@ router.post("/:id/notices/:nid/split", async (req, res) => {
     await event.save();
     return res.status(201).json({ event: event.toObject(), noticeId: event.notices[index + 1]._id });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "나누지 못했습니다." });
+    return sendError(res, e, "나누지 못했습니다.");
   }
 });
 
@@ -375,8 +367,7 @@ router.post("/:id/notices/:nid/merge", async (req, res) => {
     await event.save();
     return res.json({ event: event.toObject() });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "합치지 못했습니다." });
+    return sendError(res, e, "합치지 못했습니다.");
   }
 });
 
@@ -391,8 +382,7 @@ router.delete("/:id/notices/:nid", async (req, res) => {
     await event.save();
     return res.json({ event: event.toObject() });
   } catch (e) {
-    console.error(e);
-    return res.status(500).json({ message: "삭제하지 못했습니다." });
+    return sendError(res, e, "삭제하지 못했습니다.");
   }
 });
 

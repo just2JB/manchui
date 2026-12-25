@@ -22,6 +22,7 @@ const { deleteUserAvatars } = require("../utils/avatarFiles");
 const { cleanupDeletedUser } = require("../utils/userCleanup");
 const { normalizeEmail } = require("../utils/emailAddress");
 const { PROFILE_TOO_LONG, asString, isProfileTooLong } = require("../utils/profileInput");
+const { sendError } = require("../utils/http");
 
 /** 본인이 마이페이지에서 고칠 수 있는 항목만 */
 const SELF_EDITABLE_FIELDS = new Set(["username", "Identification", "password"]);
@@ -107,7 +108,7 @@ router.post("/signup", signupLimiter, async (req, res) => {
     await user.save();
     res.status(201).json({ message: "계정 생성이 완료되었습니다." });
   } catch (error) {
-    res.status(501).json({ message: "서버 오류가 발생하였습니다." });
+    sendError(res, error, "서버 오류가 발생하였습니다.");
   }
 });
 
@@ -213,7 +214,7 @@ async function deleteOwnAccount(req, res) {
     clearAuthCookies(res);
     res.json({ message: "계정이 삭제되었습니다." });
   } catch (error) {
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 }
 
@@ -312,7 +313,7 @@ router.post("/edit/:data", requireAuth, passwordChangeLimiter, async (req, res) 
     await user.save();
     res.status(201).json({ message: "수정되었습니다" });
   } catch (error) {
-    res.status(500).json({ message: "서버 오류가 발생했습니다." });
+    sendError(res, error, "서버 오류가 발생했습니다.");
   }
 });
 
@@ -350,7 +351,7 @@ router.get("/admin/members", requireExecutive, async (req, res) => {
     });
     res.json({ members });
   } catch (error) {
-    res.status(500).json({ message: "회원 목록을 불러오지 못했습니다." });
+    sendError(res, error, "회원 목록을 불러오지 못했습니다.");
   }
 });
 
@@ -391,7 +392,7 @@ router.patch("/admin/members/:id/position", requireExecutive, async (req, res) =
     delete user.password;
     res.json({ message: "직책이 변경되었습니다.", user });
   } catch (error) {
-    res.status(500).json({ message: "직책 변경에 실패했습니다." });
+    sendError(res, error, "직책 변경에 실패했습니다.");
   }
 });
 
@@ -419,7 +420,7 @@ router.delete("/admin/members/:id", requireExecutive, async (req, res) => {
     await cleanupDeletedUser(deleted ?? targetUser);
     res.json({ message: "회원이 삭제되었습니다." });
   } catch (error) {
-    res.status(500).json({ message: "삭제에 실패했습니다." });
+    sendError(res, error, "삭제에 실패했습니다.");
   }
 });
 

@@ -19,6 +19,7 @@ const {
   createAvatarUrl,
   deleteUserAvatars,
 } = require("../utils/avatarFiles");
+const { sendError } = require("../utils/http");
 
 const router = express.Router();
 
@@ -82,8 +83,7 @@ router.post("/upload-intent", requireAuth, async (req, res) => {
       headers: { "Content-Type": mimeType },
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "사진 올리기를 준비하지 못했어요." });
+    sendError(res, err, "사진 올리기를 준비하지 못했어요.");
   }
 });
 
@@ -141,8 +141,7 @@ router.post("/:id/complete", requireAuth, async (req, res) => {
 
     res.json({ avatarVersion: avatarVersionOf(user.avatarKey) });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "사진을 확인하지 못했어요." });
+    sendError(res, err, "사진을 확인하지 못했어요.");
   }
 });
 
@@ -153,8 +152,7 @@ router.delete("/", requireAuth, async (req, res) => {
     await deleteUserAvatars(req.userId);
     res.json({ avatarVersion: null });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "사진을 지우지 못했어요." });
+    sendError(res, err, "사진을 지우지 못했어요.");
   }
 });
 

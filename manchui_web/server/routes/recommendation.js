@@ -14,6 +14,7 @@ const {
   fetchOpenGraphImage,
   fetchLinkPreview,
 } = require("../utils/fetchOpenGraphImage");
+const { sendError } = require("../utils/http");
 
 const router = express.Router();
 
@@ -222,7 +223,7 @@ router.get("/mine/likes", requireAuth, async (req, res) => {
     });
     res.json({ items });
   } catch (e) {
-    res.status(500).json({ message: "목록을 불러오지 못했습니다." });
+    sendError(res, e, "목록을 불러오지 못했습니다.");
   }
 });
 
@@ -254,7 +255,7 @@ router.get("/mine/scraps", requireAuth, async (req, res) => {
     });
     res.json({ items });
   } catch (e) {
-    res.status(500).json({ message: "목록을 불러오지 못했습니다." });
+    sendError(res, e, "목록을 불러오지 못했습니다.");
   }
 });
 
@@ -304,7 +305,7 @@ router.get("/", optionalAuth, async (req, res) => {
       .map((doc) => serializeRec(doc, req.userId, likedSet, scrapedSet, isExecutive));
     res.json({ items, hasMore: list.length > limit, skip, limit });
   } catch (e) {
-    res.status(500).json({ message: "목록을 불러오지 못했습니다." });
+    sendError(res, e, "목록을 불러오지 못했습니다.");
   }
 });
 
@@ -329,7 +330,7 @@ router.get("/preview", requireAuth, linkPreviewLimiter, async (req, res) => {
         : null,
     });
   } catch (e) {
-    res.status(500).json({ message: "미리보기를 가져오지 못했습니다." });
+    sendError(res, e, "미리보기를 가져오지 못했습니다.");
   }
 });
 
@@ -345,7 +346,7 @@ router.get("/tags/popular", optionalAuth, async (req, res) => {
     ]);
     res.json({ tags: rows.map((r) => ({ tag: r.tag, count: r.count })) });
   } catch (e) {
-    res.status(500).json({ message: "태그를 불러오지 못했습니다." });
+    sendError(res, e, "태그를 불러오지 못했습니다.");
   }
 });
 
@@ -365,7 +366,7 @@ router.get("/random", optionalAuth, async (req, res) => {
     if (!doc) return res.status(404).json({ message: "추천이 없습니다." });
     res.json({ id: String(doc._id) });
   } catch (e) {
-    res.status(500).json({ message: "불러오지 못했습니다." });
+    sendError(res, e, "불러오지 못했습니다.");
   }
 });
 
@@ -399,7 +400,7 @@ router.get("/:id/adjacent", optionalAuth, async (req, res) => {
     const [next, prev] = await Promise.all([pick(idx + 1), pick(idx - 1)]);
     res.json({ next, prev, index: idx, total: list.length, wrapped: idx === list.length - 1 });
   } catch (e) {
-    res.status(500).json({ message: "불러오지 못했습니다." });
+    sendError(res, e, "불러오지 못했습니다.");
   }
 });
 
@@ -435,7 +436,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
     const item = serializeRec(doc, req.userId, likedSet, scrapedSet, isExecutive);
     res.json({ item });
   } catch (e) {
-    res.status(500).json({ message: "불러오지 못했습니다." });
+    sendError(res, e, "불러오지 못했습니다.");
   }
 });
 
@@ -483,8 +484,7 @@ const toggleReaction = (listField, countField, toBody) => async (req, res) => {
     if (result.status) return res.status(result.status).json({ message: result.message });
     res.json(result.body);
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "처리에 실패했습니다." });
+    sendError(res, e, "처리에 실패했습니다.");
   }
 };
 
@@ -548,7 +548,7 @@ router.post("/", requireAuth, linkPreviewLimiter, async (req, res) => {
     });
     res.status(201).json({ recommendation: doc });
   } catch (e) {
-    res.status(500).json({ message: "등록에 실패했습니다." });
+    sendError(res, e, "등록에 실패했습니다.");
   }
 });
 
@@ -613,7 +613,7 @@ router.patch("/:id", requireAuth, linkPreviewLimiter, async (req, res) => {
     res.json({ recommendation: rec });
     if (videoUrl !== undefined && !newLink) void refreshThumbnail(rec._id, rec.videoUrl);
   } catch (e) {
-    res.status(500).json({ message: "수정에 실패했습니다." });
+    sendError(res, e, "수정에 실패했습니다.");
   }
 });
 
@@ -645,7 +645,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     );
     res.json({ message: "삭제되었습니다." });
   } catch (e) {
-    res.status(500).json({ message: "삭제에 실패했습니다." });
+    sendError(res, e, "삭제에 실패했습니다.");
   }
 });
 

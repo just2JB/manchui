@@ -10,6 +10,7 @@ const {
   runLotteryDraw,
   sortResultsByNameKo,
 } = require("../utils/lotteryDraw");
+const { sendError } = require("../utils/http");
 
 /**
  * 상품 추첨 (임원진) — 회차마다 상품 · 참여자 · 결과를 따로 보관
@@ -97,8 +98,7 @@ router.get("/rounds", async (req, res) => {
     const rounds = await LotteryRound.find({}).sort({ date: -1, createdAt: -1 }).limit(200);
     res.json({ rounds: rounds.map(summary) });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "회차 목록을 불러오지 못했어요." });
+    sendError(res, e, "회차 목록을 불러오지 못했어요.");
   }
 });
 
@@ -118,8 +118,7 @@ router.post("/rounds", async (req, res) => {
     });
     res.status(201).json(full(round));
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "회차를 만들지 못했어요." });
+    sendError(res, e, "회차를 만들지 못했어요.");
   }
 });
 
@@ -128,8 +127,7 @@ router.get("/rounds/:id", async (req, res) => {
     const round = await findRound(req, res);
     if (round) res.json(full(round));
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "회차를 불러오지 못했어요." });
+    sendError(res, e, "회차를 불러오지 못했어요.");
   }
 });
 
@@ -147,8 +145,7 @@ router.put("/rounds/:id", async (req, res) => {
     await round.save();
     res.json(full(round));
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "저장하지 못했어요." });
+    sendError(res, e, "저장하지 못했어요.");
   }
 });
 
@@ -158,8 +155,7 @@ router.delete("/rounds/:id", async (req, res) => {
     await LotteryRound.deleteOne({ _id: req.params.id });
     res.json({ ok: true });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "회차를 지우지 못했어요." });
+    sendError(res, e, "회차를 지우지 못했어요.");
   }
 });
 
@@ -187,8 +183,7 @@ router.delete("/rounds/:id/draw", async (req, res) => {
     if (!round) return res.status(404).json({ message: "회차를 찾을 수 없어요." });
     res.json(full(round));
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ message: "결과를 지우지 못했어요." });
+    sendError(res, e, "결과를 지우지 못했어요.");
   }
 });
 

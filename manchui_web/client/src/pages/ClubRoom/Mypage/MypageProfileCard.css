@@ -284,6 +284,74 @@
   letter-spacing: 0.12em;
 }
 
+/* ---------- 마이페이지 ↔ 내 정보: 명함이 한 바퀴 돌며 화면이 바뀐다 (cardTurn.js) ----------
+   옛 명함이 옆면까지 돌아 사라지고, 이어서 새 명함이 옆면에서 돌아 나와 출렁이다 멈춘다. 돌아갈 때는 반대로 돈다 */
+.profileCard {
+  view-transition-name: profile-card;
+}
+:root {
+  --card-turn: -1;
+  --card-far: max(1000px, 130vw);
+}
+:root:has(.editProfile) {
+  --card-turn: 1;
+}
+/* 도는 동안에도 화면을 누를 수 있게 */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(profile-card) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 두 화면의 명함은 크기가 다르다: 찌그러뜨리지 않고 채운다 */
+::view-transition-old(profile-card),
+::view-transition-new(profile-card) {
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+::view-transition-old(profile-card) {
+  animation: profileCardAway 0.2s cubic-bezier(0.45, 0, 0.85, 0.6) both;
+}
+::view-transition-new(profile-card) {
+  animation: profileCardHere 0.75s 0.2s both;
+}
+@keyframes profileCardAway {
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(var(--card-far)) scale(1.07) rotateY(calc(var(--card-turn) * -90deg));
+  }
+}
+@keyframes profileCardHere {
+  0% {
+    opacity: 0;
+    transform: perspective(var(--card-far)) scale(1.07) rotateY(calc(var(--card-turn) * 90deg));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  1% {
+    opacity: 1;
+  }
+  38% {
+    transform: perspective(var(--card-far)) scale(1.02) rotateY(calc(var(--card-turn) * -20deg));
+    animation-timing-function: ease-in-out;
+  }
+  62% {
+    transform: perspective(var(--card-far)) scale(0.995) rotateY(calc(var(--card-turn) * 9deg));
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    transform: perspective(var(--card-far)) rotateY(calc(var(--card-turn) * -3deg));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: perspective(var(--card-far)) rotateY(0deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .profileCard,
   .profileCard[data-active] {

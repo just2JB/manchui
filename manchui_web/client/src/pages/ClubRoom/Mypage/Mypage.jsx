@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect } from "react";
 import { ClubThemeContext } from "../../../hooks/useClubTheme";
 import { Link, useNavigate } from "react-router-dom";
 import "./Mypage.css";
@@ -8,6 +8,7 @@ import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { DEVELOPER_CONTACT_MODAL_MESSAGE } from "../../../constants/developerContact";
 import { useAuth } from "../../../context/AuthContext";
 import MypageProfileCard from "./MypageProfileCard";
+import { cardTurn } from "./cardTurn";
 import GumSwitch from "../GumSwitch";
 import { useInstallApp } from "../../../hooks/useInstallApp";
 
@@ -28,6 +29,11 @@ const Mypage = () => {
   const isKakaoLinked = isKakaoLinkedUser(user);
   const installApp = useInstallApp();
 
+  // 명함을 누르자마자 돌게, 다음 화면의 코드를 미리 받는다
+  useEffect(() => {
+    void import("./EditProfile").catch(() => {});
+  }, []);
+
   const handleLogout = async () => {
     if (!(await manchuiModal("로그아웃 하시겠습니까?", "confirm"))) return;
     await logout();
@@ -41,7 +47,7 @@ const Mypage = () => {
       <MypageProfileCard
         user={user}
         isKakaoLinked={isKakaoLinked}
-        onOpen={() => nav("/club/mypage/profile")}
+        onOpen={() => nav("/club/mypage/profile", cardTurn())}
       />
 
       <div className="mypageOverview__columns">

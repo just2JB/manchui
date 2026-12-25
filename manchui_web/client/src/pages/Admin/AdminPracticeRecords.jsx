@@ -8,7 +8,8 @@ import apiClient from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
-import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset } from "./adminPractices";
+import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset, savedCounts } from "./adminPracticeModel";
+import { enrichPractices, useAdminPractices } from "./adminPractices";
 import { toCsv } from "./sheetCells";
 import { costFor, perPerson, rateLabel } from "../../utils/roomRate";
 
@@ -279,11 +280,12 @@ function CostCell({ row, onSave }) {
   );
 }
 
+const NO_PRACTICES = [];
+
 /**
  * 연습실 예약 기록: 기간별 표 + 연습마다 금액, 팀별·장소별 합계, CSV(시트) 내려받기
  */
 const AdminPracticeRecords = ({
-  practices,
   placeRates,
   roomRates,
   onRatesSaved,
@@ -325,6 +327,18 @@ const AdminPracticeRecords = ({
           label: `${range.from} ~ ${range.to}`,
         };
 
+  // 고른 기간의 연습만 받는다 (지난 달로 넘기면 그 달을 새로 받는다)
+  const periodQuery = useAdminPractices({ from: period.from, to: period.to });
+  const practices = useMemo(
+    () => enrichPractices(periodQuery.data?.practices ?? NO_PRACTICES),
+    [periodQuery.data],
+  );
+  const periodStatus = periodQuery.data
+    ? ""
+    : periodQuery.isError
+      ? periodQuery.error?.response?.data?.message || "연습 기록을 불러오지 못했습니다."
+      : "불러오는 중…";
+
   const rateByPlace = useMemo(
     () =>
       new Map(
@@ -335,15 +349,15 @@ const AdminPracticeRecords = ({
 
   const roomByPlace = useMemo(() => new Map(roomRates.map((room) => [room.place, room])), [roomRates]);
 
-  // 기간 안의 모든 연습 (팀·요금 거르기 전)
+  // 기간 안의 모든 연습 (팀·요금 거르기 전). 기간 칸을 비운 쪽은 끝이 없다 (서버에 보낸 기간과 같게)
   const periodRows = useMemo(
     () =>
       practices
         .filter(
           (practice) =>
             practice.dateKey &&
-            practice.dateKey >= period.from &&
-            practice.dateKey <= period.to,
+            (!period.from || practice.dateKey >= period.from) &&
+            (!period.to || practice.dateKey <= period.to),
         )
         .filter((practice) => !onlyAssigned || !isUnset(practice.place))
         .map((practice) => {
@@ -467,14 +481,14 @@ const AdminPracticeRecords = ({
     });
   };
 
-  /** 금액 저장 → 저장됐는지 */
+  /** 금액 저장 → 저장됐는지 (그사이 지워진 연습이면 알리는 것은 onCostSaved) */
   const saveCost = async (id, cost) => {
     try {
       const res = await apiClient.post(
         "/api/team/admin/practices/cost",
         { practiceIds: [id], cost },
       );
-      await onCostSaved([id], res.data?.placeCost ?? null);
+      await onCostSaved([id], res.data?.placeCost ?? null, savedCounts(res.data, 1).matched);
       return true;
     } catch (err) {
       await modal(err.response?.data?.message || "금액을 저장하지 못했습니다.");
@@ -685,37 +699,44 @@ const AdminPracticeRecords = ({
         />
       ) : null}
 
-      <div className="aRecord__stats">
-        <div className="aRecord__stat">
-          <span>연습</span>
-          <strong>{rows.length}회</strong>
+      {/* 고른 기간을 받는 동안에는 숫자 · 표 대신 (0회로 잘못 보이지 않게) */}
+      {periodStatus ? (
+        <p className={`aPlace__status${periodQuery.isError ? " aPlace__status--error" : ""}`}>
+          {periodStatus}
+        </p>
+      ) : (
+        <div className="aRecord__stats">
+          <div className="aRecord__stat">
+            <span>연습</span>
+            <strong>{rows.length}회</strong>
+          </div>
+          <div className="aRecord__stat">
+            <span>총 시간</span>
+            <strong>{totalHours}시간</strong>
+          </div>
+          <div className="aRecord__stat aRecord__stat--money">
+            <span>총 금액{filterLabel ? ` · ${filterLabel}` : ""}</span>
+            <strong>{won(totalCost)}</strong>
+          </div>
+          {/* 요금 미정: 누르면 그것만 보기 */}
+          <button
+            type="button"
+            className="aRecord__stat aRecord__stat--warn"
+            data-active={onlyUnpriced || undefined}
+            data-zero={unpricedCount === 0 || undefined}
+            onClick={() => setOnlyUnpriced((v) => !v)}
+            aria-pressed={onlyUnpriced}
+            disabled={unpricedCount === 0 && !onlyUnpriced}
+          >
+            <span>
+              {onlyUnpriced ? "요금 미정만 보는 중 · 눌러서 전체" : "요금 미정"}
+            </span>
+            <strong>{unpricedCount}건</strong>
+          </button>
         </div>
-        <div className="aRecord__stat">
-          <span>총 시간</span>
-          <strong>{totalHours}시간</strong>
-        </div>
-        <div className="aRecord__stat aRecord__stat--money">
-          <span>총 금액{filterLabel ? ` · ${filterLabel}` : ""}</span>
-          <strong>{won(totalCost)}</strong>
-        </div>
-        {/* 요금 미정: 누르면 그것만 보기 */}
-        <button
-          type="button"
-          className="aRecord__stat aRecord__stat--warn"
-          data-active={onlyUnpriced || undefined}
-          data-zero={unpricedCount === 0 || undefined}
-          onClick={() => setOnlyUnpriced((v) => !v)}
-          aria-pressed={onlyUnpriced}
-          disabled={unpricedCount === 0 && !onlyUnpriced}
-        >
-          <span>
-            {onlyUnpriced ? "요금 미정만 보는 중 · 눌러서 전체" : "요금 미정"}
-          </span>
-          <strong>{unpricedCount}건</strong>
-        </button>
-      </div>
+      )}
 
-      {rows.length === 0 ? (
+      {periodStatus ? null : rows.length === 0 ? (
         <p className="aRecord__empty">
           {onlyUnpriced
             ? "요금 미정인 연습이 없어요."

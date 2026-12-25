@@ -7,6 +7,7 @@ import ClubRoomLocationModal from "../../components/ClubRoomMapEmbed/ClubRoomLoc
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { riseSheet } from "../../utils/jelly";
 import { useAdminToast } from "./useAdminToast";
+import { useDialogFocus } from "./useDialogFocus";
 import "../ClubRoom/Reservation/Reservation.css";
 import { formatReservationTimeRange } from "../ClubRoom/Reservation/reservationTimeFormat";
 import ClubRoomRulesBar from "../ClubRoom/Reservation/ClubRoomRulesBar";
@@ -211,6 +212,9 @@ const AdminReservation = () => {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   /** 시간은 시간 막대에서 고르고, 팀 이름·인원은 바텀시트에서 (동아리방 예약 페이지와 같은 흐름) */
   const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetRef = useRef(null);
+  // 다른 관리자 시트처럼 Esc 로 닫는다 (팀 이름 · 인원은 화면에 남아 있어 잃지 않는다)
+  useDialogFocus(sheetRef, { open: Boolean(sheetOpen && selectedDateKey), onEscape: () => setSheetOpen(false) });
 
   const loadList = useCallback(async () => {
     if (!serverUrl) return;
@@ -717,7 +721,7 @@ const AdminReservation = () => {
       {/* 바텀시트: 팀 이름 · 인원 (예약 페이지와 같은 틀) */}
       {sheetOpen && selectedDateKey
         ? createPortal(
-            <div className="reservation__sheetRoot" role="presentation">
+            <div className="reservation__sheetRoot" ref={sheetRef} role="presentation">
               <button
                 type="button"
                 className="reservation__sheetBackdrop"

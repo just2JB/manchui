@@ -17,6 +17,7 @@ import { readArchiveLocation, archiveSearchParams } from "./archiveNavigation.js
 import { CATEGORIES, PERFORMANCE_GROUPS, UNCLASSIFIED_PERFORMANCE, categoryOf, groupOf, generationKey } from "./archiveCatalogData.js";
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
+import { useDialogFocus } from "./useDialogFocus";
 import "./adminList.css";
 import "./AdminArchive.css";
 
@@ -81,13 +82,10 @@ const ArchiveSheet = ({ title, fields, value, onChange, onClose, onSubmit, submi
     if (JSON.stringify(value) !== initial && !(await modal("작성한 내용을 버릴까요?", "confirm"))) return;
     onClose();
   };
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && void requestClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  const rootRef = useRef(null);
+  useDialogFocus(rootRef, { onEscape: () => void requestClose() });
   return createPortal(
-    <div className="archiveSheet" role="presentation">
+    <div className="archiveSheet" ref={rootRef} role="presentation">
       <button type="button" className="archiveSheet__backdrop" aria-label="닫기" tabIndex={-1} onClick={() => void requestClose()} />
       <form
         className="archiveSheet__panel"
@@ -144,6 +142,7 @@ const ArchiveSheet = ({ title, fields, value, onChange, onClose, onSubmit, submi
                   value={value[f.name]}
                   placeholder={f.placeholder}
                   maxLength={f.maxLength}
+                  autoFocus={f.autoFocus}
                   onChange={(e) => onChange({ ...value, [f.name]: e.target.value })}
                 />
               ) : (

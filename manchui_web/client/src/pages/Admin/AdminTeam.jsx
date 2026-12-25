@@ -9,7 +9,7 @@ import {
 } from "react-icons/io5";
 import TeamListCard from "../ClubRoom/Team/TeamListCard";
 import AdminPanel from "./AdminPanel";
-import { adminPracticesQuery, saveTargetTeams } from "./adminPractices";
+import { ADMIN_PRACTICES_KEY, saveTargetTeams } from "./adminPractices";
 import "./adminList.css";
 import "./AdminTeam.css";
 
@@ -205,7 +205,7 @@ const AdminTeam = () => {
       });
       await manchuiModal("팀이 삭제되었습니다.");
       closeDetail();
-      void queryClient.invalidateQueries({ queryKey: adminPracticesQuery.queryKey });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_PRACTICES_KEY });
       await fetchTeams();
     } catch (err) {
       await manchuiModal(

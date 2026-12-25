@@ -5,7 +5,7 @@ import { addPresetStudios, fetchStudios, saveStudio, saveStudioRoom, studioPhoto
 import { SHOES_LABEL, recommendLabel } from "../../components/RoomSearch/roomLabels";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { rateLabel } from "../../utils/roomRate";
-import { adminPracticesQuery } from "./adminPractices";
+import { ADMIN_PRACTICES_KEY } from "./adminPractices";
 import StudioDetail from "./StudioDetail";
 import StudioRoomDetail from "./StudioRoomDetail";
 import "./StudioSettings.css";
@@ -142,7 +142,7 @@ export default function StudioSettings({ showToast }) {
   const replace = (saved) => {
     setStudios((prev) => prev.map((item) => (item._id === saved._id ? saved : item)));
     // 기록 탭의 금액이 바뀐 요금으로 다시 계산되게
-    void queryClient.invalidateQueries({ queryKey: adminPracticesQuery.queryKey });
+    void queryClient.invalidateQueries({ queryKey: ADMIN_PRACTICES_KEY });
   };
   const turnOn = async (studio, room) => {
     if (adding) return;

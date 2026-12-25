@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import "./AdminJoin.css";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import apiClient, { serverUrl } from "../../api/apiClient";
@@ -156,15 +156,16 @@ const AdminJoin = () => {
   const [picked, setPicked] = useState(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
 
-  const applyConfig = (data) => {
+  // 아래 두 불러오기는 그릴 때마다 새로 만들지 않는다 (useEffect 가 한 번만, 계정이 바뀔 때만 다시 부르게)
+  const applyConfig = useCallback((data) => {
     const open = Boolean(data.formOpen);
     const gen = Number(data.currentGeneration) || 1;
     setFormOpen(open);
     setCurrentGeneration(gen);
     setSavedConfig({ formOpen: open, generation: gen });
-  };
+  }, []);
 
-  const fetchConfig = async () => {
+  const fetchConfig = useCallback(async () => {
     if (!serverUrl) {
       setConfigLoading(false);
       return;
@@ -178,16 +179,17 @@ const AdminJoin = () => {
     } finally {
       setConfigLoading(false);
     }
-  };
+  }, [applyConfig]);
 
-  const fetchJoin = async () => {
-    if (!user?._id || !serverUrl) {
+  const userId = user?._id;
+  const fetchJoin = useCallback(async () => {
+    if (!userId || !serverUrl) {
       setListLoading(false);
       return;
     }
     setListLoading(true);
     try {
-      const res = await apiClient.get(`/api/join/${user._id}`, {
+      const res = await apiClient.get(`/api/join/${userId}`, {
         withCredentials: true,
       });
       setJoinData(Array.isArray(res.data.joinData) ? res.data.joinData : []);
@@ -198,15 +200,15 @@ const AdminJoin = () => {
     } finally {
       setListLoading(false);
     }
-  };
+  }, [userId, manchuiModal]);
 
   useEffect(() => {
     fetchConfig();
-  }, []);
+  }, [fetchConfig]);
 
   useEffect(() => {
-    if (user?._id) fetchJoin();
-  }, [user?._id]);
+    if (userId) fetchJoin();
+  }, [userId, fetchJoin]);
 
   const handleSaveConfig = async () => {
     if (!serverUrl || !user?._id || !savedConfig) return;

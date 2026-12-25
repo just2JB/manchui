@@ -90,6 +90,8 @@ const practiceSchema = new mongoose.Schema({
 });
 
 practiceSchema.index({ teamId: 1, date: 1 });
+/** 관리자 연습 목록을 기간(모든 팀)으로 고를 때 */
+practiceSchema.index({ date: 1 });
 
 const Practice = mongoose.model("Practice", practiceSchema);
 module.exports = Practice;

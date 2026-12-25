@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   IoAlbumsOutline,
@@ -13,7 +13,8 @@ import apiClient from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { useAuth } from "../../context/AuthContext";
-import { countUnsetPractices, useAdminPractices } from "./adminPractices";
+import { useAdminPracticeSummary } from "./adminPractices";
+import { useDialogFocus } from "./useDialogFocus";
 import { ADMIN_NAV_GROUPS, adminTabs, currentAdminItem } from "./adminNav";
 import "./AdminNavbar.css";
 
@@ -28,9 +29,9 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
   const { logout } = useAuth();
   const [sheetOpen, setSheetOpen] = useState(false);
   const current = currentAdminItem(pathname);
-  const { data: practiceData } = useAdminPractices();
-  /** 메뉴 옆 빨간 숫자: 연습실을 아직 못 정한 다가오는 연습 */
-  const alerts = { "/admin/practice-place": countUnsetPractices(practiceData?.practices ?? [], practiceData?.pinnedTeamIds ?? []) };
+  const { data: practiceSummary } = useAdminPracticeSummary();
+  /** 메뉴 옆 빨간 숫자: 연습실을 아직 못 정한 다가오는 연습 (서버가 센 숫자만 받는다) */
+  const alerts = { "/admin/practice-place": practiceSummary?.unsetCount ?? 0 };
   /** 가입 폼이 열려 있으면 메뉴에 표시한다. 가입 신청에서 열고 닫으면 바로 따라 바뀐다 */
   const { joinConfig, joinConfigLoaded, refreshJoinConfig } = useAppSettings();
   useEffect(() => {
@@ -52,14 +53,8 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
       </b>
     ) : null;
 
-  useEffect(() => {
-    if (!sheetOpen) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") setSheetOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen]);
+  const sheetRef = useRef(null);
+  useDialogFocus(sheetRef, { open: sheetOpen, onEscape: () => setSheetOpen(false) });
 
   const handleLogout = async () => {
     setSheetOpen(false);
@@ -190,7 +185,7 @@ const AdminNavbar = ({ user, theme, onToggleTheme, collapsed = false, onToggleCo
       </nav>
 
       {sheetOpen ? (
-        <div className="adminSheet" role="dialog" aria-modal="true" aria-label="전체 메뉴">
+        <div className="adminSheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="전체 메뉴">
           <button type="button" className="adminSheet__backdrop" aria-label="닫기" tabIndex={-1} onClick={() => setSheetOpen(false)} />
           <div className="adminSheet__panel">
             <div className="adminSheet__head">

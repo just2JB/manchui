@@ -4,6 +4,7 @@ import { IoAddOutline, IoClose, IoCopyOutline, IoExpandOutline, IoSearchOutline 
 import apiClient, { serverUrl } from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
 import { useAdminToast } from "./useAdminToast";
+import { useDialogFocus } from "./useDialogFocus";
 import {
   drawProblem,
   mergeParticipants,
@@ -45,15 +46,10 @@ const LiveClock = () => {
 
 /** 결과 크게 보기 (현장 화면용, Esc 로 닫기) */
 function DrawStage({ round, groups, onClose }) {
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const stageRef = useRef(null);
+  useDialogFocus(stageRef, { onEscape: onClose });
   return (
-    <div className="lotStage" role="dialog" aria-modal="true" aria-label="추첨 결과 크게 보기">
+    <div className="lotStage" ref={stageRef} role="dialog" aria-modal="true" aria-label="추첨 결과 크게 보기">
       <div className="lotStage__head">
         <div>
           <p>{md(round.date)}</p>

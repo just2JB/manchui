@@ -441,7 +441,9 @@ router.put("/:pollId/response", limitGuestSave, optionalAuth, async (req, res) =
       }
       const ok = await bcrypt.compare(creds.password, response.passwordHash || "");
       if (!ok) {
-        return res.status(403).json({ message: "비밀번호가 맞지 않습니다." });
+        // code: 저장해 둔 비밀번호가 안 맞는다 = 곡장이 지운 뒤 다른 사람이 같은 이름으로 들어왔다.
+        // 화면은 마감(403)과 구분해 입장 화면으로 돌아간다
+        return res.status(403).json({ message: "비밀번호가 맞지 않습니다.", code: "GUEST_PASSWORD" });
       }
       await setResponseFields(poll._id, response._id, {
         availability: sanitizeAvailability(poll, availability),

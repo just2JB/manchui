@@ -249,8 +249,10 @@ const PollGrid = ({
         // 펜은 닿기 전 화면 위에 떠 있을 때 알 수 있다. 펜이면 끌어도 표가 넘어가지 않게 (Poll.css [data-pen])
         if (isEdit) event.currentTarget.toggleAttribute("data-pen", event.pointerType === "pen");
       }}
-      onPointerLeave={() => {
+      onPointerLeave={(event) => {
         if (!isEdit) onSlotFocus?.(null, { fromHover: true });
+        // 펜을 치우면 바로 떼어 다음 손가락은 처음부터 표를 넘길 수 있게
+        else if (event.pointerType === "pen") event.currentTarget.removeAttribute("data-pen");
       }}
     >
       <div className="pollGrid__corner" aria-hidden />

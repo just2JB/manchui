@@ -206,6 +206,8 @@
 
 .pollColumns {
   display: grid;
+  /* 열이 표 폭만큼 늘어나면 날짜 뒤쪽이 화면 밖에서 잘린다: 열은 화면 폭, 표만 옆으로 넘긴다 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -436,10 +438,11 @@
   box-shadow: inset 0 0 0 2px rgba(var(--club-ink-rgb, 255, 255, 255), 0.7);
 }
 
-/* 편집: 누른 채 끌어서 칠하기 */
+/* 편집: 누른 채 끌어서 칠하기. 터치는 바로 끌면 넘기기라 브라우저 스크롤을 막지 않는다
+   (칠하는 중에만 PollGrid 가 touchmove 를 막는다) */
 .pollGrid--edit .pollGrid__cell {
   cursor: pointer;
-  touch-action: none;
+  touch-action: manipulation;
 }
 
 .pollGrid--edit .pollGrid__cell--on {
@@ -1597,6 +1600,75 @@ button.teamPollCard__count[aria-expanded="true"] {
 }
 .pollPage .pollGrid--edit .pollGrid__cell--dragging {
   opacity: 0.7;
+}
+
+/* ---------- 일정 종합 화면 표: 날짜가 많을 때 옆으로 넘기기 ---------- */
+/* 칸을 조금 좁혀 360px 폭에서도 일주일(7일)은 넘기지 않고 다 보이게 */
+.pollPage .pollGrid {
+  grid-template-columns: 44px repeat(var(--poll-cols), minmax(36px, 1fr));
+}
+.pollPanel__head--mine {
+  align-items: center;
+}
+.pollPanel__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.pollPanel__gesture {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--club-text-muted);
+}
+/* 마우스는 누르자마자 칠하므로 안내가 필요 없다 */
+@media (hover: hover) and (pointer: fine) {
+  .pollPanel__gesture {
+    display: none;
+  }
+}
+.pollGridNav {
+  display: flex;
+  gap: 4px;
+}
+.pollGridNav__btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--club-radius-sm);
+  background: var(--club-surface);
+  color: var(--club-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.pollGridNav__btn:hover:not(:disabled) {
+  background: var(--club-hover);
+}
+.pollGridNav__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* 넘기면 날짜 칸 하나씩 맞춰 멈춘다: 상자 안쪽 여백 4px + 고정된 시간 열 44px + 틈 3px 뒤에.
+   끝까지 넘긴 뒤 더 밀어도 '뒤로 가기'가 걸리지 않게 */
+.pollGridScroll--paged {
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 51px;
+  overscroll-behavior-x: contain;
+}
+.pollGridScroll--paged .pollGrid__dateHead {
+  scroll-snap-align: start;
+}
+/* 고정된 시간 열 왼쪽의 여백(4px)으로 넘어간 날짜 머리글이 비치지 않게 (시간 칸과 같게) */
+.pollGridScroll--paged .pollGrid__corner {
+  box-shadow: -4px 0 0 var(--club-bg, var(--background-dark));
+}
+/* 오른쪽에 날짜가 더 있으면 오른쪽 끝을 흐리게 (왼쪽은 고정된 시간 열 밑으로 들어가 보이지 않는다) */
+.pollGridScroll--paged[data-more-right] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
 
 /* 일정 종합이 없을 때: 흐린 빈 표 + 가운데 시작 버튼 */

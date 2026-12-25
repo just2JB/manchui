@@ -11,6 +11,8 @@ import {
 } from "../../../api/pollApi";
 import GumTabs from "../GumTabs";
 import PollGrid from "./PollGrid";
+import PollGridNav from "./PollGridNav";
+import { usePollGridScroll } from "./usePollGridScroll";
 import {
   availabilityToSet,
   buildPollHeatmap,
@@ -74,6 +76,9 @@ const PollRespond = () => {
   const savingRef = useRef(false);
   const pendingRef = useRef(null);
   const joinedNoticeRef = useRef(false);
+  /** 날짜가 많으면 표만 옆으로 넘긴다 ('내 시간 입력'은 화살표도) */
+  const mineScroll = usePollGridScroll();
+  const groupScroll = usePollGridScroll();
 
   const load = useCallback(async () => {
     if (!pollId) return;
@@ -328,7 +333,11 @@ const PollRespond = () => {
         <h2 className="pollPanel__title">모두의 가능 시간</h2>
         <span className="pollPanel__meta">{heatmap.total}명 응답</span>
       </div>
-      <div className="pollGridScroll">
+      <div
+        ref={groupScroll.ref}
+        className="pollGridScroll pollGridScroll--paged"
+        data-more-right={groupScroll.edges.right ? "" : undefined}
+      >
         <PollGrid
           dates={poll.dates}
           hours={hours}
@@ -382,21 +391,30 @@ const PollRespond = () => {
     <section className="pollPanel" aria-label={`${myName}님의 가능 시간`}>
       <div className="pollPanel__head pollPanel__head--mine">
         <h2 className="pollPanel__title pollPanel__title--tabbed">{myName}님의 가능 시간</h2>
-        <span
-          className={`pollSave pollSave--${saveState}`}
-          role="status"
-          aria-live="polite"
-        >
-          {saveState === "saving"
-            ? "저장 중…"
-            : saveState === "saved"
-              ? "저장됨"
-              : saveState === "error"
-                ? "저장 실패"
-                : "자동 저장"}
-        </span>
+        {/* 터치 화면에서만 보임: 바로 끌면 표가 넘어가고, 길게 누른 뒤 끌어야 칠한다 */}
+        <p className="pollPanel__gesture">길게 눌러 끌어서 칠해요</p>
+        <div className="pollPanel__tools">
+          <span
+            className={`pollSave pollSave--${saveState}`}
+            role="status"
+            aria-live="polite"
+          >
+            {saveState === "saving"
+              ? "저장 중…"
+              : saveState === "saved"
+                ? "저장됨"
+                : saveState === "error"
+                  ? "저장 실패"
+                  : "자동 저장"}
+          </span>
+          <PollGridNav edges={mineScroll.edges} onStep={mineScroll.step} />
+        </div>
       </div>
-      <div className="pollGridScroll">
+      <div
+        ref={mineScroll.ref}
+        className="pollGridScroll pollGridScroll--paged"
+        data-more-right={mineScroll.edges.right ? "" : undefined}
+      >
         <PollGrid
           dates={poll.dates}
           hours={hours}

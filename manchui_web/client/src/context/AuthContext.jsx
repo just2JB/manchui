@@ -90,6 +90,8 @@ export function AuthProvider({ children }) {
   /** 이 탭에서 마지막으로 로그인해 있던 사용자 (로그아웃해도 남긴다) */
   const lastUserIdRef = useRef(userId);
   const channelRef = useRef(null);
+  /** 서버에 닿지 않아 미룬 확인이 다른 탭의 알림에서 시작된 것인지 (다시 시도할 때도 알리지 않게) */
+  const quietRetryRef = useRef(false);
 
   useEffect(() => writeSnapshot(user), [user]);
 
@@ -121,6 +123,7 @@ export function AuthProvider({ children }) {
     const u = await fetchSessionUser();
     // undefined: 서버에 닿지 않음. 저장된 사용자를 그대로 두고 연결되면 다시 확인한다
     setUnverified(u === undefined);
+    quietRetryRef.current = u === undefined && quiet;
     if (u !== undefined) {
       if (quiet) userIdRef.current = userIdOf(u);
       setUser(u);
@@ -136,7 +139,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!unverified) return undefined;
     const retry = () => {
-      if (document.visibilityState === "visible") void verifySession();
+      if (document.visibilityState === "visible") void verifySession({ quiet: quietRetryRef.current });
     };
     window.addEventListener("online", retry);
     document.addEventListener("visibilitychange", retry);
@@ -150,9 +153,13 @@ export function AuthProvider({ children }) {
     setAuthFailureHandler(() => {
       setUser(null);
     });
-    // 다른 탭에서 계정을 바꿨으면 새 토큰은 그 사람 것이다. 화면의 사용자도 맞춘다
+    // 다른 탭에서 계정을 바꿨으면 새 토큰은 그 사람 것이다. 화면의 사용자도 맞춘다.
+    // 바꾼 탭이 이미 알렸으니 이 탭은 다시 알리지 않는다 (userIdRef 를 먼저 맞춘다)
     setSessionUserHandler((next) => {
-      setUser((prev) => (prev && userIdOf(prev) !== userIdOf(next) ? next : prev));
+      const nextId = userIdOf(next);
+      if (!userIdRef.current || userIdRef.current === nextId) return;
+      userIdRef.current = nextId;
+      setUser(next);
     });
     return () => {
       setAuthFailureHandler(null);

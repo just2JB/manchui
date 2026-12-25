@@ -66,8 +66,11 @@ else removeFrom(tokenStores()[1]);
 
 export function getAccessToken() {
   if (keepTokenInMemory) return memoryToken;
-  // 로그인 유지 값에 맞는 곳만 읽는다: 다른 곳에 남은 토큰으로 로그인이 이어지지 않게
-  const [store] = tokenStores();
+  // 이 탭의 sessionStorage(로그인 유지 끔)가 먼저. 로그인 유지 값은 탭끼리 같이 쓰므로 그 값으로 고르지 않는다
+  // (다른 탭이 값을 바꾸면 이 탭이 남의 토큰을 읽게 된다). 맞지 않는 곳에 남은 예전 토큰은 시작할 때 지운다
+  const session = sessionStore()?.getItem(ACCESS_TOKEN_KEY);
+  if (session) return session;
+  const store = localStore();
   return store?.getItem(ACCESS_TOKEN_KEY) || store?.getItem(LEGACY_TOKEN_KEY) || null;
 }
 

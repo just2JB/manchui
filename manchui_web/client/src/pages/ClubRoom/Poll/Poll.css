@@ -914,6 +914,43 @@
   margin-top: -4px;
 }
 
+/* 곡장·부곡장: 게스트 응답 정리 ('게스트 n'은 왼쪽, 투표 관리는 오른쪽) */
+.teamPollCard__guestToggle {
+  margin-right: auto;
+}
+.teamPollCard__guestToggle[aria-expanded="true"] {
+  color: var(--club-text);
+}
+.teamPollGuests {
+  margin: 0;
+  padding: 2px 14px;
+  list-style: none;
+  border-radius: var(--club-radius);
+  background: var(--club-surface);
+}
+.teamPollGuests__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.teamPollGuests__row + .teamPollGuests__row {
+  border-top: 1px solid var(--club-border);
+}
+.teamPollGuests__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+.teamPollGuests__hours {
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--club-text-muted);
+}
+
 /* ---------- 투표 만들기 ---------- */
 .pollOptional {
   margin-left: 4px;

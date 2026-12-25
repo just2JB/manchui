@@ -32,8 +32,11 @@ const precedes = (el, current) => Boolean(current.compareDocumentPosition(el) & 
  * ref 는 배경까지 감싼 바깥 요소에 단다. 늘 그려 둔 화면 안의 시트는 open 으로 열고 닫는다.
  */
 export function useDialogFocus(ref, { open = true, modal = true, onEscape } = {}) {
-  // 그리는 동안 잡는다: autoFocus 는 효과보다 먼저 포커스를 안으로 옮겨 버린다
-  const [opener] = useState(() => document.activeElement);
+  // 열 때 포커스가 있던 곳. 그리는 동안 잡는다: autoFocus 는 효과보다 먼저 포커스를 안으로 옮겨 버린다.
+  // 늘 그려 둔 화면에서 open 으로 여닫는 시트도 열 때마다 새로 잡는다 (닫으면 비운다)
+  const [openedFrom, setOpenedFrom] = useState(() => ({ open, el: open ? document.activeElement : null }));
+  if (openedFrom.open !== open) setOpenedFrom({ open, el: open ? document.activeElement : null });
+  const opener = openedFrom.el;
   const latest = useRef({ modal, onEscape });
   useLayoutEffect(() => {
     latest.current = { modal, onEscape };
@@ -67,8 +70,9 @@ export function useDialogFocus(ref, { open = true, modal = true, onEscape } = {}
       if (event.key !== "Tab" || !latest.current.modal || event.altKey || event.ctrlKey || event.metaKey) return;
       const now = document.activeElement;
       const inside = box.contains(now);
-      // 확인 창처럼 다른 창에 있으면 그쪽에 맡긴다
-      if (!inside && !isLost(now)) return;
+      // 확인 창처럼 다른 창에 있으면 그쪽에 맡긴다. 가려진 배경에 있으면(주소창을 거쳐 들어온 경우,
+      // PC 에서 연 상세 칸이 창을 줄여 시트가 된 경우 등) 안으로 들인다
+      if (!inside && now instanceof Element && now.closest("[role='dialog']")) return;
       const items = tabbables(box);
       const { before, after } = inside ? countAround(items, now, precedes) : { before: 0, after: 0 };
       const to = trapTab({ count: items.length, before, after, backward: event.shiftKey });

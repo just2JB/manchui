@@ -105,7 +105,8 @@ export function AuthProvider({ children }) {
     if (switched) void queryClient.resetQueries();
   }, [userId]);
 
-  const verifySession = useCallback(async () => {
+  /** quiet: 다른 탭의 알림으로 다시 확인할 때. 그 결과는 다른 탭에 다시 알리지 않는다 (서로 로그아웃시키는 핑퐁 방지) */
+  const verifySession = useCallback(async ({ quiet = false } = {}) => {
     if (!serverUrl) {
       setSessionReady(true);
       return null;
@@ -120,7 +121,10 @@ export function AuthProvider({ children }) {
     const u = await fetchSessionUser();
     // undefined: 서버에 닿지 않음. 저장된 사용자를 그대로 두고 연결되면 다시 확인한다
     setUnverified(u === undefined);
-    if (u !== undefined) setUser(u);
+    if (u !== undefined) {
+      if (quiet) userIdRef.current = userIdOf(u);
+      setUser(u);
+    }
     setSessionReady(true);
     return u ?? null;
   }, []);
@@ -167,11 +171,13 @@ export function AuthProvider({ children }) {
       clearTabToken();
       // 로그아웃: 쿠키는 탭끼리 같으니 서버에 다시 묻지 않는다 (서버가 잠시 안 될 때도 로그아웃되게)
       if (event.data === null) {
+        userIdRef.current = null; // 다른 탭이 알린 로그아웃: 다시 알리지 않는다
         setUnverified(false);
         setUser(null);
         return;
       }
-      void verifySession();
+      // 새 계정을 이 탭에서 받지 못해도(쿠키가 막힌 환경) 그 탭까지 로그아웃시키지 않게 조용히 확인한다
+      void verifySession({ quiet: true });
     };
     return () => {
       channelRef.current = null;

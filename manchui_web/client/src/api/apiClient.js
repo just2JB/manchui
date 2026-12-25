@@ -6,7 +6,7 @@ import {
   isAccessTokenExpiring,
   keepTokenInMemory,
 } from "./tokenStorage";
-import { hasPendingLogout, setPendingLogout } from "./keepLogin";
+import { hasPendingLogout, setKeepLogin, setPendingLogout } from "./keepLogin";
 
 /** API 주소. 비우면 이 사이트 그대로 (vercel.json 이 /api 를 서버로 넘긴다) */
 const configuredServerUrl = import.meta.env.VITE_SERVER_URL ?? "";
@@ -89,6 +89,8 @@ async function requestRefresh() {
     }
     // 받는 사이 로그아웃을 시작했다: 이 토큰을 넣으면 로그아웃한 화면에 앞사람 토큰이 남는다
     if (activeLogouts > 0 || startedAt !== logoutCount) throw loggedOutError("Logged out during refresh");
+    // 서버 세션의 로그인 유지 값을 따른다 (토큰을 둘 곳이 이 값에 달려 있다)
+    if (typeof data.remember === "boolean") setKeepLogin(data.remember);
     setAccessToken(nextToken);
     sessionMissing = false;
     if (data.user) onSessionUser?.(data.user);

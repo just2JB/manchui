@@ -1,30 +1,60 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { IoArrowBack, IoCubeOutline, IoMusicalNotes, IoPeopleOutline } from "react-icons/io5";
-import { SETTINGS, readFlag } from "../model/editorSettings";
-import { normalizeStage, pickDoc } from "../model/formationModel";
-import { summarize } from "../model/choreoSummary";
-import DancerBody from "../stage/DancerBody";
-import StageFloor from "../stage/StageFloor";
-import { stageLayout } from "../stage/stageLayout";
-import { useEditorScreen } from "./hooks/useEditorScreen";
+import { useSlow, WAKING } from "../../../../../../hooks/useSlow";
+import { isReducedMotion } from "../../../../../../utils/jelly";
+import { summarize } from "../../model/choreoSummary";
+import { pickDoc } from "../../model/formationModel";
+import { useEditorScreen } from "../hooks/useEditorScreen";
+import Gathering, { GATHER_MS } from "./Gathering";
+
+const FADE_MS = 180;
 
 /**
- * 편집기가 준비될 때까지: 목록에 보이던 제목과 무대를 편집기와 같은 자리에 먼저 그린다.
- * 무대 둘레의 빈칸(fmOpening__hold)은 편집기로 바뀔 때 무대가 움직이지 않게, 거기 놓일 것과 같은 모양으로 자리만 잡아 둔다.
- * listed: 목록에 있던 요약 · choreography: 받은 대형 (있으면 이것으로)
+ * 대형을 여는 동안 편집기를 덮는 화면: 가운데 모여 있던 사람들이 첫 대형으로 선다 (앱 opening/OpeningCover.tsx 와 같다).
+ * 편집기는 이 아래에서 그려지고, 다 서면 덮개가 걷힌다. 걷히기 시작하면 바로 편집기를 누를 수 있다.
+ * 무대 둘레의 빈칸(fmOpening__hold)은 걷힐 때 무대가 움직여 보이지 않게, 거기 놓일 것과 같은 모양으로 자리만 잡아 둔다.
+ * listed: 목록에 있던 요약 · choreography: 받은 대형 · drawn: 아래에 편집기를 그렸는지
  */
-const OpeningView = ({ listed, choreography = null, edit, onBack }) => {
-  const summary = useMemo(() => (choreography ? summarize(pickDoc(choreography)) : listed), [choreography, listed]);
+const OpeningCover = ({ listed, choreography = null, edit, drawn, onBack }) => {
+  // 이미 받아 두었으면 그 대형으로, 아니면 목록에 있던 것으로. 여는 사이에 그림이 바뀌지 않게 처음 것을 쓴다
+  const [summary] = useState(() => (choreography ? summarize(pickDoc(choreography)) : listed));
+  const [still] = useState(isReducedMotion);
+  const [stood, setStood] = useState(still);
+  const [gone, setGone] = useState(false);
+  const cover = useRef(null);
+  const slow = useSlow(!choreography);
   const { narrow, landscape, tall } = useEditorScreen();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setStood(true), GATHER_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const leaving = drawn && stood;
+  useEffect(() => {
+    if (!leaving) return undefined;
+    // 편집기가 화면에 나온 다음에
+    const fade = cover.current.animate({ opacity: [1, 0] }, { delay: 32, duration: FADE_MS, fill: "forwards" });
+    fade.onfinish = () => setGone(true);
+    return () => fade.cancel();
+  }, [leaving]);
+  if (gone) return null;
+
   // 편집 화면(과 폰 세로)은 무대 아래에 설정 줄이, 재생 화면은 재생 줄이 있다
   const player = !edit && !tall;
+  const stage = <Gathering preview={summary?.preview ?? null} mirrored={!edit} still={still} leaving={leaving} />;
   return (
-    <div className={`fmEditor${player ? " fmPlayer" : ""}`} aria-busy="true">
+    <div
+      ref={cover}
+      className={`fmEditor fmOpening${player ? " fmPlayer" : ""}`}
+      style={leaving ? { pointerEvents: "none" } : undefined}
+      aria-busy="true"
+    >
       <header className="fmBar">
         <button type="button" className="fmIconBtn" onClick={onBack} aria-label="대형 목록으로">
           <IoArrowBack aria-hidden />
         </button>
-        <h1 className="fmBar__title fmBar__title--static">{summary.title}</h1>
+        <h1 className="fmBar__title fmBar__title--static">{choreography?.title ?? summary?.title}</h1>
         {player ? null : (
           <div className="fmBar__group fmOpening__hold">
             <span className="fmIconBtn" />
@@ -33,14 +63,14 @@ const OpeningView = ({ listed, choreography = null, edit, onBack }) => {
       </header>
       {player ? (
         <main className="fmPlayer__main">
-          <StageSketch preview={summary.preview} mirrored className=" fmPlayer__stage" />
+          <div className="fmStageWrap fmPlayer__stage">{stage}</div>
           {landscape ? null : (
             <>
               <TimelineHold />
               <div className="fmPlayer__transport fmOpening__hold">
                 <span className="fmPlayer__play" />
               </div>
-              {summary.hasAudio ? null : <p className="fmPlayer__audioNote fmOpening__hold">음원 없음</p>}
+              {summary && !summary.hasAudio ? <p className="fmPlayer__audioNote fmOpening__hold">음원 없음</p> : null}
               <section className="fmPlayer__settings" />
             </>
           )}
@@ -53,7 +83,7 @@ const OpeningView = ({ listed, choreography = null, edit, onBack }) => {
                 <IoCubeOutline aria-hidden /> 3D
               </span>
             </div>
-            <StageSketch preview={summary.preview} mirrored={!edit} />
+            <div className="fmStageWrap">{stage}</div>
             {landscape ? null : (
               <>
                 <div className="fmDeck fmOpening__hold">
@@ -88,6 +118,11 @@ const OpeningView = ({ listed, choreography = null, edit, onBack }) => {
           <AudioHold />
         </div>
       ) : null}
+      {slow ? (
+        <p className="fmOpening__waking" role="status">
+          {WAKING}
+        </p>
+      ) : null}
     </div>
   );
 };
@@ -113,34 +148,4 @@ const AudioHold = () => (
   </div>
 );
 
-/** 첫 대형의 무대. 이름은 요약에 없어 편집기가 뜰 때 나온다 */
-const StageSketch = ({ preview, mirrored, className = "" }) => {
-  // 보는 방향은 편집기가 기억하는 대로
-  const [view] = useState(() => ({ flipped: readFlag(SETTINGS.flipped), mirrored: readFlag(SETTINGS.mirrored) }));
-  const { w, h, dots, extra } = preview;
-  const stage = useMemo(() => normalizeStage({ ...extra, width: w, depth: h }), [w, h, extra]);
-  const layout = useMemo(
-    () => stageLayout(stage, view.flipped, mirrored && view.mirrored),
-    [stage, view, mirrored],
-  );
-  const { base, toView } = layout;
-  return (
-    <div className={`fmStageWrap${className}`}>
-      <div className="fmStageView">
-        <svg className="fmStage" viewBox={`${base.x} ${base.y} ${base.w} ${base.h}`} pointerEvents="none" aria-hidden="true">
-          <StageFloor stage={stage} layout={layout} />
-          {dots.map((dot, i) => {
-            const p = toView(dot);
-            return (
-              <g key={i} className="fmDancer" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
-                <DancerBody index={i} color={dot.c} />
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-    </div>
-  );
-};
-
-export default OpeningView;
+export default OpeningCover;

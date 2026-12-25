@@ -27,9 +27,11 @@ export function usePollGridScroll() {
       setEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
     };
     update();
-    // 탭으로 숨었다 보이거나 화면 폭이 바뀌면 다시 잰다
+    // 탭으로 숨었다 보이거나 화면 폭이 바뀌면 다시 잰다. 상자 크기는 그대로인데
+    // 안의 표만 넓어지는 경우(날짜 수 · 글꼴이 바뀜)도 있어 표도 함께 본다
     const observer = new ResizeObserver(update);
     observer.observe(node);
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
     node.addEventListener("scroll", update, { passive: true });
     return () => {
       observer.disconnect();

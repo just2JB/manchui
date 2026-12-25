@@ -54,11 +54,20 @@ function removeStoredTokens() {
   removeFrom(sessionStore());
 }
 
-// 메모리 보관으로 바뀌면 예전에 저장해 둔 토큰은 지운다
+/** [토큰을 둘 곳, 다른 곳]: 로그인 유지를 껐으면 브라우저를 닫을 때 지워지는 sessionStorage */
+function tokenStores() {
+  return getKeepLogin() ? [localStore(), sessionStore()] : [sessionStore(), localStore()];
+}
+
+// 메모리 보관으로 바뀌면 예전에 저장해 둔 토큰은 지운다.
+// 저장소에 둘 때도 로그인 유지 값과 맞지 않는 곳의 토큰은 지운다 (꺼 두었는데 예전처럼 localStorage 에 남은 토큰)
 if (keepTokenInMemory) removeStoredTokens();
+else removeFrom(tokenStores()[1]);
 
 export function getAccessToken() {
   if (keepTokenInMemory) return memoryToken;
+  // 이 탭의 sessionStorage(로그인 유지 끔)가 먼저. 로그인 유지 값은 탭끼리 같이 쓰므로 그 값으로 고르지 않는다
+  // (다른 탭이 값을 바꾸면 이 탭이 남의 토큰을 읽게 된다). 맞지 않는 곳에 남은 예전 토큰은 시작할 때 지운다
   const session = sessionStore()?.getItem(ACCESS_TOKEN_KEY);
   if (session) return session;
   const store = localStore();
@@ -73,7 +82,7 @@ export function setAccessToken(token) {
     memoryToken = token;
     return;
   }
-  const [store, other] = getKeepLogin() ? [localStore(), sessionStore()] : [sessionStore(), localStore()];
+  const [store, other] = tokenStores();
   removeFrom(other);
   store?.setItem(ACCESS_TOKEN_KEY, token);
   store?.removeItem(LEGACY_TOKEN_KEY);

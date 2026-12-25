@@ -4,6 +4,7 @@ import ClubRoomNavbar from "../pages/ClubRoom/ClubRoomNavbar";
 import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
 import "../pages/ClubRoom/clubLookNext.css";
+import { useClubScroll } from "../hooks/useClubScroll";
 import { ClubThemeContext, useClubTheme } from "../hooks/useClubTheme";
 import { useJellyButtons } from "../hooks/useJellyButtons";
 import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTopOnRoute";
@@ -52,6 +53,7 @@ function isWideBodyPath(pathname) {
 const ClubRoomLayout = () => {
   const { theme, toggleTheme } = useClubTheme();
   useJellyButtons(true);
+  const bodyScroll = useClubScroll();
   const location = useLocation();
   const {
     joinConfigLoading,
@@ -161,6 +163,7 @@ const ClubRoomLayout = () => {
       >
         {showNav ? <ClubRoomNavbar /> : null}
         <div
+          {...bodyScroll}
           className={[
             "clubRoombody",
             (hideBottomNav || hideMobileTabBar) && "clubRoombody--noBottomNav",

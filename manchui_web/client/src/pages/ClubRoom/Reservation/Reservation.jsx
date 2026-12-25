@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import { IoCloseOutline, IoMapOutline } from "react-icons/io5";
 import ClubRoomLocationModal from "../../../components/ClubRoomMapEmbed/ClubRoomLocationModal";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
+import { scrollClubToTop } from "../../../hooks/useClubScroll";
 import { riseSheet } from "../../../utils/jelly";
 import "./Reservation.css";
 import {
@@ -607,7 +608,7 @@ const Reservation = () => {
                 onOpen={(r) => {
                   showDate(r.date);
                   // 달력 · 시간 막대가 위에 있으니 그쪽으로 올려 준다
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  scrollClubToTop();
                 }}
               />
             )}

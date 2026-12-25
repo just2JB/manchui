@@ -106,7 +106,6 @@ const RecommendDetail = () => {
         return;
       }
       setItem(it);
-      if (switching) window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       if (signal.aborted) return;
       setItem(null);

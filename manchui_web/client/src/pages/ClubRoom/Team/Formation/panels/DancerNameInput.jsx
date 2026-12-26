@@ -1,5 +1,6 @@
 import React from "react";
 import { NAME_MAX } from "../model/formationModel";
+import { t } from "../model/i18n";
 
 /** 이름 칸. 입력을 마칠 때(포커스 아웃 · Enter) 한 번만 기록에 남긴다. 비우면 원래 이름으로 */
 const DancerNameInput = ({ dancer, onRename, disabled }) => {
@@ -19,7 +20,7 @@ const DancerNameInput = ({ dancer, onRename, disabled }) => {
       defaultValue={dancer.name}
       maxLength={NAME_MAX}
       disabled={disabled}
-      aria-label={`${dancer.name} 이름`}
+      aria-label={t("{name} 이름", { name: dancer.name })}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();

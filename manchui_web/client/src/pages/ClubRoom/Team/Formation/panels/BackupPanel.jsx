@@ -6,29 +6,10 @@ import {
   fetchChoreographyBackups,
   restoreChoreographyBackup,
 } from "../../../../../api/choreographyApi";
+import { backupName, formatWhen } from "../model/backups";
+import { t } from "../model/i18n";
 
 const LABEL_MAX = 40;
-
-function relativeTime(date) {
-  const diff = Date.now() - new Date(date).getTime();
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return "방금";
-  if (min < 60) return `${min}분 전`;
-  const hour = Math.floor(min / 60);
-  if (hour < 24) return `${hour}시간 전`;
-  const day = Math.floor(hour / 24);
-  if (day < 7) return `${day}일 전`;
-  return null;
-}
-
-function formatWhen(date) {
-  const d = new Date(date);
-  const abs = `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, "0")}:${String(
-    d.getMinutes(),
-  ).padStart(2, "0")}`;
-  const rel = relativeTime(date);
-  return rel ? `${rel} · ${abs}` : abs;
-}
 
 /**
  * 백업: 지금 버전 저장(이름 붙여 보관) · 자동 백업(10분마다, 최근 10개) · 되돌리기.
@@ -45,7 +26,7 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
       setBackups(await fetchChoreographyBackups(choreoId));
       setError(null);
     } catch (err) {
-      setError(err.response?.data?.message ?? "백업 목록을 불러오지 못했어요.");
+      setError(err.response?.data?.message ?? t("백업 목록을 불러오지 못했어요."));
     }
   }, [choreoId]);
 
@@ -59,14 +40,14 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
     try {
       // 아직 서버에 안 간 변경이 있으면 먼저 저장해야 지금 모습이 남는다
       if (!(await flushSave())) {
-        await modal("먼저 저장을 마친 뒤에 다시 시도해 주세요.");
+        await modal(t("먼저 저장을 마친 뒤에 다시 시도해 주세요."));
         return;
       }
       await createChoreographyBackup(choreoId, label.trim());
       setLabel("");
       await reload();
     } catch (err) {
-      await modal(err.response?.data?.message ?? "버전을 저장하지 못했어요.");
+      await modal(err.response?.data?.message ?? t("버전을 저장하지 못했어요."));
     } finally {
       setBusy(false);
     }
@@ -74,16 +55,13 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
 
   const restore = async (backup) => {
     if (busy) return;
-    const name = backup.label || formatWhen(backup.createdAt);
-    const ok = await modal(
-      `'${name}' 시점으로 되돌릴까요?\n지금 모습은 자동 백업에 남아요.`,
-      "confirm",
-    );
+    const question = t("'{name}' 시점으로 되돌릴까요?", { name: backupName(backup) });
+    const ok = await modal(`${question}\n${t("지금 모습은 자동 백업에 남아요.")}`, "confirm");
     if (!ok) return;
     setBusy(true);
     try {
       if (!(await flushSave())) {
-        await modal("먼저 저장을 마친 뒤에 다시 시도해 주세요.");
+        await modal(t("먼저 저장을 마친 뒤에 다시 시도해 주세요."));
         return;
       }
       const choreo = await restoreChoreographyBackup(choreoId, backup._id, getVersion());
@@ -92,8 +70,8 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
     } catch (err) {
       await modal(
         err.response?.status === 409
-          ? "다른 사람이 먼저 수정했어요. 최신 내용을 불러온 뒤 다시 시도해 주세요."
-          : (err.response?.data?.message ?? "되돌리지 못했어요."),
+          ? t("다른 사람이 먼저 수정했어요. 최신 내용을 불러온 뒤 다시 시도해 주세요.")
+          : (err.response?.data?.message ?? t("되돌리지 못했어요.")),
       );
     } finally {
       setBusy(false);
@@ -101,13 +79,13 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
   };
 
   const remove = async (backup) => {
-    const ok = await modal(`'${backup.label || formatWhen(backup.createdAt)}' 버전을 지울까요?`, "confirm");
+    const ok = await modal(t("'{name}' 버전을 지울까요?", { name: backupName(backup) }), "confirm");
     if (!ok) return;
     try {
       await deleteChoreographyBackup(choreoId, backup._id);
       await reload();
     } catch (err) {
-      await modal(err.response?.data?.message ?? "지우지 못했어요.");
+      await modal(err.response?.data?.message ?? t("지우지 못했어요."));
     }
   };
 
@@ -120,11 +98,16 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
         {b.kind === "manual" ? <IoBookmarkOutline /> : <IoTimeOutline />}
       </span>
       <div className="fmBackup__text">
-        <strong>{b.label || formatWhen(b.createdAt)}</strong>
+        <strong>{backupName(b)}</strong>
         <span>
-          {b.label ? `${formatWhen(b.createdAt)} · ` : ""}
-          대형 {b.formationCount} · 인원 {b.dancerCount}
-          {b.createdByName ? ` · ${b.createdByName}` : ""}
+          {[
+            b.label ? formatWhen(b.createdAt) : "",
+            t("대형 {n}#수", { n: b.formationCount }),
+            t("인원 {n}", { n: b.dancerCount }),
+            b.createdByName,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </div>
       {canEdit ? (
@@ -134,9 +117,9 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
             className="fmBackup__restore"
             disabled={busy}
             onClick={() => void restore(b)}
-            title="이 시점으로 되돌리기"
+            title={t("이 시점으로 되돌리기")}
           >
-            <IoArrowUndoOutline aria-hidden /> 되돌리기
+            <IoArrowUndoOutline aria-hidden /> {t("되돌리기#백업")}
           </button>
           {b.kind === "manual" ? (
             <button
@@ -144,8 +127,8 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
               className="fmBackup__remove"
               disabled={busy}
               onClick={() => void remove(b)}
-              aria-label="이 버전 지우기"
-              title="지우기"
+              aria-label={t("이 버전 지우기")}
+              title={t("지우기")}
             >
               <IoTrashOutline aria-hidden />
             </button>
@@ -156,45 +139,47 @@ const BackupPanel = ({ choreoId, canEdit, modal, flushSave, getVersion, onRestor
   );
 
   return (
-    <section className="fmPanel fmBackup" aria-label="백업">
+    <section className="fmPanel fmBackup" aria-label={t("백업")}>
       {canEdit ? (
         <div className="fmBackup__card">
-          <strong className="fmBackup__title">지금 버전 저장</strong>
+          <strong className="fmBackup__title">{t("지금 버전 저장")}</strong>
           <div className="fmBackup__save">
             <input
               className="fmBackup__input"
               value={label}
               maxLength={LABEL_MAX}
-              placeholder="예: 1절 완성, 공연 전 최종"
+              placeholder={t("예: 1절 완성")}
               onChange={(e) => setLabel(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void saveVersion()}
-              aria-label="버전 이름"
+              aria-label={t("버전 이름")}
             />
             <button type="button" className="fmBackup__saveBtn" disabled={busy} onClick={() => void saveVersion()}>
-              저장
+              {t("저장")}
             </button>
           </div>
         </div>
       ) : null}
 
       {error ? <p className="fmBackup__hint">{error}</p> : null}
-      {backups == null && !error ? <p className="fmBackup__hint">불러오는 중…</p> : null}
+      {backups == null && !error ? <p className="fmBackup__hint">{t("불러오는 중…")}</p> : null}
 
       {backups ? (
         <>
           <div className="fmBackup__group">
-            <p className="fmBackup__groupTitle">저장한 버전 {manual.length > 0 ? manual.length : ""}</p>
+            <p className="fmBackup__groupTitle">
+              {t("저장한 버전")} {manual.length > 0 ? manual.length : ""}
+            </p>
             {manual.length === 0 ? (
-              <p className="fmBackup__hint">저장한 버전 없음</p>
+              <p className="fmBackup__hint">{t("저장한 버전 없음")}</p>
             ) : (
               <ul className="fmBackup__list">{manual.map(row)}</ul>
             )}
           </div>
           <div className="fmBackup__group">
-            <p className="fmBackup__groupTitle">자동 백업</p>
-            <p className="fmBackup__hint">10분마다 · 최근 10개</p>
+            <p className="fmBackup__groupTitle">{t("자동 백업")}</p>
+            <p className="fmBackup__hint">{t("10분마다 · 최근 10개")}</p>
             {auto.length === 0 ? (
-              <p className="fmBackup__hint">자동 백업 없음</p>
+              <p className="fmBackup__hint">{t("자동 백업 없음")}</p>
             ) : (
               <ul className="fmBackup__list">{auto.map(row)}</ul>
             )}

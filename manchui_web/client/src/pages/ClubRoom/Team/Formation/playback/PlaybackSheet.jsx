@@ -6,6 +6,7 @@ import { useManchuiModal } from "../../../../../hooks/ManchuiModal";
 import { OptionCard, OptionSheet } from "../ui/OptionTiles";
 import PlaybackSettings from "./PlaybackSettings";
 import useChoreoAudios, { audioListKey } from "./useChoreoAudios";
+import { t } from "../model/i18n";
 
 /**
  * 재생 설정 창: 재생 옵션(배속 · 구간 반복 · 시작 카운트 · 박자 카운트) + 음원. 편집 · 재생 모드가 같이 쓴다.
@@ -35,7 +36,7 @@ const PlaybackSheet = ({
   const handleDelete = async (asset) => {
     if (deleting) return;
     const name = asset.title || asset.originalName;
-    const ok = await modal(`'${name}' 음원을 지울까요?`, "confirm");
+    const ok = await modal(t("'{name}' 음원을 지울까요?", { name }), "confirm");
     if (!ok) return;
     setDeleting(asset._id);
     try {
@@ -43,7 +44,7 @@ const PlaybackSheet = ({
       if (canEdit) onAssetDeleted(asset._id);
       await queryClient.invalidateQueries({ queryKey: audioListKey(choreoId) });
     } catch (error) {
-      await modal(error.response?.data?.message ?? "음원을 지우지 못했어요.");
+      await modal(error.response?.data?.message ?? t("음원을 지우지 못했어요."));
     } finally {
       setDeleting(null);
     }
@@ -64,7 +65,7 @@ const PlaybackSheet = ({
       await queryClient.invalidateQueries({ queryKey: audioListKey(choreoId) });
       onChangeAsset(asset._id);
     } catch (error) {
-      await modal(error.response?.data?.message ?? "음원을 올리지 못했어요.");
+      await modal(error.response?.data?.message ?? t("음원을 올리지 못했어요."));
     } finally {
       setUploading(null);
     }
@@ -72,14 +73,14 @@ const PlaybackSheet = ({
 
   if (!open) return null;
   return (
-    <OptionSheet title="재생 설정" onClose={onClose} anchor={open.anchor}>
+    <OptionSheet title={t("재생 설정")} onClose={onClose} anchor={open.anchor}>
       <PlaybackSettings {...settings} />
 
-      <OptionCard title="음원" className="fmAudioCard">
+      <OptionCard title={t("음원")} className="fmAudioCard">
         {isPending ? (
-          <p className="fmAudio__menuHint">불러오는 중…</p>
+          <p className="fmAudio__menuHint">{t("불러오는 중…")}</p>
         ) : assets.length === 0 ? (
-          <p className="fmAudio__menuHint">올린 음원 없음</p>
+          <p className="fmAudio__menuHint">{t("올린 음원 없음")}</p>
         ) : (
           <ul className="fmAudio__list">
             {assets.map((asset) => {
@@ -98,8 +99,8 @@ const PlaybackSheet = ({
                     type="button"
                     className="fmIconBtn fmAudio__download"
                     onClick={() => onDownload(asset._id)}
-                    aria-label={`${name} 내려받기`}
-                    title="내려받기"
+                    aria-label={t("{name} 내려받기", { name })}
+                    title={t("내려받기")}
                   >
                     <IoDownloadOutline aria-hidden />
                   </button>
@@ -109,8 +110,8 @@ const PlaybackSheet = ({
                       className="fmIconBtn fmAudio__download"
                       onClick={() => void handleDelete(asset)}
                       disabled={deleting != null}
-                      aria-label={`${name} 지우기`}
-                      title="지우기"
+                      aria-label={t("{name} 지우기", { name })}
+                      title={t("지우기")}
                     >
                       {deleting === asset._id ? "…" : <IoTrashOutline aria-hidden />}
                     </button>
@@ -130,14 +131,14 @@ const PlaybackSheet = ({
                 onClick={() => fileRef.current?.click()}
               >
                 <IoCloudUploadOutline aria-hidden />
-                {uploading != null ? `올리는 중 ${Math.round(uploading * 100)}%` : "새 음원 올리기"}
+                {uploading != null ? t("올리는 중 {n}%", { n: Math.round(uploading * 100) }) : t("새 음원 올리기")}
               </button>
             ) : (
-              <p className="fmAudio__menuHint">음원 저장소가 아직 준비되지 않았어요.</p>
+              <p className="fmAudio__menuHint">{t("음원 저장소가 아직 준비되지 않았어요.")}</p>
             )}
             {assetId ? (
               <button type="button" className="fmBtn fmBtn--small" onClick={() => onChangeAsset(null)}>
-                <IoClose aria-hidden /> 연결 해제
+                <IoClose aria-hidden /> {t("연결 해제")}
               </button>
             ) : null}
             <input

@@ -12,6 +12,7 @@ import {
   saveBlob,
   saveBlobs,
 } from "../model/formationShare";
+import { t } from "../model/i18n";
 
 /** 내보내기: 정리표 이미지 · 데이터 파일 */
 const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) => {
@@ -55,7 +56,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
     try {
       await job();
     } catch (error) {
-      await modal?.(error?.message || "내보내지 못했어요.");
+      await modal?.(error?.message || t("내보내지 못했어요."));
     } finally {
       setBusy(null);
     }
@@ -82,10 +83,10 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
     });
 
   return (
-    <OptionSheet title="내보내기" onClose={onClose} anchor={anchor} drop>
-      <OptionCard title="정리표 이미지">
+    <OptionSheet title={t("내보내기")} onClose={onClose} anchor={anchor} drop>
+      <OptionCard title={t("정리표 이미지")}>
         <div className="fmExport__preview">
-          {preview ? <img src={preview} alt="정리표 미리보기" /> : <span className="fmExport__loading">…</span>}
+          {preview ? <img src={preview} alt={t("정리표 미리보기")} /> : <span className="fmExport__loading">…</span>}
         </div>
         {pages > 1 ? (
           <div className="fmExport__pager">
@@ -94,7 +95,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
               className="fmIconBtn"
               onClick={() => setPreviewPage(Math.max(0, page - 1))}
               disabled={page === 0}
-              aria-label="이전 장"
+              aria-label={t("이전 장")}
             >
               <IoChevronBack aria-hidden />
             </button>
@@ -106,18 +107,18 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
               className="fmIconBtn"
               onClick={() => setPreviewPage(Math.min(pages - 1, page + 1))}
               disabled={page >= pages - 1}
-              aria-label="다음 장"
+              aria-label={t("다음 장")}
             >
               <IoChevronForward aria-hidden />
             </button>
           </div>
         ) : null}
         <div className="fmExport__opts">
-          <PillSwitch text="이름" checked={names} onChange={setNames} />
-          <PillSwitch text="메모" checked={notes} onChange={setNotes} />
-          {hasMarks ? <PillSwitch text="마킹 · 사물" checked={marks} onChange={setMarks} /> : null}
-          <PillSwitch text="다크" checked={dark} onChange={setDark} />
-          <PillSwitch text="관객 위" checked={audienceTop} onChange={setAudienceTop} />
+          <PillSwitch text={t("이름#표시")} checked={names} onChange={setNames} />
+          <PillSwitch text={t("메모#표시")} checked={notes} onChange={setNotes} />
+          {hasMarks ? <PillSwitch text={t("마킹 · 사물")} checked={marks} onChange={setMarks} /> : null}
+          <PillSwitch text={t("다크")} checked={dark} onChange={setDark} />
+          <PillSwitch text={t("관객 위")} checked={audienceTop} onChange={setAudienceTop} />
         </div>
         <button
           type="button"
@@ -125,17 +126,17 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
           onClick={saveImage}
           disabled={busy != null}
         >
-          {busy === "image" ? "만드는 중…" : pages > 1 ? `이미지 ${pages}장 저장` : "이미지 저장"}
+          {busy === "image" ? t("만드는 중…") : pages > 1 ? t("이미지 {n}장 저장", { n: pages }) : t("이미지 저장")}
         </button>
       </OptionCard>
-      <OptionCard title="데이터 파일">
+      <OptionCard title={t("데이터 파일")}>
         <button
           type="button"
           className="fmExport__btn"
           onClick={saveFile}
           disabled={busy != null}
         >
-          {busy === "file" ? "만드는 중…" : "파일 저장"}
+          {busy === "file" ? t("만드는 중…") : t("파일 저장")}
         </button>
       </OptionCard>
     </OptionSheet>

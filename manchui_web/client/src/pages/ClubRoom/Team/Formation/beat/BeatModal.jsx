@@ -24,6 +24,7 @@ import { useTicker } from "../playback/useTicker";
 import PillSwitch from "../ui/PillSwitch";
 import Segments from "../ui/Segments";
 import { settleInput, useBackdrop, useEscape } from "../ui/useDismiss";
+import { t } from "../model/i18n";
 
 /** 첫 박 위치 표시: 1234 → "1.23s" */
 function formatOffset(ms) {
@@ -53,8 +54,8 @@ const BeatModal = ({ beat, onBack, onClose }) => {
 
   const bpm = beat.bpm;
   const tabs = [
-    ["sync", "박 맞추기"],
-    ["display", "표시 · 소리"],
+    ["sync", t("박 맞추기")],
+    ["display", t("표시 · 소리")],
   ];
   const [tab, setTab] = useState("sync");
   // 템포 구간: 고른 구간의 BPM · 1박을 고친다 (처음엔 재생 위치의 구간)
@@ -85,29 +86,29 @@ const BeatModal = ({ beat, onBack, onClose }) => {
 
   return createPortal(
     <div className="fmPreset fmBeatModal" role="presentation" {...backdrop}>
-      <div className="fmPreset__dialog fmBeatModal__dialog" role="dialog" aria-modal="true" aria-label="박자 카운트">
+      <div className="fmPreset__dialog fmBeatModal__dialog" role="dialog" aria-modal="true" aria-label={t("박자 카운트")}>
         <header className={`fmPreset__head${onBack ? " fmBeatModal__head--back" : ""}`}>
           {onBack ? (
-            <button type="button" className="fmIconBtn" onClick={leave(onBack)} aria-label="재생 설정으로" title="재생 설정으로">
+            <button type="button" className="fmIconBtn" onClick={leave(onBack)} aria-label={t("재생 설정으로")} title={t("재생 설정으로")}>
               <IoChevronBack aria-hidden />
             </button>
           ) : null}
-          <h2>박자 카운트</h2>
+          <h2>{t("박자 카운트")}</h2>
           <div className="fmBeatModal__headRight">
             <PillSwitch
               tone="color"
-              label="박자 카운트 켜기"
-              text={beat.enabled ? "켜짐" : "꺼짐"}
+              label={t("박자 카운트 켜기")}
+              text={beat.enabled ? t("켜짐") : t("꺼짐")}
               checked={beat.enabled}
               onChange={beat.onEnabled}
             />
-            <button type="button" className="fmIconBtn" onClick={leave(onClose)} aria-label="닫기">
+            <button type="button" className="fmIconBtn" onClick={leave(onClose)} aria-label={t("닫기")}>
               <IoClose aria-hidden />
             </button>
           </div>
         </header>
 
-        <div className="fmBeatModal__tabs" role="tablist" aria-label="박자 카운트 설정">
+        <div className="fmBeatModal__tabs" role="tablist" aria-label={t("박자 카운트 설정")}>
           {tabs.map(([key, label]) => (
             <button
               key={key}
@@ -128,7 +129,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
             <section className="fmBeatModal__group fmFirst">
               <div className="fmSecHead">
                 <p className="fmBeatModal__label">
-                  {sections.length > 1 ? `템포 구간 ${sec + 1} / ${sections.length}` : "템포 · 박 위치"}
+                  {sections.length > 1 ? t("템포 구간 {at} / {all}", { at: sec + 1, all: sections.length }) : t("템포 · 박 위치")}
                 </p>
                 {bpm ? (
                   <button
@@ -138,9 +139,9 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                       const i = beat.onAddSection();
                       if (i != null) setPicked(i);
                     }}
-                    title="재생 위치에서 템포 전환"
+                    title={t("재생 위치에서 템포 전환")}
                   >
-                    <IoCutOutline aria-hidden /> 여기서 템포 전환
+                    <IoCutOutline aria-hidden /> {t("여기서 템포 전환")}
                   </button>
                 ) : null}
                 {sec > 0 ? (
@@ -151,8 +152,8 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                       beat.onRemoveSection(sec);
                       setPicked(sec - 1);
                     }}
-                    aria-label={`구간 ${sec + 1} 지우기`}
-                    title="이 구간 지우기"
+                    aria-label={t("구간 {n} 지우기", { n: sec + 1 })}
+                    title={t("이 구간 지우기")}
                   >
                     <IoTrashOutline aria-hidden />
                   </button>
@@ -173,14 +174,14 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") e.currentTarget.blur();
                     }}
-                    aria-label={sections.length > 1 ? `구간 ${sec + 1} BPM` : "BPM"}
+                    aria-label={sections.length > 1 ? t("구간 {n} BPM", { n: sec + 1 }) : "BPM"}
                   />
                   <span>BPM</span>
                 </label>
-                <button type="button" className="fmSecTempo__btn" disabled={!secBpm} onClick={() => beat.onBpm(secBpm / 2, sec)} title="절반">
+                <button type="button" className="fmSecTempo__btn" disabled={!secBpm} onClick={() => beat.onBpm(secBpm / 2, sec)} title={t("절반")}>
                   ÷2
                 </button>
-                <button type="button" className="fmSecTempo__btn" disabled={!secBpm} onClick={() => beat.onBpm(secBpm * 2, sec)} title="두 배">
+                <button type="button" className="fmSecTempo__btn" disabled={!secBpm} onClick={() => beat.onBpm(secBpm * 2, sec)} title={t("두 배")}>
                   ×2
                 </button>
                 <span className="fmSecTempo__gap" />
@@ -189,9 +190,9 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                   className="fmSecTempo__btn"
                   disabled={!beat.canAnalyze || beat.analyzing}
                   onClick={() => beat.onAnalyze(sec)}
-                  title={sections.length > 1 ? "이 구간 템포를 음원에서 찾기" : "음원에서 템포 찾기"}
+                  title={sections.length > 1 ? t("이 구간 템포를 음원에서 찾기") : t("음원에서 템포 찾기")}
                 >
-                  <IoSparklesOutline aria-hidden /> {beat.analyzing ? "분석 중…" : "자동"}
+                  <IoSparklesOutline aria-hidden /> {beat.analyzing ? t("분석 중…") : t("자동")}
                 </button>
                 <button
                   type="button"
@@ -201,34 +202,34 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                     setTaps([]);
                   }}
                   aria-expanded={tapOpen}
-                  title="박마다 눌러서 템포 찾기"
+                  title={t("박마다 눌러서 템포 찾기")}
                 >
-                  <IoHandLeftOutline aria-hidden /> 수동
+                  <IoHandLeftOutline aria-hidden /> {t("수동")}
                 </button>
               </div>
               {tapOpen ? (
                 <div className="fmTapFind">
                   <p className="fmTapFind__hint">
-                    박자에 맞춰 네 번 이상 누르기
+                    {t("박자에 맞춰 네 번 이상 누르기")}
                   </p>
                   <div className="fmTapFind__row">
                     {beat.playing ? (
-                      <button type="button" className="fmIconBtn" onClick={beat.onTapStop} aria-label="멈추기">
+                      <button type="button" className="fmIconBtn" onClick={beat.onTapStop} aria-label={t("멈추기")}>
                         <IoPause aria-hidden />
                       </button>
                     ) : (
-                      <button type="button" className="fmIconBtn" onClick={beat.onListen} aria-label="재생">
+                      <button type="button" className="fmIconBtn" onClick={beat.onListen} aria-label={t("재생")}>
                         <IoPlay aria-hidden />
                       </button>
                     )}
                     <button type="button" className="fmTapFind__pad" onPointerDown={tap}>
-                      {tapResult ? `${tapResult.bpm}` : taps.length ? `${taps.length}` : "탭"}
-                      <small>{tapResult ? "BPM" : taps.length ? "번" : "박마다"}</small>
+                      {tapResult ? `${tapResult.bpm}` : taps.length ? `${taps.length}` : t("탭")}
+                      <small>{tapResult ? "BPM" : taps.length ? t("번") : t("박마다")}</small>
                     </button>
                   </div>
                   <div className="fmTapFind__row">
                     <button type="button" className="fmBpm__btn" onClick={() => setTaps([])} disabled={!taps.length}>
-                      다시
+                      {t("다시")}
                     </button>
                     <button
                       type="button"
@@ -240,7 +241,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                         setTapOpen(false);
                       }}
                     >
-                      {tapResult ? `${tapResult.bpm} BPM 적용` : "적용"}
+                      {tapResult ? t("{bpm} BPM 적용", { bpm: tapResult.bpm }) : t("적용")}
                     </button>
                   </div>
                 </div>
@@ -249,10 +250,10 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               <SectionBar time={beat.time} sections={sections} picked={sec} totalMs={total} onSeek={beat.onSeek} />
               {beat.assetId && !beat.synced ? (
                 <p className="fmSyncBadge">
-                  {beat.rateOff ? "배속에서는 메트로놈이 조금 어긋날 수 있어요" : "음원 준비 중"}
+                  {beat.rateOff ? t("배속에서는 메트로놈이 조금 어긋날 수 있어요") : t("음원 준비 중")}
                 </p>
               ) : null}
-              {bpm ? null : <p className="fmTapHint">아직 템포가 없어요</p>}
+              {bpm ? null : <p className="fmTapHint">{t("아직 템포가 없어요")}</p>}
               <BeatWave
                 assetId={beat.assetId}
                 getSource={beat.getSource}
@@ -270,7 +271,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               />
               <div className="fmFirst__bar">
                 {beat.playing ? (
-                  <button type="button" className="fmFirst__play" onClick={beat.onTapStop} aria-label="멈추기" title="멈추기">
+                  <button type="button" className="fmFirst__play" onClick={beat.onTapStop} aria-label={t("멈추기")} title={t("멈추기")}>
                     <IoPause aria-hidden />
                   </button>
                 ) : (
@@ -279,32 +280,32 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                     className="fmFirst__play fmFirst__play--go"
                     onClick={beat.onListen}
                     disabled={!bpm}
-                    aria-label="메트로놈과 들어보기"
-                    title="메트로놈과 들어보기"
+                    aria-label={t("메트로놈과 들어보기")}
+                    title={t("메트로놈과 들어보기")}
                   >
                     <IoPlay aria-hidden />
                   </button>
                 )}
                 {bpm ? (
-                  <div className="fmFirst__nudge" role="group" aria-label="1박 미세 조정">
-                    <button type="button" onClick={() => beat.onNudge(-10, sec)} aria-label="10ms 앞으로" title="10ms 앞으로">
+                  <div className="fmFirst__nudge" role="group" aria-label={t("1박 미세 조정")}>
+                    <button type="button" onClick={() => beat.onNudge(-10, sec)} aria-label={t("10ms 앞으로")} title={t("10ms 앞으로")}>
                       <IoRemove aria-hidden />
                     </button>
-                    <span title={sections.length > 1 ? `구간 ${sec + 1}의 1박 (곡 전체 기준)` : "1박 (곡 전체 기준)"}>{formatOffset(secOne)}</span>
-                    <button type="button" onClick={() => beat.onNudge(10, sec)} aria-label="10ms 뒤로" title="10ms 뒤로">
+                    <span title={sections.length > 1 ? t("구간 {n}의 1박 (곡 전체 기준)", { n: sec + 1 }) : t("1박 (곡 전체 기준)")}>{formatOffset(secOne)}</span>
+                    <button type="button" onClick={() => beat.onNudge(10, sec)} aria-label={t("10ms 뒤로")} title={t("10ms 뒤로")}>
                       <IoAdd aria-hidden />
                     </button>
                   </div>
                 ) : null}
                 {bpm ? (
                   <button type="button" className="fmBpm__btn fmFirst__mark" onClick={() => beat.onMarkOne(sec)}>
-                    여기를 1박으로
+                    {t("여기를 1박으로")}
                   </button>
                 ) : null}
               </div>
               {bpm ? (
                 <p className="fmTapHint fmTapHint--guide">
-                  빨간 선 1박 · 보라 선 구간 시작 · 끌어서 옮기기
+                  {t("빨간 선 1박 · 보라 선 구간 시작 · 끌어서 옮기기")}
                 </p>
               ) : null}
             </section>
@@ -315,8 +316,8 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               {beat.canEdit ? null : (
                 <p className="fmBpm__readonly">
                   {bpm
-                    ? sections.map((s, i) => (i === 0 ? `${s.bpm} BPM` : ` → ${formatClock(s.startMs)}부터 ${s.bpm} BPM`)).join("")
-                    : "아직 템포가 없어요"}
+                    ? sections.map((s, i) => (i === 0 ? `${s.bpm} BPM` : t("{time}부터 {bpm} BPM", { time: formatClock(s.startMs), bpm: s.bpm }))).join(" → ")
+                    : t("아직 템포가 없어요")}
                 </p>
               )}
             </section>
@@ -325,22 +326,22 @@ const BeatModal = ({ beat, onBack, onClose }) => {
 
           {tab === "display" ? (
             <section className="fmBeatModal__group">
-              <p className="fmBeatModal__label">카운트 표시</p>
-              <Segments label="카운트 표시" options={BEAT_DISPLAYS} value={beat.display} onChange={beat.onDisplay} />
+              <p className="fmBeatModal__label">{t("카운트 표시")}</p>
+              <Segments label={t("카운트 표시")} options={BEAT_DISPLAYS.map(([key, text]) => [key, t(text)])} value={beat.display} onChange={beat.onDisplay} />
               <label className="fmBeatModal__row">
-                <span>1박마다 무대 테두리 깜빡이기</span>
+                <span>{t("1박마다 무대 테두리 깜빡이기")}</span>
                 <PillSwitch as="span" checked={beat.flashOne} onChange={beat.onFlashOne} />
               </label>
-              {!bpm ? <p className="fmBpm__readonly">아직 템포가 없어요</p> : null}
+              {!bpm ? <p className="fmBpm__readonly">{t("아직 템포가 없어요")}</p> : null}
               {bpm ? (
                 <>
-                  <p className="fmBeatModal__label">박 소리</p>
+                  <p className="fmBeatModal__label">{t("박 소리")}</p>
                   <Segments
-                    label="박 소리"
+                    label={t("박 소리")}
                     options={[
-                      ["off", "끔"],
-                      ["on", "음악 + 메트로놈"],
-                      ["only", "메트로놈만"],
+                      ["off", t("끔")],
+                      ["on", t("음악 + 메트로놈")],
+                      ["only", t("메트로놈만")],
                     ]}
                     value={sound}
                     onChange={(value) => {
@@ -348,13 +349,13 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                       beat.onMusicOff(value === "only");
                     }}
                   />
-                  <p className="fmBeatModal__label">메트로놈 볼륨</p>
+                  <p className="fmBeatModal__label">{t("메트로놈 볼륨")}</p>
                   <div className={`fmVolume${sound === "off" ? " fmVolume--dim" : ""}`}>
                     <button
                       type="button"
                       className="fmIconBtn fmVolume__mute"
                       onClick={() => beat.onClickVolume(beat.clickVolume > 0 ? 0 : 0.7)}
-                      aria-label={beat.clickVolume > 0 ? "메트로놈 음소거" : "메트로놈 소리 켜기"}
+                      aria-label={beat.clickVolume > 0 ? t("메트로놈 음소거") : t("메트로놈 소리 켜기")}
                     >
                       {beat.clickVolume > 0 ? <IoVolumeMediumOutline aria-hidden /> : <IoVolumeMuteOutline aria-hidden />}
                     </button>
@@ -366,7 +367,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
                       step="0.05"
                       value={beat.clickVolume}
                       onChange={(e) => beat.onClickVolume(Number(e.target.value))}
-                      aria-label="메트로놈 볼륨"
+                      aria-label={t("메트로놈 볼륨")}
                     />
                     <span className="fmVolume__value">{Math.round(beat.clickVolume * 100)}</span>
                   </div>

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { t } from "../model/i18n";
 
 /** 배치 모양만 (점들을 감싼 범위에 맞춰 크게) */
 const PresetThumb = memo(function PresetThumb({ spots }) {
@@ -27,10 +28,10 @@ const PresetThumb = memo(function PresetThumb({ spots }) {
 export default function PresetPicker({ preset }) {
   const { catalog, category, item } = preset;
   return (
-    <section className="fmPs__section" aria-label="모양">
+    <section className="fmPs__section" aria-label={t("모양#고르기")}>
       {category ? (
         <>
-          <div className="fmPs__cats" role="tablist" aria-label="프리셋 종류">
+          <div className="fmPs__cats" role="tablist" aria-label={t("프리셋 종류")}>
             {catalog.map((kind) => {
               const on = kind.id === category.id;
               return (
@@ -48,7 +49,7 @@ export default function PresetPicker({ preset }) {
               );
             })}
           </div>
-          <div className="fmPs__grid" role="radiogroup" aria-label={`${category.label} 프리셋`}>
+          <div className="fmPs__grid" role="radiogroup" aria-label={t("{label} 프리셋", { label: category.label })}>
             {category.items.map((option) => {
               const on = option === item;
               return (
@@ -69,7 +70,7 @@ export default function PresetPicker({ preset }) {
           </div>
         </>
       ) : (
-        <p className="fmPs__hint">참여하는 사람 없음</p>
+        <p className="fmPs__hint">{t("참여하는 사람 없음")}</p>
       )}
     </section>
   );

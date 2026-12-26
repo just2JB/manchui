@@ -4,12 +4,13 @@ import { EXTRA_MAX, GRID_MAX, GRID_MIN, GRID_PRESETS, STAGE_MAX, STAGE_MIN, grid
 import PillSwitch from "../ui/PillSwitch";
 import Segments from "../ui/Segments";
 import Stepper from "./Stepper";
+import { k, t } from "../model/i18n";
 
 const SIZE_PRESETS = [
-  { label: "연습실", width: 8, depth: 6 },
-  { label: "기본", width: 10, depth: 8 },
-  { label: "중형", width: 12, depth: 8 },
-  { label: "대형", width: 16, depth: 10 },
+  { label: k("연습실"), width: 8, depth: 6 },
+  { label: k("기본#크기"), width: 10, depth: 8 },
+  { label: k("중형"), width: 12, depth: 8 },
+  { label: k("대형#크기"), width: 16, depth: 10 },
 ];
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -80,8 +81,10 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
   const reach = (w) => Math.max(0, Math.ceil(width - w) / 2);
   const offsetMax = thrust ? reach(thrust.width) : 0;
   const offset = clamp(draft ?? thrust?.offset ?? 0, -offsetMax, offsetMax);
-  const side = offset < 0 ? "왼쪽" : "오른쪽";
-  const place = offset === 0 ? "가운데" : Math.abs(offset) === offsetMax ? `${side} 끝` : `${side} ${Math.abs(offset)}칸`;
+  const far = Math.abs(offset);
+  const toLeft = far === offsetMax ? t("왼쪽 끝") : t("왼쪽 {n}칸", { n: far });
+  const toRight = far === offsetMax ? t("오른쪽 끝") : t("오른쪽 {n}칸", { n: far });
+  const place = offset === 0 ? t("가운데") : offset < 0 ? toLeft : toRight;
   const commitOffset = () => {
     if (draft == null) return;
     if (draft !== thrust?.offset) updateThrust({ offset: draft });
@@ -90,70 +93,70 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
 
   return (
     <>
-      <Card title="크기" right={`${width} × ${depth}칸`}>
+      <Card title={t("크기")} right={t("{width} × {depth}칸", { width, depth })}>
         <Presets
-          label="크기 프리셋"
+          label={t("크기 프리셋")}
           items={SIZE_PRESETS.map((p) => ({
-            name: p.label,
+            name: t(p.label),
             value: `${p.width}×${p.depth}`,
             on: width === p.width && depth === p.depth,
             onPick: () => update({ width: p.width, depth: p.depth }),
           }))}
         />
         <div className="fmStageSet__pair">
-          <Stepper label="가로" value={width} min={STAGE_MIN} max={STAGE_MAX} onChange={(v) => update({ width: v })} />
-          <Stepper label="세로" value={depth} min={STAGE_MIN} max={STAGE_MAX} onChange={(v) => update({ depth: v })} />
+          <Stepper label={t("가로")} value={width} min={STAGE_MIN} max={STAGE_MAX} onChange={(v) => update({ width: v })} />
+          <Stepper label={t("세로")} value={depth} min={STAGE_MIN} max={STAGE_MAX} onChange={(v) => update({ depth: v })} />
         </div>
       </Card>
 
-      <Card title="격자" right={`한 칸 ${grid}m`}>
+      <Card title={t("격자")} right={t("한 칸 {grid}m", { grid })}>
         <Presets
-          label="격자 크기 추천"
+          label={t("격자 크기 추천")}
           items={GRID_PRESETS.map((p) => ({
-            name: p.label,
+            name: t(p.label),
             value: `${p.value}m`,
             on: grid === p.value,
             onPick: () => update({ grid: p.value }),
           }))}
         />
-        <Stepper label="한 칸" unit="m" value={grid} min={GRID_MIN} max={GRID_MAX} step={0.1} onChange={(v) => update({ grid: v })} />
+        <Stepper label={t("한 칸")} unit="m" value={grid} min={GRID_MIN} max={GRID_MAX} step={0.1} onChange={(v) => update({ grid: v })} />
       </Card>
 
       <Card
-        title="무대 아래 공간"
+        title={t("무대 아래 공간")}
         right={
           front + back + left + right > 0 ? (
-            <LinkButton onClick={() => update({ front: 0, back: 0, left: 0, right: 0 })}>모두 없애기</LinkButton>
+            <LinkButton onClick={() => update({ front: 0, back: 0, left: 0, right: 0 })}>{t("모두 없애기")}</LinkButton>
           ) : (
-            "무대 둘레 바닥"
+            t("무대 둘레 바닥")
           )
         }
       >
         <div className="fmStageSet__cross">
           <div className="fmStageSet__cell--back">
-            <Stepper compact label="뒤" value={back} min={0} max={EXTRA_MAX} onChange={(v) => update({ back: v })} />
+            <Stepper compact label={t("뒤")} value={back} min={0} max={EXTRA_MAX} onChange={(v) => update({ back: v })} />
           </div>
           <div className="fmStageSet__cell--left">
-            <Stepper compact label="왼쪽" value={left} min={0} max={EXTRA_MAX} onChange={(v) => update({ left: v })} />
+            <Stepper compact label={t("왼쪽")} value={left} min={0} max={EXTRA_MAX} onChange={(v) => update({ left: v })} />
           </div>
           <div className="fmStageSet__cell--mini">
             <StageMini stage={thrust ? { ...stage, thrust: { ...thrust, offset } } : stage} />
-            <span className="fmStageSet__audience">관객</span>
+            <span className="fmStageSet__audience">{t("관객")}</span>
           </div>
           <div className="fmStageSet__cell--right">
-            <Stepper compact label="오른쪽" value={right} min={0} max={EXTRA_MAX} onChange={(v) => update({ right: v })} />
+            <Stepper compact label={t("오른쪽")} value={right} min={0} max={EXTRA_MAX} onChange={(v) => update({ right: v })} />
           </div>
           <div className="fmStageSet__cell--front">
-            <Stepper compact label="앞" value={front} min={0} max={EXTRA_MAX} onChange={(v) => update({ front: v })} />
+            <Stepper compact label={t("앞")} value={front} min={0} max={EXTRA_MAX} onChange={(v) => update({ front: v })} />
           </div>
         </div>
       </Card>
 
       <Card
-        title="돌출 무대"
+        title={t("돌출 무대")}
         right={
           <PillSwitch
-            label="돌출 무대"
+            label={t("돌출 무대")}
             checked={thrust != null}
             onChange={(on) => update({ thrust: on ? { width: Math.min(4, width), depth: 2, offset: 0 } : null })}
           />
@@ -163,18 +166,18 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
           <>
             <div className="fmStageSet__pair">
               <Stepper
-                label="폭"
+                label={t("폭")}
                 value={thrust.width}
                 min={0.5}
                 max={width}
                 onChange={(v) => updateThrust({ width: v, offset: clamp(thrust.offset, -reach(v), reach(v)) })}
               />
-              <Stepper label="깊이" value={thrust.depth} min={0.5} max={EXTRA_MAX} onChange={(v) => updateThrust({ depth: v })} />
+              <Stepper label={t("깊이")} value={thrust.depth} min={0.5} max={EXTRA_MAX} onChange={(v) => updateThrust({ depth: v })} />
             </div>
             {offsetMax > 0 ? (
               <div className="fmStageSet__slide">
                 <div className="fmStageSet__slideHead">
-                  <span>위치</span>
+                  <span>{t("위치")}</span>
                   <span className="fmStageSet__slideValue">{place}</span>
                 </div>
                 <input
@@ -188,18 +191,18 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
                   onPointerUp={commitOffset}
                   onKeyUp={commitOffset}
                   onBlur={commitOffset}
-                  aria-label="돌출 무대 위치"
+                  aria-label={t("돌출 무대 위치")}
                   aria-valuetext={place}
                 />
                 <div className="fmStageSet__ends">
                   <button type="button" onClick={() => updateThrust({ offset: -offsetMax })}>
-                    왼쪽 끝
+                    {t("왼쪽 끝")}
                   </button>
                   <button type="button" onClick={() => updateThrust({ offset: 0 })}>
-                    가운데
+                    {t("가운데")}
                   </button>
                   <button type="button" onClick={() => updateThrust({ offset: offsetMax })}>
-                    오른쪽 끝
+                    {t("오른쪽 끝")}
                   </button>
                 </div>
               </div>
@@ -209,12 +212,12 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
       </Card>
 
       <Card
-        title="마킹 · 사물"
+        title={t("마킹 · 사물")}
         count={markCount}
-        right={markCount > 0 ? <LinkButton onClick={onClearMarks}>모두 지우기</LinkButton> : "바닥 테이프 · 큐브 · 계단"}
+        right={markCount > 0 ? <LinkButton onClick={onClearMarks}>{t("모두 지우기")}</LinkButton> : t("바닥 테이프 · 큐브 · 계단")}
       >
         <button type="button" className="fmStageSet__markBtn" onClick={onStartMarking}>
-          <IoBrushOutline aria-hidden /> 마킹 · 사물 놓기
+          <IoBrushOutline aria-hidden /> {t("마킹 · 사물 놓기")}
         </button>
       </Card>
     </>
@@ -223,23 +226,31 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
 
 /** 무대 설정. 편집할 수 없으면 무대 모양과 관객 방향만 */
 const StageSettings = ({ stage, canEdit, flipped, onToggleFlipped, onResize, onStartMarking, onClearMarks, onDelete }) => (
-  <section className="fmStageSet" aria-label="무대 설정">
+  <section className="fmStageSet" aria-label={t("무대 설정")}>
     {canEdit ? (
       <StageEdit stage={stage} onResize={onResize} onStartMarking={onStartMarking} onClearMarks={onClearMarks} />
     ) : (
-      <Card title="크기" right={`${stage.width} × ${stage.depth}칸${stage.thrust ? ` · 돌출 ${stage.thrust.width}×${stage.thrust.depth}칸` : ""}`}>
+      <Card
+        title={t("크기")}
+        right={[
+          t("{width} × {depth}칸", { width: stage.width, depth: stage.depth }),
+          stage.thrust && t("돌출 {width}×{depth}칸", { width: stage.thrust.width, depth: stage.thrust.depth }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
         <StageMini stage={stage} />
       </Card>
     )}
 
     <Card
-      title="관객 방향"
+      title={t("관객 방향")}
       right={
         <Segments
-          label="관객 방향"
+          label={t("관객 방향")}
           options={[
-            [false, "아래"],
-            [true, "위"],
+            [false, t("아래")],
+            [true, t("위")],
           ]}
           value={flipped}
           onChange={(up) => up !== flipped && onToggleFlipped()}
@@ -249,7 +260,7 @@ const StageSettings = ({ stage, canEdit, flipped, onToggleFlipped, onResize, onS
 
     {canEdit ? (
       <button type="button" className="fmStageSet__delete" onClick={onDelete}>
-        <IoTrashOutline aria-hidden /> 이 대형 전체 삭제
+        <IoTrashOutline aria-hidden /> {t("이 대형 전체 삭제")}
       </button>
     ) : null}
   </section>

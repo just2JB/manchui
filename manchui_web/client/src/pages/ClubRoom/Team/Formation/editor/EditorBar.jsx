@@ -5,6 +5,7 @@ import { TITLE_MAX } from "../model/formationModel";
 import { BackButton, PlayBadge, ShareButton } from "./BarParts";
 import ModeSwitch from "./ModeSwitch";
 import SaveAction from "./SaveAction";
+import { t } from "../model/i18n";
 
 /** 대형 이름. 방금 만든 대형이면 골라 둬서 바로 이름을 쓸 수 있게 한다 */
 const TitleInput = ({ title, onTitle }) => {
@@ -25,7 +26,7 @@ const TitleInput = ({ title, onTitle }) => {
       className="fmBar__title"
       defaultValue={title}
       maxLength={TITLE_MAX}
-      aria-label="대형 이름"
+      aria-label={t("대형 이름#문서")}
       onBlur={(e) => {
         const value = e.target.value.trim();
         if (!value) e.target.value = title;
@@ -45,8 +46,8 @@ const HistoryButtons = ({ history, editMode }) => (
       className="fmIconBtn"
       onClick={history.undo}
       disabled={!history.canUndo || !editMode}
-      aria-label="되돌리기"
-      title="되돌리기 (Ctrl+Z)"
+      aria-label={t("되돌리기")}
+      title={t("되돌리기 (Ctrl+Z)")}
     >
       <IoArrowUndo aria-hidden />
     </button>
@@ -55,8 +56,8 @@ const HistoryButtons = ({ history, editMode }) => (
       className="fmIconBtn"
       onClick={history.redo}
       disabled={!history.canRedo || !editMode}
-      aria-label="다시 하기"
-      title="다시 하기 (Ctrl+Shift+Z)"
+      aria-label={t("다시 하기")}
+      title={t("다시 하기 (Ctrl+Shift+Z)")}
     >
       <IoArrowRedo aria-hidden />
     </button>
@@ -83,9 +84,9 @@ const EditorBar = ({ history, canEdit, editMode, tall, save, windows, onBack, on
           type="button"
           className="fmBtn fmBtn--small fmBar__mode"
           onClick={() => onMode("play")}
-          title="재생 모드로"
+          title={t("재생 모드로")}
         >
-          <IoPlayCircleOutline aria-hidden /> 재생
+          <IoPlayCircleOutline aria-hidden /> {t("재생")}
         </button>
       )}
       <span className={`fmBar__status fmBar__status--${save.status}`} aria-live="polite" title={save.detail}>
@@ -99,8 +100,8 @@ const EditorBar = ({ history, canEdit, editMode, tall, save, windows, onBack, on
           type="button"
           className="fmIconBtn fmCmtBtn"
           onClick={() => windows.open("panel", { name: "backups" })}
-          aria-label={save.stuck ? `백업 · 되돌리기 (${save.label})` : "백업 · 되돌리기"}
-          title="백업 · 되돌리기"
+          aria-label={save.stuck ? t("백업 · 되돌리기 ({label})", { label: save.label }) : t("백업 · 되돌리기")}
+          title={t("백업 · 되돌리기")}
         >
           <IoTimeOutline aria-hidden />
           {save.stuck ? <span className="fmCmtBtn__dot fmBar__saveDot" aria-hidden="true" /> : null}

@@ -63,6 +63,19 @@ test("앱으로는 단추가 있는 화면으로, 웹으로는 바로 돌려보�
   assert.ok(!failed.got.body.includes("<b>"));
 });
 
+test("로그인 결과를 시작한 화면의 말로 알린다", () => {
+  const got = {};
+  const res = { set: () => res, type: () => res, send: (body) => ((got.body = body), res), redirect: (url) => ((got.url = url), res) };
+  sendBack(res, "yeogi://auth", { ticket: "a.b" }, "en");
+  assert.ok(got.body.includes('<html lang="en">'));
+  assert.ok(got.body.includes("Back to the app"));
+  assert.ok(!/[가-힣]/.test(got.body));
+  sendBack(res, "https://site.example/formation/auth", { error: "로그인을 취소했어요." }, "en");
+  assert.equal(got.url, "https://site.example/formation/auth?error=Sign-in+was+canceled.");
+  sendBack(res, "yeogi://auth", { ticket: "a.b" });
+  assert.ok(got.body.includes('<html lang="ko">') && got.body.includes("앱으로 돌아가기"));
+});
+
 test("표는 비밀값을 가진 앱만 쓸 수 있다", () => {
   const verifier = crypto.randomBytes(32).toString("base64url");
   const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");

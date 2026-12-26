@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { useTicker } from "../playback/useTicker";
 import { formatClock } from "./clock";
+import { t } from "../model/i18n";
 
 const KEY_STEP_MS = 5000;
 
@@ -35,7 +36,7 @@ const SectionBar = ({ time, sections, picked, totalMs, onSeek }) => {
         className="fmSecBar"
         role="slider"
         tabIndex={0}
-        aria-label="재생 위치"
+        aria-label={t("재생 위치")}
         aria-valuemin={0}
         aria-valuemax={Math.round(totalMs / 1000)}
         aria-valuenow={nowMs / 1000}
@@ -63,7 +64,7 @@ const SectionBar = ({ time, sections, picked, totalMs, onSeek }) => {
               key={s.startMs}
               className={`fmSecBar__seg${picked === i ? " fmSecBar__seg--on" : ""}${i % 2 ? " fmSecBar__seg--alt" : ""}`}
               style={{ left: `${(s.startMs / totalMs) * 100}%`, width: `${((end - s.startMs) / totalMs) * 100}%` }}
-              title={`구간 ${i + 1} · ${formatClock(s.startMs)}~${formatClock(end)} · ${s.bpm} BPM`}
+              title={t("구간 {n} · {from}~{to} · {bpm} BPM", { n: i + 1, from: formatClock(s.startMs), to: formatClock(end), bpm: s.bpm })}
             >
               {sections.length > 1 ? <b>{i + 1}</b> : null}
               <span>{s.bpm}</span>

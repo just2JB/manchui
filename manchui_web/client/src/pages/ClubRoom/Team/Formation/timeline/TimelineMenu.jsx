@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { IoCopyOutline, IoTrashOutline } from "react-icons/io5";
 import { NAME_MAX } from "../model/formationModel";
 import { useMenuDismiss } from "../ui/useDismiss";
+import { t } from "../model/i18n";
 
 /**
  * 대형 카드 메뉴: 이름 고치기 · 바로 뒤에 복사 · 지우기.
@@ -29,9 +30,9 @@ const TimelineMenu = ({ menu, name, canDuplicate, canDelete, onRename, onDuplica
       <input
         className="fmMenu__name"
         defaultValue={name}
-        placeholder={`대형 ${menu.index + 1}`}
+        placeholder={t("대형 {n}", { n: menu.index + 1 })}
         maxLength={NAME_MAX}
-        aria-label="대형 이름"
+        aria-label={t("대형 이름")}
         onChange={(e) => {
           const value = e.target.value.trim();
           draftRef.current = value === name ? null : value;
@@ -52,7 +53,7 @@ const TimelineMenu = ({ menu, name, canDuplicate, canDelete, onRename, onDuplica
           onDuplicate(menu.index, draft ?? undefined);
         }}
       >
-        <IoCopyOutline aria-hidden /> 바로 뒤에 복사
+        <IoCopyOutline aria-hidden /> {t("바로 뒤에 복사")}
       </button>
       <button
         type="button"
@@ -64,7 +65,7 @@ const TimelineMenu = ({ menu, name, canDuplicate, canDelete, onRename, onDuplica
           onDelete(menu.index);
         }}
       >
-        <IoTrashOutline aria-hidden /> 지우기
+        <IoTrashOutline aria-hidden /> {t("지우기")}
       </button>
     </div>,
     document.body,

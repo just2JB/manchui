@@ -1,6 +1,8 @@
 import axios from "axios";
 import { queryClient } from "../queries/queryClient";
 import { apiClient, isLoggedOutError, serverUrl, setFormationSession } from "./apiClient";
+import { dropOtherWords, inOurWords, langHeaders } from "../i18n/formationLang";
+import { lang, t } from "../pages/ClubRoom/Team/Formation/model/i18n";
 
 /**
  * 대형 서비스(/formation)의 로그인. 구글 · 카카오 · Apple 로 만든 대형 계정이고, 대형 앱과 같은 계정이다.
@@ -13,7 +15,8 @@ import { apiClient, isLoggedOutError, serverUrl, setFormationSession } from "./a
 const ACCOUNT_KEY = "yeogi.account.v1";
 const PENDING_KEY = "yeogi.pendingReturn.v1";
 const HOME = "/formation";
-const post = (path, body = {}) => axios.post(`${serverUrl}/api/formation-auth${path}`, body, { withCredentials: true });
+const post = (path, body = {}) =>
+  axios.post(`${serverUrl}/api/formation-auth${path}`, body, { withCredentials: true, headers: langHeaders() });
 
 /* ───────── 지금 로그인한 계정 ───────── */
 
@@ -139,7 +142,7 @@ async function prepareReturn(from) {
 export async function goSignIn(provider, from = HOME) {
   // 쉬던 서버가 깨어나는 동안 빈 화면이 보이지 않게, 깨운 뒤에 옮겨 간다
   await axios.get(`${serverUrl}/api/formation-auth/ready`);
-  const ask = await prepareReturn(from);
+  const ask = { ...(await prepareReturn(from)), lang: lang() };
   window.location.assign(`${serverUrl}/api/formation-auth/${provider}/start?${new URLSearchParams(ask)}`);
 }
 
@@ -148,13 +151,14 @@ export async function finishReturn({ ticket, error }) {
   const { verifier, from = HOME } = JSON.parse(sessionStorage.getItem(PENDING_KEY) || "{}");
   sessionStorage.removeItem(PENDING_KEY);
   // 이 탭에서 떠난 적이 없다: 이미 쓴 주소를 다시 열었거나 남이 보낸 주소다. 주소에 적힌 말(error)은 보여 주지 않는다
-  if (!verifier) return { to: from, ...(account ? {} : { error: "로그인을 마치지 못했어요. 다시 해 주세요." }) };
-  if (error) return { to: from, error };
+  if (!verifier) return { to: from, ...(account ? {} : { error: t("로그인을 마치지 못했어요. 다시 해 주세요.") }) };
+  if (error) return { to: from, error: inOurWords(error) ? error : t("로그인하지 못했어요.") };
   try {
     if (ticket) startSession((await post("/exchange", { ticket, verifier })).data);
     return { to: from };
   } catch (failure) {
-    return { to: from, error: failure.response?.data?.message ?? "로그인하지 못했어요." };
+    dropOtherWords(failure);
+    return { to: from, error: failure.response?.data?.message ?? t("로그인하지 못했어요.") };
   }
 }
 

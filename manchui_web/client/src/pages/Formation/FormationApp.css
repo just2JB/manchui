@@ -71,7 +71,8 @@
   font-weight: 600;
   text-decoration: none;
 }
-.fmAppBar__me {
+.fmAppBar__me,
+.fmAppBar__lang {
   position: relative;
 }
 .fmAppBar__menu {
@@ -126,6 +127,14 @@
 }
 .fmAppBar__menuItem--danger {
   color: var(--club-danger);
+}
+.fmAppBar__lang .fmAppBar__menu {
+  min-width: 148px;
+}
+.fmAppBar__lang .fmAppBar__menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 /* ───────── 홈 · 팀 ───────── */
@@ -307,6 +316,7 @@
 
 /* ───────── 로그인: 폰은 위에 무대, 넓은 화면은 왼쪽 전체가 무대 ───────── */
 .fmAuth {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr;
   min-height: 100dvh;
@@ -315,6 +325,12 @@
 }
 .fmAuth__stage {
   height: clamp(168px, 34dvh, 320px);
+}
+.fmAuth__lang {
+  position: absolute;
+  z-index: 1;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 20px;
 }
 .fmAuth__side {
   display: grid;
@@ -542,7 +558,15 @@
 /* ───────── 소개 ───────── */
 .fmAbout {
   display: grid;
-  gap: 48px;
+  gap: 56px;
+}
+.fmAbout__heading {
+  margin: 0 0 20px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+  word-break: keep-all;
 }
 .fmAbout__hero {
   display: grid;
@@ -570,9 +594,16 @@
   line-height: 1.6;
   word-break: keep-all;
 }
-.fmAbout__start {
-  height: 48px;
+.fmAbout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 24px;
+}
+.fmAbout__start,
+.fmAbout__app {
+  box-sizing: border-box;
+  height: 48px;
   padding: 0 28px;
   border: 0;
   border-radius: 24px;
@@ -581,9 +612,21 @@
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
+  line-height: 48px;
+  text-decoration: none;
   cursor: pointer;
 }
+.fmAbout__app {
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text);
+}
 @media (min-width: 900px) {
+  .fmAbout {
+    gap: 80px;
+  }
+  .fmAbout__heading {
+    font-size: 1.625rem;
+  }
   .fmAbout__hero {
     grid-template-columns: minmax(0, 1fr) 380px;
     gap: 32px;
@@ -604,7 +647,7 @@
 }
 .fmAbout__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 32px 16px;
   margin: 0;
   padding: 0;
@@ -616,12 +659,14 @@
   }
 }
 .fmAbout__demo {
+  --fm-demo-bg: color-mix(in srgb, rgb(var(--club-ink-rgb)) 5%, var(--club-bg));
   padding: 12px;
   margin-bottom: 12px;
   border-radius: 16px;
-  background: rgba(var(--club-ink-rgb), 0.05);
+  background: var(--fm-demo-bg);
 }
-.fmAbout__item strong {
+.fmAbout__item h3 {
+  margin: 0;
   font-size: 1rem;
   font-weight: 600;
 }
@@ -633,7 +678,109 @@
   word-break: keep-all;
 }
 
-/* ───────── 소개 시연 (FormationDemos) ───────── */
+.fmAbout + .fmLegal {
+  margin-top: 48px;
+}
+
+/* 웹과 앱의 차이 · 앱 받기: 넓은 화면은 왼쪽에 글과 버튼, 오른쪽에 표 */
+.fmBoth {
+  display: grid;
+  gap: 24px;
+  scroll-margin-top: 88px; /* 위쪽 줄에 가리지 않게 */
+}
+.fmBoth__text .fmAbout__heading {
+  margin-bottom: 8px;
+}
+.fmBoth__text p {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.fmBoth__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.fmBoth__table th,
+.fmBoth__table td {
+  height: 48px;
+  padding: 6px 8px;
+  border-top: 1px solid rgba(var(--club-ink-rgb), 0.1);
+  font-weight: 400;
+  text-align: center;
+  vertical-align: middle;
+}
+.fmBoth__table thead > tr > * {
+  border-top: 0;
+  font-weight: 600;
+}
+.fmBoth__table tbody th {
+  padding-left: 0;
+  color: var(--club-text-muted);
+  text-align: left;
+}
+.fmBoth__table thead td {
+  width: 40%;
+}
+.fmBoth__yes {
+  display: inline-block;
+  font-size: 1.25rem;
+  vertical-align: middle;
+}
+.fmBoth__no {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(var(--club-ink-rgb), 0.3);
+  vertical-align: middle;
+}
+.fmBoth__get .fmInstall__store {
+  min-height: 52px;
+  border-radius: 14px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.9375rem;
+}
+.fmBoth__get .fmInstall__store svg {
+  font-size: 1.25rem;
+}
+.fmBoth__soon {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  color: var(--club-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+  word-break: keep-all;
+}
+@media (min-width: 900px) {
+  .fmBoth {
+    grid-template: "text table" 1fr "get table" 1fr / minmax(0, 380px) minmax(0, 1fr);
+    column-gap: 64px;
+  }
+  /* 표의 가운데 높이에 */
+  .fmBoth__text {
+    grid-area: text;
+    align-self: end;
+  }
+  .fmBoth__table {
+    grid-area: table;
+    font-size: 0.9375rem;
+  }
+  .fmBoth__get {
+    grid-area: get;
+  }
+}
+
+/* ───────── 소개 시연 (FormationDemos · AppDemos) ───────── */
 .fmDemo {
   display: block;
   width: 100%;
@@ -826,6 +973,107 @@
 }
 .fmDemo__person {
   fill: var(--club-text-muted);
+}
+/* 앱에서만: 영상 속 사람 */
+.fmDemo__screen {
+  fill: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmDemo__screenFloor {
+  fill: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmDemo__face {
+  fill: var(--club-text);
+}
+.fmDemo__leg,
+.fmDemo__arm {
+  fill: none;
+  stroke-linecap: round;
+}
+.fmDemo__leg {
+  stroke: var(--club-text);
+  stroke-width: 2;
+}
+.fmDemo__arm {
+  stroke-width: 1.7;
+}
+/* 영상과 함께: 영상 속 사람과 무대의 점이 같은 순간에 같은 자리로 */
+.fmDemo__meet {
+  transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)) scale(var(--s0));
+  animation: fmDemoMeet 4.8s ease-in-out infinite;
+}
+@keyframes fmDemoMeet {
+  0%, 16%, 90%, 100% { transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px)) scale(var(--s0)); }
+  40%, 66% { transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px)) scale(var(--s1)); }
+}
+.fmDemo__seek {
+  animation: fmDemoSeek 4.8s linear infinite;
+}
+@keyframes fmDemoSeek {
+  to { transform: translateX(112px); }
+}
+/* 플레이어: 고른 구간(하늘색, 편집기와 같은 뜻)만 되풀이하고 그 박자로 춘다 */
+.fmDemo__loop {
+  fill: rgba(56, 189, 248, 0.28);
+}
+.fmDemo__loopEdge {
+  stroke: #38bdf8;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.fmDemo__again {
+  animation: fmDemoAgain 2.4s linear infinite;
+}
+@keyframes fmDemoAgain {
+  to { transform: translateX(40px); }
+}
+.fmDemo__step {
+  transform: translate(52px, 38px) scale(1.6);
+  animation: fmDemoStep 2.4s ease-in-out infinite;
+}
+@keyframes fmDemoStep {
+  0%, 100% { transform: translate(52px, 38px) scale(1.6); }
+  50% { transform: translate(68px, 38px) scale(1.6); }
+}
+.fmDemo__step .fmDemo__body {
+  animation: fmDemoBounce 0.6s ease-in-out infinite alternate;
+}
+@keyframes fmDemoBounce {
+  to { transform: translateY(-1.4px); }
+}
+/* 가는 쪽 팔을 든다 */
+.fmDemo__step .fmDemo__arm--left {
+  animation: fmDemoArmLeft 2.4s ease-in-out infinite;
+}
+.fmDemo__step .fmDemo__arm--right {
+  animation: fmDemoArmRight 2.4s ease-in-out infinite;
+}
+@keyframes fmDemoArmLeft {
+  0%, 100% { transform: rotate(140deg); }
+  35%, 65% { transform: none; }
+}
+@keyframes fmDemoArmRight {
+  0%, 15%, 85%, 100% { transform: none; }
+  50% { transform: rotate(-140deg); }
+}
+.fmDemo__chipSet {
+  fill: var(--club-text);
+}
+/* 기기에 저장 */
+.fmDemo__phone {
+  fill: rgba(var(--club-ink-rgb), 0.04);
+  stroke: rgba(var(--club-ink-rgb), 0.3);
+  stroke-width: 1;
+}
+.fmDemo__sign,
+.fmDemo__slashGap {
+  fill: none;
+  stroke: var(--club-text-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.fmDemo__slashGap {
+  stroke: var(--fm-demo-bg);
+  stroke-width: 4.4;
 }
 @media (prefers-reduced-motion: reduce) {
   .fmDemo,

@@ -1,8 +1,9 @@
 import React from "react";
+import { k, t } from "../model/i18n";
 
 const ACTIONS = {
-  error: { label: "다시 저장", run: (save) => save.retry() },
-  conflict: { label: "최신본 불러오기", run: (save) => save.reload() },
+  error: { label: k("다시 저장"), run: (save) => save.retry() },
+  conflict: { label: k("최신본 불러오기"), run: (save) => save.reload() },
 };
 
 /** 저장이 막혔을 때만 나오는 버튼. save: useAutosave 의 값 */
@@ -15,7 +16,7 @@ const SaveAction = ({ save, className = "" }) => {
       className={`fmBtn fmBtn--small${className ? ` ${className}` : ""}`}
       onClick={() => void action.run(save)}
     >
-      {action.label}
+      {t(action.label)}
     </button>
   );
 };

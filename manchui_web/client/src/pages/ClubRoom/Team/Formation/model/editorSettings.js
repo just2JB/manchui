@@ -1,14 +1,15 @@
 import { COUNTDOWN_OPTIONS, clampRate } from "./formationModel.js";
 import { cleanSync } from "./soundSync.js";
+import { k } from "./i18n.js";
 
 /** 이 브라우저에 기억하는 편집기 설정 */
 
 /** 무대 오른쪽 위 카운트 표시 방법 */
 export const BEAT_DISPLAYS = [
-  ["dots", "점 + 숫자"],
-  ["big", "큰 숫자"],
-  ["small", "작게"],
-  ["off", "숨김"],
+  ["dots", k("점 + 숫자")],
+  ["big", k("큰 숫자")],
+  ["small", k("작게")],
+  ["off", k("숨김")],
 ];
 
 const unit = (raw) => (Number.isFinite(Number(raw)) ? Math.min(1, Math.max(0, Number(raw))) : null);

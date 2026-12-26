@@ -7,6 +7,7 @@ import FormationNote from "../panels/FormationNote";
 import PlaybackSettings from "../playback/PlaybackSettings";
 import PlaybackSheet from "../playback/PlaybackSheet";
 import { OptionSheet } from "../ui/OptionTiles";
+import { t } from "../model/i18n";
 
 /**
  * 편집 · 재생 모드가 같이 쓰는 창: 시작 카운트 · 재생 설정(음원) · 박자 카운트 · 메모 · 내보내기.
@@ -25,7 +26,7 @@ const PlaybackModals = ({ history, choreoId, canEdit, windows, settings, audio, 
   return (
     <>
       {shown.count ? (
-        <OptionSheet title="시작 카운트" anchor={shown.count.anchor} onClose={() => close("count")}>
+        <OptionSheet title={t("시작 카운트")} anchor={shown.count.anchor} onClose={() => close("count")}>
           <PlaybackSettings {...settings} only="count" />
         </OptionSheet>
       ) : null}

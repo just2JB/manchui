@@ -1,3 +1,5 @@
+import { t } from "./Formation/model/i18n.js";
+
 export function isDefaultComment(comment) {
   const c = String(comment ?? "").trim();
   return !c || c === "작성해 주세요.";
@@ -5,7 +7,7 @@ export function isDefaultComment(comment) {
 
 export function getMemberDisplayName(member) {
   return (
-    member?.username || member?.Identification || member?.email || "이름 없음"
+    member?.username || member?.Identification || member?.email || t("이름 없음")
   );
 }
 

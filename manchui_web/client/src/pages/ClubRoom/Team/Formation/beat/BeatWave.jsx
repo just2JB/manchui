@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { drawWave, sectionOf } from "./drawWave";
 import { loadPeaks } from "./beatDetect";
 import { gridCount, gridIndexAt, gridSectionAt, gridTime } from "../model/formationModel";
+import { t } from "../model/i18n";
 
 const HEIGHT = 112;
 /** 끌기 판정 (px): 이보다 덜 움직이면 누른 자리로 재생 위치 이동 */
@@ -175,11 +176,11 @@ const BeatWave = ({ assetId, getSource, grid, time, onSeek, onShift, onMoveBound
           setBound(null);
         }}
         role="img"
-        aria-label="음원 파형과 박 눈금 (빨간 선 1박)"
+        aria-label={t("음원 파형과 박 눈금 (빨간 선 1박)")}
       />
       {wave.status !== "ready" ? (
         <p className="fmWave__status">
-          {!assetId ? "아직 음원이 없어요" : wave.status === "loading" ? "파형을 불러오는 중…" : "파형을 불러오지 못했어요"}
+          {!assetId ? t("아직 음원이 없어요") : wave.status === "loading" ? t("파형을 불러오는 중…") : t("파형을 불러오지 못했어요")}
         </p>
       ) : null}
     </div>

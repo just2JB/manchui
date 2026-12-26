@@ -16,7 +16,8 @@ import RouteError from "./layouts/RouteError";
  * 페이지 코드는 들어갈 때 받는다 (첫 화면 번들을 줄임).
  * 라우터가 다음 화면 코드를 받는 동안 지금 화면을 그대로 보여 줘서 로딩 화면이 깜빡이지 않는다.
  */
-import { lazyPage as page } from "./layouts/lazyPage";
+import { lazyPage as page, loadCode } from "./layouts/lazyPage";
+import { loadWords } from "./i18n/formationLang";
 
 /** 주소로 바로 들어왔을 때 첫 화면 코드를 받는 짧은 순간: 스피너 없이 배경만 */
 const routeFallback = <div className="routeFallback" aria-hidden />;
@@ -102,6 +103,9 @@ const router = createBrowserRouter([
     // 여기 화면에는 만취라는 이름을 쓰지 않는다
     path: "/formation",
     element: <FormationLayout />,
+    // 한국어가 아니면 그 말의 낱말표를 받은 뒤에 그린다
+    loader: async () => (await loadCode(() => loadWords())) ?? null,
+    shouldRevalidate: () => false,
     hydrateFallbackElement: routeFallback,
     errorElement: routeError,
     children: [

@@ -1,14 +1,15 @@
+import { t } from "../model/i18n";
+
 /** 얼마나 전인지. 한 달이 넘었으면 날짜 */
 export function timeAgo(value) {
-  const t = new Date(value).getTime();
-  if (!Number.isFinite(t)) return "";
-  const diff = Math.max(0, Date.now() - t);
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return "방금";
-  if (min < 60) return `${min}분 전`;
+  const at = new Date(value);
+  if (!Number.isFinite(at.getTime())) return "";
+  const min = Math.floor(Math.max(0, Date.now() - at.getTime()) / 60000);
+  if (min < 1) return t("방금");
+  if (min < 60) return t("{n}분 전", { n: min });
   const hour = Math.floor(min / 60);
-  if (hour < 24) return `${hour}시간 전`;
+  if (hour < 24) return t("{n}시간 전", { n: hour });
   const day = Math.floor(hour / 24);
-  if (day < 30) return `${day}일 전`;
-  return new Date(t).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
+  if (day < 30) return t("{n}일 전", { n: day });
+  return t("{m}월 {d}일", { m: at.getMonth() + 1, d: at.getDate() });
 }

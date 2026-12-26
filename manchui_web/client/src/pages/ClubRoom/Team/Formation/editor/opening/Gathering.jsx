@@ -4,6 +4,7 @@ import { SETTINGS, readFlag } from "../../model/editorSettings";
 import { DANCER_COLORS, DANCER_RADIUS, normalizeStage } from "../../model/formationModel";
 import StageFloor from "../../stage/StageFloor";
 import { stageLayout } from "../../stage/stageLayout";
+import { t } from "../../model/i18n";
 
 /* 움직임은 앱 opening/Gathering.tsx 와 같다 */
 
@@ -147,7 +148,7 @@ const Gathering = ({ preview, mirrored, still, leaving }) => {
 
   const { base } = layout;
   return (
-    <div className="fmStageView" ref={box} role="progressbar" aria-label="대형 여는 중">
+    <div className="fmStageView" ref={box} role="progressbar" aria-label={t("대형 여는 중")}>
       {preview ? (
         <svg className="fmStage" viewBox={`${base.x} ${base.y} ${base.w} ${base.h}`} pointerEvents="none" aria-hidden="true">
           <StageFloor stage={stage} layout={layout} />

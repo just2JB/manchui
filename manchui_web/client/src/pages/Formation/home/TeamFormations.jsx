@@ -14,6 +14,7 @@ import { toVisibleTeamColor } from "../../ClubRoom/Team/teamColorPresets";
 import HomeSection from "./HomeSection";
 import { useMyTeams } from "./useMyTeams";
 import "../../ClubRoom/Team/Formation/Formation.css";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /** 대형 서비스 홈의 팀 대형: 내가 속한 팀마다 한 구역 */
 const TeamFormations = () => {
@@ -36,14 +37,14 @@ const TeamFormations = () => {
       // 팀원 이름으로 인원을 채워 시작 (팀 화면에서 만들 때와 같게)
       const { members } = await queryClient.fetchQuery(formationTeamQuery(team._id));
       const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
-      return createChoreography(team._id, createInitialDoc(uniqueTitle("새 대형", inTeam(team._id)), people));
+      return createChoreography(team._id, createInitialDoc(uniqueTitle(t("새 대형"), inTeam(team._id)), people));
     };
     return create(team._id, make, (made) => open(made, "?mode=edit", { isNew: true }));
   };
 
   const handleCopy = (item) => copy(item, { teamId: item.teamId, title: copyTitle(item, inTeam(item.teamId)) });
 
-  const handleCopyToPersonal = (item) => copy(item, {}, { failText: "내 대형으로 복사하지 못했어요." });
+  const handleCopyToPersonal = (item) => copy(item, {}, { failText: t("내 대형으로 복사하지 못했어요.") });
 
   const menuAt = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -51,15 +52,15 @@ const TeamFormations = () => {
   };
 
   const menuItems = ({ item, team }) => [
-    { key: "play", icon: <IoPlay aria-hidden />, label: "재생", onClick: () => open(item) },
+    { key: "play", icon: <IoPlay aria-hidden />, label: t("재생"), onClick: () => open(item) },
     ...(team.canEdit
-      ? [{ key: "edit", icon: <IoCreateOutline aria-hidden />, label: "편집", onClick: () => open(item, "?mode=edit") }]
+      ? [{ key: "edit", icon: <IoCreateOutline aria-hidden />, label: t("편집"), onClick: () => open(item, "?mode=edit") }]
       : []),
-    { key: "personal", icon: <IoPersonOutline aria-hidden />, label: "내 대형으로 복사", onClick: () => void handleCopyToPersonal(item) },
+    { key: "personal", icon: <IoPersonOutline aria-hidden />, label: t("내 대형으로 복사"), onClick: () => void handleCopyToPersonal(item) },
     ...(team.canEdit
       ? [
-          { key: "copy", icon: <IoCopyOutline aria-hidden />, label: "복사", onClick: () => void handleCopy(item) },
-          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: "삭제", danger: true, onClick: () => void remove(item) },
+          { key: "copy", icon: <IoCopyOutline aria-hidden />, label: t("복사"), onClick: () => void handleCopy(item) },
+          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: t("삭제"), danger: true, onClick: () => void remove(item) },
         ]
       : []),
   ];
@@ -67,11 +68,11 @@ const TeamFormations = () => {
   // 받는 동안에는 위의 '내 대형' 자리가 있어 비워 둔다
   if (query.isError) {
     return (
-      <HomeSection title="팀 대형">
+      <HomeSection title={t("팀 대형")}>
         <div className="fmTab__empty">
-          <p>{query.error?.response?.data?.message ?? "팀 대형을 불러오지 못했어요."}</p>
+          <p>{query.error?.response?.data?.message ?? t("팀 대형을 불러오지 못했어요.")}</p>
           <button type="button" className="fmBtn" data-jelly="chip" onClick={() => void query.refetch()}>
-            다시 시도
+            {t("다시 시도")}
           </button>
         </div>
       </HomeSection>
@@ -87,7 +88,7 @@ const TeamFormations = () => {
             key={team._id}
             title={team.name}
             color={toVisibleTeamColor(team.teamColor)}
-            note={team.canEdit ? null : "보기 전용"}
+            note={team.canEdit ? null : t("보기 전용")}
             action={
               team.canEdit ? (
                 <button
@@ -97,7 +98,7 @@ const TeamFormations = () => {
                   onClick={() => void handleCreate(team)}
                   disabled={busy != null}
                   aria-busy={busy === team._id}
-                  aria-label={`${team.name} 새 대형`}
+                  aria-label={t("{title} 새 대형", { title: team.name })}
                 >
                   <IoAdd aria-hidden />
                 </button>
@@ -124,7 +125,7 @@ const TeamFormations = () => {
                 ))}
               </ul>
             ) : (
-              <p className="fmTab__empty">아직 팀 대형이 없어요</p>
+              <p className="fmTab__empty">{t("아직 팀 대형이 없어요")}</p>
             )}
           </HomeSection>
         );
@@ -135,7 +136,7 @@ const TeamFormations = () => {
           jelly
           x={menu.x}
           y={menu.y}
-          label={`${menu.item.title} 메뉴`}
+          label={t("{title} 메뉴", { title: menu.item.title })}
           onClose={closeMenu}
           items={menuItems(menu)}
         />

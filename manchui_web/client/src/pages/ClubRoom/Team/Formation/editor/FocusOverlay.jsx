@@ -3,13 +3,14 @@ import { IoChevronBack, IoChevronForward, IoPause, IoPlay } from "react-icons/io
 import { formatTime } from "../model/formationModel";
 import LiveTime from "../playback/LiveTime";
 import { useTicker } from "../playback/useTicker";
+import { t } from "../model/i18n";
 
 /** 다음 대형으로 움직이기까지 남은 초 (올림) */
 const SecondsLeft = ({ time, leaveMs }) => {
   const sec = useTicker(time, (t) => Math.max(0, Math.ceil((leaveMs - t) / 1000)));
   return (
-    <span className="fmFocusName__left" title="다음 대형으로 움직이기까지">
-      {sec}초
+    <span className="fmFocusName__left" title={t("다음 대형으로 움직이기까지")}>
+      {t("{n}초", { n: sec })}
     </span>
   );
 };
@@ -25,7 +26,7 @@ const SeekBar = ({ time, endMs, onScrub }) => {
       step={10}
       value={value}
       onChange={(e) => onScrub(Number(e.target.value))}
-      aria-label="재생 위치"
+      aria-label={t("재생 위치")}
       aria-valuetext={formatTime(value)}
     />
   );
@@ -48,7 +49,7 @@ const FocusOverlay = ({
       <strong key={index} className="fmFocusName__text">
         {label}
       </strong>
-      {moving ? <span className="fmMovingTag">이동 중</span> : null}
+      {moving ? <span className="fmMovingTag">{t("이동 중")}</span> : null}
       {leaveMs != null ? <SecondsLeft time={time} leaveMs={leaveMs} /> : null}
     </div>
     {note ? (
@@ -56,15 +57,15 @@ const FocusOverlay = ({
         {note}
       </p>
     ) : null}
-    <div className="fmFocusPlay" role="group" aria-label="재생 조절">
+    <div className="fmFocusPlay" role="group" aria-label={t("재생 조절")}>
       <div className="fmFocusPlay__buttons">
         <button
           type="button"
           className="fmFocusPlay__btn"
           onClick={selectPrevious}
           disabled={index === 0 && !moving}
-          aria-label="이전 대형"
-          title="이전 대형"
+          aria-label={t("이전 대형")}
+          title={t("이전 대형")}
         >
           <IoChevronBack aria-hidden />
         </button>
@@ -72,8 +73,8 @@ const FocusOverlay = ({
           type="button"
           className={`fmFocusPlay__btn fmFocusPlay__btn--main${waiting ? " fmPlay--waiting" : ""}`}
           onClick={() => void toggle()}
-          aria-label={playing ? "일시정지" : counting ? "카운트 취소" : "재생"}
-          title="재생 · 일시정지 (Space)"
+          aria-label={playing ? t("일시정지") : counting ? t("카운트 취소") : t("재생")}
+          title={t("재생 · 일시정지 (Space)")}
         >
           {playing || counting ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
         </button>
@@ -82,8 +83,8 @@ const FocusOverlay = ({
           className="fmFocusPlay__btn"
           onClick={selectNext}
           disabled={index >= count - 1}
-          aria-label="다음 대형"
-          title="다음 대형"
+          aria-label={t("다음 대형")}
+          title={t("다음 대형")}
         >
           <IoChevronForward aria-hidden />
         </button>

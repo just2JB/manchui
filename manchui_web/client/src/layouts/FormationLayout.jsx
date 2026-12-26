@@ -8,6 +8,7 @@ import "../pages/ClubRoom/clubPalette.css";
 import "../pages/Formation/FormationApp.css";
 import { ClubThemeContext, useClubTheme } from "../hooks/useClubTheme";
 import { useJellyButtons } from "../hooks/useJellyButtons";
+import { useFormationLang } from "../i18n/formationLang";
 import { seoFor } from "../seo/seoPages";
 import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTopOnRoute";
 
@@ -18,6 +19,13 @@ import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTop
 const FormationLayout = () => {
   const { theme, toggleTheme } = useClubTheme();
   useJellyButtons();
+  const lang = useFormationLang();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    return () => {
+      document.documentElement.lang = "ko";
+    };
+  }, [lang]);
   // 탭 제목 · 파비콘은 서비스 것으로, 나가면 만취 웹의 것으로
   // (이 주소로 바로 들어왔으면 처음 받은 HTML 부터 서비스 것이라, 들어올 때의 값으로 되돌리지 않는다)
   useEffect(() => {
@@ -40,7 +48,8 @@ const FormationLayout = () => {
       <ScrollToTopOnRoute />
       <div className="fmApp">
         <FormationAuthProvider>
-          <Outlet />
+          {/* 말을 바꾸면 화면을 새로 그린다 */}
+          <Outlet key={lang} />
         </FormationAuthProvider>
       </div>
       <FormationSplash />

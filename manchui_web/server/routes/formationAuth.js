@@ -19,6 +19,7 @@ const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken, cookieOptions } = require("../utils/tokens");
 const { signFor, readFor } = require("../utils/purposeToken");
 const { allowedReturn, isChallenge, matchesChallenge, withParams, sendBack } = require("../utils/formation/appReturn");
+const { inLang } = require("../utils/formation/english");
 const {
   startFormationSession,
   resumeFormationSession,
@@ -41,10 +42,13 @@ const router = express.Router();
 const clientUrl = () => (process.env.CLIENT_URL || "").replace(/\/$/, "");
 const EXPIRED = "시간이 지났어요. 처음부터 다시 해 주세요.";
 
+/** 로그인 창에 보일 말: 앱 · 웹이 lang 으로 알려 준다. 모르면 브라우저의 말 */
+const langOf = (req) => ((req.query.lang ? req.query.lang === "en" : !req.acceptsLanguages("ko")) ? "en" : "ko");
+
 /** 돌아갈 곳을 모를 때 브라우저 창에 보이는 글 */
-function showText(res, message) {
+function showText(res, message, lang) {
   res.status(400).type("html").send(
-    `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>로그인</title><p style="font:16px/1.6 sans-serif;padding:24px">${message}</p></html>`,
+    `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${inLang(lang, "로그인")}</title><p style="font:16px/1.6 sans-serif;padding:24px">${inLang(lang, message)}</p></html>`,
   );
 }
 
@@ -67,10 +71,11 @@ const keepOpener = (_req, res, next) => {
 router.get("/:provider/start", keepOpener, (req, res) => {
   const provider = providerOf(req.params.provider);
   const returnUrl = allowedReturn(req.query.return);
-  if (!provider || !returnUrl || !isChallenge(req.query.challenge)) return showText(res, "로그인 주소가 올바르지 않아요. 처음부터 다시 시도해 주세요.");
-  if (!provider.clientId()) return sendBack(res, returnUrl, { error: `${provider.label} 로그인을 아직 쓸 수 없어요.` });
+  const lang = langOf(req);
+  if (!provider || !returnUrl || !isChallenge(req.query.challenge)) return showText(res, "로그인 주소가 올바르지 않아요. 처음부터 다시 시도해 주세요.", lang);
+  if (!provider.clientId()) return sendBack(res, returnUrl, { error: `${provider.label} 로그인을 아직 쓸 수 없어요.` }, lang);
   const nonce = crypto.randomBytes(16).toString("hex");
-  const state = signFor("formation_login", { provider: req.params.provider, challenge: req.query.challenge, returnUrl, nonce }, "10m");
+  const state = signFor("formation_login", { provider: req.params.provider, challenge: req.query.challenge, returnUrl, nonce, lang }, "10m");
   res.redirect(provider.authorizeUrl({ state, nonce }));
 });
 
@@ -80,16 +85,16 @@ async function onCallback(req, res) {
   const login = readFor("formation_login", answer.state);
   const link = login ? null : readFor("formation_web_link", answer.state);
   const state = login || link;
-  if (!state || state.provider !== name) return showText(res, `${EXPIRED} 이 창은 닫아도 돼요.`);
+  if (!state || state.provider !== name) return showText(res, "시간이 지났어요. 이 창을 닫고 처음부터 다시 해 주세요.", langOf(req));
 
   const fail = (message) =>
-    login ? sendBack(res, login.returnUrl, { error: message }) : res.redirect(webLinkUrl({ formationLinkError: message }));
+    login ? sendBack(res, login.returnUrl, { error: message }, login.lang) : res.redirect(webLinkUrl({ formationLinkError: message }));
   try {
     if (link && !webNonceMatches(req, link.nonce)) return fail("연동을 시작한 브라우저에서 다시 시도해 주세요.");
     if (link) clearWebNonce(res);
     if (answer.error || typeof answer.code !== "string") return fail("로그인을 취소했어요.");
     const profile = await fetchProfile(name, { code: answer.code, nonce: state.nonce, user: answer.user });
-    if (login) sendBack(res, login.returnUrl, { ticket: await ticketFor(login, profile) });
+    if (login) sendBack(res, login.returnUrl, { ticket: await ticketFor(login, profile) }, login.lang);
     else res.redirect(await linkFromWeb(link, profile));
   } catch (error) {
     if (error instanceof AccountError) return fail(error.message);
@@ -116,7 +121,8 @@ router.post("/apple/notifications", formationAuthLimiter, async (req, res) => {
 
 /** 앱이 로그인으로 바꿀 표 */
 async function ticketFor(state, profile) {
-  const account = await findOrCreateAccount(state.provider, profile);
+  // 이름을 받지 못한 사람에게 붙는 "이름 없음" 도 그 말로 남긴다
+  const account = await findOrCreateAccount(state.provider, { ...profile, name: inLang(state.lang, profile.name) });
   return signFor("formation_ticket", { accountId: String(account._id), challenge: state.challenge }, "3m");
 }
 

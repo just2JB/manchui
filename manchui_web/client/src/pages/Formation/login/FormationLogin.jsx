@@ -5,12 +5,14 @@ import { useAuth } from "../../../context/AuthContext";
 import { safeInternalPath } from "../../../utils/safeInternalPath";
 import AppInstall from "./AppInstall";
 import FormationMark from "../shell/FormationMark";
+import LangMenu from "../shell/LangMenu";
 import { SERVICE_NAME } from "../shell/formationBrand";
 import LegalLinks from "../legal/LegalLinks";
 import LoginStage from "./LoginStage";
 import ProviderButton from "./ProviderButton";
 import { useSignInProviders } from "./useSignInProviders";
 import { useSlow, WAKING } from "../../../hooks/useSlow";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /** 대형 서비스 로그인: 대형 앱과 같은 계정(구글 · 카카오 · Apple). 동아리방 계정으로도 이어서 쓸 수 있다 */
 const FormationLogin = () => {
@@ -49,7 +51,7 @@ const FormationLogin = () => {
     try {
       await goSignIn(provider, redirectTo);
     } catch {
-      setError("서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.");
+      setError(t("서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요."));
       setBusy(null);
     }
   };
@@ -57,12 +59,13 @@ const FormationLogin = () => {
   return (
     <main className="fmAuth">
       <LoginStage className="fmAuth__stage" />
+      <LangMenu className="fmAuth__lang" />
       <div className="fmAuth__side">
         <div className="fmAuth__card">
           <div className="fmAuth__brand">
             <FormationMark size={48} />
             <h1 className="fmAuth__title">{SERVICE_NAME}</h1>
-            <p className="fmAuth__sub">{invited ? "로그인하고 공유받은 대형 보기" : "춤 대형 편집기"}</p>
+            <p className="fmAuth__sub">{invited ? t("로그인하고 공유받은 대형 보기") : t("춤 대형 편집기")}</p>
           </div>
 
           {providers.map((provider) => (
@@ -75,7 +78,7 @@ const FormationLogin = () => {
             />
           ))}
           <Link className="fmAuth__club" data-jelly="wide" to={`/club/login?from=${encodeURIComponent(redirectTo)}`}>
-            동아리 계정으로 로그인
+            {t("동아리 계정으로 로그인")}
           </Link>
           {error ? (
             <p className="fmAuth__error" role="alert">
@@ -84,14 +87,14 @@ const FormationLogin = () => {
           ) : null}
           {slow ? (
             <p className="fmAuth__note" role="status">
-              {WAKING}
+              {t(WAKING)}
             </p>
           ) : null}
 
           <AppInstall />
           <LegalLinks>
             <Link to="/formation/about" data-jelly="chip">
-              소개
+              {t("소개")}
             </Link>
           </LegalLinks>
         </div>

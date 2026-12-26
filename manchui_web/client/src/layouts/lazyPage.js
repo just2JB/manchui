@@ -29,18 +29,21 @@ export function claimReload(now = Date.now()) {
 }
 
 /**
- * 라우터의 lazy 로 화면 코드를 받는다.
+ * 나눠 둔 코드를 받는다: 화면 · 부품 · 낱말표.
  * 새로 배포하면 열려 있던 창이 아는 옛 코드 파일은 사라진다. 그때는 새로 고치면 풀리므로 한 번은 저절로 새로 고친다.
  * 연결이 끊겼거나 저장 안 된 작업이 있으면 저절로 새로 고치지 않는다 (편집기는 화면이 바뀔 때 마저 저장한다).
  * 레이아웃과 페이지가 함께 실패하면 둘 다 여기로 오므로, 새로 고침 기록(claimReload)은 RouteError 가 한 번만 한다.
  */
-export const lazyPage = (load) => async () => {
+export async function loadCode(load) {
   try {
-    return { Component: (await load()).default };
+    return await load();
   } catch (cause) {
     throw new PageLoadError(cause, navigator.onLine !== false && !hasUnsavedWork());
   }
-};
+}
+
+/** 라우터의 lazy 로 화면 코드를 받는다 */
+export const lazyPage = (load) => async () => ({ Component: (await loadCode(load)).default });
 
 /** 화면 안에서 나눠 받는 부품 (React.lazy). 못 받으면 페이지와 같게 다룬다 */
 export const lazyPart = (load) => lazy(async () => ({ default: (await lazyPage(load)()).Component }));

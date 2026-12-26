@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { IoChevronDown, IoChevronUp } from "react-icons/io5";
 import { centerStats, formationLabel } from "../model/formationModel";
+import { t } from "../model/i18n";
 
-const seconds = (ms) => `${Math.round(ms / 1000)}초`;
+const seconds = (ms) => t("{n}초", { n: Math.round(ms / 1000) });
 
 /** 사람별 센터 시간과, 대형마다 누가 센터인지 */
 const CenterTimes = ({ doc, canEdit, onSetCenter }) => {
@@ -11,9 +12,9 @@ const CenterTimes = ({ doc, canEdit, onSetCenter }) => {
   const ranked = doc.dancers.filter((d) => byId[d.id] > 0).sort((a, b) => byId[b.id] - byId[a.id]);
   return (
     <>
-      <p className="fmCenterStat__hint">대형마다 맨 앞 가운데 사람 기준</p>
+      <p className="fmCenterStat__hint">{t("대형마다 맨 앞 가운데 사람 기준")}</p>
       {ranked.length === 0 ? (
-        <p className="fmCenterStat__hint">센터 없음</p>
+        <p className="fmCenterStat__hint">{t("센터 없음")}</p>
       ) : (
         <ul className="fmCenterStat__list">
           {ranked.map(({ id, name, color }) => {
@@ -33,7 +34,7 @@ const CenterTimes = ({ doc, canEdit, onSetCenter }) => {
           })}
         </ul>
       )}
-      <p className="fmCenterStat__sub">대형별 센터</p>
+      <p className="fmCenterStat__sub">{t("대형별 센터")}</p>
       <ol className="fmCenterStat__forms">
         {doc.formations.map((formation, i) => {
           const { id, autoId, manual, ms } = perFormation[i];
@@ -48,9 +49,9 @@ const CenterTimes = ({ doc, canEdit, onSetCenter }) => {
                   className={`fmCenterStat__select${manual ? " fmCenterStat__select--manual" : ""}`}
                   value={manual ? id : ""}
                   onChange={(e) => onSetCenter(i, e.target.value || null)}
-                  aria-label={`${label} 센터`}
+                  aria-label={t("{label} 센터", { label })}
                 >
-                  <option value="">자동 · {nameOf(autoId) ?? "없음"}</option>
+                  <option value="">{t("자동 · {name}", { name: nameOf(autoId) ?? t("없음") })}</option>
                   {doc.dancers.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
@@ -74,7 +75,7 @@ const CenterStats = (props) => {
   return (
     <div className="fmCenterStat">
       <button type="button" className="fmCenterStat__toggle" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
-        센터 시간 보기
+        {t("센터 시간 보기")}
         {open ? <IoChevronUp aria-hidden /> : <IoChevronDown aria-hidden />}
       </button>
       {open ? <CenterTimes {...props} /> : null}

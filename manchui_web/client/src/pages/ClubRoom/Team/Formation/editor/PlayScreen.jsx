@@ -8,6 +8,7 @@ import { BackButton, PlayBadge, ShareButton } from "./BarParts";
 import { NowName, NowNote, StageStatus } from "./StageInfo";
 import StagePane from "./StagePane";
 import TimelineDock from "./TimelineDock";
+import { t } from "../model/i18n";
 
 /** 재생 모드 (PC · 폰 가로): 무대를 크게, 재생 설정은 펼쳐 둔다 */
 const PlayScreen = ({
@@ -40,8 +41,8 @@ const PlayScreen = ({
         <PlayBadge />
         <div className="fmPlayer__actions">
           {canEdit ? (
-            <button type="button" className="fmBtn fmBtn--small fmBar__mode" onClick={onEdit} title="편집 모드로">
-              <IoCreateOutline aria-hidden /> 편집
+            <button type="button" className="fmBtn fmBtn--small fmBar__mode" onClick={onEdit} title={t("편집 모드로")}>
+              <IoCreateOutline aria-hidden /> {t("편집")}
             </button>
           ) : null}
           <ShareButton windows={windows} />
@@ -69,8 +70,8 @@ const PlayScreen = ({
                   type="button"
                   className="fmPlayer__memo fmCmtBtn"
                   onClick={(e) => windows.openAt("note", e, { id: now.formation.id })}
-                  aria-label={now.note ? "메모 고치기" : "메모 쓰기"}
-                  title="메모"
+                  aria-label={now.note ? t("메모 고치기") : t("메모 쓰기")}
+                  title={t("메모")}
                 >
                   <IoChatbubbleOutline aria-hidden />
                   {now.note ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
@@ -92,9 +93,9 @@ const PlayScreen = ({
           />
         </InSlot>
         {audioStatus === "error" ? (
-          <p className="fmPlayer__audioNote">음원을 불러오지 못했어요</p>
+          <p className="fmPlayer__audioNote">{t("음원을 불러오지 못했어요")}</p>
         ) : !doc.audioAssetId ? (
-          <p className="fmPlayer__audioNote">음원 없음</p>
+          <p className="fmPlayer__audioNote">{t("음원 없음")}</p>
         ) : null}
 
         {landscape ? (

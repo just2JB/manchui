@@ -5,6 +5,7 @@ import { SPACING_PRESETS } from "../model/formationModel";
 import { fixedFrames } from "../model/stageFrames";
 import FormationStage from "../stage/FormationStage";
 import Formation3DBoundary from "../stage3d/Formation3DBoundary";
+import { t } from "../model/i18n";
 
 const Formation3D = React.lazy(() => import("../stage3d/Formation3D"));
 
@@ -18,19 +19,19 @@ function SpacingPill({ spacing }) {
     </button>
   );
   return (
-    <div className="fmPs__spread" role="group" aria-label="간격">
-      {step(-1, TbArrowsMinimize, "간격 좁히기", spacing.canNarrow)}
+    <div className="fmPs__spread" role="group" aria-label={t("간격")}>
+      {step(-1, TbArrowsMinimize, t("간격 좁히기"), spacing.canNarrow)}
       <button
         type="button"
         className="fmPs__spreadValue"
         onClick={spacing.reset}
         disabled={spacing.original}
-        title="원래 간격으로"
-        aria-label={`간격 ${spacing.label}, 누르면 원래대로`}
+        title={t("원래 간격으로")}
+        aria-label={t("간격 {label}, 누르면 원래대로", { label: spacing.label })}
       >
         {spacing.label}
       </button>
-      {step(1, TbArrowsMaximize, "간격 넓히기", spacing.canWiden)}
+      {step(1, TbArrowsMaximize, t("간격 넓히기"), spacing.canWiden)}
     </div>
   );
 }
@@ -49,7 +50,7 @@ export default function PresetPreview({ doc, preset, base, baseLabel, flipped, v
   const ghost = compare ? base : null;
 
   return (
-    <section className="fmPs__preview" aria-label="미리보기">
+    <section className="fmPs__preview" aria-label={t("미리보기")}>
       <div className="fmPs__stage fmPreset__stage">
         {show3d ? (
           <Formation3DBoundary>
@@ -78,7 +79,7 @@ export default function PresetPreview({ doc, preset, base, baseLabel, flipped, v
           className={`fmPs__view3d${show3d ? " fmPs__view3d--on" : ""}`}
           aria-pressed={show3d}
           onClick={() => setShow3d((v) => !v)}
-          title="3D 로 보기"
+          title={t("3D 로 보기")}
         >
           <IoCubeOutline aria-hidden /> 3D
         </button>
@@ -86,19 +87,19 @@ export default function PresetPreview({ doc, preset, base, baseLabel, flipped, v
       </div>
 
       {spacing.even ? (
-        <div className="fmPs__gaps" role="group" aria-label="가로 간격">
+        <div className="fmPs__gaps" role="group" aria-label={t("가로 간격")}>
           {SPACING_PRESETS.map(({ label, value }) => {
             const on = spacing.gap === value;
             return (
               <button
-                key={label}
+                key={value}
                 type="button"
                 className={`fmPs__gap${on ? " fmPs__gap--on" : ""}`}
                 aria-pressed={on}
                 onClick={() => spacing.setGap(on ? null : value)}
-                title={`옆 사람과 ${value}m`}
+                title={t("옆 사람과 {value}m", { value })}
               >
-                {label}
+                {t(label)}
               </button>
             );
           })}
@@ -116,7 +117,7 @@ export default function PresetPreview({ doc, preset, base, baseLabel, flipped, v
           aria-pressed={compare}
           onClick={() => setCompare((v) => !v)}
         >
-          이전 대형과 비교
+          {t("이전 대형과 비교")}
         </button>
       </div>
     </section>

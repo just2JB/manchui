@@ -6,16 +6,17 @@ import useEvent from "../../../../../../hooks/useEvent";
 import { choreoQuery, putSaved } from "../../../../../../queries/choreoQueries";
 import { pickDoc } from "../../model/formationModel";
 import { flushSaves, hasUnsaved } from "../../model/saveFlow";
+import { k, t } from "../../model/i18n";
 
 const AUTOSAVE_DELAY_MS = 1000;
 
 const LABEL = {
-  saved: "저장됨",
-  dirty: "저장 대기",
-  saving: "저장 중…",
-  error: "저장 실패",
-  conflict: "다른 사람이 수정함",
-  readonly: "보기 전용",
+  saved: k("저장됨"),
+  dirty: k("저장 대기"),
+  saving: k("저장 중…"),
+  error: k("저장 실패"),
+  conflict: k("다른 사람이 수정함"),
+  readonly: k("보기 전용"),
 };
 
 /** 다시 보내도 같은 결과인 실패: 이유를 보여 준다 (그 밖의 실패는 null → '저장 실패') */
@@ -23,12 +24,12 @@ function reasonOf(error) {
   const { status, data } = error.response ?? {};
   if (status === 413) {
     return {
-      short: "너무 커서 저장 실패",
-      long: "대형이 너무 커서 저장하지 못했어요. 대형 수나 메모를 줄인 뒤 다시 저장해 주세요.",
+      short: t("너무 커서 저장 실패"),
+      long: t("대형이 너무 커서 저장하지 못했어요. 대형 수나 메모를 줄인 뒤 다시 저장해 주세요."),
     };
   }
   if (status === 400 && typeof data?.message === "string" && data.message) {
-    return { short: "저장 실패", long: data.message };
+    return { short: t("저장 실패"), long: data.message };
   }
   return null;
 }
@@ -145,7 +146,7 @@ export function useAutosave({ choreoId, shareKey, opened, history, held, onShow 
     } catch (error) {
       // 지워졌거나 볼 수 없게 됐으면 바깥(FormationEditor)이 알린다
       if ([403, 404].includes(error.response?.status)) return;
-      await modal(error.response?.data?.message ?? "최신 내용을 불러오지 못했어요.");
+      await modal(error.response?.data?.message ?? t("최신 내용을 불러오지 못했어요."));
     }
   }, [queryClient, choreoId, shareKey, show, modal]);
   /** 백업으로 되돌린 대형 */
@@ -171,7 +172,7 @@ export function useAutosave({ choreoId, shareKey, opened, history, held, onShow 
     let cancelled = false;
     void (async () => {
       const ok = await modal(
-        "다른 사람이 이 대형을 먼저 수정했어요.\n최신 내용을 불러올까요? 지금 바꾼 내용은 사라져요.",
+        t("다른 사람이 이 대형을 먼저 수정했어요.\n최신 내용을 불러올까요? 지금 바꾼 내용은 사라져요."),
         "confirm",
       );
       if (ok && !cancelled) void reload();
@@ -218,7 +219,7 @@ export function useAutosave({ choreoId, shareKey, opened, history, held, onShow 
         leavingRef.current = false;
         // 기다리는 사이 브라우저 뒤로 가기로 먼저 떠났으면 그 화면을 그대로 둔다
         if (leftRef.current) return;
-        if (!ok && !(await modal("저장하지 못한 변경이 있어요. 그래도 나갈까요?", "confirm"))) return;
+        if (!ok && !(await modal(t("저장하지 못한 변경이 있어요. 그래도 나갈까요?"), "confirm"))) return;
         if (!ok) forget();
       }
       go();
@@ -231,7 +232,7 @@ export function useAutosave({ choreoId, shareKey, opened, history, held, onShow 
   return {
     /** saved · dirty · saving · error · conflict · readonly */
     status,
-    label: failed?.short ?? LABEL[status],
+    label: failed?.short ?? t(LABEL[status]),
     /** 실패 이유를 자세히 (다시 눌러도 안 되는 실패만) */
     detail: failed?.long,
     /** 사람이 눌러야 풀리는 상태 */

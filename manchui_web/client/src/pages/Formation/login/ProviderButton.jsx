@@ -1,7 +1,8 @@
 import React from "react";
+import { k, t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /** 색 · 문구 · 그림은 세 회사의 로그인 버튼 안내를 따른다 (앱의 ProviderButton 과 같다) */
-const LABEL = { kakao: "카카오 로그인", google: "Google 계정으로 로그인", apple: "Apple로 로그인" };
+const LABEL = { kakao: k("카카오 로그인"), google: k("Google 계정으로 로그인"), apple: k("Apple로 로그인") };
 
 const KAKAO =
   "M12 3C6.48 3 2 6.46 2 10.74c0 2.76 1.87 5.18 4.68 6.55l-.95 3.5a.3.3 0 0 0 .46.32l4.19-2.77c.53.05 1.07.08 1.62.08 5.52 0 10-3.46 10-7.73S17.52 3 12 3z";
@@ -34,7 +35,7 @@ const ProviderButton = ({ provider, busy, disabled, onClick }) => (
         <path d={provider === "kakao" ? KAKAO : APPLE} fill="#000" />
       </svg>
     )}
-    {busy ? "여는 중" : LABEL[provider]}
+    {busy ? t("여는 중") : t(LABEL[provider])}
   </button>
 );
 

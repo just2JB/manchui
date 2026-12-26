@@ -24,6 +24,7 @@ import { syncMark } from "../model/soundSync";
 import { OptionCard, OptionTile, OptionTiles } from "../ui/OptionTiles";
 import PillSwitch from "../ui/PillSwitch";
 import SyncDetail from "./SyncDetail";
+import { t } from "../model/i18n";
 
 /** 박자 카운트 타일: 재생 위치의 템포를 보여 주고, 누르면 박자 창 */
 const BeatTile = ({ beat }) => {
@@ -31,8 +32,8 @@ const BeatTile = ({ beat }) => {
   return (
     <OptionTile
       icon={IoPulseOutline}
-      label="박자 카운트"
-      value={beat.enabled ? `${bpm ?? "켜짐"}` : "꺼짐"}
+      label={t("박자 카운트")}
+      value={beat.enabled ? `${bpm ?? t("켜짐")}` : t("꺼짐")}
       active={beat.enabled}
       onClick={beat.onOpen}
     />
@@ -75,7 +76,7 @@ const PlaybackSettings = ({
         {shown === "rate" ? (
           <div className="fmOptDetail">
             <div className="fmOptDetail__head">
-              <span>배속</span>
+              <span>{t("배속")}</span>
               <strong>{formatRate(rate)}</strong>
             </div>
             <div className="fmRate">
@@ -84,7 +85,7 @@ const PlaybackSettings = ({
                 className="fmIconBtn"
                 onClick={() => onRate(rate - RATE_STEP)}
                 disabled={rate <= RATE_MIN}
-                aria-label="느리게"
+                aria-label={t("느리게")}
               >
                 <IoRemove aria-hidden />
               </button>
@@ -96,7 +97,7 @@ const PlaybackSettings = ({
                 step={RATE_STEP}
                 value={rate}
                 onChange={(e) => onRate(e.target.value)}
-                aria-label="배속"
+                aria-label={t("배속")}
                 aria-valuetext={formatRate(rate)}
               />
               <button
@@ -104,7 +105,7 @@ const PlaybackSettings = ({
                 className="fmIconBtn"
                 onClick={() => onRate(rate + RATE_STEP)}
                 disabled={rate >= RATE_MAX}
-                aria-label="빠르게"
+                aria-label={t("빠르게")}
               >
                 <IoAdd aria-hidden />
               </button>
@@ -127,20 +128,20 @@ const PlaybackSettings = ({
         {shown === "loop" ? (
           <div className="fmOptDetail">
             <div className="fmOptDetail__head">
-              <span>구간 반복</span>
-              <PillSwitch tone="loop" label="구간 반복" checked={loopOn} disabled={!loopReady} onChange={onLoopToggle} />
+              <span>{t("구간 반복")}</span>
+              <PillSwitch tone="loop" label={t("구간 반복")} checked={loopOn} disabled={!loopReady} onChange={onLoopToggle} />
             </div>
             <div className="fmLoopPoints">
               <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("start")}>
-                <span>시작</span>
-                {loop.start != null ? <strong>{formatTime(loop.start)}</strong> : <span>지금 위치로</span>}
+                <span>{t("시작")}</span>
+                {loop.start != null ? <strong>{formatTime(loop.start)}</strong> : <span>{t("지금 위치로")}</span>}
               </button>
               <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("end")}>
-                <span>끝</span>
-                {loop.end != null ? <strong>{formatTime(loop.end)}</strong> : <span>지금 위치로</span>}
+                <span>{t("끝")}</span>
+                {loop.end != null ? <strong>{formatTime(loop.end)}</strong> : <span>{t("지금 위치로")}</span>}
               </button>
               {loop.start != null || loop.end != null ? (
-                <button type="button" className="fmIconBtn" onClick={onLoopClear} aria-label="반복 구간 지우기" title="지우기">
+                <button type="button" className="fmIconBtn" onClick={onLoopClear} aria-label={t("반복 구간 지우기")} title={t("지우기")}>
                   <IoClose aria-hidden />
                 </button>
               ) : null}
@@ -151,12 +152,12 @@ const PlaybackSettings = ({
         {shown === "count" ? (
           <div className="fmOptDetail">
             <div className="fmOptDetail__head">
-              <span>재생 전 카운트</span>
+              <span>{t("재생 전 카운트")}</span>
               {canBeatCount ? (
-                <PillSwitch text="박자로 세기" checked={beat.countInBeats} onChange={beat.onCountInBeats} />
+                <PillSwitch text={t("박자로 세기")} checked={beat.countInBeats} onChange={beat.onCountInBeats} />
               ) : null}
             </div>
-            <div className="fmChips" role="radiogroup" aria-label="재생 전 카운트">
+            <div className="fmChips" role="radiogroup" aria-label={t("재생 전 카운트")}>
               {countOptions.map(({ value, shown: { text } }) => (
                 <button
                   key={value}
@@ -179,11 +180,11 @@ const PlaybackSettings = ({
   if (only) return detailEl;
 
   return (
-    <OptionCard title="재생 옵션">
+    <OptionCard title={t("재생 옵션")}>
       <OptionTiles>
         <OptionTile
           icon={IoSpeedometerOutline}
-          label="배속"
+          label={t("배속")}
           value={formatRate(rate)}
           active={rate !== 1}
           open={detail === "rate"}
@@ -191,16 +192,16 @@ const PlaybackSettings = ({
         />
         <OptionTile
           icon={IoRepeat}
-          label="구간 반복"
+          label={t("구간 반복")}
           className="fmTile--loop"
-          value={loopOn ? "켜짐" : loopReady ? "꺼짐" : "설정"}
+          value={loopOn ? t("켜짐") : loopReady ? t("꺼짐") : t("설정#하기")}
           active={loopOn}
           open={detail === "loop"}
           onClick={() => toggle("loop")}
         />
         <OptionTile
           icon={IoStopwatchOutline}
-          label="시작 카운트"
+          label={t("시작 카운트")}
           value={countIn.text}
           active={countIn.on}
           open={detail === "count"}
@@ -209,7 +210,7 @@ const PlaybackSettings = ({
         <BeatTile beat={beat} />
         <OptionTile
           icon={IoHeadsetOutline}
-          label="소리 싱크"
+          label={t("소리 싱크")}
           value={syncMark(soundSync)}
           active={soundSync !== 0}
           open={detail === "sync"}

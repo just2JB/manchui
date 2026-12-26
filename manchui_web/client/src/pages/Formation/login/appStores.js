@@ -1,5 +1,5 @@
 /**
- * 대형 앱의 스토어 주소. 출시한 뒤 웹 배포 환경 변수에 적으면 로그인 · 소개 화면에 설치 안내가 나온다.
+ * 대형 앱의 스토어 주소. 출시한 뒤 웹 배포 환경 변수에 적으면 로그인 · 소개 화면의 설치 버튼이 켜진다.
  * 한쪽만 적어도 된다.
  */
 const env = import.meta.env ?? {};
@@ -16,8 +16,13 @@ export function mobileOs({ userAgent = "", maxTouchPoints = 0 }) {
   return null;
 }
 
-/** 이 기기에 보여 줄 스토어: 폰 · 태블릿이면 그 기기 것만, 컴퓨터면 있는 것 모두 */
+/**
+ * 이 기기에 보여 줄 스토어: 폰 · 태블릿이면 그 기기 것만, 컴퓨터면 모두.
+ * open: 받을 수 있는 스토어, soon: 아직 주소가 없는 스토어의 이름
+ */
 export function storesFor(device, stores = STORES) {
   const os = mobileOs(device);
-  return stores.filter(({ key, url }) => /^https:\/\//.test(url ?? "") && (!os || os === key));
+  const mine = stores.filter(({ key }) => !os || os === key);
+  const isOpen = ({ url }) => /^https:\/\//.test(url ?? "");
+  return { open: mine.filter(isOpen), soon: mine.filter((store) => !isOpen(store)).map(({ label }) => label) };
 }

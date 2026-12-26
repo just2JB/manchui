@@ -148,12 +148,17 @@
 .fmCard__play:hover {
   background: rgba(var(--club-ink-rgb), 0.18);
 }
+/* 한 줄에 다 들어가지 않으면 뒤엣것부터 통째로 빠진다: 다음 줄로 넘어가 가려진다 */
 .fmCard__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25em;
   min-width: 0;
+  height: 1.5em;
   overflow: hidden;
   color: var(--club-text-muted);
   font-size: 0.75rem;
-  text-overflow: ellipsis;
+  line-height: 1.5;
   white-space: nowrap;
 }
 /* 좁은 카드(폰 두 줄)에는 고친 때를 적지 않는다 */

@@ -13,6 +13,7 @@ import RewindButton from "./RewindButton";
 import { LoopQuick, RateQuick } from "./QuickControls";
 import useChoreoAudios from "./useChoreoAudios";
 import VolumeControl from "./VolumeControl";
+import { t } from "../model/i18n";
 
 /**
  * 편집 화면의 재생 줄: 시간 · 재생 버튼 · 볼륨 · 음원 이름 (누르면 재생 설정 창).
@@ -34,9 +35,9 @@ const AudioBar = ({
   const { rate, loop, countIn } = settings;
   const { assets } = useChoreoAudios(choreoId);
   const current = assets.find((a) => a._id === assetId);
-  const currentLabel = current ? current.title || current.originalName : assetId ? "음원" : null;
+  const currentLabel = current ? current.title || current.originalName : assetId ? t("음원") : null;
   const statusText =
-    audioStatus === "loading" ? "불러오는 중…" : audioStatus === "error" ? "음원을 불러오지 못했어요" : null;
+    audioStatus === "loading" ? t("불러오는 중…") : audioStatus === "error" ? t("음원을 불러오지 못했어요") : null;
 
   return (
     <div className="fmAudio">
@@ -52,8 +53,8 @@ const AudioBar = ({
           type="button"
           className={`fmAudio__play${counting ? " fmAudio__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}
           onClick={() => void play.toggle()}
-          aria-label={playing ? "일시정지" : counting ? "카운트 취소" : "재생"}
-          title={playing ? "일시정지 (Space)" : counting ? "카운트 취소 (Space)" : "재생 (Space)"}
+          aria-label={playing ? t("일시정지") : counting ? t("카운트 취소") : t("재생")}
+          title={playing ? t("일시정지 (Space)") : counting ? t("카운트 취소 (Space)") : t("재생 (Space)")}
         >
           {playing || counting ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
         </button>
@@ -67,21 +68,21 @@ const AudioBar = ({
           className={`fmAudio__track${assetId ? " fmAudio__track--on" : ""}`}
           onClick={onOpenSettings}
           aria-expanded={settingsOpen}
-          title="재생 설정 (음원 · 배속 · 반복 구간 · 카운트다운)"
-          aria-label="재생 설정 열기"
+          title={t("재생 설정 (음원 · 배속 · 반복 구간 · 카운트다운)")}
+          aria-label={t("재생 설정 열기")}
         >
           <IoMusicalNotes aria-hidden />
           <span className="fmAudio__trackName">
-            {statusText ?? currentLabel ?? (canEdit ? "음원 연결" : "음원 없음")}
+            {statusText ?? currentLabel ?? (canEdit ? t("음원 연결") : t("음원 없음"))}
           </span>
           {rate !== 1 ? <span className="fmAudio__chip">{formatRate(rate)}</span> : null}
           {loop.on && loop.start != null && loop.end != null ? (
-            <span className="fmAudio__chip" aria-label="구간 반복 중">
+            <span className="fmAudio__chip" aria-label={t("구간 반복 중")}>
               <IoRepeat aria-hidden />
             </span>
           ) : null}
           {countIn.on ? (
-            <span className="fmAudio__chip" aria-label={`${countIn.text} 카운트`}>
+            <span className="fmAudio__chip" aria-label={t("{text} 카운트", { text: countIn.text })}>
               <IoStopwatchOutline aria-hidden />
               {countIn.text}
             </span>

@@ -4,6 +4,7 @@ import { IoCubeOutline, IoTrashOutline } from "react-icons/io5";
 import { DANCER_COLORS } from "../model/formationModel";
 import { useMenuDismiss } from "../ui/useDismiss";
 import DancerNameInput from "./DancerNameInput";
+import { t } from "../model/i18n";
 
 /**
  * 댄서를 꾹 누르거나 우클릭하면 그 자리에 뜨는 메뉴.
@@ -34,14 +35,14 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPos
       ref={boxRef}
       className="fmMenu fmDancerMenu"
       role="dialog"
-      aria-label={count === 1 ? `${dancers[0].name} 옵션` : `${count}명 옵션`}
+      aria-label={count === 1 ? t("{name} 옵션", { name: dancers[0].name }) : t("{n}명 옵션", { n: count })}
       style={
         above
           ? { left, bottom: window.innerHeight - y + 16, width }
           : { left, top: y + 16, width }
       }
     >
-      <p className="fmMenu__title">{count === 1 ? "이름" : `이름 (${count}명)`}</p>
+      <p className="fmMenu__title">{count === 1 ? t("이름") : t("이름 ({n}명)", { n: count })}</p>
       <ul className="fmSelOpts__names">
         {dancers.map((dancer) => (
           <li key={dancer.id} className="fmSelOpts__nameRow">
@@ -50,15 +51,15 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPos
           </li>
         ))}
       </ul>
-      <p className="fmMenu__title">색{count > 1 ? " (모두)" : ""}</p>
-      <div className="fmSelOpts__swatches" role="group" aria-label="색 고르기">
+      <p className="fmMenu__title">{count > 1 ? t("색 (모두)") : t("색")}</p>
+      <div className="fmSelOpts__swatches" role="group" aria-label={t("색 고르기")}>
         {DANCER_COLORS.map((color) => (
           <button
             key={color}
             type="button"
             className={`fmSwatch${sharedColor === color ? " fmSwatch--active" : ""}`}
             style={{ background: color }}
-            aria-label={`색 ${color}`}
+            aria-label={t("색 {color}", { color })}
             aria-pressed={sharedColor === color}
             onClick={() => onColor(color)}
           />
@@ -73,7 +74,7 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPos
             onPose3d();
           }}
         >
-          <IoCubeOutline aria-hidden /> 3D 설정 (방향 · 높이)
+          <IoCubeOutline aria-hidden /> {t("3D 설정 (방향 · 높이)")}
         </button>
       ) : null}
       <button
@@ -84,7 +85,7 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPos
           onRemove();
         }}
       >
-        <IoTrashOutline aria-hidden /> 인원에서 빼기
+        <IoTrashOutline aria-hidden /> {t("인원에서 빼기")}
       </button>
     </div>,
     document.body,

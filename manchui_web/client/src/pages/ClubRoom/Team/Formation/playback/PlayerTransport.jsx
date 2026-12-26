@@ -5,6 +5,7 @@ import LiveTime from "./LiveTime";
 import { CountQuick, LoopQuick, RateQuick } from "./QuickControls";
 import RewindButton from "./RewindButton";
 import VolumeControl from "./VolumeControl";
+import { t } from "../model/i18n";
 
 /**
  * 재생 화면의 재생 줄 (PC · 폰 가로). play: usePlayback 의 값
@@ -25,8 +26,8 @@ const PlayerTransport = ({ play, settings, onOpenCount, onOpenSettings }) => {
           type="button"
           className={`fmPlayer__play${counting ? " fmPlayer__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}
           onClick={() => void play.toggle()}
-          aria-label={playing ? "일시정지" : counting ? "카운트 취소" : "재생"}
-          title="재생 · 일시정지 (Space)"
+          aria-label={playing ? t("일시정지") : counting ? t("카운트 취소") : t("재생")}
+          title={t("재생 · 일시정지 (Space)")}
         >
           {playing || counting ? <IoPause aria-hidden /> : <IoPlay aria-hidden />}
         </button>
@@ -37,8 +38,8 @@ const PlayerTransport = ({ play, settings, onOpenCount, onOpenSettings }) => {
             type="button"
             className="fmPlayer__side"
             onClick={onOpenSettings}
-            aria-label="재생 설정 열기"
-            title="재생 설정"
+            aria-label={t("재생 설정 열기")}
+            title={t("재생 설정")}
           >
             <IoOptionsOutline aria-hidden />
           </button>

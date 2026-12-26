@@ -108,9 +108,10 @@
   font-size: 0.8125rem;
 }
 .fmBackup__text span {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-size: 0.6875rem;
   color: var(--club-text-muted);
 }

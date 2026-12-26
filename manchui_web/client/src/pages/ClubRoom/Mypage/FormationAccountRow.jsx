@@ -15,7 +15,7 @@ import { useSignInProviders } from "../../Formation/login/useSignInProviders";
 
 const accountKey = ["formation-account"];
 
-/** 내 정보의 '여기? 계정' 줄: 대형 서비스의 계정(구글 · 카카오 · Apple)과 연동하고 푼다 */
+/** 내 정보의 한 줄: 대형 서비스의 계정(구글 · 카카오 · Apple)과 연동하고 푼다 */
 const FormationAccountRow = () => {
   const manchuiModal = useManchuiModal();
   const queryClient = useQueryClient();

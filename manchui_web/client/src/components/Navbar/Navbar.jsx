@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import FormationMark from "../../pages/Formation/shell/FormationMark";
+import { SERVICE_NAME } from "../../pages/Formation/shell/formationBrand";
 import {
   isSameLinkDestination,
   scrollWindowTopAfterNav,
@@ -33,10 +34,10 @@ function isNavItemActive(page, location) {
   }
   return location.pathname === page.path;
 }
-/** 어시스턴트 메뉴: 동아리방과 대형 서비스 '여기?' */
+/** 어시스턴트 메뉴: 동아리방과 대형 서비스 */
 const ASSISTANT_LINKS = [
   { id: "club", path: "/club", title: "동아리방", sub: "예약 · 팀 · 곡 추천" },
-  { id: "formation", path: "/formation", title: "여기?", sub: "대형 짜기" },
+  { id: "formation", path: "/formation", title: SERVICE_NAME, sub: "대형 짜기" },
 ];
 
 /** 모바일 메뉴 바탕을 덮는 가로 띠 수 */
@@ -371,7 +372,7 @@ const Navbar = ({ siteRestricted = false, assistantEnabled = true }) => {
                   onClick={() => closeMobileMenu()}
                 >
                   <FormationMark size={22} className="assistantMenu-mark" />
-                  여기?
+                  {SERVICE_NAME}
                 </Link>
               </div>
             </div>

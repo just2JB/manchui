@@ -1,9 +1,7 @@
 import React from "react";
-import { MARK_HERE, MARK_PATH } from "./formationBrand";
+import { FRONT_COLOR, MARK_DOTS, MARK_FRONT, MARK_R } from "./formationBrand";
 
-/**
- * 여기? 표시: 물음표의 선은 대형 편집기의 이동 동선(점선), 아래 점은 댄서 점.
- */
+/** 대형 서비스의 표시: 재생 표시(▶)로 선 여섯 사람 */
 const FormationMark = ({ size = 36, className = "" }) => {
   return (
     <svg
@@ -15,8 +13,10 @@ const FormationMark = ({ size = 36, className = "" }) => {
       focusable="false"
     >
       <rect x="1" y="1" width="34" height="34" rx="10" className="fmMark__floor" />
-      <path d={MARK_PATH} className="fmMark__path" />
-      <circle cx={MARK_HERE[0]} cy={MARK_HERE[1]} r="2.8" className="fmMark__dot" />
+      {MARK_DOTS.map(([x, y]) => (
+        <circle key={`${x} ${y}`} cx={x} cy={y} r={MARK_R} className="fmMark__dot" />
+      ))}
+      <circle cx={MARK_FRONT[0]} cy={MARK_FRONT[1]} r={MARK_R} fill={FRONT_COLOR} />
     </svg>
   );
 };

@@ -18,7 +18,7 @@ const { handle } = require("../utils/http");
 const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken, cookieOptions } = require("../utils/tokens");
 const { signFor, readFor } = require("../utils/purposeToken");
-const { allowedReturn, isChallenge, matchesChallenge, withParams } = require("../utils/formation/appReturn");
+const { allowedReturn, isChallenge, matchesChallenge, withParams, sendBack } = require("../utils/formation/appReturn");
 const {
   startFormationSession,
   resumeFormationSession,
@@ -68,7 +68,7 @@ router.get("/:provider/start", keepOpener, (req, res) => {
   const provider = providerOf(req.params.provider);
   const returnUrl = allowedReturn(req.query.return);
   if (!provider || !returnUrl || !isChallenge(req.query.challenge)) return showText(res, "로그인 주소가 올바르지 않아요. 처음부터 다시 시도해 주세요.");
-  if (!provider.clientId()) return res.redirect(withParams(returnUrl, { error: `${provider.label} 로그인을 아직 쓸 수 없어요.` }));
+  if (!provider.clientId()) return sendBack(res, returnUrl, { error: `${provider.label} 로그인을 아직 쓸 수 없어요.` });
   const nonce = crypto.randomBytes(16).toString("hex");
   const state = signFor("formation_login", { provider: req.params.provider, challenge: req.query.challenge, returnUrl, nonce }, "10m");
   res.redirect(provider.authorizeUrl({ state, nonce }));
@@ -82,15 +82,15 @@ async function onCallback(req, res) {
   const state = login || link;
   if (!state || state.provider !== name) return showText(res, `${EXPIRED} 이 창은 닫아도 돼요.`);
 
-  const finish = login ? loginToApp : linkFromWeb;
   const fail = (message) =>
-    res.redirect(login ? withParams(login.returnUrl, { error: message }) : webLinkUrl({ formationLinkError: message }));
+    login ? sendBack(res, login.returnUrl, { error: message }) : res.redirect(webLinkUrl({ formationLinkError: message }));
   try {
     if (link && !webNonceMatches(req, link.nonce)) return fail("연동을 시작한 브라우저에서 다시 시도해 주세요.");
     if (link) clearWebNonce(res);
     if (answer.error || typeof answer.code !== "string") return fail("로그인을 취소했어요.");
     const profile = await fetchProfile(name, { code: answer.code, nonce: state.nonce, user: answer.user });
-    res.redirect(await finish(state, profile));
+    if (login) sendBack(res, login.returnUrl, { ticket: await ticketFor(login, profile) });
+    else res.redirect(await linkFromWeb(link, profile));
   } catch (error) {
     if (error instanceof AccountError) return fail(error.message);
     console.error(`formation ${name} callback:`, error?.message);
@@ -114,10 +114,10 @@ router.post("/apple/notifications", formationAuthLimiter, async (req, res) => {
 
 /* ───────── 앱 로그인 ───────── */
 
-async function loginToApp(state, profile) {
+/** 앱이 로그인으로 바꿀 표 */
+async function ticketFor(state, profile) {
   const account = await findOrCreateAccount(state.provider, profile);
-  const ticket = signFor("formation_ticket", { accountId: String(account._id), challenge: state.challenge }, "3m");
-  return withParams(state.returnUrl, { ticket });
+  return signFor("formation_ticket", { accountId: String(account._id), challenge: state.challenge }, "3m");
 }
 
 router.post("/exchange", formationAuthLimiter, handle("로그인하지 못했어요.", async (req, res) => {

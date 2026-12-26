@@ -598,7 +598,7 @@
   text-decoration: none;
 }
 
-/* ───────── 카드 형식 (여기? 로그인과 같은 레이아웃) ─────────
+/* ───────── 카드 형식 (대형 서비스 로그인과 같은 레이아웃) ─────────
  * 가운데 좁은 칸 · 로고와 이름 · 상자 입력칸 · 흰 기본 버튼 · 차분한 카카오 버튼.
  * 단계별 입력(다음 버튼이 현재 칸 아래로) 동작은 그대로 두고 모양만 바꾼다. */
 .clubLoginForm--card {
@@ -766,7 +766,7 @@ body[data-club-theme] .clubLoginForm--card .clubLoginForm__nextButton:hover:not(
 .clubLoginForm--card .clubLoginForm__brand {
   margin-bottom: 4px;
 }
-/* 로그인(가입 단계 아님): 여기? 로그인처럼 화면 가운데, 스크롤 없이 */
+/* 로그인(가입 단계 아님): 대형 서비스 로그인처럼 화면 가운데, 스크롤 없이 */
 .clubLoginForm--card:not(.clubLoginForm--steps) {
   display: flex;
   flex-direction: column;

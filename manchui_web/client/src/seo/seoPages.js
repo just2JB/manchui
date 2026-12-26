@@ -4,7 +4,7 @@
  * (검색 로봇 · 카카오톡 미리보기는 JS 를 안 돌리고 처음 받은 HTML 만 본다),
  * 화면에서는 RouteSeo 가 페이지를 옮길 때 같은 값으로 바꾼다.
  */
-import { FAVICON_SVG } from "../pages/Formation/shell/formationBrand.js";
+import { FAVICON_SVG, SERVICE_NAME } from "../pages/Formation/shell/formationBrand.js";
 
 export const SITE_URL = "https://www.maaaaaaanchui.com";
 
@@ -64,8 +64,8 @@ export function seoFor(pathname) {
 
 /** 대형 서비스(/formation)는 만취와 따로 된 서비스다: 탭 제목 · 링크 미리보기에 만취의 이름 · 그림을 쓰지 않는다 */
 export const FORMATION_SEO = {
-  title: "여기?",
-  ogTitle: "여기?",
+  title: SERVICE_NAME,
+  ogTitle: SERVICE_NAME,
   description: "팀 대형과 동선을 짜고, 음원에 맞춰 재생하고, 같이 봐요.",
   url: `${SITE_URL}/formation`,
 };

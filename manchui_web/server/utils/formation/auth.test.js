@@ -10,7 +10,7 @@ process.env.FORMATION_GOOGLE_CLIENT_ID = "google-client";
 process.env.FORMATION_KAKAO_REST_API_KEY = "kakao-key";
 delete process.env.KAKAO_REDIRECT_URI;
 
-const { allowedReturn, isChallenge, matchesChallenge, withParams } = require("./appReturn");
+const { allowedReturn, isChallenge, matchesChallenge, withParams, sendBack } = require("./appReturn");
 const { signFor, readFor } = require("../purposeToken");
 const { buildActor, isSelf } = require("./actor");
 const { signFormationToken, readFormationToken } = require("./session");
@@ -32,6 +32,35 @@ test("앱으로 돌아가는 주소는 정해 둔 것만 받는다", () => {
   for (const bad of ["https://site.example/", "https://site.example/formation/auth?x=1", "https://evil.example/formation/auth", "/formation/auth"]) {
     assert.equal(allowedReturn(bad, web), null);
   }
+});
+
+test("앱으로는 단추가 있는 화면으로, 웹으로는 바로 돌려보낸다", () => {
+  const reply = () => {
+    const got = { headers: {} };
+    const res = {
+      set: (key, value) => ((got.headers[key] = value), res),
+      type: (value) => ((got.type = value), res),
+      send: (body) => ((got.body = body), res),
+      redirect: (url) => ((got.url = url), res),
+    };
+    return { res, got };
+  };
+  const web = reply();
+  sendBack(web.res, "https://site.example/formation/auth", { ticket: "a.b" });
+  assert.deepEqual([web.got.url, web.got.body], ["https://site.example/formation/auth?ticket=a.b", undefined]);
+
+  const app = reply();
+  sendBack(app.res, "yeogi://auth", { ticket: "a.b" });
+  assert.equal(app.got.url, undefined);
+  assert.equal(app.got.headers["Cache-Control"], "no-store");
+  assert.ok(app.got.body.includes('http-equiv="refresh" content="0;url=yeogi://auth?ticket=a.b"'));
+  assert.ok(app.got.body.includes('<a href="yeogi://auth?ticket=a.b">'));
+  assert.ok(!app.got.body.includes("<script"));
+
+  const failed = reply();
+  sendBack(failed.res, "yeogi://auth", { error: '<b>"안 됨"</b>' });
+  assert.ok(failed.got.body.includes("<p>&lt;b&gt;&quot;안 됨&quot;&lt;/b&gt;</p>"));
+  assert.ok(!failed.got.body.includes("<b>"));
 });
 
 test("표는 비밀값을 가진 앱만 쓸 수 있다", () => {

@@ -16,7 +16,7 @@ const { getTeamLeaderIds, isTeamLeader } = require("../utils/teamRoles");
 const { sendError } = require("../utils/http");
 const requireAuth = require("../middleware/requireAuth");
 
-/** 연습을 고치고 (오늘 이후의 것을) 지우는 것은 곡장 · 부곡장만 (화면과 같게) */
+/** 오늘 이후의 연습을 고치고 지우는 것은 곡장 · 부곡장만 (화면과 같게) */
 async function isPracticeTeamLeader(practice, userId) {
   const team = await Team.findById(practice.teamId).select("leaderId coLeaderIds");
   return isTeamLeader(team, userId);
@@ -69,18 +69,24 @@ router.post("/create", requireAuth, async (req, res) => {
   }
 });
 
-/** 장소 바꾸기. 예전 화면이 같이 보내는 시간 · 참석 명단은 오래된 값일 수 있어 쓰지 않는다 */
+/**
+ * 곡장 · 부곡장의 장소 바꾸기. 예전 화면이 같이 보내는 시간 · 참석 명단은 오래된 값일 수 있어 쓰지 않는다.
+ * 지난 연습의 장소는 결산 금액이 걸려 있어 임원진만 바꾼다 (POST /api/team/admin/practices/place)
+ */
 router.post("/edit", requireAuth, async (req, res) => {
   try {
     const { practiceId, prevPlace } = req.body;
     const practice = isDbId(practiceId)
-      ? await Practice.findById(practiceId).select("teamId place placeAssignedBy").lean()
+      ? await Practice.findById(practiceId).select("teamId date place placeAssignedBy").lean()
       : null;
     if (!practice) {
       return res.status(404).json({ message: "연습을 찾을 수 없습니다." });
     }
     if (!(await isPracticeTeamLeader(practice, req.userId))) {
       return res.status(403).json({ message: "곡장·부곡장만 연습을 고칠 수 있습니다." });
+    }
+    if (isPastPractice(practice.date)) {
+      return res.status(403).json({ message: "지난 연습의 장소는 임원진이 관리자 화면에서 바꿀 수 있습니다." });
     }
 
     const place = normalizePlace(req.body.place);

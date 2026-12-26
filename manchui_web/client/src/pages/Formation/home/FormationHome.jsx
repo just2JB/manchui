@@ -1,7 +1,6 @@
 import React from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import FormationHeader from "../shell/FormationHeader";
-import LinkHint from "./LinkHint";
 import PersonalFormations from "./PersonalFormations";
 import TeamFormations from "./TeamFormations";
 
@@ -15,7 +14,6 @@ const FormationHome = () => {
     <>
       <FormationHeader />
       <main className="fmHome">
-        <LinkHint />
         <PersonalFormations />
         <TeamFormations />
       </main>

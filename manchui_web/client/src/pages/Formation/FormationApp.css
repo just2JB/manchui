@@ -257,66 +257,6 @@
   background: var(--team-accent, var(--club-text));
 }
 
-/* 목록 위 한 줄 알림 (앱 ListNotice) */
-.fmNotice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  margin-bottom: 12px;
-  padding: 6px 6px 6px 14px;
-  box-sizing: border-box;
-  border-radius: 12px;
-  background: rgba(var(--club-ink-rgb), 0.06);
-}
-.fmNotice__icon {
-  flex: none;
-  color: var(--club-text-muted);
-  font-size: 1.125rem;
-}
-.fmNotice__text {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  word-break: keep-all;
-}
-.fmNotice__btn {
-  flex: none;
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 16px;
-  background: rgba(var(--club-ink-rgb), 0.1);
-  color: var(--club-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fmNotice__btn:hover:not(:disabled) {
-  background: rgba(var(--club-ink-rgb), 0.16);
-}
-.fmNotice__btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.fmNotice__close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--club-text-muted);
-  font-size: 1.125rem;
-  cursor: pointer;
-}
-
 /* 아직 아무 대형도 없는 처음 화면 (앱 EmptyHome) */
 .fmFirst {
   display: grid;

@@ -22,6 +22,7 @@ const WORDS = {
   "구글": "Google",
   "카카오": "Kakao",
   "로그인": "Sign in",
+  "{label} 로그인으로 이동 중": "Opening {label} sign-in",
   "로그인했어요": "You're signed in",
   "앱으로 돌아가기": "Back to the app",
   "시간이 지났어요. 처음부터 다시 해 주세요.": "This took too long. Please start again.",

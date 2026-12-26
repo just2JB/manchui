@@ -10,7 +10,7 @@ process.env.FORMATION_GOOGLE_CLIENT_ID = "google-client";
 process.env.FORMATION_KAKAO_REST_API_KEY = "kakao-key";
 delete process.env.KAKAO_REDIRECT_URI;
 
-const { allowedReturn, isChallenge, matchesChallenge, withParams, sendBack } = require("./appReturn");
+const { allowedReturn, isChallenge, matchesChallenge, withParams, sendOut, sendBack } = require("./appReturn");
 const { signFor, readFor } = require("../purposeToken");
 const { buildActor, isSelf } = require("./actor");
 const { signFormationToken, readFormationToken } = require("./session");
@@ -34,46 +34,71 @@ test("앱으로 돌아가는 주소는 정해 둔 것만 받는다", () => {
   }
 });
 
-test("앱으로는 단추가 있는 화면으로, 웹으로는 바로 돌려보낸다", () => {
-  const reply = () => {
-    const got = { headers: {} };
-    const res = {
-      set: (key, value) => ((got.headers[key] = value), res),
-      type: (value) => ((got.type = value), res),
-      send: (body) => ((got.body = body), res),
-      redirect: (url) => ((got.url = url), res),
-    };
-    return { res, got };
+/** 보낸 것을 적어 두는 가짜 응답 */
+function reply() {
+  const got = { headers: {} };
+  const res = {
+    set: (key, value) => ((got.headers[key] = value), res),
+    type: (value) => ((got.type = value), res),
+    send: (body) => ((got.body = body), res),
+    redirect: (url) => ((got.url = url), res),
   };
+  return { res, got };
+}
+const WEB = "https://site.example/formation/auth";
+const APP = "yeogi://auth";
+
+test("로그인하러 갈 때: 앱이 연 빈 창에는 화면을 먼저 보이고, 웹은 바로 보낸다", () => {
+  const to = "https://login.example/authorize?a=1&state=x.y";
   const web = reply();
-  sendBack(web.res, "https://site.example/formation/auth", { ticket: "a.b" });
-  assert.deepEqual([web.got.url, web.got.body], ["https://site.example/formation/auth?ticket=a.b", undefined]);
+  sendOut(web.res, WEB, to, "카카오");
+  assert.deepEqual([web.got.url, web.got.body], [to, undefined]);
+
+  for (const returnUrl of [APP, "exp://127.0.0.1:8081/--/auth"]) {
+    const app = reply();
+    sendOut(app.res, returnUrl, to, "카카오");
+    assert.equal(app.got.url, undefined);
+    assert.equal(app.got.headers["Cache-Control"], "no-store");
+    assert.ok(app.got.body.includes('http-equiv="refresh" content="0;url=https://login.example/authorize?a=1&amp;state=x.y"'));
+    assert.ok(app.got.body.includes("카카오 로그인으로 이동 중"));
+    // 이 화면에서 앱으로 돌아가는 단추는 없다: 아직 로그인하지 않았다
+    assert.ok(!app.got.body.includes("<a ") && !app.got.body.includes("<script"));
+  }
+  const english = reply();
+  sendOut(english.res, APP, to, "카카오", "en");
+  assert.ok(english.got.body.includes('<html lang="en">') && english.got.body.includes("Opening Kakao sign-in"));
+  assert.ok(!/[가-힣]/.test(english.got.body));
+});
+
+test("앱으로는 단추가 있는 화면으로, 웹으로는 바로 돌려보낸다", () => {
+  const web = reply();
+  sendBack(web.res, WEB, { ticket: "a.b" });
+  assert.deepEqual([web.got.url, web.got.body], [`${WEB}?ticket=a.b`, undefined]);
 
   const app = reply();
-  sendBack(app.res, "yeogi://auth", { ticket: "a.b" });
+  sendBack(app.res, APP, { ticket: "a.b" });
   assert.equal(app.got.url, undefined);
   assert.equal(app.got.headers["Cache-Control"], "no-store");
   assert.ok(app.got.body.includes('http-equiv="refresh" content="0;url=yeogi://auth?ticket=a.b"'));
-  assert.ok(app.got.body.includes('<a href="yeogi://auth?ticket=a.b">'));
+  assert.ok(app.got.body.includes('<a href="yeogi://auth?ticket=a.b">앱으로 돌아가기</a>'));
+  assert.ok(app.got.body.includes("<h1>로그인했어요</h1>"));
   assert.ok(!app.got.body.includes("<script"));
 
   const failed = reply();
-  sendBack(failed.res, "yeogi://auth", { error: '<b>"안 됨"</b>' });
-  assert.ok(failed.got.body.includes("<p>&lt;b&gt;&quot;안 됨&quot;&lt;/b&gt;</p>"));
+  sendBack(failed.res, APP, { error: '<b>"안 됨"</b>' });
+  assert.ok(failed.got.body.includes("<h1>&lt;b&gt;&quot;안 됨&quot;&lt;/b&gt;</h1>"));
   assert.ok(!failed.got.body.includes("<b>"));
 });
 
 test("로그인 결과를 시작한 화면의 말로 알린다", () => {
-  const got = {};
-  const res = { set: () => res, type: () => res, send: (body) => ((got.body = body), res), redirect: (url) => ((got.url = url), res) };
-  sendBack(res, "yeogi://auth", { ticket: "a.b" }, "en");
-  assert.ok(got.body.includes('<html lang="en">'));
-  assert.ok(got.body.includes("Back to the app"));
-  assert.ok(!/[가-힣]/.test(got.body));
-  sendBack(res, "https://site.example/formation/auth", { error: "로그인을 취소했어요." }, "en");
-  assert.equal(got.url, "https://site.example/formation/auth?error=Sign-in+was+canceled.");
-  sendBack(res, "yeogi://auth", { ticket: "a.b" });
-  assert.ok(got.body.includes('<html lang="ko">') && got.body.includes("앱으로 돌아가기"));
+  const app = reply();
+  sendBack(app.res, APP, { ticket: "a.b" }, "en");
+  assert.ok(app.got.body.includes('<html lang="en">'));
+  assert.ok(app.got.body.includes("Back to the app"));
+  assert.ok(!/[가-힣]/.test(app.got.body));
+  const web = reply();
+  sendBack(web.res, WEB, { error: "로그인을 취소했어요." }, "en");
+  assert.equal(web.got.url, `${WEB}?error=Sign-in+was+canceled.`);
 });
 
 test("표는 비밀값을 가진 앱만 쓸 수 있다", () => {

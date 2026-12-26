@@ -30,9 +30,8 @@ const written = new Map(SHARED.map((text) => [text, "middleware/rateLimits.js"])
 for (const file of FILES) {
   const source = readFileSync(path.join(ROOT, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
   for (const [, plain, filled] of source.matchAll(/"((?:[^"\\\n]|\\.)*)"|`([^`]*)`/g)) {
-    // 화면 하나를 통째로 적은 글(html)에서는 그 안에 든 글만 본다: 위의 "…" 로 따로 잡힌다
     const text = plain ?? filled;
-    if (hangul.test(text) && !text.includes("<")) written.set(shape(text), file);
+    if (hangul.test(text)) written.set(shape(text), file);
   }
 }
 
@@ -44,8 +43,7 @@ test("라우트의 글이 모두 있다", () => {
 });
 
 test("쓰지 않는 글이 없다", () => {
-  const html = readFileSync(path.join(__dirname, "appReturn.js"), "utf8") + readFileSync(path.join(ROOT, "routes/formationAuth.js"), "utf8");
-  assert.deepEqual(Object.keys(WORDS).filter((text) => !written.has(shape(text)) && !html.includes(`inLang(lang, "${text}")`)), []);
+  assert.deepEqual(Object.keys(WORDS).filter((text) => !written.has(shape(text))), []);
 });
 
 test("영어 글에 한글이 없고 값의 자리가 같다", () => {

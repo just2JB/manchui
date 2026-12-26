@@ -5,6 +5,7 @@ import CenterStats from "./CenterStats";
 import DancerRow from "./DancerRow";
 import { nameMatches } from "./nameSearch";
 import TeamMemberPicker from "./TeamMemberPicker";
+import { t } from "../model/i18n";
 
 /** 인원: 이름 찾기 · 고르기 · 색과 이름 바꾸기 · 빼기 · 추가 · 센터 시간 */
 const DancerPanel = ({
@@ -38,14 +39,14 @@ const DancerPanel = ({
   const allPicked = shownIds.length > 0 && shownIds.every((id) => selectedIds.has(id));
 
   return (
-    <section className="fmPanel" aria-label="인원">
+    <section className="fmPanel" aria-label={t("인원")}>
       {dancers.length + freeMembers.length > 1 ? (
         <div className="fmFind">
           <IoSearch aria-hidden className="fmFind__icon" />
           <input
             type="search"
             className="fmFind__input"
-            placeholder="이름 또는 초성"
+            placeholder={t("이름 또는 초성")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -54,10 +55,10 @@ const DancerPanel = ({
                 setQuery("");
               }
             }}
-            aria-label="인원 이름 찾기"
+            aria-label={t("인원 이름 찾기")}
           />
           {query ? (
-            <button type="button" className="fmFind__clear" onClick={() => setQuery("")} aria-label="찾기 지우기">
+            <button type="button" className="fmFind__clear" onClick={() => setQuery("")} aria-label={t("찾기 지우기")}>
               <IoClose aria-hidden />
             </button>
           ) : null}
@@ -65,14 +66,14 @@ const DancerPanel = ({
       ) : null}
 
       {dancers.length === 0 ? (
-        <p className="fmPanel__empty">아직 댄서가 없어요</p>
+        <p className="fmPanel__empty">{t("아직 댄서가 없어요")}</p>
       ) : (
         <>
           <div className="fmFind__bar">
-            <span>{searching ? `${shown.length}명 찾음` : selectedIds.size > 0 ? `${selectedIds.size}명 고름` : null}</span>
+            <span>{searching ? t("{n}명 찾음", { n: shown.length }) : selectedIds.size > 0 ? t("{n}명 고름", { n: selectedIds.size }) : null}</span>
             {shownIds.length > 0 ? (
               <button type="button" className="fmPanel__linkBtn" onClick={() => onSelectIds(allPicked ? [] : shownIds)}>
-                {allPicked ? "선택 해제" : searching ? "찾은 사람 모두 선택" : "모두 선택"}
+                {allPicked ? t("선택 해제") : searching ? t("찾은 사람 모두 선택") : t("모두 선택")}
               </button>
             ) : null}
           </div>
@@ -106,9 +107,9 @@ const DancerPanel = ({
           ) : null}
           <button type="button" className="fmPanel__guestBtn" disabled={full} onClick={onAddGuest}>
             <IoPersonAdd aria-hidden />
-            댄서 추가
+            {t("댄서 추가")}
           </button>
-          {full ? <p className="fmPanel__hint">최대 {MAX_DANCERS}명</p> : null}
+          {full ? <p className="fmPanel__hint">{t("최대 {n}명", { n: MAX_DANCERS })}</p> : null}
         </div>
       ) : null}
 

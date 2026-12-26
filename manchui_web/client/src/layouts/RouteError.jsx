@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouteError } from "react-router-dom";
 import { PageLoadError, claimReload } from "./lazyPage";
 import "./PreparingPage.css";
+import { t } from "../pages/ClubRoom/Team/Formation/model/i18n";
 
 /** 화면 코드를 못 받았거나 화면을 그리다 오류가 났을 때 (App.jsx 의 errorElement) */
 const RouteError = () => {
@@ -27,19 +28,19 @@ const RouteError = () => {
   return (
     <div className="preparingPage preparingPage--club">
       <div className="preparingCard preparingCard--compact" role="alert">
-        <h1 className="preparingCard__title preparingCard__title--main">화면을 불러오지 못했어요</h1>
-        <p className="preparingCard__desc">인터넷 연결을 확인하고 새로 고쳐 주세요.</p>
+        <h1 className="preparingCard__title preparingCard__title--main">{t("화면을 불러오지 못했어요")}</h1>
+        <p className="preparingCard__desc">{t("인터넷 연결을 확인하고 새로 고쳐 주세요.")}</p>
         <div className="preparingCard__actions">
           <button
             type="button"
             className="preparingCard__btn preparingCard__btn--primary"
             onClick={() => window.location.reload()}
           >
-            새로 고침
+            {t("새로 고침")}
           </button>
           {/* 새로 고쳐도 그 화면만 계속 안 될 때 빠져나갈 길. 페이지를 새로 연다 */}
           <a href="/" className="preparingCard__btn preparingCard__btn--ghost">
-            홈으로
+            {t("홈으로")}
           </a>
         </div>
       </div>

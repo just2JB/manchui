@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import useEvent from "../../../../../hooks/useEvent";
 import { createScene } from "./scene";
 import { attachGestures } from "./viewGestures";
+import { t } from "../model/i18n";
 
 /** 지금 자리로 한 번, 그 뒤로는 자리가 바뀔 때마다 그린다 (live 가 아니면 한 번만) */
 function followPositions(frames, draw, live = true) {
@@ -91,7 +92,7 @@ const Formation3D = (props) => {
 
   return (
     <div className="fm3d" ref={hostRef}>
-      {failed ? <p className="fm3d__fail">이 기기에서는 3D 보기를 쓸 수 없어요</p> : null}
+      {failed ? <p className="fm3d__fail">{t("이 기기에서는 3D 보기를 쓸 수 없어요")}</p> : null}
       {facingRing && facingPanel ? (
         <div ref={panelRef} className="fmFacingPanel" style={{ visibility: "hidden" }}>
           {facingPanel}

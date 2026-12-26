@@ -1,6 +1,7 @@
 import React, { memo, useState } from "react";
 import { distanceMarks, gridXs, gridYs, stageOutline } from "../model/formationModel";
 import { AUDIENCE_GAP, PAD } from "./stageLayout";
+import { t } from "../model/i18n";
 
 /**
  * 무대 바닥: 무대 모양 · 격자 · 거리 숫자 · 관객 표시. 사람이 움직이는 동안에는 바뀌지 않아 따로 그려 둔다.
@@ -79,7 +80,7 @@ const StageFloor = ({ stage, layout }) => {
               dominantBaseline="central"
               transform={label.vertical ? `rotate(-90 ${label.x} ${label.y})` : undefined}
             >
-              무대 아래
+              {t("무대 아래")}
             </text>
           ) : null}
         </g>
@@ -128,11 +129,16 @@ const StageFloor = ({ stage, layout }) => {
           y={flipped ? bounds.y0 - AUDIENCE_GAP * 0.62 : bounds.y1 + AUDIENCE_GAP * 0.62}
           className="fmStage__audience"
         >
-          관객
+          {t("관객")}
         </text>
         <text x={bounds.x0} y={flipped ? bounds.y1 + PAD * 0.65 : bounds.y0 - PAD * 0.35} className="fmStage__size">
-          {width} × {depth}칸{thrust ? ` · 돌출 ${thrust.width}×${thrust.depth}칸` : ""}
-          {mirrored ? " · 좌우 반전" : ""}
+          {[
+            t("{width} × {depth}칸", { width, depth }),
+            thrust && t("돌출 {width}×{depth}칸", { width: thrust.width, depth: thrust.depth }),
+            mirrored && t("좌우 반전#상태"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </text>
       </g>
     </>

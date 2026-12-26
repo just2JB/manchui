@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { IoAdd, IoRefreshOutline, IoRemove } from "react-icons/io5";
 import { SYNC_MAX_MS, SYNC_STEP_MS, syncText } from "../model/soundSync";
+import { t } from "../model/i18n";
 
 /** 끌 때 0 에 이만큼 가까우면 0 에 붙는다 (ms) */
 const STICKY_MS = 20;
@@ -21,11 +22,11 @@ const SyncDetail = ({ ms, onChange }) => {
   return (
     <div className="fmOptDetail">
       <div className="fmOptDetail__head fmSync__head">
-        <span>소리 싱크</span>
+        <span>{t("소리 싱크")}</span>
         <span className="fmSync__now">
           <strong>{syncText(ms)}</strong>
           {ms ? (
-            <button type="button" className="fmIconBtn" onClick={() => onChange(0)} aria-label="소리 싱크 0초로" title="0초로">
+            <button type="button" className="fmIconBtn" onClick={() => onChange(0)} aria-label={t("소리 싱크 0초로")} title={t("0초로")}>
               <IoRefreshOutline aria-hidden />
             </button>
           ) : null}
@@ -37,7 +38,7 @@ const SyncDetail = ({ ms, onChange }) => {
           className="fmIconBtn"
           onClick={() => onChange(ms - SYNC_STEP_MS)}
           disabled={ms <= -SYNC_MAX_MS}
-          aria-label="소리 느리게"
+          aria-label={t("소리 느리게")}
         >
           <IoRemove aria-hidden />
         </button>
@@ -55,7 +56,7 @@ const SyncDetail = ({ ms, onChange }) => {
           onPointerUp={drop}
           onPointerCancel={drop}
           onChange={move}
-          aria-label="소리 싱크"
+          aria-label={t("소리 싱크")}
           aria-valuetext={syncText(ms)}
         />
         <button
@@ -63,7 +64,7 @@ const SyncDetail = ({ ms, onChange }) => {
           className="fmIconBtn"
           onClick={() => onChange(ms + SYNC_STEP_MS)}
           disabled={ms >= SYNC_MAX_MS}
-          aria-label="소리 빠르게"
+          aria-label={t("소리 빠르게")}
         >
           <IoAdd aria-hidden />
         </button>

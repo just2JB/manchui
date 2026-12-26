@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { t } from "../../pages/ClubRoom/Team/Formation/model/i18n";
 import "./LegalDocument.css";
 
 /**
@@ -79,8 +80,8 @@ export default function LegalDocument({
         <h1 className="legalDoc__title">{title}</h1>
         {effectiveDate ? (
           <p className="legalDoc__date">
-            시행일 {effectiveDate}
-            {previousDate ? <span> · 이전 버전 {previousDate}</span> : null}
+            {t("시행일 {date}", { date: effectiveDate })}
+            {previousDate ? <span> · {t("이전 버전 {date}", { date: previousDate })}</span> : null}
           </p>
         ) : null}
         {intro ? <p className="legalDoc__intro">{intro}</p> : null}
@@ -89,7 +90,7 @@ export default function LegalDocument({
 
       {summary.length > 0 ? (
         <section className="legalDoc__summary" aria-labelledby="legal-summary-title">
-          <h2 id="legal-summary-title" className="legalDoc__summaryTitle">한눈에 보기</h2>
+          <h2 id="legal-summary-title" className="legalDoc__summaryTitle">{t("한눈에 보기")}</h2>
           <ul className="legalDoc__summaryList">
             {summary.map((item) => (
               <li key={item.title} className="legalDoc__summaryItem">
@@ -102,9 +103,9 @@ export default function LegalDocument({
       ) : null}
 
       <div className="legalDoc__body">
-        <nav className="legalDoc__toc" aria-label="목차">
+        <nav className="legalDoc__toc" aria-label={t("목차")}>
           <details open className="legalDoc__tocDetails">
-            <summary>목차</summary>
+            <summary>{t("목차")}</summary>
             <ol>
               {sections.map((section, index) => (
                 <li key={section.id}>
@@ -134,11 +135,11 @@ export default function LegalDocument({
           <footer className="legalDoc__foot">
             {otherDoc ? (
               <Link to={otherDoc.to} className="legalDoc__footLink" data-jelly="chip">
-                {otherDoc.label} 보기 →
+                {t("{label} 보기", { label: t(otherDoc.label) })} →
               </Link>
             ) : null}
             <Link to={home.to} className="legalDoc__footLink legalDoc__footLink--sub" data-jelly="chip">
-              {home.label}
+              {t(home.label)}
             </Link>
           </footer>
         </article>

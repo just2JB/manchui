@@ -1,6 +1,7 @@
 import { PEAKS_PER_SEC } from "./beatDetect";
 import { gridCount, gridIndexAt, gridTime } from "../model/formationModel";
 import { formatFineClock } from "./clock";
+import { t } from "../model/i18n";
 
 const TEMPO_COLOR = "#a78bfa";
 const FONT = "Pretendard, system-ui, sans-serif";
@@ -54,7 +55,7 @@ function drawSections(g, { width, height, grid, bound }, xOf) {
     const x = Math.round(xOf(at)) + 0.5;
     if (x < -120 || x > width) return;
     drawLine(g, x, 0, height, TEMPO_COLOR, 2);
-    const label = `구간 ${i + 1} · ${formatFineClock(at)}`;
+    const label = t("구간 {n} · {time}", { n: i + 1, time: formatFineClock(at) });
     g.font = `700 10px ${FONT}`;
     const w = g.measureText(label).width + 8;
     const left = Math.min(x, width - w);

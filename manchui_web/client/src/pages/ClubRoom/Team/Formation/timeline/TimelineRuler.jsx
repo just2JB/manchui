@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import { formatTime, gridCount, gridIndexAt, gridTime } from "../model/formationModel";
+import { t } from "../model/i18n";
 
 const TICK_STEPS_SEC = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
 /** 박자 눈금 사이가 이보다 좁으면 숨긴다 (px) */
@@ -69,8 +70,8 @@ const TimelineRuler = ({ lengthMs, pxPerMs, loop, beatGrid, tempoMarks, onScrub 
           className="fmTl__tempo"
           style={{ left: mark.atMs * pxPerMs }}
           onClick={() => onScrub(mark.atMs)}
-          title={`구간 ${i + 2} · ${mark.bpm} BPM (여기로 이동)`}
-          aria-label={`템포 구간 ${i + 2}, ${mark.bpm} BPM 으로 이동`}
+          title={t("구간 {n} · {bpm} BPM (여기로 이동)", { n: i + 2, bpm: mark.bpm })}
+          aria-label={t("템포 구간 {n}, {bpm} BPM 으로 이동", { n: i + 2, bpm: mark.bpm })}
         >
           {mark.bpm}
         </button>

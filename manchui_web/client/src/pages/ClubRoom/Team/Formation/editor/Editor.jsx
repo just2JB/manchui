@@ -32,6 +32,7 @@ import { useStageNow } from "./hooks/useStageNow";
 import { useViewOptions } from "./hooks/useViewOptions";
 import { useWindows } from "./hooks/useWindows";
 import "../Formation.css";
+import { t } from "../model/i18n";
 
 /** 여기를 누르면 고른 사람을 그대로 둔다: 무대(직접 처리한다) · 고른 사람 메뉴 · 위 막대 · 떠 있는 창과 메뉴 */
 const SELECTION_KEEP = '.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]';
@@ -74,7 +75,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     grid: beatOptions.countGrid,
     settings: { ...options, ...beatOptions },
     onStart: () => setDragging(false),
-    onFail: () => modal("음원을 재생하지 못했어요."),
+    onFail: () => modal(t("음원을 재생하지 못했어요.")),
   });
   const beat = useBeat({
     doc,
@@ -120,14 +121,14 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   });
   const goBack = () => nav(backTo, { replace: true });
   const moveToTrash = async () => {
-    if (!(await modal(`'${doc.title}'을(를) 휴지통으로 옮길까요?`, "confirm"))) return;
+    if (!(await modal(t("'{title}'을(를) 휴지통으로 옮길까요?", { title: doc.title }), "confirm"))) return;
     try {
       await dropChoreo(queryClient, choreoId);
       // 떠나면서 지운 대형을 저장하려 하지 않게
       save.forget();
       goBack();
     } catch (error) {
-      await modal(error.response?.data?.message ?? "삭제하지 못했어요.");
+      await modal(error.response?.data?.message ?? t("삭제하지 못했어요."));
     }
   };
 

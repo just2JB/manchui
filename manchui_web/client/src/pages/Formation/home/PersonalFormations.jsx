@@ -26,6 +26,7 @@ import { usePrefetchEditor } from "../../ClubRoom/Team/Formation/list/usePrefetc
 import HomeSection from "./HomeSection";
 import { useMyTeams } from "./useMyTeams";
 import "../../ClubRoom/Team/Formation/Formation.css";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /** 두 줄에서 V 로: 무엇을 만드는 곳인지 보여 주는 그림 (앱 EmptyHome 과 같다) */
 const SAMPLE = {
@@ -65,16 +66,16 @@ const PersonalFormations = () => {
 
   const handleCreate = () => {
     const people = Array.from({ length: 4 }, () => ({}));
-    const make = () => createPersonalChoreography(createInitialDoc(uniqueTitle("새 대형", list), people));
+    const make = () => createPersonalChoreography(createInitialDoc(uniqueTitle(t("새 대형"), list), people));
     return create("create", make, (made) => open(made._id, "?mode=edit"));
   };
 
   const copyLink = async (item) => {
     try {
       await navigator.clipboard.writeText(shareUrl(item));
-      await modal("보기 링크를 복사했어요.\n받은 사람은 로그인한 뒤 볼 수 있어요.");
+      await modal(t("보기 링크를 복사했어요.\n받은 사람은 로그인한 뒤 볼 수 있어요."));
     } catch {
-      await modal(`복사하지 못했어요. 이 주소를 보내 주세요.\n${shareUrl(item)}`);
+      await modal(t("복사하지 못했어요. 이 주소를 보내 주세요.\n{url}", { url: shareUrl(item) }));
     }
   };
 
@@ -86,13 +87,13 @@ const PersonalFormations = () => {
         patchSummary(queryClient, item._id, { shareKey });
         if (enabled) await copyLink({ ...item, shareKey });
       },
-      "공유 설정을 바꾸지 못했어요.",
+      t("공유 설정을 바꾸지 못했어요."),
     );
 
   const handleCopyToTeam = (item, team) =>
     copy(item, { teamId: team._id }, {
-      doneText: `'${team.name}' 팀 대형으로 복사했어요.`,
-      failText: "팀으로 복사하지 못했어요.",
+      doneText: t("'{name}' 팀 대형으로 복사했어요.", { name: team.name }),
+      failText: t("팀으로 복사하지 못했어요."),
     });
 
   const openMenu = (item, e) => {
@@ -112,26 +113,26 @@ const PersonalFormations = () => {
           onClick: () => void handleCopyToTeam(item, team),
         }))
       : [
-          { key: "play", icon: <IoPlay aria-hidden />, label: "재생", onClick: () => open(item._id) },
+          { key: "play", icon: <IoPlay aria-hidden />, label: t("재생"), onClick: () => open(item._id) },
           ...(item.shareKey
             ? [
-                { key: "link", icon: <IoLinkOutline aria-hidden />, label: "보기 링크 복사", onClick: () => void copyLink(item) },
-                { key: "unshare", icon: <IoLinkOutline aria-hidden />, label: "링크 공유 끄기", onClick: () => void handleShare(item, false) },
+                { key: "link", icon: <IoLinkOutline aria-hidden />, label: t("보기 링크 복사"), onClick: () => void copyLink(item) },
+                { key: "unshare", icon: <IoLinkOutline aria-hidden />, label: t("링크 공유 끄기"), onClick: () => void handleShare(item, false) },
               ]
-            : [{ key: "share", icon: <IoLinkOutline aria-hidden />, label: "링크로 공유", onClick: () => void handleShare(item, true) }]),
-          { key: "copy", icon: <IoCopyOutline aria-hidden />, label: "복사", onClick: () => void copy(item, { title: copyTitle(item, list) }) },
+            : [{ key: "share", icon: <IoLinkOutline aria-hidden />, label: t("링크로 공유"), onClick: () => void handleShare(item, true) }]),
+          { key: "copy", icon: <IoCopyOutline aria-hidden />, label: t("복사"), onClick: () => void copy(item, { title: copyTitle(item, list) }) },
           ...(teams.length
             ? [
                 {
                   key: "team",
                   icon: <IoPeopleOutline aria-hidden />,
-                  label: "팀 대형으로 복사",
+                  label: t("팀 대형으로 복사"),
                   keepOpen: true,
                   onClick: () => setMenu((m) => (m ? { ...m, step: "team" } : m)),
                 },
               ]
             : []),
-          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: "삭제", danger: true, onClick: () => void remove(item) },
+          { key: "delete", icon: <IoTrashOutline aria-hidden />, label: t("삭제"), danger: true, onClick: () => void remove(item) },
         ];
 
   const creating = busy === "create";
@@ -144,7 +145,7 @@ const PersonalFormations = () => {
       disabled={busy != null}
     >
       <IoAdd aria-hidden />
-      {creating ? "만드는 중" : "새 대형"}
+      {creating ? t("만드는 중") : t("새 대형")}
     </button>
   );
   // 팀 대형도 없는 처음 온 사람인지는 두 목록을 다 받은 뒤에 안다
@@ -152,14 +153,14 @@ const PersonalFormations = () => {
   const first = list.length === 0 && !teamsQuery.data?.choreographies?.length;
 
   return (
-    <HomeSection title="내 대형" action={waiting || query.isError || first ? null : addButton}>
+    <HomeSection title={t("내 대형")} action={waiting || query.isError || first ? null : addButton}>
       {waiting ? (
         <CardSkeletons />
       ) : query.isError ? (
         <div className="fmTab__empty">
-          <p>{query.error?.response?.data?.message ?? "내 대형을 불러오지 못했어요."}</p>
+          <p>{query.error?.response?.data?.message ?? t("내 대형을 불러오지 못했어요.")}</p>
           <button type="button" className="fmBtn" data-jelly="chip" onClick={() => void query.refetch()}>
-            다시 시도
+            {t("다시 시도")}
           </button>
         </div>
       ) : list.length ? (
@@ -180,11 +181,11 @@ const PersonalFormations = () => {
       ) : first ? (
         <div className="fmFirst">
           <StagePreview preview={SAMPLE} className="fmFirst__stage" />
-          <p className="fmFirst__title">아직 만든 대형이 없어요</p>
+          <p className="fmFirst__title">{t("아직 만든 대형이 없어요")}</p>
           {addButton}
         </div>
       ) : (
-        <p className="fmTab__empty">아직 만든 대형이 없어요</p>
+        <p className="fmTab__empty">{t("아직 만든 대형이 없어요")}</p>
       )}
 
       {menu ? (
@@ -192,7 +193,7 @@ const PersonalFormations = () => {
           jelly
           x={menu.x}
           y={menu.y}
-          label={menu.step === "team" ? "복사할 팀" : `${menu.item.title} 메뉴`}
+          label={menu.step === "team" ? t("복사할 팀") : t("{title} 메뉴", { title: menu.item.title })}
           onClose={closeMenu}
           items={menuItems(menu.item)}
         />

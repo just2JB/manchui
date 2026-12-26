@@ -5,6 +5,7 @@ import { useFormationTeam } from "../../ClubRoom/Team/Formation/list/useFormatio
 import { toVisibleTeamColor } from "../../ClubRoom/Team/teamColorPresets";
 import TeamFormationTab from "../../ClubRoom/Team/Formation/TeamFormationTab";
 import FormationHeader from "../shell/FormationHeader";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /** 대형 서비스: 한 팀의 대형 목록 (동아리방 팀 화면의 '대형' 탭과 같은 부품) */
 const FormationTeam = () => {
@@ -24,7 +25,7 @@ const FormationTeam = () => {
             className="fmHome__back"
             data-jelly="icon"
             onClick={() => nav("/formation")}
-            aria-label="팀 목록으로"
+            aria-label={t("팀 목록으로")}
           >
             <IoArrowBack aria-hidden />
           </button>
@@ -35,9 +36,9 @@ const FormationTeam = () => {
                 {team.name}
               </>
             ) : teamQuery.isLoading ? (
-              "불러오는 중…"
+              t("불러오는 중…")
             ) : (
-              "팀을 찾을 수 없어요"
+              t("팀을 찾을 수 없어요")
             )}
           </h1>
         </div>

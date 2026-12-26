@@ -1,5 +1,9 @@
 import React, { memo } from "react";
-import { formationLabel, formatTime } from "../model/formationModel";
+import { formationLabel, formationShort, formatTime } from "../model/formationModel";
+import { t } from "../model/i18n";
+
+/** 짓지 않은 이름이 두 자리 번호까지 다 들어가는 폭 */
+const LABEL_FROM = 104;
 
 /** 카드 안 작은 무대 그림. floor: stageFloor() 가 준 것 · dot: 점 반지름 */
 const Thumb = memo(({ floor, dot, dancers, positions }) => (
@@ -46,7 +50,7 @@ const TimelineCard = ({
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${label}, ${formatTime(startMs)}부터`}
+      aria-label={t("{label}, {time}부터", { label, time: formatTime(startMs) })}
       aria-current={active ? "true" : undefined}
       className={`fmTl__card${active ? " fmTl__card--active" : ""}${index % 2 === 1 ? " fmTl__card--alt" : ""}${lifted ? " fmTl__card--dragging" : ""}`}
       style={{ left, width, transform: lifted ? "translateY(-6px) scale(1.04)" : undefined }}
@@ -65,7 +69,7 @@ const TimelineCard = ({
       {width >= 56 ? <Thumb floor={floor} dot={dot} dancers={dancers} positions={formation.positions} /> : null}
       <span className="fmTl__label">
         <span className="fmTl__num">{order}</span>
-        {width >= 64 ? <span className="fmTl__name">{label}</span> : null}
+        {width >= 64 ? <span className="fmTl__name">{width >= LABEL_FROM ? label : formationShort(formation, index)}</span> : null}
       </span>
       {badge ? <span className="fmTl__badge">{badge}</span> : null}
       {hold ? <span className="fmTl__badge fmTl__badge--hold">{hold}</span> : null}
@@ -74,7 +78,7 @@ const TimelineCard = ({
         <span
           className="fmTl__handle"
           aria-hidden="true"
-          title="끌어서 머무는 시간 바꾸기"
+          title={t("끌어서 머무는 시간 바꾸기")}
           onPointerDown={(e) => resize.down(e, index)}
           onPointerMove={resize.move}
           onPointerUp={resize.up}

@@ -1,6 +1,7 @@
 import React from "react";
 import { IoChatbubbleOutline, IoPeopleOutline, IoResizeOutline } from "react-icons/io5";
 import { CountQuick, LoopQuick, RateQuick } from "../playback/QuickControls";
+import { t } from "../model/i18n";
 
 /**
  * 무대 아래 버튼 줄. 편집 모드는 인원 · 무대 설정, 재생 모드는 배속 · 구간 반복 · 시작 카운트.
@@ -15,12 +16,12 @@ const StageActions = ({ dancerCount, canEdit, editMode, now, settings, windows, 
           type="button"
           className="fmActions__btn"
           onClick={() => windows.open("panel", { name: "dancers" })}
-          title="인원 추가 · 이름 · 색"
+          title={t("인원 추가 · 이름 · 색")}
         >
-          <IoPeopleOutline aria-hidden /> 인원 {dancerCount}
+          <IoPeopleOutline aria-hidden /> {t("인원 {n}", { n: dancerCount })}
         </button>
         <button type="button" className="fmActions__btn" onClick={() => windows.open("panel", { name: "stage" })}>
-          <IoResizeOutline aria-hidden /> 무대 설정
+          <IoResizeOutline aria-hidden /> {t("무대 설정")}
         </button>
       </>
     ) : (
@@ -35,9 +36,9 @@ const StageActions = ({ dancerCount, canEdit, editMode, now, settings, windows, 
         type="button"
         className="fmActions__btn fmCmtBtn fmActions__memo"
         onClick={(e) => windows.openAt("note", e, { id: now.formation.id })}
-        aria-label={now.note ? "메모 있음" : "메모"}
+        aria-label={now.note ? t("메모 있음") : t("메모")}
       >
-        <IoChatbubbleOutline aria-hidden /> 메모
+        <IoChatbubbleOutline aria-hidden /> {t("메모")}
         {now.note ? <span className="fmCmtBtn__dot" aria-hidden="true" /> : null}
       </button>
     ) : null}

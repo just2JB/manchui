@@ -11,6 +11,7 @@ import {
   setFormationTiming,
 } from "../../model/formationModel";
 import { useDraft } from "./useDraft";
+import { t } from "../../model/i18n";
 
 /**
  * 대형 추가 · 지우기 · 순서 · 이름 · 머무는 시간. 바꾼 대형으로 재생 위치도 옮긴다.
@@ -43,7 +44,7 @@ export function useFormationEdits({ history, editMode, goTo, onDragging }) {
   const remove = useEvent(async (index) => {
     if (!editMode || formations.length <= 1) return;
     const { id } = formations[index];
-    if (!(await modal(`${formationLabel(formations[index], index)}을(를) 지울까요?`, "confirm"))) return;
+    if (!(await modal(t("{label}을(를) 지울까요?", { label: formationLabel(formations[index], index) }), "confirm"))) return;
     // 묻는 사이 문서가 바뀌었을 수 있다
     const now = latest();
     const at = now.formations.findIndex((f) => f.id === id);

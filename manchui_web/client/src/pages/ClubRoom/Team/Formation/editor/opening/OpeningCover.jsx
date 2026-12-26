@@ -6,6 +6,7 @@ import { summarize } from "../../model/choreoSummary";
 import { pickDoc } from "../../model/formationModel";
 import { useEditorScreen } from "../hooks/useEditorScreen";
 import Gathering, { GATHER_MS } from "./Gathering";
+import { t } from "../../model/i18n";
 
 const FADE_MS = 180;
 
@@ -51,7 +52,7 @@ const OpeningCover = ({ listed, choreography = null, edit, drawn, onBack }) => {
       aria-busy="true"
     >
       <header className="fmBar">
-        <button type="button" className="fmIconBtn" onClick={onBack} aria-label="대형 목록으로">
+        <button type="button" className="fmIconBtn" onClick={onBack} aria-label={t("대형 목록으로")}>
           <IoArrowBack aria-hidden />
         </button>
         <h1 className="fmBar__title fmBar__title--static">{choreography?.title ?? summary?.title}</h1>
@@ -70,7 +71,7 @@ const OpeningCover = ({ listed, choreography = null, edit, drawn, onBack }) => {
               <div className="fmPlayer__transport fmOpening__hold">
                 <span className="fmPlayer__play" />
               </div>
-              {summary && !summary.hasAudio ? <p className="fmPlayer__audioNote fmOpening__hold">음원 없음</p> : null}
+              {summary && !summary.hasAudio ? <p className="fmPlayer__audioNote fmOpening__hold">{t("음원 없음")}</p> : null}
               <section className="fmPlayer__settings" />
             </>
           )}
@@ -89,12 +90,12 @@ const OpeningCover = ({ listed, choreography = null, edit, drawn, onBack }) => {
                 <div className="fmDeck fmOpening__hold">
                   <div className="fmActions">
                     <span className="fmActions__btn">
-                      <IoPeopleOutline aria-hidden /> 인원
+                      <IoPeopleOutline aria-hidden /> {t("인원")}
                     </span>
                     {narrow ? (
                       <>
                         <span className="fmActions__btn fmActions__memo">
-                          <IoPeopleOutline aria-hidden /> 메모
+                          <IoPeopleOutline aria-hidden /> {t("메모")}
                         </span>
                         <span className="fmActions__break" />
                         <div className="fmActions__zoom">
@@ -120,7 +121,7 @@ const OpeningCover = ({ listed, choreography = null, edit, drawn, onBack }) => {
       ) : null}
       {slow ? (
         <p className="fmOpening__waking" role="status">
-          {WAKING}
+          {t(WAKING)}
         </p>
       ) : null}
     </div>
@@ -142,7 +143,7 @@ const AudioHold = () => (
     </div>
     <div className="fmAudio__pick">
       <span className="fmAudio__track">
-        <IoMusicalNotes aria-hidden /> 음원
+        <IoMusicalNotes aria-hidden /> {t("음원")}
       </span>
     </div>
   </div>

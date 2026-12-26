@@ -9,6 +9,7 @@ import {
   IoTrashOutline,
 } from "react-icons/io5";
 import { RATE_MAX, RATE_MIN, formatRate, formatTime } from "../model/formationModel";
+import { t } from "../model/i18n";
 
 /** 재생 줄 배속 버튼 한 번에 바뀌는 양 */
 const RATE_QUICK_STEP = 0.05;
@@ -35,20 +36,20 @@ export const LoopQuick = ({ loop, onLoopPoint, onLoopToggle, onLoopClear, pill =
         className={quickClass(pill, on, true)}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={`구간 반복 (${on ? "켜짐" : "꺼짐"})`}
-        title="구간 반복"
+        aria-label={on ? t("구간 반복 (켜짐)") : t("구간 반복 (꺼짐)")}
+        title={t("구간 반복")}
       >
         <IoRepeat aria-hidden />
-        {pill ? "구간 반복" : null}
+        {pill ? t("구간 반복") : null}
       </button>
       {open ? (
-        <span className="fmLoopPop" role="group" aria-label="구간 반복">
+        <span className="fmLoopPop" role="group" aria-label={t("구간 반복")}>
           <button type="button" className="fmLoopPop__btn" onClick={() => onLoopPoint("start")}>
-            <small>시작</small>
+            <small>{t("시작")}</small>
             {loop.start != null ? formatTime(loop.start) : "—"}
           </button>
           <button type="button" className="fmLoopPop__btn" onClick={() => onLoopPoint("end")}>
-            <small>끝</small>
+            <small>{t("끝")}</small>
             {loop.end != null ? formatTime(loop.end) : "—"}
           </button>
           <button
@@ -58,15 +59,15 @@ export const LoopQuick = ({ loop, onLoopPoint, onLoopToggle, onLoopClear, pill =
             disabled={!ready}
             aria-pressed={on}
           >
-            {on ? "켜짐" : "꺼짐"}
+            {on ? t("켜짐") : t("꺼짐")}
           </button>
           <button
             type="button"
             className="fmLoopPop__icon"
             onClick={onLoopClear}
             disabled={loop.start == null && loop.end == null}
-            aria-label="구간 지우기"
-            title="구간 지우기"
+            aria-label={t("구간 지우기")}
+            title={t("구간 지우기")}
           >
             <IoTrashOutline aria-hidden />
           </button>
@@ -86,25 +87,25 @@ export const RateQuick = ({ rate, onRate, pill = false }) => {
         className={quickClass(pill, rate !== 1)}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={`배속 ${formatRate(rate)}`}
-        title="배속"
+        aria-label={t("배속 {rate}", { rate: formatRate(rate) })}
+        title={t("배속")}
       >
         {pill ? (
           <>
-            <IoSpeedometerOutline aria-hidden /> 배속 {formatRate(rate)}
+            <IoSpeedometerOutline aria-hidden /> {t("배속 {rate}", { rate: formatRate(rate) })}
           </>
         ) : (
           <span className="fmPlayer__quickText">{formatRate(rate)}</span>
         )}
       </button>
       {open ? (
-        <span className="fmLoopPop" role="group" aria-label="배속">
+        <span className="fmLoopPop" role="group" aria-label={t("배속")}>
           <button
             type="button"
             className="fmLoopPop__icon"
             onClick={() => onRate(Math.max(RATE_MIN, rate - RATE_QUICK_STEP))}
             disabled={rate <= RATE_MIN}
-            aria-label="느리게"
+            aria-label={t("느리게")}
           >
             <IoChevronBack aria-hidden />
           </button>
@@ -112,8 +113,8 @@ export const RateQuick = ({ rate, onRate, pill = false }) => {
             type="button"
             className="fmLoopPop__btn"
             onClick={() => onRate(1)}
-            title="1배속으로"
-            aria-label={`지금 ${formatRate(rate)}, 눌러서 1배속`}
+            title={t("1배속으로")}
+            aria-label={t("지금 {rate}, 눌러서 1배속", { rate: formatRate(rate) })}
           >
             {formatRate(rate)}
           </button>
@@ -122,7 +123,7 @@ export const RateQuick = ({ rate, onRate, pill = false }) => {
             className="fmLoopPop__icon"
             onClick={() => onRate(Math.min(RATE_MAX, rate + RATE_QUICK_STEP))}
             disabled={rate >= RATE_MAX}
-            aria-label="빠르게"
+            aria-label={t("빠르게")}
           >
             <IoChevronForward aria-hidden />
           </button>
@@ -138,10 +139,10 @@ export const CountQuick = ({ countIn: { text, on }, onOpen, pill = false }) => (
     type="button"
     className={quickClass(pill, on)}
     onClick={onOpen}
-    aria-label={`시작 카운트 설정 (${text})`}
-    title="시작 카운트"
+    aria-label={t("시작 카운트 설정 ({text})", { text })}
+    title={t("시작 카운트")}
   >
     <IoStopwatchOutline aria-hidden />
-    {pill ? (on ? `카운트 ${text}` : "시작 카운트") : on ? <span className="fmPlayer__quickText">{text}</span> : null}
+    {pill ? (on ? t("카운트 {text}", { text }) : t("시작 카운트")) : on ? <span className="fmPlayer__quickText">{text}</span> : null}
   </button>
 );

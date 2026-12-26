@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { inLang } = require("./english");
 
 /**
  * 구글 · 카카오 · Apple 로그인에서 앱(대형 웹도 같다)으로 돌아가는 길.
@@ -48,16 +49,17 @@ a:focus-visible{outline:2px solid #f2f2f3;outline-offset:3px}
  * 로그인 화면이 그대로 남는다: 카카오톡에 다녀오거나 비밀번호를 적을 때.
  * 스크립트 없이 만든다 (CSP 는 이 화면에 적은 스크립트를 막는다). 바로 돌아갈 때 깜빡이지 않게 글과 단추는 조금 뒤에 보인다
  */
-function appReturnPage(url, message) {
+function appReturnPage(url, message, lang) {
   const to = escapeHtml(url);
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0;url=${to}"><title>로그인</title><style>${PAGE_STYLE}</style></head><body><p>${escapeHtml(message)}</p><a href="${to}">앱으로 돌아가기</a></body></html>`;
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0;url=${to}"><title>${inLang(lang, "로그인")}</title><style>${PAGE_STYLE}</style></head><body><p>${escapeHtml(message)}</p><a href="${to}">${inLang(lang, "앱으로 돌아가기")}</a></body></html>`;
 }
 
-/** 로그인 결과를 들고 시작한 곳으로 */
-function sendBack(res, returnUrl, params) {
-  const url = withParams(returnUrl, params);
+/** 로그인 결과를 들고 시작한 곳으로. params: 표(ticket) 또는 보여 줄 글(error, 한국어) · lang: 그 글을 옮길 말 */
+function sendBack(res, returnUrl, params, lang = "ko") {
+  const error = params.error && inLang(lang, params.error);
+  const url = withParams(returnUrl, error ? { error } : params);
   if (/^https?:/.test(returnUrl)) return res.redirect(url);
-  res.set("Cache-Control", "no-store").type("html").send(appReturnPage(url, params.error || "로그인했어요"));
+  res.set("Cache-Control", "no-store").type("html").send(appReturnPage(url, error || inLang(lang, "로그인했어요"), lang));
 }
 
 module.exports = { allowedReturn, isChallenge, matchesChallenge, withParams, sendBack };

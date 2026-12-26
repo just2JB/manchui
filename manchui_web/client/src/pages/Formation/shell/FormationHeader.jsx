@@ -6,9 +6,11 @@ import { ClubThemeContext } from "../../../hooks/useClubTheme";
 import UserAvatar from "../../../components/UserAvatar/UserAvatar";
 import AccountMenu from "./AccountMenu";
 import FormationMark from "./FormationMark";
+import LangMenu from "./LangMenu";
 import { SERVICE_NAME } from "./formationBrand";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
-/** 대형 서비스 위쪽 줄: 이름 · 테마 · 내 계정 메뉴 */
+/** 대형 서비스 위쪽 줄: 이름 · 언어 · 테마 · 내 계정 메뉴 */
 const FormationHeader = () => {
   const { user, sessionReady } = useAuth();
   const theme = useContext(ClubThemeContext);
@@ -22,13 +24,14 @@ const FormationHeader = () => {
         <span>{SERVICE_NAME}</span>
       </Link>
       <div className="fmAppBar__right">
+        <LangMenu />
         {theme ? (
           <button
             type="button"
             className="fmAppBar__icon"
             data-jelly="icon"
             onClick={theme.toggleTheme}
-            aria-label={theme.theme === "dark" ? "밝은 화면으로" : "어두운 화면으로"}
+            aria-label={theme.theme === "dark" ? t("밝은 화면으로") : t("어두운 화면으로")}
           >
             {theme.theme === "dark" ? <IoSunnyOutline aria-hidden /> : <IoMoonOutline aria-hidden />}
           </button>
@@ -42,7 +45,7 @@ const FormationHeader = () => {
               onClick={() => setOpen((v) => !v)}
               aria-haspopup="menu"
               aria-expanded={open}
-              aria-label="내 계정"
+              aria-label={t("내 계정")}
             >
               <UserAvatar user={user} size={30} />
             </button>
@@ -50,7 +53,7 @@ const FormationHeader = () => {
           </div>
         ) : sessionReady ? (
           <Link to="/formation/login" className="fmAppBar__login" data-jelly="chip">
-            로그인
+            {t("로그인")}
           </Link>
         ) : null}
       </div>

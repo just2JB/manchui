@@ -9,6 +9,7 @@ import { loadEditor } from "./editor/loadEditor";
 import OpeningCover from "./editor/opening/OpeningCover";
 import { forgetRecentPlay } from "./list/recentPlays";
 import "./Formation.css";
+import { t } from "./model/i18n";
 
 const Editor = lazyPart(loadEditor);
 
@@ -61,14 +62,14 @@ const Opening = ({ teamId, choreoId, shareKey }) => {
   if (lost || (error && !opened)) {
     return (
       <div className="fmEditor fmEditor--message" role="alert">
-        <p>{(belongs && error.response?.data?.message) || "대형을 불러오지 못했어요."}</p>
+        <p>{(belongs && error.response?.data?.message) || t("대형을 불러오지 못했어요.")}</p>
         {lost ? null : (
           <button type="button" className="fmBtn" onClick={() => void refetch()}>
-            다시 불러오기
+            {t("다시 불러오기")}
           </button>
         )}
         <button type="button" className="fmBtn" onClick={goBack}>
-          돌아가기
+          {t("돌아가기")}
         </button>
       </div>
     );

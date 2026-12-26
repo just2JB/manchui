@@ -6,6 +6,7 @@ import PresetDancers from "./PresetDancers";
 import PresetPicker from "./PresetPicker";
 import PresetPreview from "./PresetPreview";
 import usePreset from "./usePreset";
+import { t } from "../model/i18n";
 
 /**
  * 프리셋 고르기: 미리보기와 고르기 칸을 넓은 화면과 폰 가로에서는 나란히, 폰 세로에서는 위아래로 놓는다.
@@ -17,7 +18,7 @@ export default function PresetModal({ doc, base, baseLabel, flipped, view3d, onl
   const preset = usePreset({ doc, base, onlyIds });
   const [dancersOpen, setDancersOpen] = useState(false);
   const { joined, only } = preset;
-  const title = only ? "고른 사람 프리셋 배치" : "프리셋으로 대형 추가";
+  const title = only ? t("고른 사람 프리셋 배치") : t("프리셋으로 대형 추가");
 
   useEscape(() => onClose());
   const backdrop = useBackdrop(onClose);
@@ -28,15 +29,15 @@ export default function PresetModal({ doc, base, baseLabel, flipped, view3d, onl
         <header className="fmPs__head">
           <div className="fmPs__title">
             <h2>{title}</h2>
-            <span>{joined.length}명 참여</span>
+            <span>{t("{n}명 참여", { n: joined.length })}</span>
           </div>
-          <button type="button" className="fmIconBtn" onClick={onClose} aria-label="닫기">
+          <button type="button" className="fmIconBtn" onClick={onClose} aria-label={t("닫기")}>
             <IoClose aria-hidden />
           </button>
         </header>
 
         {doc.dancers.length === 0 ? (
-          <p className="fmPreset__empty">아직 댄서가 없어요</p>
+          <p className="fmPreset__empty">{t("아직 댄서가 없어요")}</p>
         ) : (
           <div className="fmPs__body">
             <PresetPreview doc={doc} preset={preset} base={base} baseLabel={baseLabel} flipped={flipped} view3d={view3d} />
@@ -49,9 +50,12 @@ export default function PresetModal({ doc, base, baseLabel, flipped, view3d, onl
                   {only ? null : (
                     <button type="button" className="fmPs__section fmPs__more" onClick={() => setDancersOpen(true)}>
                       <span className="fmPs__moreText">
-                        <strong className="fmPs__label">댄서 설정</strong>
+                        <strong className="fmPs__label">{t("댄서 설정")}</strong>
                         <span className="fmPs__hint">
-                          {joined.length}/{doc.dancers.length}명 참여 · 센터 {preset.center?.name ?? "자동"}
+                          {[
+                            t("{at}/{all}명 참여", { at: joined.length, all: doc.dancers.length }),
+                            t("센터 {name}", { name: preset.center?.name ?? t("자동") }),
+                          ].join(" · ")}
                         </span>
                       </span>
                       <IoChevronForward aria-hidden className="fmPs__moreIcon" />
@@ -65,7 +69,7 @@ export default function PresetModal({ doc, base, baseLabel, flipped, view3d, onl
 
         <footer className="fmPs__foot">
           <button type="button" className="fmPs__btn" onClick={onClose}>
-            취소
+            {t("취소")}
           </button>
           <button
             type="button"
@@ -73,7 +77,7 @@ export default function PresetModal({ doc, base, baseLabel, flipped, view3d, onl
             disabled={!preset.item || joined.length === 0}
             onClick={() => onConfirm(preset.positions)}
           >
-            {only ? "이렇게 배치" : "이 대형 추가"}
+            {only ? t("이렇게 배치") : t("이 대형 추가")}
           </button>
         </footer>
       </div>

@@ -22,6 +22,7 @@ import {
   setSpacing,
   swapSelection,
 } from "../model/formationModel";
+import { k, t } from "../model/i18n";
 
 const TOOLS = {
   // 간격: 옆 사람과의 거리 (m). 열 때 지금 간격에서 시작
@@ -33,10 +34,10 @@ const TOOLS = {
 };
 
 const ALIGN_MODES = [
-  { mode: "row", label: "가로 한 줄" },
-  { mode: "column", label: "세로 한 줄" },
-  { mode: "spreadX", label: "가로 간격 맞춤" },
-  { mode: "spreadY", label: "세로 간격 맞춤" },
+  { mode: "row", label: k("가로 한 줄") },
+  { mode: "column", label: k("세로 한 줄") },
+  { mode: "spreadX", label: k("가로 간격 맞춤") },
+  { mode: "spreadY", label: k("세로 간격 맞춤") },
 ];
 
 /**
@@ -182,22 +183,24 @@ const SelectionBar = ({
     ? active.kind === "spacing"
       ? `${Number(active.value).toFixed(2)}m`
       : rounded === 0
-        ? "제자리"
-        : `${rounded > 0 ? "시계" : "반시계"} ${Math.abs(rounded)}칸`
+        ? t("제자리")
+        : rounded > 0
+          ? t("시계 {n}칸", { n: rounded })
+          : t("반시계 {n}칸", { n: -rounded })
     : "";
 
   return (
-    <div className={`fmSelBar${multi ? "" : " fmSelBar--single"}`} role="toolbar" aria-label={`고른 ${ids.length}명 메뉴`}>
+    <div className={`fmSelBar${multi ? "" : " fmSelBar--single"}`} role="toolbar" aria-label={t("고른 {n}명 메뉴", { n: ids.length })}>
       {notice ? (
         <div className="fmSelBar__notice" role="status">
           {notice}
         </div>
       ) : null}
       {active?.kind === "align" ? (
-        <div className="fmSelBar__slider fmSelBar__align" role="group" aria-label="정렬">
+        <div className="fmSelBar__slider fmSelBar__align" role="group" aria-label={t("정렬")}>
           {ALIGN_MODES.map((m) => (
             <button key={m.mode} type="button" className="fmSelBar__alignBtn" onClick={() => alignBy(m.mode)}>
-              {m.label}
+              {t(m.label)}
             </button>
           ))}
         </div>
@@ -205,7 +208,7 @@ const SelectionBar = ({
         // 간격: 위 줄 슬라이더, 아래 줄 기준 사람 · 바로 정하기 (한 줄에 다 넣으면 슬라이더가 찌그러진다)
         <div className="fmSelBar__slider fmSelBar__spacing">
           <div className="fmSelBar__line">
-            <span className="fmSelBar__sliderName">간격</span>
+            <span className="fmSelBar__sliderName">{t("간격")}</span>
             <input
               type="range"
               className="fmSelBar__range"
@@ -217,17 +220,17 @@ const SelectionBar = ({
               onPointerUp={finishSlide}
               onKeyUp={finishSlide}
               onBlur={finishSlide}
-              aria-label="옆 사람과의 간격"
+              aria-label={t("옆 사람과의 간격")}
             />
             <span className="fmSelBar__value">{label}</span>
           </div>
           <div className="fmSelBar__line fmSelBar__line--opts">
-            <label className="fmSelBar__anchor" title="기준 사람은 제자리">
-              <span>기준</span>
+            <label className="fmSelBar__anchor" title={t("기준 사람은 제자리")}>
+              <span>{t("기준")}</span>
               <select
                 value={active.anchor ?? ""}
                 onChange={(e) => setTool({ ...active, anchor: e.target.value })}
-                aria-label="간격 기준 사람"
+                aria-label={t("간격 기준 사람")}
               >
                 {doc.dancers
                   .filter((d) => ids.includes(d.id))
@@ -239,20 +242,20 @@ const SelectionBar = ({
               </select>
             </label>
             {lineup === "uneven" ? (
-              <button type="button" className="fmSelBar__alignBtn fmSelBar__even" onClick={evenOut} title="기준 사람은 제자리, 나머지를 같은 간격으로">
-                간격 고르게
+              <button type="button" className="fmSelBar__alignBtn fmSelBar__even" onClick={evenOut} title={t("기준 사람은 제자리, 나머지를 같은 간격으로")}>
+                {t("간격 고르게")}
               </button>
             ) : lineup === "even" ? (
-              <div className="fmSelBar__presets" role="group" aria-label="간격 바로 정하기">
+              <div className="fmSelBar__presets" role="group" aria-label={t("간격 바로 정하기")}>
                 {SPACING_PRESETS.map((p) => (
                   <button
-                    key={p.label}
+                    key={p.value}
                     type="button"
                     className={`fmSelBar__alignBtn${Math.abs(active.value - p.value) < 0.01 ? " fmSelBar__alignBtn--on" : ""}`}
                     onClick={() => spacingTo(p.value)}
-                    title={`옆 사람과 ${p.value}m`}
+                    title={t("옆 사람과 {value}m", { value: p.value })}
                   >
-                    {p.label}
+                    {t(p.label)}
                   </button>
                 ))}
               </div>
@@ -265,8 +268,8 @@ const SelectionBar = ({
             type="button"
             className="fmSelBar__step"
             onClick={() => rotateStep(-1)}
-            aria-label="반시계 방향으로 한 칸"
-            title="반시계 한 칸: 모두 앞 사람 자리로"
+            aria-label={t("반시계 방향으로 한 칸")}
+            title={t("반시계 한 칸: 모두 앞 사람 자리로")}
           >
             <IoRefreshOutline aria-hidden className="fmSelBar__ccw" />
           </button>
@@ -281,15 +284,15 @@ const SelectionBar = ({
             onPointerUp={finishSlide}
             onKeyUp={finishSlide}
             onBlur={finishSlide}
-            aria-label="회전 칸 수"
+            aria-label={t("회전 칸 수")}
           />
           <span className="fmSelBar__value">{label}</span>
           <button
             type="button"
             className="fmSelBar__step"
             onClick={() => rotateStep(1)}
-            aria-label="시계 방향으로 한 칸"
-            title="시계 한 칸: 모두 다음 사람 자리로"
+            aria-label={t("시계 방향으로 한 칸")}
+            title={t("시계 한 칸: 모두 다음 사람 자리로")}
           >
             <IoRefreshOutline aria-hidden />
           </button>
@@ -297,33 +300,33 @@ const SelectionBar = ({
       ) : null}
 
       <div className="fmSelBar__row">
-        <span className="fmSelBar__count">{ids.length}명</span>
+        <span className="fmSelBar__count">{t("{n}명", { n: ids.length })}</span>
         {multi ? (
           <>
             {/* 묶음: 떠 있는 막대에서는 그냥 한 줄, 폰 세로 아래 칸에서는 제목 붙은 묶음 */}
-            <div className="fmSelBar__cat" role="group" aria-label="모양">
-            <span className="fmSelBar__catName" aria-hidden>모양</span>
-            <BarButton icon={<IoExpandOutline />} label="간격" on={active?.kind === "spacing"} onClick={() => toggleTool("spacing")} />
+            <div className="fmSelBar__cat" role="group" aria-label={t("모양")}>
+            <span className="fmSelBar__catName" aria-hidden>{t("모양")}</span>
+            <BarButton icon={<IoExpandOutline />} label={t("간격")} on={active?.kind === "spacing"} onClick={() => toggleTool("spacing")} />
             {ids.length === 2 ? (
               // 두 명은 회전 = 자리 바꾸기
               <BarButton
                 icon={<IoRefreshOutline />}
-                label="자리 바꾸기"
+                label={t("자리 바꾸기")}
                 onClick={() => {
                   onAnimate?.();
                   onCommit(swapSelection(doc, index, ids));
                 }}
               />
             ) : (
-              <BarButton icon={<IoRefreshOutline />} label="회전" on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
+              <BarButton icon={<IoRefreshOutline />} label={t("회전")} on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
             )}
-            <BarButton icon={<IoReorderThreeOutline />} label="정렬" on={active?.kind === "align"} onClick={() => toggleTool("align")} />
+            <BarButton icon={<IoReorderThreeOutline />} label={t("정렬")} on={active?.kind === "align"} onClick={() => toggleTool("align")} />
             {onTemplate && ids.length >= 3 ? (
-              <BarButton icon={<IoGridOutline />} label="프리셋" onClick={onTemplate} />
+              <BarButton icon={<IoGridOutline />} label={t("프리셋")} onClick={onTemplate} />
             ) : null}
             <BarButton
               icon={<IoSwapHorizontalOutline />}
-              label="좌우 뒤집기"
+              label={t("좌우 뒤집기")}
               onClick={() => {
                 onAnimate?.();
                 onCommit(flipSelection(doc, index, ids, true));
@@ -331,7 +334,7 @@ const SelectionBar = ({
             />
             <BarButton
               icon={<IoSwapVerticalOutline />}
-              label="앞뒤 뒤집기"
+              label={t("앞뒤 뒤집기")}
               onClick={() => {
                 onAnimate?.();
                 onCommit(flipSelection(doc, index, ids, false));
@@ -341,33 +344,33 @@ const SelectionBar = ({
             <span className="fmSelBar__sep" aria-hidden />
           </>
         ) : null}
-        <div className="fmSelBar__group" role="group" aria-label="위치">
+        <div className="fmSelBar__group" role="group" aria-label={t("위치")}>
           <span className="fmSelBar__groupName" aria-hidden>
-            위치
+            {t("위치")}
           </span>
           <BarButton
             icon={<IoCopyOutline />}
-            label="위치 복사"
+            label={t("위치 복사#단추")}
             onClick={() => {
               onCopy();
-              setNotice(`${ids.length}명 위치 복사 · 다른 대형에서 붙여넣기`);
+              setNotice(t("{n}명 위치 복사 · 다른 대형에서 붙여넣기", { n: ids.length }));
             }}
           />
           <BarButton
             icon={<IoClipboardOutline />}
-            label="위치 붙여넣기"
+            label={t("위치 붙여넣기#단추")}
             disabled={!canPaste}
             onClick={() => {
               onPaste();
-              setNotice("복사한 위치로 옮겼어요");
+              setNotice(t("복사한 위치로 옮겼어요"));
             }}
           />
         </div>
-        <div className="fmSelBar__cat" role="group" aria-label="댄서">
-          <span className="fmSelBar__catName" aria-hidden>댄서</span>
+        <div className="fmSelBar__cat" role="group" aria-label={t("댄서")}>
+          <span className="fmSelBar__catName" aria-hidden>{t("댄서")}</span>
           <BarButton
             icon={<IoPersonOutline />}
-            label="댄서 설정"
+            label={t("댄서 설정#단추")}
             onClick={(e) => onOpenDancer(e.currentTarget.getBoundingClientRect())}
           />
         </div>

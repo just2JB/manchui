@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import useEvent from "../../../../../../hooks/useEvent";
 import { setPose, sharedPose } from "../../model/formationModel";
 import { useDraft } from "./useDraft";
+import { t } from "../../model/i18n";
 
 const keyOf = (ids) => [...ids].sort().join(",");
 
@@ -29,7 +30,7 @@ export function usePose({ history, index, selection, view3d, ready }) {
     on,
     /** 무대 위 방향 원 (stage/FacingRing.jsx) */
     ring: on ? ring : null,
-    title: ids.length === 1 ? doc.dancers.find((d) => d.id === ids[0])?.name : `${ids.length}명`,
+    title: ids.length === 1 ? doc.dancers.find((d) => d.id === ids[0])?.name : t("{n}명", { n: ids.length }),
     level,
     changeLevel: (next) => commit(setPose(doc, index, ids, { level: next })),
     open: (list) => {

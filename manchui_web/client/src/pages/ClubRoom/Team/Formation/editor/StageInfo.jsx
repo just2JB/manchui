@@ -1,6 +1,7 @@
 import React from "react";
 import LiveBeat from "../beat/LiveBeat";
 import FocusOverlay from "./FocusOverlay";
+import { t } from "../model/i18n";
 
 /* 무대 위에 겹쳐 보이는 것들 */
 
@@ -14,7 +15,7 @@ export const NowName = ({ now }) => (
     <strong key={now.label} className="fmPlayer__nameText">
       {now.label}
     </strong>
-    {now.moving ? <span className="fmMovingTag">이동 중</span> : null}
+    {now.moving ? <span className="fmMovingTag">{t("이동 중")}</span> : null}
   </span>
 );
 

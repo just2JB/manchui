@@ -11,12 +11,13 @@ import {
   stageOutline,
   stageShape,
 } from "./formationModel.js";
+import { t } from "./i18n.js";
 
 const FILE_TYPE = "manchui-formation";
 const FILE_VERSION = 1;
 
 /** 파일 이름에 못 쓰는 글자 빼기 */
-export function safeFileName(title, fallback = "대형") {
+export function safeFileName(title, fallback = t("대형")) {
   const name = String(title ?? "")
     .replace(/[\\/:*?"<>|]/g, "")
     .replace(/\s+/g, " ")
@@ -37,7 +38,7 @@ export function buildShareFile(doc) {
     tempoChanges: doc.tempoChanges ?? [],
     dancers: doc.dancers.map((d, i) => ({
       id: d.id,
-      name: `댄서 ${i + 1}`,
+      name: t("댄서 {n}", { n: i + 1 }),
       color: d.color,
     })),
     formations: doc.formations,
@@ -50,7 +51,7 @@ export function parseShareFile(text) {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error("대형 파일이 아니에요.");
+    throw new Error(t("대형 파일이 아니에요."));
   }
   if (
     !data ||
@@ -58,19 +59,19 @@ export function parseShareFile(text) {
     !Array.isArray(data.formations) ||
     !Array.isArray(data.dancers)
   ) {
-    throw new Error("대형 파일이 아니에요.");
+    throw new Error(t("대형 파일이 아니에요."));
   }
   if (Number(data.version) > FILE_VERSION)
     throw new Error(
-      "더 새 버전에서 만든 파일이에요. 새로고침 후 다시 해 주세요.",
+      t("더 새 버전에서 만든 파일이에요. 새로고침 후 다시 해 주세요."),
     );
   const doc = pickDoc({ ...data, audioAssetId: null });
   return {
     ...doc,
-    title: String(data.title || "가져온 대형"),
+    title: String(data.title || t("가져온 대형")),
     dancers: doc.dancers.map((d, i) => ({
       id: String(d.id),
-      name: String(d.name || `댄서 ${i + 1}`),
+      name: String(d.name || t("댄서 {n}", { n: i + 1 })),
       color: d.color,
       memberId: null,
     })),
@@ -288,12 +289,18 @@ export function drawFormationSheet(
 
   ctx.fillStyle = c.text;
   ctx.font = `800 22px ${FONT}`;
-  ctx.fillText(fitText(ctx, doc.title || "대형", width - MARGIN * 2), MARGIN, MARGIN + 14);
+  ctx.fillText(fitText(ctx, doc.title || t("대형"), width - MARGIN * 2), MARGIN, MARGIN + 14);
   ctx.fillStyle = c.sub;
   ctx.font = `13px ${FONT}`;
-  const pageText = pages > 1 ? ` · ${page}/${pages}장` : "";
   ctx.fillText(
-    `대형 ${total}개 · 인원 ${doc.dancers.length}명 · 무대 ${doc.stage.width}×${doc.stage.depth}칸${pageText}`,
+    [
+      t("대형 {n}개", { n: total }),
+      t("인원 {n}명", { n: doc.dancers.length }),
+      t("무대 {width}×{depth}칸", { width: doc.stage.width, depth: doc.stage.depth }),
+      pages > 1 && t("{at}/{all}장", { at: page, all: pages }),
+    ]
+      .filter(Boolean)
+      .join(" · "),
     MARGIN,
     MARGIN + 38,
   );
@@ -390,7 +397,7 @@ export function drawFormationSheet(
     ctx.fillStyle = c.sub;
     ctx.font = `12px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText("관객", x0 + CELL_W / 2, flipped ? y0 + HEAD + AUD / 2 : y0 + HEAD + stageH + STAGE_PAD * 2 + AUD / 2);
+    ctx.fillText(t("관객"), x0 + CELL_W / 2, flipped ? y0 + HEAD + AUD / 2 : y0 + HEAD + stageH + STAGE_PAD * 2 + AUD / 2);
     ctx.textAlign = "left";
 
     // 메모
@@ -453,7 +460,7 @@ export function canvasToBlob(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) =>
-        blob ? resolve(blob) : reject(new Error("이미지를 만들지 못했어요.")),
+        blob ? resolve(blob) : reject(new Error(t("이미지를 만들지 못했어요."))),
       "image/png",
     );
   });

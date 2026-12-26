@@ -7,6 +7,7 @@ import {
   keepTokenInMemory,
 } from "./tokenStorage";
 import { hasPendingLogout, setPendingLogout } from "./keepLogin";
+import { dropOtherWords, langHeaders } from "../i18n/formationLang";
 
 /** API 주소. 비우면 이 사이트 그대로 (vercel.json 이 /api 를 서버로 넘긴다) */
 const configuredServerUrl = import.meta.env.VITE_SERVER_URL ?? "";
@@ -166,6 +167,7 @@ const usesFormationSession = (url) =>
   Boolean(formationSession?.isActive()) && /^\/api\/(choreography|assets|formation-auth)\//.test(url);
 
 apiClient.interceptors.request.use(async (config) => {
+  Object.assign(config.headers, langHeaders());
   if (formationShareKey && /^\/api\/(choreography|assets)\//.test(config.url ?? "")) {
     config.params = { key: formationShareKey, ...config.params };
   }
@@ -198,6 +200,7 @@ apiClient.interceptors.request.use(async (config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
+    dropOtherWords(error);
     const original = error.config;
     const status = error.response?.status;
     const url = original?.url ?? "";

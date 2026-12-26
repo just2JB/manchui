@@ -21,14 +21,17 @@ import { TITLE_MAX, createInitialDoc } from "./model/formationModel";
 import { parseShareFile } from "./model/formationShare";
 import { copyTitle, useChoreoActions } from "./list/useChoreoActions";
 import { usePrefetchEditor } from "./list/usePrefetch";
+import { t } from "./model/i18n";
 import "./Formation.css";
 
 /** 꾹 누르기로 메뉴를 여는 시간 · 손가락이 이만큼 움직이면 취소 (px) */
 const LONG_PRESS_MS = 480;
 const LONG_PRESS_SLOP = 8;
 
-/** 팀 메인 '대형' 탭: 안무 목록 + 새로 만들기 (대형 = 안무 하나) */
-/** backTo: 편집기에서 뒤로 가면 돌아올 곳 (동아리방 팀 화면 / 대형 서비스 팀 화면) */
+/**
+ * 한 팀의 대형 목록 + 새로 만들기 (대형 = 안무 하나). 동아리방 팀 화면과 대형 서비스 팀 화면이 같이 쓴다.
+ * backTo: 편집기에서 뒤로 가면 돌아올 곳
+ */
 const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=formation` }) => {
   const nav = useNavigate();
   // 대형 편집기는 대형 서비스(/formation) 안에서 연다
@@ -56,7 +59,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
   // 누르면 바로 만들고 편집기로. 이름은 편집기 맨 위에서 바로 고칠 수 있게 골라 둔다
   const handleCreate = () => {
     const people = members.map((m) => ({ name: getMemberDisplayName(m), memberId: String(m._id) }));
-    const make = () => createChoreography(teamId, createInitialDoc(uniqueTitle("새 대형", list), people));
+    const make = () => createChoreography(teamId, createInitialDoc(uniqueTitle(t("새 대형"), list), people));
     return create("create", make, (made) => openEditor(made._id, "?mode=edit", { isNew: true }));
   };
 
@@ -95,8 +98,8 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
 
   const handleCopyToPersonal = (item) =>
     copy(item, {}, {
-      doneText: `'${item.title}'을(를) 내 대형으로 복사했어요.`,
-      failText: "내 대형으로 복사하지 못했어요.",
+      doneText: t("'{title}'을(를) 내 대형으로 복사했어요.", { title: item.title }),
+      failText: t("내 대형으로 복사하지 못했어요."),
     });
 
   /* 카드 우클릭 · 꾹 누르기 → 메뉴 */
@@ -148,6 +151,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
     setAddMenu({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
   const adding = creating || importing;
+  const addText = creating ? t("만드는 중") : importing ? t("가져오는 중") : t("새 대형");
   const createTile = canEdit ? (
     <li className="fmCard">
       <button
@@ -157,12 +161,12 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
         onClick={openAddMenu}
         disabled={busy != null}
         aria-haspopup="menu"
-        aria-label="새 대형 추가"
+        aria-label={t("새 대형 추가")}
       >
         <span className="fmCard__addIcon" aria-hidden="true">
           {adding ? "…" : <IoAdd />}
         </span>
-        <span className="fmCard__addText">{creating ? "만드는 중" : importing ? "가져오는 중" : "새 대형"}</span>
+        <span className="fmCard__addText">{addText}</span>
       </button>
     </li>
   ) : null;
@@ -174,14 +178,14 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
         <CardSkeletons count={2} />
       ) : query.isError ? (
         <div className="fmTab__empty">
-          <p>{query.error?.response?.data?.message ?? "대형 목록을 불러오지 못했어요."}</p>
+          <p>{query.error?.response?.data?.message ?? t("대형 목록을 불러오지 못했어요.")}</p>
           <button type="button" className="fmBtn" data-jelly="chip" onClick={() => void query.refetch()}>
-            다시 시도
+            {t("다시 시도")}
           </button>
         </div>
       ) : list.length === 0 ? (
         <div className="fmTab__empty">
-          <p className="fmTab__emptyTitle">아직 만든 대형이 없어요</p>
+          <p className="fmTab__emptyTitle">{t("아직 만든 대형이 없어요")}</p>
           {canEdit ? (
             <button
               type="button"
@@ -192,10 +196,10 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
               aria-haspopup="menu"
             >
               <IoAdd aria-hidden />
-              {creating ? "만드는 중" : importing ? "가져오는 중" : "새 대형"}
+              {addText}
             </button>
           ) : (
-            <p className="fmTab__emptyDesc">곡장 · 부곡장만 만들 수 있어요</p>
+            <p className="fmTab__emptyDesc">{t("곡장 · 부곡장만 만들 수 있어요")}</p>
           )}
         </div>
       ) : (
@@ -223,14 +227,14 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
           jelly
           x={addMenu.x}
           y={addMenu.y}
-          label="새 대형"
+          label={t("새 대형")}
           onClose={closeAddMenu}
           items={[
-            { key: "new", icon: <IoAdd aria-hidden />, label: "빈 대형으로 시작", onClick: () => void handleCreate() },
+            { key: "new", icon: <IoAdd aria-hidden />, label: t("빈 대형으로 시작"), onClick: () => void handleCreate() },
             {
               key: "import",
               icon: <IoDocumentAttachOutline aria-hidden />,
-              label: "파일에서 가져오기",
+              label: t("파일에서 가져오기"),
               onClick: () => fileRef.current?.click(),
             },
           ]}
@@ -242,19 +246,19 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
           jelly
           x={cardMenu.x}
           y={cardMenu.y}
-          label={`${cardMenu.item.title} 메뉴`}
+          label={t("{title} 메뉴", { title: cardMenu.item.title })}
           onClose={closeCardMenu}
           items={[
             {
               key: "play",
               icon: <IoPlay aria-hidden />,
-              label: "재생",
+              label: t("재생"),
               onClick: () => openEditor(cardMenu.item._id),
             },
             {
               key: "personal",
               icon: <IoPersonOutline aria-hidden />,
-              label: "내 대형으로 복사",
+              label: t("내 대형으로 복사"),
               disabled: busy != null,
               onClick: () => void handleCopyToPersonal(cardMenu.item),
             },
@@ -263,20 +267,20 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
                   {
                     key: "edit",
                     icon: <IoCreateOutline aria-hidden />,
-                    label: "편집",
+                    label: t("편집"),
                     onClick: () => openEditor(cardMenu.item._id, "?mode=edit"),
                   },
                   {
                     key: "copy",
                     icon: <IoCopyOutline aria-hidden />,
-                    label: "복사",
+                    label: t("복사"),
                     disabled: busy != null,
                     onClick: () => void copy(cardMenu.item, { teamId, title: copyTitle(cardMenu.item, list) }),
                   },
                   {
                     key: "delete",
                     icon: <IoTrashOutline aria-hidden />,
-                    label: "삭제",
+                    label: t("삭제"),
                     danger: true,
                     disabled: busy != null,
                     onClick: () => void remove(cardMenu.item),
@@ -288,7 +292,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
       ) : null}
 
       {!query.isPending && !canEdit && query.isSuccess ? (
-        <p className="fmTab__hint">보기 전용 · 편집 권한은 곡장 · 부곡장이 정해요</p>
+        <p className="fmTab__hint">{t("보기 전용 · 편집 권한은 곡장 · 부곡장이 정해요")}</p>
       ) : null}
     </div>
   );

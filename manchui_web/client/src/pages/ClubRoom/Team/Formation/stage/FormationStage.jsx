@@ -13,6 +13,7 @@ import { useBareStage } from "./useBareStage";
 import { useStageFrame } from "./useStageFrame";
 import { useStageGestures } from "./useStageGestures";
 import { useStageView } from "./useStageView";
+import { t } from "../model/i18n";
 
 const NO_MARKS = [];
 
@@ -91,7 +92,7 @@ const FormationStage = (props) => {
         viewBox={viewer.viewBox}
         preserveAspectRatio="xMidYMid meet"
         role="application"
-        aria-label={`무대 ${stage.width} × ${stage.depth}칸`}
+        aria-label={t("무대 {width}×{depth}칸", { width: stage.width, depth: stage.depth })}
         {...surface}
       >
         {/* 화면 이동 후에도 빈 곳 어디든 누를 수 있게 넉넉히 깐다 */}

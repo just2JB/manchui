@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import usePopover from "../ui/usePopover";
 import { IoVolumeHighOutline, IoVolumeLowOutline, IoVolumeMuteOutline } from "react-icons/io5";
+import { t } from "../model/i18n";
 
 /**
  * 볼륨 아이콘 버튼. 누르면 위로 슬라이더가 뜬다.
@@ -21,13 +22,13 @@ const VolumeControl = ({ volume, onVolume, className = "" }) => {
         onClick={() => setOpen((v) => !v)}
         onDoubleClick={() => onVolume(volume > 0 ? 0 : lastRef.current)}
         aria-expanded={open}
-        aria-label={`볼륨 ${Math.round(volume * 100)}`}
-        title="볼륨 (두 번 누르면 음소거)"
+        aria-label={t("볼륨 {n}", { n: Math.round(volume * 100) })}
+        title={t("볼륨 (두 번 누르면 음소거)")}
       >
         <Icon aria-hidden />
       </button>
       {open ? (
-        <div className="fmVol__pop" role="dialog" aria-label="볼륨">
+        <div className="fmVol__pop" role="dialog" aria-label={t("볼륨")}>
           <input
             type="range"
             className="fmRate__slider fmVol__slider"
@@ -36,7 +37,7 @@ const VolumeControl = ({ volume, onVolume, className = "" }) => {
             step="0.05"
             value={volume}
             onChange={(e) => onVolume(Number(e.target.value))}
-            aria-label="음악 볼륨"
+            aria-label={t("음악 볼륨")}
           />
           <span className="fmVol__value">{Math.round(volume * 100)}</span>
         </div>

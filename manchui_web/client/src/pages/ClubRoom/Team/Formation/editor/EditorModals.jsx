@@ -18,14 +18,15 @@ import { MarkIcon } from "../stage/MarkGlyph";
 import PopMenu from "../ui/PopMenu";
 import EditorSheet from "./EditorSheet";
 import SaveAction from "./SaveAction";
+import { k, t } from "../model/i18n";
 
-const PANEL_TITLE = { dancers: "인원", stage: "무대 설정", backups: "백업 · 되돌리기" };
+const PANEL_TITLE = { dancers: k("인원"), stage: k("무대 설정"), backups: k("백업 · 되돌리기") };
 
 /** 저장이 막혔을 때 백업 시트 맨 위 안내 */
 const SaveAlert = ({ save }) => (
   <div className="fmSaveAlert" role="alert">
     <span>
-      {save.status === "conflict" ? "다른 사람이 먼저 수정했어요." : (save.detail ?? "저장하지 못했어요.")}
+      {save.status === "conflict" ? t("다른 사람이 먼저 수정했어요.") : (save.detail ?? t("저장하지 못했어요."))}
     </span>
     <SaveAction save={save} />
   </div>
@@ -99,7 +100,7 @@ const EditorModals = ({
 
       {stageMenu ? (
         <PopMenu
-          label="무대 메뉴"
+          label={t("무대 메뉴")}
           x={stageMenu.x}
           y={stageMenu.y}
           onClose={() => close("stageMenu")}
@@ -107,25 +108,25 @@ const EditorModals = ({
             {
               key: "mark",
               icon: <MarkIcon shape={marks.tool.shape} color={marks.tool.color} />,
-              label: markObject(marks.tool) ? `여기에 ${markObject(marks.tool).label} 놓기` : "여기에 마킹",
+              label: markObject(marks.tool) ? t("여기에 {label} 놓기", { label: t(markObject(marks.tool).label) }) : t("여기에 마킹"),
               disabled: marks.full,
               onClick: () => marks.place(stageMenu.point),
             },
-            { key: "marks", icon: <IoBrushOutline aria-hidden />, label: "마킹 · 사물 편집", onClick: onStartMarking },
+            { key: "marks", icon: <IoBrushOutline aria-hidden />, label: t("마킹 · 사물 편집"), onClick: onStartMarking },
             ...(moves.canPaste
-              ? [{ key: "paste", icon: <IoClipboardOutline aria-hidden />, label: "위치 붙여넣기", onClick: moves.paste }]
+              ? [{ key: "paste", icon: <IoClipboardOutline aria-hidden />, label: t("위치 붙여넣기"), onClick: moves.paste }]
               : []),
             {
               key: "all",
               icon: <IoCheckmarkDoneOutline aria-hidden />,
-              label: "모두 선택",
+              label: t("모두 선택"),
               disabled: doc.dancers.length === 0,
               onClick: () => selection.set(doc.dancers.map((d) => d.id)),
             },
             {
               key: "stage",
               icon: <IoResizeOutline aria-hidden />,
-              label: "무대 설정",
+              label: t("무대 설정"),
               onClick: () => open("panel", { name: "stage" }),
             },
           ]}
@@ -147,7 +148,7 @@ const EditorModals = ({
 
       {panel ? (
         <EditorSheet
-          title={PANEL_TITLE[panel.name]}
+          title={t(PANEL_TITLE[panel.name])}
           count={panel.name === "dancers" ? doc.dancers.length : undefined}
           side={panel.name === "backups" ? "right" : "left"}
           tall={panel.name === "dancers"}

@@ -1,5 +1,6 @@
 import React from "react";
 import { IoPulseOutline } from "react-icons/io5";
+import { t } from "../model/i18n";
 
 const BEATS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -11,7 +12,7 @@ const BEATS = [1, 2, 3, 4, 5, 6, 7, 8];
 const BeatDock = ({ beat, eight, enabled, bpm, marked, onOpen, variant = "dots" }) => (
   <div className={`fmBeatDock fmBeatDock--${variant}`}>
     {beat != null && variant !== "off" ? (
-      <div className="fmBeat" aria-label={eight ? `${eight}번째 8카운트 ${beat}박` : `${beat}박`}>
+      <div className="fmBeat" aria-label={eight ? t("{n}번째 8카운트 {beat}박", { n: eight, beat }) : t("{n}박", { n: beat })}>
         <span className="fmBeat__eight">{eight}</span>
         <span className="fmBeat__dots" aria-hidden="true">
           {BEATS.map((n) => (
@@ -28,8 +29,8 @@ const BeatDock = ({ beat, eight, enabled, bpm, marked, onOpen, variant = "dots" 
       type="button"
       className={`fmBeatDock__btn${enabled ? " fmBeatDock__btn--on" : ""}`}
       onClick={onOpen}
-      aria-label={`박자 카운트 ${enabled ? "켜짐" : "꺼짐"} · 설정`}
-      title={enabled && bpm ? `박자 카운트 · ${bpm} BPM` : "박자 카운트"}
+      aria-label={enabled ? t("박자 카운트 켜짐 · 설정") : t("박자 카운트 꺼짐 · 설정")}
+      title={enabled && bpm ? t("박자 카운트 · {bpm} BPM", { bpm }) : t("박자 카운트")}
     >
       <IoPulseOutline aria-hidden />
       {marked && bpm ? <span className="fmBeatDock__dot" aria-hidden="true" /> : null}

@@ -62,8 +62,12 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: 0.875rem;
+}
+.fmPs__captionText strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .fmPs__from {
   color: var(--club-text-muted);

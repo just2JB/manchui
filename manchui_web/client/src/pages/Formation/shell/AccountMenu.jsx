@@ -5,6 +5,7 @@ import { popJelly } from "../../../utils/jelly";
 import { useMenuDismiss } from "../../ClubRoom/Team/Formation/ui/useDismiss";
 import { DOCS } from "../legal/formationContact";
 import { useAccountActions } from "./useAccountActions";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 const ITEM = { role: "menuitem", className: "fmAppBar__menuItem", "data-jelly": "row" };
 
@@ -30,38 +31,38 @@ const AccountMenu = ({ boxRef, onClose }) => {
   return (
     <div ref={popJelly} className="fmAppBar__menu" role="menu">
       <p className="fmAppBar__menuName">
-        {user.username || user.nickname || "나"}
-        {account?.linked ? <span>동아리 계정 연동됨</span> : null}
+        {user.username || user.nickname || t("나")}
+        {account?.linked ? <span>{t("동아리 계정 연동됨")}</span> : null}
       </p>
       <Link {...ITEM} to="/formation/trash" onClick={onClose}>
-        휴지통
+        {t("휴지통")}
       </Link>
       {account?.linked ? (
         <button {...ITEM} type="button" onClick={pick(unlink)}>
-          동아리 계정 연동 풀기
+          {t("동아리 계정 연동 풀기")}
         </button>
       ) : null}
       {account ? null : (
         <Link {...ITEM} to="/club" onClick={onClose}>
-          동아리방으로
+          {t("동아리방으로")}
         </Link>
       )}
       <hr className="fmAppBar__menuLine" />
       <Link {...ITEM} to="/formation/about" onClick={onClose}>
-        소개
+        {t("소개")}
       </Link>
       {Object.values(DOCS).map(({ to, label }) => (
         <Link {...ITEM} key={to} to={to} onClick={onClose}>
-          {label}
+          {t(label)}
         </Link>
       ))}
       <hr className="fmAppBar__menuLine" />
       <button {...ITEM} type="button" onClick={pick(leave)}>
-        로그아웃
+        {t("로그아웃")}
       </button>
       {account ? (
         <button {...ITEM} type="button" className="fmAppBar__menuItem fmAppBar__menuItem--danger" onClick={pick(remove)}>
-          계정 삭제
+          {t("계정 삭제")}
         </button>
       ) : null}
     </div>

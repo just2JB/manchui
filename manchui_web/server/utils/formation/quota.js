@@ -21,7 +21,10 @@ const countChoreographies = ({ teamId, ownerId }, where) =>
 async function assertRoomForChoreography(owner) {
   const [live, all] = await Promise.all([countChoreographies(owner, { deletedAt: null }), countChoreographies(owner)]);
   if (live >= MAX_CHOREOGRAPHIES) {
-    throw new HttpError(400, `${owner.teamId ? "대형은 팀당" : "개인 대형은"} ${MAX_CHOREOGRAPHIES}개까지 만들 수 있어요.`);
+    throw new HttpError(
+      400,
+      owner.teamId ? `대형은 팀당 ${MAX_CHOREOGRAPHIES}개까지 만들 수 있어요.` : `개인 대형은 ${MAX_CHOREOGRAPHIES}개까지 만들 수 있어요.`,
+    );
   }
   if (all >= MAX_WITH_TRASH) throw new HttpError(400, "휴지통이 가득 찼어요. 휴지통을 비운 뒤 다시 해 주세요.");
 }

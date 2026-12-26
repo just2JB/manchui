@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { IoAdd, IoCheckmark } from "react-icons/io5";
 import { getMemberDisplayName } from "../../teamUtils";
 import { nameMatches } from "./nameSearch";
+import { t } from "../model/i18n";
 
 /** 팀 대형의 인원에 팀원 넣기. members: 아직 인원에 없는 팀원 · query: 이름 찾기에 쓴 말 · room: 더 넣을 수 있는 사람 수 */
 const TeamMemberPicker = ({ members, query, room, onAdd }) => {
@@ -21,7 +22,7 @@ const TeamMemberPicker = ({ members, query, room, onAdd }) => {
   return (
     <>
       <div className="fmPanel__addHead">
-        <span>팀원 추가 · 눌러서 고르기</span>
+        <span>{t("팀원 추가 · 눌러서 고르기")}</span>
         {shown.length > 1 ? (
           <button
             type="button"
@@ -29,12 +30,12 @@ const TeamMemberPicker = ({ members, query, room, onAdd }) => {
             disabled={full}
             onClick={() => setPicked(new Set(allPicked ? [] : shown.map(idOf)))}
           >
-            {allPicked ? "고른 것 해제" : "모두 고르기"}
+            {allPicked ? t("고른 것 해제") : t("모두 고르기")}
           </button>
         ) : null}
       </div>
       {shown.length === 0 ? (
-        <p className="fmPanel__hint">찾는 팀원 없음</p>
+        <p className="fmPanel__hint">{t("찾는 팀원 없음")}</p>
       ) : (
         <div className="fmPanel__chips">
           {shown.map((member) => {
@@ -66,7 +67,7 @@ const TeamMemberPicker = ({ members, query, room, onAdd }) => {
             setPicked(new Set());
           }}
         >
-          고른 {Math.min(chosen.length, room)}명 추가
+          {t("고른 {n}명 추가", { n: Math.min(chosen.length, room) })}
         </button>
       ) : null}
     </>

@@ -9,6 +9,7 @@ import TimelineRuler from "./TimelineRuler";
 import { useCardPress } from "./useCardPress";
 import { useHoldResize } from "./useHoldResize";
 import { useTimelineScroll } from "./useTimelineScroll";
+import { t } from "../model/i18n";
 
 /** 대형 카드 사이 틈 (px). 대형 사이가 잘 보이게 */
 const CARD_GAP = 4;
@@ -22,8 +23,8 @@ const LastEndButton = ({ time, endMs, onScrub }) => {
       className="fmTlZoom__btn"
       onClick={() => onScrub(endMs)}
       disabled={there}
-      aria-label="마지막 대형 끝으로"
-      title="마지막 대형 끝으로"
+      aria-label={t("마지막 대형 끝으로")}
+      title={t("마지막 대형 끝으로")}
     >
       <IoPlaySkipForward aria-hidden />
     </button>
@@ -141,7 +142,7 @@ const FormationTimeline = ({
                   active={index === activeIndex}
                   noted={Boolean(formation.note?.trim())}
                   lifted={lifted}
-                  badge={lifted ? (reorder.to === reorder.from ? "그대로" : `→ ${reorder.to + 1}번째`) : null}
+                  badge={lifted ? (reorder.to === reorder.from ? t("그대로") : t("→ {n}번째", { n: reorder.to + 1 })) : null}
                   hold={resizing === index ? `${(formation.holdMs / 1000).toFixed(2)}s` : null}
                   resizable={canEdit && !reorder}
                   floor={floor}
@@ -161,8 +162,8 @@ const FormationTimeline = ({
                 onClick={(e) => onAdd(e.currentTarget.getBoundingClientRect())}
                 disabled={maxReached}
                 aria-haspopup="menu"
-                aria-label="대형 추가 (복제 · 프리셋)"
-                title="대형 추가"
+                aria-label={t("대형 추가 (복제 · 프리셋)")}
+                title={t("대형 추가")}
               >
                 <IoAdd aria-hidden />
               </button>
@@ -178,8 +179,8 @@ const FormationTimeline = ({
           className="fmTlZoom__btn"
           onClick={zoomOut}
           disabled={!canZoomOut}
-          aria-label="타임라인 축소"
-          title="축소"
+          aria-label={t("타임라인 축소")}
+          title={t("축소")}
         >
           <IoRemove aria-hidden />
         </button>
@@ -188,8 +189,8 @@ const FormationTimeline = ({
           className="fmTlZoom__btn"
           onClick={zoomIn}
           disabled={!canZoomIn}
-          aria-label="타임라인 확대"
-          title="확대"
+          aria-label={t("타임라인 확대")}
+          title={t("확대")}
         >
           <IoAdd aria-hidden />
         </button>

@@ -2,6 +2,7 @@ import React, { memo } from "react";
 import { DANCER_RADIUS, curveAnchors, isTwoPointCurve } from "../model/formationModel";
 import { PATH_TRIM, arrowHead, curveGeometry, viewControls } from "./geometry";
 import { useSlowStageFrame } from "./useStageFrame";
+import { t } from "../model/i18n";
 
 /** 이동 중 지나온 동선을 지우는 간격 (ms). 덜 지운 끝은 점에 가려 보이지 않는다 */
 const TRAIL_MS = 40;
@@ -102,7 +103,7 @@ const BendHandles = ({ trail, toView, onBend }) => {
       >
         <circle cx={at.x} cy={at.y} r={0.22} className="fmStage__bendHit" />
         <circle cx={at.x} cy={at.y} r={0.075} className="fmStage__bendDot" />
-        <title>{two ? "끌어서 동선 휘기 · 꾹 누르면 곧게" : "끌어서 동선 휘기 · 꾹 누르면 점 2개로"}</title>
+        <title>{two ? t("끌어서 동선 휘기 · 꾹 누르면 곧게") : t("끌어서 동선 휘기 · 꾹 누르면 점 2개로")}</title>
       </g>
     );
   });

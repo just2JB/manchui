@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { IoCopyOutline, IoDuplicateOutline, IoShapesOutline } from "react-icons/io5";
 import { useMenuDismiss } from "../ui/useDismiss";
+import { t } from "../model/i18n";
 
 const MENU_WIDTH = 300;
 
@@ -22,13 +23,13 @@ const AddFormationMenu = ({ anchor, currentLabel, onDuplicateCurrent, onDuplicat
   }, [anchor]);
 
   const options = [
-    { key: "current", icon: <IoCopyOutline aria-hidden />, label: "지금 대형 복제", sub: `${currentLabel} 뒤에`, onClick: onDuplicateCurrent },
-    { key: "last", icon: <IoDuplicateOutline aria-hidden />, label: "마지막 대형 복제", sub: "맨 뒤에", onClick: onDuplicateLast },
-    { key: "preset", icon: <IoShapesOutline aria-hidden />, label: "프리셋", sub: "모양 골라 보기", onClick: onPreset },
+    { key: "current", icon: <IoCopyOutline aria-hidden />, label: t("지금 대형 복제"), sub: t("{label} 뒤에", { label: currentLabel }), onClick: onDuplicateCurrent },
+    { key: "last", icon: <IoDuplicateOutline aria-hidden />, label: t("마지막 대형 복제"), sub: t("맨 뒤에"), onClick: onDuplicateLast },
+    { key: "preset", icon: <IoShapesOutline aria-hidden />, label: t("프리셋"), sub: t("모양 골라 보기"), onClick: onPreset },
   ];
 
   return createPortal(
-    <div className="fmMenu fmAddMenu" ref={boxRef} style={style} role="menu" aria-label="대형 추가">
+    <div className="fmMenu fmAddMenu" ref={boxRef} style={style} role="menu" aria-label={t("대형 추가")}>
       {options.map((option) => (
         <button
           key={option.key}

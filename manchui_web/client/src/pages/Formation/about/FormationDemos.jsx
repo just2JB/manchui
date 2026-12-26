@@ -1,5 +1,7 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { dotColor } from "./dotColor";
+import { useVisibleMotion } from "./useVisibleMotion";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /*
  * 소개 시연: 편집기 화면을 줄인 작은 그림이 실제 기능처럼 움직인다 (영상 대신 SVG · CSS, 가볍게).
@@ -9,25 +11,6 @@ import { dotColor } from "./dotColor";
 
 const GRID_X = [16, 28, 40, 52, 64, 76, 88, 100];
 const GRID_Y = [12, 20, 28, 36, 44];
-
-/** 보일 때만 움직이기: CSS 애니메이션은 클래스로, SVG 애니메이션은 pause/unpause */
-function useVisibleMotion() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const setRunning = (on) => {
-      el.classList.toggle("fmDemo--off", !on);
-      if (on) el.unpauseAnimations?.();
-      else el.pauseAnimations?.();
-    };
-    setRunning(false);
-    const io = new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting), { threshold: 0.2 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return ref;
-}
 
 const Stage = ({ bottom = 52 }) => (
   <>
@@ -41,7 +24,7 @@ const Stage = ({ bottom = 52 }) => (
       ))}
     </g>
     <text x="60" y={bottom + 5.5} className="fmDemo__front">
-      무대 앞
+      {t("무대 앞")}
     </text>
   </>
 );
@@ -188,9 +171,9 @@ export const DemoTemplate = () => {
       ))}
       <rect x="27" y="58" width="20" height="10" rx="5" className="fmDemo__chipOn" />
       {[
-        [37, "줄"],
+        [37, t("줄")],
         [60, "V"],
-        [83, "원"],
+        [83, t("원")],
       ].map(([x, label]) => (
         <text key={label} x={x} y="64.8" className="fmDemo__chip">
           {label}
@@ -222,7 +205,7 @@ export const DemoView = () => {
         <g className="fmDemo__memo">
           <path d="M66 6 h40 a3 3 0 0 1 3 3 v8 a3 3 0 0 1 -3 3 h-26 l-4 4 l-1 -4 h-9 a3 3 0 0 1 -3 -3 v-8 a3 3 0 0 1 3 -3 z" />
           <text x="86" y="15">
-            2번 반 칸 앞
+            {t("2번 반 칸 앞")}
           </text>
         </g>
       </g>

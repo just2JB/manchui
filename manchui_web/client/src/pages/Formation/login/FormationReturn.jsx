@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { finishReturn, getAccount } from "../../../api/formationSession";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { safeInternalPath } from "../../../utils/safeInternalPath";
+import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /** 로그인에서 돌아오는 자리: 마치고 보던 화면으로 */
 const FormationReturn = () => {
@@ -27,7 +28,7 @@ const FormationReturn = () => {
 
   return (
     <div className="club-route-session-pending" aria-busy="true">
-      확인 중…
+      {t("확인 중…")}
     </div>
   );
 };

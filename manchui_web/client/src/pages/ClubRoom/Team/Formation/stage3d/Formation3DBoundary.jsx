@@ -1,4 +1,5 @@
 import React from "react";
+import { t } from "../model/i18n";
 
 /**
  * 3D 보기 코드를 못 받았거나(배포 뒤 옛 파일이 없어짐) 그리다 오류가 나도
@@ -22,7 +23,7 @@ class Formation3DBoundary extends React.Component {
     if (this.state.failed) {
       return (
         <div className="fm3d fm3d--failed" role="alert">
-          <p>3D 보기를 불러오지 못했어요. 새로 고친 뒤 다시 열어 주세요.</p>
+          <p>{t("3D 보기를 불러오지 못했어요. 새로 고친 뒤 다시 열어 주세요.")}</p>
         </div>
       );
     }

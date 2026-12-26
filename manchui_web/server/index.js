@@ -44,6 +44,7 @@ const choreographyRouter = require("./routes/choreography");
 const studioRouter = require("./routes/studio");
 const formationAuthRouter = require("./routes/formationAuth");
 const cspReportRouter = require("./routes/cspReport");
+const formationLang = require("./middleware/formationLang");
 const lastError = require("./middleware/lastError");
 
 const checkCors = cors({
@@ -69,6 +70,9 @@ app.use(
     crossOriginResourcePolicy: { policy: "cross-origin" },
   }),
 );
+
+// 본문을 읽다 난 오류까지 옮기도록 파서보다 먼저
+app.use(["/api/choreography", "/api/assets", "/api/formation-auth"], formationLang);
 
 // 대형 만들기 · 저장만 크게 받는다: 60명 × 200대형이면 2MB 가까이 된다 (먼저 읽은 본문은 아래 파서가 건너뛴다)
 const choreographyJson = express.json({ limit: "2mb" });

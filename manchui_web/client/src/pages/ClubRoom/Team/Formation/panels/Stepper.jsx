@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { IoAdd, IoRemove } from "react-icons/io5";
+import { t } from "../model/i18n";
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -7,7 +8,7 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
  * − 값 + : 버튼은 step 씩, 가운데 숫자는 눌러서 바로 적는다. 다 적으면(포커스가 빠지면) step 단위로 맞춰 반영.
  * compact: 좁은 자리에서 이름을 가운데에, 버튼을 작게
  */
-const Stepper = ({ label, value, min, max, step = 0.5, unit = "칸", compact = false, onChange }) => {
+const Stepper = ({ label, value, min, max, step = 0.5, unit = t("칸"), compact = false, onChange }) => {
   // 적는 중인 글자. 값이 바뀌면 그 값으로
   const [text, setText] = useState(String(value));
   const [saved, setSaved] = useState(value);
@@ -34,7 +35,7 @@ const Stepper = ({ label, value, min, max, step = 0.5, unit = "칸", compact = f
           className="fmStepper__btn"
           disabled={typed <= min}
           onClick={() => set(typed - step)}
-          aria-label={`${label} 줄이기`}
+          aria-label={t("{label} 줄이기", { label })}
         >
           <IoRemove aria-hidden />
         </button>
@@ -57,7 +58,7 @@ const Stepper = ({ label, value, min, max, step = 0.5, unit = "칸", compact = f
           className="fmStepper__btn"
           disabled={typed >= max}
           onClick={() => set(typed + step)}
-          aria-label={`${label} 늘리기`}
+          aria-label={t("{label} 늘리기", { label })}
         >
           <IoAdd aria-hidden />
         </button>

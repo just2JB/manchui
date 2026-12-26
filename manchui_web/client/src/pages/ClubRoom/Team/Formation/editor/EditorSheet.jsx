@@ -2,6 +2,7 @@ import React from "react";
 import { IoClose } from "react-icons/io5";
 import { isTypingTarget } from "../ui/isTypingTarget";
 import { settleInput, useBackdrop, useEscape } from "../ui/useDismiss";
+import { t } from "../model/i18n";
 
 /**
  * 인원 · 무대 설정 · 백업 시트: 모바일은 아래에서, 넓은 화면은 왼쪽(side="right" 면 오른쪽)에서 열린다.
@@ -31,7 +32,7 @@ const EditorSheet = ({ title, count, side, tall = false, onClose, children }) =>
               settleInput();
               onClose();
             }}
-            aria-label="닫기"
+            aria-label={t("닫기")}
           >
             <IoClose aria-hidden />
           </button>

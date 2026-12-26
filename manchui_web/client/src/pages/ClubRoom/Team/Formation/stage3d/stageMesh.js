@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { distanceMarks, floorHeightAt, gridXs, gridYs, markObject, stageOutline, stageShape } from "../model/formationModel";
 import { DEG, FLAT, labelTexture } from "./figure3d";
+import { t } from "../model/i18n";
 
 /** 무대 아래 공간이 있을 때 무대 높이 (m) */
 const STAGE_H = 0.8;
@@ -168,7 +169,7 @@ export function buildStage(stage) {
     add(new THREE.PlaneGeometry(0.34 * aspect, 0.34), new THREE.MeshBasicMaterial(look)).position.set(x - cx, 0.006, y - cz);
   }
 
-  const { texture, aspect } = labelTexture("관객");
+  const { texture, aspect } = labelTexture(t("관객"));
   const audience = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: keep(texture), transparent: true, opacity: 0.7 })));
   audience.scale.set(0.4 * aspect, 0.4, 1);
   audience.position.set(0, 0.25 - drop, b.y1 - cz + 1);

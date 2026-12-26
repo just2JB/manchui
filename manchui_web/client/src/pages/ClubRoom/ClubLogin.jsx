@@ -1038,7 +1038,7 @@ const ClubLogin = () => {
           </div>
         </div>
         <div className="clubLoginForm__stateBarRow">
-          {/* 카드 형식 머리: 로고 · 동아리방 이름 · 지금 화면 (여기? 로그인과 같은 형식) */}
+          {/* 카드 형식 머리: 로고 · 동아리방 이름 · 지금 화면 (대형 서비스 로그인과 같은 형식) */}
           <p
             className="clubLoginForm__windowTag"
             aria-label={

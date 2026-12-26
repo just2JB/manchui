@@ -40,7 +40,7 @@ async function requireFormationAuth(req, res, next) {
 
 /** 대형 앱 계정으로 로그인한 요청만 (requireFormationAuth 뒤에) */
 function requireAppAccount(req, res, next) {
-  if (req.actor.kind !== "account") return res.status(403).json({ message: "여기? 계정으로 로그인한 뒤 이용해 주세요." });
+  if (req.actor.kind !== "account") return res.status(403).json({ message: "FormPlay 계정으로 로그인한 뒤 이용해 주세요." });
   next();
 }
 

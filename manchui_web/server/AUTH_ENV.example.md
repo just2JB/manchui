@@ -78,7 +78,7 @@ R2_BUCKET=manchui-dev
 
 대형 앱과 대형 웹(`/formation`)이 함께 쓰는 계정이다. 만취 계정과 따로 있고(`models/FormationAccount.js`), 1:1 로 연동한다.
 API 는 `routes/formationAuth.js`. 대형 웹은 `CLIENT_URL` · `CLIENT_URLS` 의 `/formation/auth` 로 돌아온다.
-로그인 화면에 만취 이름이 나오지 않게, 세 곳 모두 만취와 **따로 된 앱**("여기?")을 만들어 쓴다.
+로그인 화면에 만취 이름이 나오지 않게, 세 곳 모두 만취와 **따로 된 앱**("FormPlay")을 만들어 쓴다.
 
 콜백 주소는 `KAKAO_REDIRECT_URI` 와 같은 주소(origin)를 쓴다. 그 값이 없으면 `SERVER_URL`.
 - `<주소>/api/formation-auth/google/callback`

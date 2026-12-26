@@ -31,4 +31,33 @@ function withParams(url, params) {
   return `${url}${url.includes("?") ? "&" : "?"}${new URLSearchParams(params)}`;
 }
 
-module.exports = { allowedReturn, isChallenge, matchesChallenge, withParams };
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ESCAPES[c]);
+
+const PAGE_STYLE = `
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;box-sizing:border-box;padding:24px;background:#0b0b0c;color:#f2f2f3;font:700 20px/1.4 system-ui,sans-serif;text-align:center;word-break:keep-all;animation:in .2s .7s both}
+p{margin:0}
+a{box-sizing:border-box;width:100%;max-width:360px;padding:14px;border-radius:12px;background:#f2f2f3;color:#0b0b0c;font-size:16px;text-decoration:none}
+a:active{opacity:.8}
+a:focus-visible{outline:2px solid #f2f2f3;outline-offset:3px}
+@keyframes in{from{opacity:0}}`;
+
+/**
+ * 앱으로 보내는 화면. 뜨자마자 앱으로 가고, 못 갔으면 단추가 남는다.
+ * 안드로이드 크롬은 마지막으로 누른 지 15초쯤 지나면 앱으로 바로 보내지 않는다. 그냥 보내면(302) 로그인을 마치고도
+ * 로그인 화면이 그대로 남는다: 카카오톡에 다녀오거나 비밀번호를 적을 때.
+ * 스크립트 없이 만든다 (CSP 는 이 화면에 적은 스크립트를 막는다). 바로 돌아갈 때 깜빡이지 않게 글과 단추는 조금 뒤에 보인다
+ */
+function appReturnPage(url, message) {
+  const to = escapeHtml(url);
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0;url=${to}"><title>로그인</title><style>${PAGE_STYLE}</style></head><body><p>${escapeHtml(message)}</p><a href="${to}">앱으로 돌아가기</a></body></html>`;
+}
+
+/** 로그인 결과를 들고 시작한 곳으로 */
+function sendBack(res, returnUrl, params) {
+  const url = withParams(returnUrl, params);
+  if (/^https?:/.test(returnUrl)) return res.redirect(url);
+  res.set("Cache-Control", "no-store").type("html").send(appReturnPage(url, params.error || "로그인했어요"));
+}
+
+module.exports = { allowedReturn, isChallenge, matchesChallenge, withParams, sendBack };

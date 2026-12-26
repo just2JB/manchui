@@ -11,6 +11,10 @@ export const clubKeys = {
   team: (teamId) => [...clubKeys.all, "team", String(teamId)],
   teamPractices: (teamId) => [...clubKeys.team(teamId), "practices"],
   teamPolls: (teamId) => [...clubKeys.team(teamId), "polls"],
+  /** 초대 링크에 넣을 값 (팀원만) */
+  teamInvite: (teamId) => [...clubKeys.team(teamId), "invite"],
+  /** 받은 초대 링크를 지금 쓸 수 있는지 */
+  teamInviteCheck: (teamId, inviteCode) => [...clubKeys.team(teamId), "inviteCheck", inviteCode],
   /** 팀 안무 목록 · 편집 권한 */
   teamChoreographies: (teamId) => [...clubKeys.team(teamId), "choreographies"],
   openPolls: (userId) => [...clubKeys.all, "openPolls", userId],

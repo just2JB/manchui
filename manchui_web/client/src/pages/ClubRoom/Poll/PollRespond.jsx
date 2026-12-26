@@ -9,6 +9,7 @@ import {
   fetchPoll,
   savePollResponse,
 } from "../../../api/pollApi";
+import { useTeamInviteCode } from "../../../queries/useClubQueries";
 import GumTabs from "../GumTabs";
 import PollGrid from "./PollGrid";
 import PollGridNav from "./PollGridNav";
@@ -45,7 +46,7 @@ function formatPracticeDate(dateKey) {
 }
 
 const PollRespond = () => {
-  const { pollId } = useParams();
+  const { pollId, inviteCode } = useParams();
   const nav = useNavigate();
   const modal = useManchuiModal();
   const { user, sessionReady } = useAuth();
@@ -93,7 +94,7 @@ const PollRespond = () => {
   const load = useCallback(async () => {
     if (!pollId) return;
     try {
-      const data = await fetchPoll(pollId);
+      const data = await fetchPoll(pollId, inviteCode);
       if (!data.poll) {
         setNotFound(true);
         return;
@@ -110,7 +111,7 @@ const PollRespond = () => {
     } finally {
       setLoading(false);
     }
-  }, [pollId]);
+  }, [pollId, inviteCode]);
 
   useEffect(() => {
     if (!sessionReady) return;
@@ -121,7 +122,8 @@ const PollRespond = () => {
       const mine = data.viewer?.myResponseId
         ? data.poll.responses.find((r) => r._id === data.viewer.myResponseId)
         : null;
-      if (mine && user) {
+      // 팀에서 나간 사람의 응답은 이어서 고칠 수 없다 (새 초대 링크로 들어왔으면 된다)
+      if (mine && user && (data.viewer.isMember || data.viewer.canJoin)) {
         setIdentity({ kind: "user" });
         setMySlots(availabilityToSet(mine.availability));
         return;
@@ -160,6 +162,13 @@ const PollRespond = () => {
   const teamName = poll?.team?.name ?? "";
   const accent = toVisibleTeamColor(poll?.team?.teamColor, "#ff453a");
 
+  /** 계정으로 응답할 수 있는지: 팀원이거나, 받은 링크로 팀에 들어올 수 있을 때 */
+  const canUseAccount = Boolean(viewer?.isMember || viewer?.canJoin);
+  const teamInvite = useTeamInviteCode(poll?.teamId, { enabled: Boolean(viewer?.isMember) });
+  const getInviteCode = viewer?.isMember
+    ? teamInvite.getInviteCode
+    : () => (viewer?.canJoin ? inviteCode : "");
+
   const myName =
     identity?.kind === "guest" ? identity.name : (user?.username ?? "나");
 
@@ -195,6 +204,7 @@ const PollRespond = () => {
             identity.kind === "guest"
               ? { name: identity.name, password: identity.password }
               : null,
+          inviteCode,
         });
         applyResponse(response);
         if (identity.kind === "user" && response?._id) {
@@ -230,7 +240,15 @@ const PollRespond = () => {
           );
           return;
         }
-        setSaveState("error");
+        // 그사이 팀에서 나갔거나 초대 링크가 바뀌었다: 계정으로는 저장할 수 없으니 고르는 화면으로
+        if (identity.kind === "user" && error.response?.data?.code === "NOT_MEMBER") {
+          setIdentity(null);
+          setMySlots(new Set());
+          setSaveState("idle");
+          void load();
+        } else {
+          setSaveState("error");
+        }
         await modal(error.response?.data?.message ?? "저장에 실패했습니다.");
       } finally {
         savingRef.current = false;
@@ -239,7 +257,7 @@ const PollRespond = () => {
         if (pending) void flushSaveRef.current?.(pending);
       }
     },
-    [poll, identity, applyResponse, modal, teamName, pollId, load, setIdentity],
+    [poll, identity, applyResponse, modal, teamName, pollId, inviteCode, load, setIdentity],
   );
   useLayoutEffect(() => {
     flushSaveRef.current = flushSave;
@@ -357,7 +375,7 @@ const PollRespond = () => {
   const shownSet = new Set(shownIds);
   const shownUnavailable = heatmap.respondents.filter((r) => !shownSet.has(r._id));
 
-  const loginFrom = encodeURIComponent(`/club/poll/${poll._id}`);
+  const loginFrom = encodeURIComponent(`/club/poll/${poll._id}${inviteCode ? `/${inviteCode}` : ""}`);
   const canEdit = Boolean(identity) && !readOnly;
 
   const groupPanel = (
@@ -483,7 +501,7 @@ const PollRespond = () => {
   const identityPanel = (
     <section className="pollPanel pollIdentity" aria-label="누구로 응답할까요?">
       <h2 className="pollPanel__title pollPanel__title--tabbed">누구로 응답할까요?</h2>
-      {user && !showGuestForm ? (
+      {user && canUseAccount && !showGuestForm ? (
         <>
           <button
             type="button"
@@ -517,14 +535,20 @@ const PollRespond = () => {
               >
                 만취 계정으로 로그인
               </button>
-              <p className="pollPanel__hint">
-                계정으로 응답하면 {teamName} 팀에 자동으로 합류해요.
-              </p>
+              {viewer?.canJoin ? (
+                <p className="pollPanel__hint">
+                  계정으로 응답하면 {teamName} 팀에 자동으로 합류해요.
+                </p>
+              ) : null}
               <div className="pollDivider">
                 <span>또는 게스트로</span>
               </div>
             </>
-          ) : null}
+          ) : canUseAccount ? null : (
+            <p className="pollPanel__hint">
+              {user.username}님은 <strong>{teamName}</strong> 팀원이 아니라서 게스트로만 응답할 수 있어요.
+            </p>
+          )}
           <form className="pollGuestForm" onSubmit={handleGuestSubmit}>
             <label className="pollField">
               <span className="pollField__label">이름</span>
@@ -561,7 +585,7 @@ const PollRespond = () => {
               {guestSubmitting ? "확인 중…" : "입장하기"}
             </button>
           </form>
-          {user ? (
+          {user && canUseAccount ? (
             <button
               type="button"
               className="pollBtn pollBtn--text"
@@ -598,7 +622,7 @@ const PollRespond = () => {
         <button
           type="button"
           className="pollBtn pollBtn--ghost pollHero__share"
-          onClick={() => void sharePollLink(poll, teamName, modal)}
+          onClick={() => void sharePollLink(poll, teamName, getInviteCode, modal)}
         >
           <IoShareOutline aria-hidden /> 링크 공유
         </button>

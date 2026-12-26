@@ -24,9 +24,11 @@ export async function fetchMyOpenPolls() {
   return Array.isArray(res.data?.polls) ? res.data.polls : [];
 }
 
-/** GET /api/poll/:pollId — 공개 */
-export async function fetchPoll(pollId) {
-  const res = await apiClient.get(`/api/poll/${pollId}`);
+/** GET /api/poll/:pollId — 공개. inviteCode: 받은 링크에 든 팀 초대 값 */
+export async function fetchPoll(pollId, inviteCode) {
+  const res = await apiClient.get(`/api/poll/${pollId}`, {
+    params: inviteCode ? { invite: inviteCode } : undefined,
+  });
   return {
     poll: res.data?.poll ?? null,
     viewer: res.data?.viewer ?? {},
@@ -46,12 +48,12 @@ export async function enterPollAsGuest(pollId, { name, password }) {
 
 /**
  * PUT /api/poll/:pollId/response
- * guest 가 있으면 게스트로, 없으면 로그인 계정으로 저장
+ * guest 가 있으면 게스트로, 없으면 로그인 계정으로 저장 (팀원이 아니면 inviteCode 가 맞아야 한다)
  */
-export async function savePollResponse(pollId, { availability, guest = null }) {
+export async function savePollResponse(pollId, { availability, guest = null, inviteCode = "" }) {
   const res = await apiClient.put(`/api/poll/${pollId}/response`, {
     availability,
-    ...(guest ? { guest } : {}),
+    ...(guest ? { guest } : inviteCode ? { invite: inviteCode } : {}),
   });
   return {
     response: res.data?.response ?? null,

@@ -426,6 +426,32 @@ textarea.tId__intro:focus {
 }
 
 /* —— 삭제 · 나가기: 맨 아래 조용히 —— */
+/* 제목 옆에 단추만 있는 칸 */
+.tEd__block--row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.tEd__rowActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tEd__soft {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tEd-soft);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tEd__soft:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .tEd__block--danger {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;

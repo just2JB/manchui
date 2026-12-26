@@ -214,13 +214,21 @@ export function pollToPracticeGridData(poll, teamMemberIds) {
 
 /* ---------- 링크 ---------- */
 
-export function getPollUrl(pollId) {
+/** inviteCode 가 있으면 받은 사람이 계정으로 응답하면서 팀에 들어올 수 있다. 없으면 팀원과 게스트만 응답한다 */
+export function getPollUrl(pollId, inviteCode = "") {
   if (!pollId) return "";
-  return `${window.location.origin}/club/poll/${pollId}`;
+  return `${window.location.origin}/club/poll/${pollId}${inviteCode ? `/${inviteCode}` : ""}`;
 }
 
-export async function sharePollLink(poll, teamName, modal) {
-  const url = getPollUrl(poll?._id);
+/** getInviteCode: 링크에 함께 넣을 팀 초대 값을 준다 (팀원은 useTeamInviteCode, 아니면 받은 링크의 값) */
+export async function sharePollLink(poll, teamName, getInviteCode, modal) {
+  let url;
+  try {
+    url = getPollUrl(poll?._id, await getInviteCode());
+  } catch {
+    await modal("일정 종합 링크를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+    return;
+  }
   const title = getPollDisplayTitle(poll);
   const shareData = {
     title: `${teamName ? `${teamName} · ` : ""}${title}`,

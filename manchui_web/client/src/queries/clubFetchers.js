@@ -83,6 +83,24 @@ export async function fetchTeamDetail(teamId) {
   }
 }
 
+/** 초대 링크에 넣을 값. 팀원만 받을 수 있다 */
+export async function fetchTeamInviteCode(teamId) {
+  const { data } = await apiClient.get(`/api/team/${teamId}/invite`);
+  return data.inviteCode;
+}
+
+/** 곡장 · 부곡장: 초대 링크를 새로 만든다. 앞서 보낸 링크로는 들어올 수 없게 된다 */
+export async function renewTeamInviteCode(teamId) {
+  const { data } = await apiClient.post(`/api/team/${teamId}/invite/renew`);
+  return data.inviteCode;
+}
+
+/** 받은 초대 링크를 지금 쓸 수 있는지 */
+export async function checkTeamInvite(teamId, inviteCode) {
+  const { data } = await apiClient.get(`/api/team/${teamId}/invite/${encodeURIComponent(inviteCode)}`);
+  return Boolean(data.valid);
+}
+
 export async function fetchTeamPractices(teamId) {
   const res = await apiClient.get(`/api/practice/teamPractice/${teamId}`);
   return Array.isArray(res.data?.teamPractice) ? res.data.teamPractice : [];

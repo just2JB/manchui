@@ -56,8 +56,8 @@ const router = createBrowserRouter([
       },
       /** 팀 연습 일정 공유: 로그인 없이 열람 */
       { path: "practice/share/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamPracticeShare")) },
-      /** 웬투밋식 일정 투표: 계정 없이(게스트)도 응답 가능 */
-      { path: "poll/:pollId", lazy: page(() => import("./pages/ClubRoom/Poll/PollRespond")) },
+      /** 웬투밋식 일정 투표: 계정 없이(게스트)도 응답 가능. 뒤에 팀 초대 값이 있으면 계정으로 응답하며 팀에 들어온다 */
+      { path: "poll/:pollId/:inviteCode?", lazy: page(() => import("./pages/ClubRoom/Poll/PollRespond")) },
       {
         element: <ProtectedRoute />,
         children: [
@@ -78,7 +78,7 @@ const router = createBrowserRouter([
           { path: "mypage/Identification", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
           { path: "mypage/password", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },
           { path: "mypage", lazy: page(() => import("./pages/ClubRoom/Mypage/Mypage")) },
-          { path: "team/join/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamJoin")) },
+          { path: "team/join/:teamId/:inviteCode?", lazy: page(() => import("./pages/ClubRoom/Team/TeamJoin")) },
           {
             path: "team/:teamId/practice/new",
             lazy: page(() => import("./pages/ClubRoom/Team/TeamPracticeCreate")),

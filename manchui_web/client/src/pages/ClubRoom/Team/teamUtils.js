@@ -45,13 +45,20 @@ export function isTeamMember(team, userId) {
   return members.some((member) => String(member?._id ?? member) === String(userId));
 }
 
-export function getTeamInviteUrl(teamId) {
-  if (!teamId) return "";
-  return `${window.location.origin}/club/team/join/${teamId}`;
+/** 초대 값이 있어야 들어올 수 있다. 팀 번호는 다른 공유 주소에도 보인다 */
+export function getTeamInviteUrl(teamId, inviteCode) {
+  if (!teamId || !inviteCode) return "";
+  return `${window.location.origin}/club/team/join/${teamId}/${inviteCode}`;
 }
 
-export async function shareTeamInvite(teamName, teamId, modal) {
-  const url = getTeamInviteUrl(teamId);
+/** getInviteCode: useTeamInviteCode 가 준 것 */
+export async function shareTeamInvite(teamName, teamId, getInviteCode, modal) {
+  const inviteCode = await getInviteCode().catch(() => "");
+  if (!inviteCode) {
+    await modal("초대 링크를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+    return;
+  }
+  const url = getTeamInviteUrl(teamId, inviteCode);
   const shareData = {
     title: `${teamName} 팀 초대`,
     text: `${teamName} 팀에 초대되었습니다. 링크에서 가입해 주세요.`,

@@ -16,6 +16,13 @@ const {
 const { planTeamAfterRemoval, applyTeamPlan } = require("../utils/teamHandover");
 const { avatarVersionOf } = require("../utils/avatarFiles");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
+const {
+  newInviteCode,
+  inviteCodeOf,
+  renewInviteCode,
+  isInviteValid,
+  joinWithInvite,
+} = require("../utils/teamInvite");
 const { placeName } = require("../utils/studioRooms");
 const { sendError } = require("../utils/http");
 const {
@@ -448,9 +455,10 @@ router.delete("/:id", requireAuth, async (req, res) => {
   }
 });
 
+/** 초대 링크로 가입: 팀 번호만으로는 들어올 수 없고 링크에 든 초대 값이 맞아야 한다 */
 router.post("/join", requireAuth, async (req, res) => {
   try {
-    const { teamId } = req.body;
+    const { teamId, inviteCode } = req.body;
     const userId = req.userId;
     const user = await User.findById(userId);
     if (!user) {
@@ -466,13 +474,14 @@ router.post("/join", requireAuth, async (req, res) => {
     if (team.members.some((member) => String(member) === String(userId))) {
       return alreadyJoined();
     }
-    // 두 번 눌러 요청이 겹쳐도 한 번만 들어가게 (members 에는 문자열과 ObjectId 가 섞여 있다)
-    const { modifiedCount } = await Team.updateOne(
-      { _id: team._id, members: { $nin: [String(user._id), user._id] } },
-      { $push: { members: user._id } },
-    );
-    if (modifiedCount === 0) return alreadyJoined();
-    return res.status(201).json({ message: "가입 완료되었습니다." });
+    if (await joinWithInvite(team._id, inviteCode, user._id)) {
+      return res.status(201).json({ message: "가입 완료되었습니다." });
+    }
+    // 두 번 눌러 앞 요청이 먼저 넣었으면 값은 맞다
+    if (await isInviteValid(team._id, inviteCode)) return alreadyJoined();
+    return res.status(403).json({
+      message: "지금은 쓸 수 없는 초대 링크입니다. 팀원에게 새 링크를 받아 주세요.",
+    });
   } catch (error) {
     sendError(res, error, "서버 오류가 발생했습니다.");
   }
@@ -512,6 +521,8 @@ router.post("/remove-member", requireAuth, async (req, res) => {
       (member) => String(member) !== String(memberId),
     );
     removeMemberFromCoLeaders(team, memberId);
+    // 내보낸 사람이 가지고 있던 링크로 다시 들어오지 못하게
+    team.inviteCode = newInviteCode();
     await team.save();
     await dropFromUpcomingPractices(team._id, memberId).catch((err) =>
       console.error("practice cleanup:", err?.name),
@@ -689,6 +700,47 @@ router.get("/:teamId", requireAuth, async (req, res) => {
       return { ...rest, avatarVersion: avatarVersionOf(avatarKey) };
     });
     res.json({ team: teamPayload });
+  } catch (error) {
+    sendError(res, error, "서버 오류가 발생했습니다.");
+  }
+});
+
+/** 초대 링크에 넣을 값: 팀원만 */
+router.get("/:teamId/invite", requireAuth, async (req, res) => {
+  try {
+    const team = await findTeam(req.params.teamId);
+    if (!team) {
+      return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
+    }
+    if (!isTeamMember(team, req.userId)) {
+      return res.status(403).json({ message: "팀원만 초대할 수 있습니다." });
+    }
+    res.json({ inviteCode: await inviteCodeOf(team._id) });
+  } catch (error) {
+    sendError(res, error, "서버 오류가 발생했습니다.");
+  }
+});
+
+/** 받은 초대 링크를 지금 쓸 수 있는지 (가입 화면이 단추를 보여 주기 전에 묻는다) */
+router.get("/:teamId/invite/:code", requireAuth, async (req, res) => {
+  try {
+    res.json({ valid: await isInviteValid(req.params.teamId, req.params.code) });
+  } catch (error) {
+    sendError(res, error, "서버 오류가 발생했습니다.");
+  }
+});
+
+/** 초대 링크 새로 만들기: 앞서 보낸 링크는 모두 쓸 수 없게 된다 */
+router.post("/:teamId/invite/renew", requireAuth, async (req, res) => {
+  try {
+    const team = await findTeam(req.params.teamId);
+    if (!team) {
+      return res.status(404).json({ message: "팀을 찾을 수 없습니다." });
+    }
+    if (!isTeamLeader(team, req.userId)) {
+      return res.status(403).json({ message: "곡장·부곡장만 초대 링크를 새로 만들 수 있습니다." });
+    }
+    res.json({ inviteCode: await renewInviteCode(team._id) });
   } catch (error) {
     sendError(res, error, "서버 오류가 발생했습니다.");
   }

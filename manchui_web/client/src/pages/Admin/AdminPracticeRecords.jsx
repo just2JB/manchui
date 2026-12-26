@@ -3,6 +3,7 @@ import {
   IoChevronBack,
   IoChevronForward,
   IoDownloadOutline,
+  IoTrashOutline,
 } from "react-icons/io5";
 import apiClient from "../../api/apiClient";
 import { useManchuiModal } from "../../hooks/ManchuiModal";
@@ -10,6 +11,7 @@ import { downloadCsv } from "../../utils/downloadCsv";
 import AdminPlaceCell from "./AdminPlaceCell";
 import { UNSET_PLACE as UNSET, isUnsetPlace as isUnset, savedCounts } from "./adminPracticeModel";
 import { enrichPractices, useAdminPractices } from "./adminPractices";
+import { formatDateKey } from "../ClubRoom/Team/teamCalendarUtils";
 import { toCsv } from "./sheetCells";
 import { costFor, perPerson, rateLabel } from "../../utils/roomRate";
 
@@ -290,6 +292,8 @@ const AdminPracticeRecords = ({
   roomRates,
   onRatesSaved,
   onCostSaved,
+  /** 지난 연습을 지운 뒤 (연습 id) */
+  onDeleted,
   /** 연습실 바꾸기 (배정 화면과 같은 저장) */
   onAssignPlace,
   assignBusy = false,
@@ -313,6 +317,9 @@ const AdminPracticeRecords = ({
   const [onlyUnpriced, setOnlyUnpriced] = useState(false);
   /** 연습실을 바꾸는 중인 줄 */
   const [editingPlaceId, setEditingPlaceId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  /** 지난 연습만 여기서 지운다. 오늘부터의 연습은 곡장 · 부곡장이 팀 화면에서 지운다 */
+  const todayKey = formatDateKey(new Date());
 
   const period =
     mode === "month"
@@ -493,6 +500,24 @@ const AdminPracticeRecords = ({
     } catch (err) {
       await modal(err.response?.data?.message || "금액을 저장하지 못했습니다.");
       return false;
+    }
+  };
+
+  const deletePractice = async (row) => {
+    if (deletingId) return;
+    const cost = row.cost == null ? "" : `\n금액 ${won(row.cost)}도 결산에서 빠지고 되돌릴 수 없어요.`;
+    const day = `${row.dateKey.slice(5).replace("-", "/")} (${row.week}) ${row.start}–${row.end}`;
+    if (!(await modal(`${row.teamName}\n${day} 연습 기록을 지울까요?${cost || "\n되돌릴 수 없어요."}`, "confirm"))) return;
+    setDeletingId(row.id);
+    try {
+      await apiClient.delete(`/api/practice/${row.id}`);
+      await onDeleted(row.id);
+    } catch (err) {
+      // 그사이 다른 임원이 지웠으면 목록에서도 뺀다
+      if (err.response?.status === 404) await onDeleted(row.id);
+      else await modal(err.response?.data?.message || "연습 기록을 지우지 못했습니다.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -788,6 +813,7 @@ const AdminPracticeRecords = ({
                     금액
                   </th>
                   <th scope="col">배정</th>
+                  <th scope="col" aria-label="지우기" />
                 </tr>
               </thead>
               <tbody>
@@ -870,6 +896,20 @@ const AdminPracticeRecords = ({
                           {row.assignedAt ? row.assignedAt.slice(5) : ""}
                         </>
                       )}
+                    </td>
+                    <td className="aRecord__del">
+                      {row.dateKey < todayKey ? (
+                        <button
+                          type="button"
+                          className="aRecord__delBtn"
+                          onClick={() => void deletePractice(row)}
+                          disabled={deletingId === row.id}
+                          aria-label={`${row.dateKey} ${row.teamName} 연습 기록 지우기`}
+                          title="연습 기록 지우기"
+                        >
+                          <IoTrashOutline aria-hidden />
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

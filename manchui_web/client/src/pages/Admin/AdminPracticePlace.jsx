@@ -543,6 +543,9 @@ const AdminPracticePlace = () => {
             roomRates={roomRates}
             onRatesSaved={(rates) => patchData(() => ({ placeRates: rates }))}
             onCostSaved={costSaved}
+            onDeleted={(id) =>
+              patchData((prev) => ({ practices: prev.practices.filter((practice) => practice._id !== id) }))
+            }
           />
         )
       ) : (

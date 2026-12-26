@@ -9,14 +9,17 @@ import {
 import apiClient, { serverUrl } from "../api/apiClient";
 import { DEFAULT_RESERVATION_QUOTA } from "../pages/ClubRoom/Reservation/reservationMine";
 import {
+  checkTeamInvite,
   fetchAllReservations,
   fetchMyReservations,
   fetchPracticesForTeams,
   fetchRecommendationsPage,
   fetchPopularRecommendTags,
   fetchTeamDetail,
+  fetchTeamInviteCode,
   fetchTeamPractices,
   fetchUserTeams,
+  renewTeamInviteCode,
 } from "./clubFetchers";
 import { clubKeys, teamIdsKey } from "./clubQueryKeys";
 import { fetchMyOpenPolls, fetchTeamPolls } from "../api/pollApi";
@@ -225,6 +228,48 @@ export function useTeamPollsQuery(teamId, { enabled = true } = {}) {
     queryFn: () => fetchTeamPolls(teamId),
     staleTime: TEAM_STALE_TIME_MS,
     enabled: Boolean(teamId) && enabled,
+  });
+}
+
+/** 초대 값은 드물게 바뀐다 (새로 만들기 · 내보내기). 창으로 돌아올 때 이보다 오래됐으면 다시 받는다 */
+const TEAM_INVITE_STALE_TIME_MS = 5 * 60_000;
+
+const teamInviteQuery = (teamId) => ({
+  queryKey: clubKeys.teamInvite(teamId),
+  queryFn: () => fetchTeamInviteCode(teamId),
+  staleTime: TEAM_INVITE_STALE_TIME_MS,
+});
+
+/**
+ * 초대 링크에 넣을 값 (팀원만) → { inviteCode, getInviteCode }.
+ * 화면을 열 때 미리 받아 둔다: 누른 뒤에 받으면 iOS 가 공유 창을 띄워 주지 않을 수 있다.
+ * getInviteCode 는 받아 둔 값을 바로 주고, 없거나 오래됐으면 새로 받는다
+ */
+export function useTeamInviteCode(teamId, { enabled = true } = {}) {
+  const queryClient = useQueryClient();
+  const { data } = useQuery({ ...teamInviteQuery(teamId), enabled: Boolean(teamId) && enabled });
+  const getInviteCode = useCallback(
+    () => queryClient.fetchQuery(teamInviteQuery(teamId)),
+    [queryClient, teamId],
+  );
+  return { inviteCode: data ?? "", getInviteCode };
+}
+
+/** 초대 링크를 새로 만들고, 받아 둔 값도 바꾼다 */
+export function useRenewTeamInvite(teamId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => renewTeamInviteCode(teamId),
+    onSuccess: (inviteCode) => queryClient.setQueryData(clubKeys.teamInvite(teamId), inviteCode),
+  });
+}
+
+export function useTeamInviteCheckQuery(teamId, inviteCode) {
+  return useQuery({
+    queryKey: clubKeys.teamInviteCheck(teamId, inviteCode),
+    queryFn: () => checkTeamInvite(teamId, inviteCode),
+    staleTime: 0,
+    enabled: Boolean(teamId && inviteCode),
   });
 }
 

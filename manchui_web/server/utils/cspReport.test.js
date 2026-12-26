@@ -154,3 +154,12 @@ test("같은 줄은 정한 시간 동안 한 번만, 개수를 넘으면 오래�
   assert.equal(isNew("c", TEN_MINUTES + 3), false);
   assert.equal(isNew("a", TEN_MINUTES + 4), true);
 });
+
+test("화면 경로에 든 팀 초대 값은 기록하지 않는다", () => {
+  const code = "0a1b2c3d4e5f60718293";
+  for (const path of [`/club/team/join/${ID}/${code}`, `/club/poll/${ID}/${code}`]) {
+    const [line] = readViolations(legacy({ "document-uri": SITE + path, "blocked-uri": "inline" }));
+    assert.equal(line.includes(code), false);
+    assert.match(line, /:id\/:id/);
+  }
+});

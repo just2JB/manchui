@@ -177,7 +177,7 @@ const SECTIONS = [
       {
         type: "list",
         items: [
-          { label: "개인정보 보호 담당", text: `${SERVICE_NAME} 운영자` },
+          { label: "개인정보 보호책임자", text: `최지범 (${SERVICE_NAME} 운영자)` },
           { label: "문의 메일", text: CONTACT_EMAIL },
         ],
       },

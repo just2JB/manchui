@@ -9,6 +9,7 @@ const { getAccessToken } = require("../utils/getToken");
 const requireAuth = require("../middleware/requireAuth");
 const { kakaoSignupLimiter } = require("../middleware/rateLimits");
 const { normalizeEmail } = require("../utils/emailAddress");
+const { spendTicket } = require("../utils/oneTimeTicket");
 const { PROFILE_TOO_LONG, asString, isProfileTooLong } = require("../utils/profileInput");
 
 function getSignupSecret() {
@@ -167,9 +168,12 @@ async function findUserByEmail(email) {
   });
 }
 
+/** 표마다 다른 값. 쓴 표를 이 값으로 적어 둔다 (utils/oneTimeTicket.js) */
+const ticketNonce = () => crypto.randomBytes(12).toString("hex");
+
 function signKakaoSignupToken({ kakaoId, email, nickname, remember }) {
   return jwt.sign(
-    { purpose: "kakao_signup", kakaoId, email, nickname, remember },
+    { purpose: "kakao_signup", kakaoId, email, nickname, remember, nonce: ticketNonce() },
     getSignupSecret(),
     { expiresIn: "5m" },
   );
@@ -177,7 +181,7 @@ function signKakaoSignupToken({ kakaoId, email, nickname, remember }) {
 
 function verifyKakaoSignupToken(token) {
   const decoded = jwt.verify(token, getSignupSecret(), { algorithms: ["HS256"] });
-  if (decoded.purpose !== "kakao_signup") {
+  if (decoded.purpose !== "kakao_signup" || !decoded.nonce) {
     throw new Error("Invalid signup token");
   }
   return decoded;
@@ -189,7 +193,7 @@ function signKakaoLoginTicket(userId, remember) {
       purpose: "kakao_login_ticket",
       userId: String(userId),
       remember,
-      nonce: crypto.randomBytes(12).toString("hex"),
+      nonce: ticketNonce(),
     },
     getSignupSecret(),
     { expiresIn: "3m" },
@@ -198,10 +202,10 @@ function signKakaoLoginTicket(userId, remember) {
 
 function verifyKakaoLoginTicket(ticket) {
   const decoded = jwt.verify(ticket, getSignupSecret(), { algorithms: ["HS256"] });
-  if (decoded.purpose !== "kakao_login_ticket" || !decoded.userId) {
+  if (decoded.purpose !== "kakao_login_ticket" || !decoded.userId || !decoded.nonce) {
     throw new Error("Invalid login ticket");
   }
-  return { userId: decoded.userId, remember: decoded.remember !== false };
+  return decoded;
 }
 
 async function exchangeKakaoCode(code) {
@@ -387,22 +391,23 @@ router.post("/kakao/exchange", async (req, res) => {
       return res.status(400).json({ message: "카카오 로그인 정보가 없습니다." });
     }
 
-    let userId;
-    let remember;
+    const expired = () =>
+      res.status(401).json({ message: "카카오 로그인이 만료되었습니다. 다시 시도해 주세요." });
+    let login;
     try {
-      ({ userId, remember } = verifyKakaoLoginTicket(ticket));
+      login = verifyKakaoLoginTicket(ticket);
     } catch {
-      return res.status(401).json({
-        message: "카카오 로그인이 만료되었습니다. 다시 시도해 주세요.",
-      });
+      return expired();
     }
 
-    const user = await User.findById(userId);
+    const user = await User.findById(login.userId);
     if (!user) {
       return res.status(401).json({ message: "사용자를 찾을 수 없습니다." });
     }
+    // 표는 주소에 적혀 오므로 한 번만 받는다
+    if (!(await spendTicket(login))) return expired();
 
-    await sendLogin(res, user, { remember });
+    await sendLogin(res, user, { remember: login.remember !== false });
   } catch (error) {
     console.error("Kakao exchange error:", error.message);
     res.status(500).json({ message: "카카오 로그인 처리 중 오류가 발생했습니다." });
@@ -609,18 +614,23 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
       return res.status(400).json({ message: PROFILE_TOO_LONG });
     }
 
+    const expired = () =>
+      res.status(401).json({
+        message: "카카오 가입 세션이 만료되었습니다. 다시 카카오 로그인을 시도해 주세요.",
+      });
     let payload;
     try {
       payload = verifyKakaoSignupToken(signupToken);
     } catch (_) {
-      return res.status(401).json({
-        message: "카카오 가입 세션이 만료되었습니다. 다시 카카오 로그인을 시도해 주세요.",
-      });
+      return expired();
     }
 
     const { kakaoId, email, nickname: kakaoNickname } = payload;
     const remember = payload.remember !== false;
     const finalUsername = nickname || (kakaoNickname || "").trim();
+    /** 가입 표로도 로그인은 한 번만. 아이디가 겹쳐 다시 적는 동안에는 표를 쓰지 않은 것으로 둔다 */
+    const loginOnce = async (account) =>
+      (await spendTicket(payload)) ? sendLogin(res, account, { remember }) : expired();
 
     if (!finalUsername) {
       return res.status(400).json({ message: "닉네임을 입력해 주세요." });
@@ -628,7 +638,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
 
     const existingKakao = await findUserByKakaoId(kakaoId);
     if (existingKakao) {
-      return await sendLogin(res, existingKakao, { remember });
+      return await loginOnce(existingKakao);
     }
 
     const existingEmail = await findUserByEmail(email);
@@ -639,11 +649,11 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
           kakaoId,
           email,
         );
-        return await sendLogin(res, linkedUser, { remember });
+        return await loginOnce(linkedUser);
       } catch (linkErr) {
         const owner = await findUserByKakaoId(kakaoId);
         if (owner) {
-          return await sendLogin(res, owner, { remember });
+          return await loginOnce(owner);
         }
         return res.status(409).json({
           message: linkErr.message || "카카오 연동에 실패했습니다.",
@@ -668,6 +678,7 @@ router.post("/kakao/complete-signup", kakaoSignupLimiter, async (req, res) => {
       authProvider: "kakao",
       emailVerified: true,
     });
+    if (!(await spendTicket(payload))) return expired();
     await user.save();
 
     await sendLogin(res, user, { remember, status: 201 });

@@ -12,7 +12,7 @@ const ITEM = { role: "menuitem", className: "fmAppBar__menuItem", "data-jelly": 
 const AccountMenu = ({ boxRef, onClose }) => {
   const { user, logout } = useAuth();
   const nav = useNavigate();
-  const { link, unlink, remove } = useAccountActions();
+  const { unlink, remove } = useAccountActions();
   useMenuDismiss(boxRef, onClose, { alone: true });
 
   /** 대형 계정. 동아리방에 로그인해 둔 계정으로 쓰는 중이면 없다 */
@@ -36,11 +36,12 @@ const AccountMenu = ({ boxRef, onClose }) => {
       <Link {...ITEM} to="/formation/trash" onClick={onClose}>
         휴지통
       </Link>
-      {account ? (
-        <button {...ITEM} type="button" onClick={pick(account.linked ? unlink : link)}>
-          {account.linked ? "동아리 계정 연동 풀기" : "동아리 계정 연동하기"}
+      {account?.linked ? (
+        <button {...ITEM} type="button" onClick={pick(unlink)}>
+          동아리 계정 연동 풀기
         </button>
-      ) : (
+      ) : null}
+      {account ? null : (
         <Link {...ITEM} to="/club" onClick={onClose}>
           동아리방으로
         </Link>

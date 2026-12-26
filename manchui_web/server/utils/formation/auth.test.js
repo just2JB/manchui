@@ -49,7 +49,7 @@ test("표는 비밀값을 가진 앱만 쓸 수 있다", () => {
 test("용도가 다른 토큰은 읽지 않는다", () => {
   const token = signFor("formation_ticket", { accountId: "a" }, "3m");
   assert.equal(readFor("formation_ticket", token).accountId, "a");
-  assert.equal(readFor("formation_link_ticket", token), null);
+  assert.equal(readFor("formation_web_link", token), null);
   assert.equal(readFor("formation_ticket", signFor("formation_ticket", {}, -1)), null);
   assert.equal(readFor("formation_ticket", { $ne: null }), null);
 });

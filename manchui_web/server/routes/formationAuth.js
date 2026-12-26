@@ -4,10 +4,7 @@
  *
  * 앱 로그인: 앱이 브라우저 창으로 /:provider/start 를 연다 → 구글 · 카카오 · Apple → /:provider/callback
  *   → 표(ticket)를 들고 앱으로 → 앱이 /exchange 로 로그인 (표와 비밀값의 관계는 utils/formation/appReturn.js)
- * 앱에서 연동: /link/start 로 받은 만취 웹 주소를 브라우저 창으로 연다 → 만취에 로그인한 사람이 /link/approve
- *   → 표를 들고 앱으로 → 앱이 /link/complete. 웹에서 승인만 해서는 연동되지 않는다:
- *   남의 연동 주소를 받아 승인해도, 그 표는 승인한 사람의 기기로만 돌아가 주소를 보낸 사람은 쓸 수 없다.
- * 웹에서 연동: 마이페이지 → /link/web/start → /link/web/go → 구글 · 카카오 · Apple → /:provider/callback → 마이페이지
+ * 연동은 만취 웹에서만 시작한다: 마이페이지 → /link/web/start → /link/web/go → 구글 · 카카오 · Apple → /:provider/callback → 마이페이지
  */
 const crypto = require("crypto");
 const express = require("express");
@@ -157,50 +154,13 @@ router.delete("/me", requireFormationAuth, requireAppAccount, handle("계정을 
   res.json({ message: "계정을 지웠어요." });
 }));
 
-/* ───────── 앱에서 시작하는 연동 ───────── */
-
-router.post("/link/start", requireFormationAuth, requireAppAccount, (req, res) => {
-  const { challenge } = req.body || {};
-  const returnUrl = allowedReturn(req.body?.return);
-  if (!returnUrl || !isChallenge(challenge)) return res.status(400).json({ message: "연동을 시작하지 못했어요." });
-  if (req.actor.memberId) return res.status(409).json({ message: "이미 동아리 계정과 연동돼 있어요." });
-  const request = signFor("formation_link_request", { accountId: req.actor.accountId, challenge, returnUrl }, "10m");
-  res.json({ url: `${clientUrl()}/club/formation-link?${new URLSearchParams({ request })}` });
-});
-
-/** 웹의 연동 화면: 어느 대형 앱 계정인지 보여 준다 */
-router.post("/link/request", requireAuth, handle("연동 정보를 불러오지 못했어요.", async (req, res) => {
-  const request = readFor("formation_link_request", req.body?.request);
-  const account = request && (await FormationAccount.findById(request.accountId));
-  if (!account) return res.status(400).json({ message: "연동할 수 있는 시간이 지났어요. 처음부터 다시 해 주세요." });
-  const { name, email, providers } = await describeAccount(account);
-  res.json({ account: { name, email, providers } });
-}));
-
-router.post("/link/approve", requireAuth, handle("연동하지 못했어요.", async (req, res) => {
-  const request = readFor("formation_link_request", req.body?.request);
-  if (!request) return res.status(400).json({ message: "연동할 수 있는 시간이 지났어요. 처음부터 다시 해 주세요." });
-  await assertFree(req.userId, request.accountId);
-  const { accountId, challenge, returnUrl } = request;
-  const ticket = signFor("formation_link_ticket", { accountId, challenge, userId: String(req.userId) }, "3m");
-  res.json({ returnUrl: withParams(returnUrl, { linkTicket: ticket }) });
-}));
-
-router.post("/link/complete", formationAuthLimiter, requireFormationAuth, requireAppAccount, handle("연동하지 못했어요.", async (req, res) => {
-  const ticket = readFor("formation_link_ticket", req.body?.ticket);
-  if (!ticket || ticket.accountId !== req.actor.accountId || !matchesChallenge(req.body?.verifier, ticket.challenge)) {
-    return res.status(400).json({ message: EXPIRED });
-  }
-  res.json({ account: await describeAccount(await linkAccounts(ticket.accountId, ticket.userId)) });
-}));
-
 /** 연동 풀기: 대형 서비스 · 만취 웹 어느 쪽에서든 */
 router.delete("/link", requireFormationAuth, handle("연동을 풀지 못했어요.", async (req, res) => {
   await unlinkWhere(req.actor.kind === "account" ? { _id: req.actor.accountId } : { manchuiUserId: req.actor.memberId });
   res.json({ message: "연동을 풀었어요." });
 }));
 
-/* ───────── 만취 웹 마이페이지에서 시작하는 연동 ───────── */
+/* ───────── 연동: 만취 웹 마이페이지에서만 시작한다 ───────── */
 
 const NONCE_COOKIE = "formationLinkNonce";
 const NONCE_PATH = "/api/formation-auth";

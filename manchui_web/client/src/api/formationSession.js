@@ -7,7 +7,7 @@ import { apiClient, isLoggedOutError, serverUrl, setFormationSession } from "./a
  * 동아리방의 로그인과 토큰 · 쿠키가 따로다. refresh 토큰은 httpOnly 쿠키, 액세스 토큰은 이 파일의 메모리에만 두고,
  * 다음에 바로 화면을 띄우려고 계정 이름만 기기에 적어 둔다.
  *
- * 로그인 · 연동 화면에 다녀오는 길은 앱과 같다: 떠나기 전에 비밀값(verifier)을 만들어 이 탭에 두고
+ * 로그인 화면에 다녀오는 길은 앱과 같다: 떠나기 전에 비밀값(verifier)을 만들어 이 탭에 두고
  * 서버에는 지문(challenge)만 보낸다. 돌아올 때 받는 표는 비밀값이 있어야 쓸 수 있다 (서버 utils/formation/appReturn.js).
  */
 const ACCOUNT_KEY = "yeogi.account.v1";
@@ -143,14 +143,8 @@ export async function goSignIn(provider, from = HOME) {
   window.location.assign(`${serverUrl}/api/formation-auth/${provider}/start?${new URLSearchParams(ask)}`);
 }
 
-/** 동아리 계정과 연동하러 간다 */
-export async function goLink(from = HOME) {
-  const { data } = await apiClient.post("/api/formation-auth/link/start", await prepareReturn(from));
-  window.location.assign(data.url);
-}
-
-/** 돌아와서 마친다 → { to: 갈 곳, error?: 보여 줄 말, linked?: 방금 연동했는지 } */
-export async function finishReturn({ ticket, linkTicket, error }) {
+/** 돌아와서 마친다 → { to: 갈 곳, error?: 보여 줄 말 } */
+export async function finishReturn({ ticket, error }) {
   const { verifier, from = HOME } = JSON.parse(sessionStorage.getItem(PENDING_KEY) || "{}");
   sessionStorage.removeItem(PENDING_KEY);
   // 이 탭에서 떠난 적이 없다: 이미 쓴 주소를 다시 열었거나 남이 보낸 주소다. 주소에 적힌 말(error)은 보여 주지 않는다
@@ -158,21 +152,15 @@ export async function finishReturn({ ticket, linkTicket, error }) {
   if (error) return { to: from, error };
   try {
     if (ticket) startSession((await post("/exchange", { ticket, verifier })).data);
-    else if (linkTicket) {
-      const { data } = await apiClient.post("/api/formation-auth/link/complete", { ticket: linkTicket, verifier });
-      setAccount(data.account);
-      return { to: from, linked: true };
-    }
     return { to: from };
   } catch (failure) {
-    const fallback = linkTicket ? "연동하지 못했어요." : "로그인하지 못했어요.";
-    return { to: from, error: failure.response?.data?.message ?? fallback };
+    return { to: from, error: failure.response?.data?.message ?? "로그인하지 못했어요." };
   }
 }
 
 /* ───────── 계정 ───────── */
 
-/** 이름 · 연동을 새로 받는다: 다른 곳에서 연동하거나 풀었을 수 있다 */
+/** 이름 · 연동을 새로 받는다: 동아리방 마이페이지에서 연동하거나 풀었을 수 있다 */
 export async function refreshAccount() {
   const mine = turn;
   const { data } = await apiClient.get("/api/formation-auth/me");

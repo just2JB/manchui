@@ -28,15 +28,3 @@ export async function startFormationLink(provider) {
 export async function unlinkFormationAccount() {
   await apiClient.delete("/api/formation-auth/link");
 }
-
-/** 대형 서비스에서 시작한 연동: 어느 대형 계정인지 */
-export async function fetchLinkRequest(request) {
-  const { data } = await apiClient.post("/api/formation-auth/link/request", { request });
-  return data.account;
-}
-
-/** 대형 서비스에서 시작한 연동을 승인하고, 돌아갈 주소를 받는다. 연동은 돌아간 뒤에 마친다 */
-export async function approveLinkRequest(request) {
-  const { data } = await apiClient.post("/api/formation-auth/link/approve", { request });
-  return data.returnUrl;
-}

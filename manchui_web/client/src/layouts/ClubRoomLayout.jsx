@@ -71,7 +71,6 @@ const ClubRoomLayout = () => {
   // 비로그인 게스트가 투표 링크로 들어오면 어시스턴트 탭은 숨긴다
   const hideBottomNav =
     location.pathname === "/club/login" ||
-    location.pathname === "/club/formation-link" ||
     isFormationEditorPath(location.pathname) ||
     ((pollPage || practiceSharePage) && !user);
   /** 일정 종합 · 연습 생성 화면: 모바일 하단 탭바만 숨김 (PC 사이드바는 그대로) */

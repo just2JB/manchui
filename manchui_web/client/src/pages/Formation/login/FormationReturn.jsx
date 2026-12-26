@@ -4,7 +4,7 @@ import { finishReturn, getAccount } from "../../../api/formationSession";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { safeInternalPath } from "../../../utils/safeInternalPath";
 
-/** 로그인이나 동아리 계정 연동에서 돌아오는 자리: 마치고 보던 화면으로 */
+/** 로그인에서 돌아오는 자리: 마치고 보던 화면으로 */
 const FormationReturn = () => {
   const navigate = useNavigate();
   const modal = useManchuiModal();
@@ -14,7 +14,7 @@ const FormationReturn = () => {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void finishReturn(Object.fromEntries(searchParams)).then(({ to, error, linked }) => {
+    void finishReturn(Object.fromEntries(searchParams)).then(({ to, error }) => {
       const next = safeInternalPath(to, "/formation");
       if (error && !getAccount()) {
         navigate(`/formation/login?from=${encodeURIComponent(next)}`, { replace: true, state: { error } });
@@ -22,7 +22,6 @@ const FormationReturn = () => {
       }
       navigate(next, { replace: true });
       if (error) void modal(error);
-      else if (linked) void modal("동아리 계정과 연동했어요.");
     });
   }, [searchParams, navigate, modal]);
 

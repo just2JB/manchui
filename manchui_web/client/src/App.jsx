@@ -50,8 +50,6 @@ const router = createBrowserRouter([
     children: [
       { path: "login", lazy: page(() => import("./pages/ClubRoom/ClubLogin")) },
       { path: "auth/kakao/callback", lazy: page(() => import("./pages/ClubRoom/KakaoAuthCallback")) },
-      /** 대형 서비스에서 연 계정 연동 */
-      { path: "formation-link", lazy: page(() => import("./pages/ClubRoom/FormationLink/FormationLink")) },
       {
         path: "reservation/share/:id",
         lazy: page(() => import("./pages/ClubRoom/Reservation/ReservationShare")),
@@ -100,7 +98,7 @@ const router = createBrowserRouter([
     ],
   },
   {
-    // 대형 서비스: 만취와 따로 된 서비스. 대형 앱과 같은 계정(구글 · 카카오 · Apple)을 쓰고, 동아리 계정과 연동할 수 있다.
+    // 대형 서비스: 만취와 따로 된 서비스. 대형 앱과 같은 계정(구글 · 카카오 · Apple)을 쓴다. 동아리 계정과의 연동은 동아리방 마이페이지에서 한다.
     // 여기 화면에는 만취라는 이름을 쓰지 않는다
     path: "/formation",
     element: <FormationLayout />,

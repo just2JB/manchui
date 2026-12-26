@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { deleteAccount, goLink, unlinkAccount } from "../../../api/formationSession";
+import { deleteAccount, unlinkAccount } from "../../../api/formationSession";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 
 /** 대형 계정으로 하는 일. 안 되면 까닭을 알린다 */
@@ -14,11 +14,11 @@ export function useAccountActions() {
     }
   };
 
-  const link = () => run(goLink, "연동을 시작하지 못했어요.");
+  /** 연동은 동아리방 마이페이지에서만 한다. 여기서는 풀 수만 있다 */
   const unlink = () =>
     run(async () => {
       const ok = await modal(
-        "동아리 계정 연동을 풀까요?\n동아리 팀 대형과 동아리 계정으로 만든 대형이 목록에서 빠져요.",
+        "동아리 계정 연동을 풀까요?\n동아리 팀 대형과 동아리 계정으로 만든 대형이 목록에서 빠져요.\n다시 연동하는 것은 동아리방 마이페이지에서만 할 수 있어요.",
         "confirm",
       );
       if (ok) await unlinkAccount();
@@ -30,5 +30,5 @@ export function useAccountActions() {
       await deleteAccount();
       nav("/formation/login", { replace: true, state: { stay: true } });
     }, "계정을 지우지 못했어요.");
-  return { link, unlink, remove };
+  return { unlink, remove };
 }

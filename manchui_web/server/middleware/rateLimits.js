@@ -118,7 +118,7 @@ const bookingLimiter = makeLimiter({
   keyGenerator: (req) => `booking:${req.userId}`,
 });
 
-/** 대형 앱의 로그인 · 연동 마무리: 실패 30번 / 15분 */
+/** 대형 앱의 로그인 마무리: 실패 30번 / 15분 */
 const formationAuthLimiter = makeLimiter({ limit: 30, failedOnly: true });
 
 const byActor = (req) => `formation:${req.actor.authorId}`;

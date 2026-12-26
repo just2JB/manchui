@@ -18,7 +18,8 @@ const { handle } = require("../utils/http");
 const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken, cookieOptions } = require("../utils/tokens");
 const { signFor, readFor } = require("../utils/purposeToken");
-const { allowedReturn, isChallenge, matchesChallenge, withParams, sendBack } = require("../utils/formation/appReturn");
+const { allowedReturn, isChallenge, matchesChallenge, withParams, sendOut, sendBack } = require("../utils/formation/appReturn");
+const { showLoginPage } = require("../utils/formation/loginPage");
 const { inLang } = require("../utils/formation/english");
 const {
   startFormationSession,
@@ -45,12 +46,8 @@ const EXPIRED = "시간이 지났어요. 처음부터 다시 해 주세요.";
 /** 로그인 창에 보일 말: 앱 · 웹이 lang 으로 알려 준다. 모르면 브라우저의 말 */
 const langOf = (req) => ((req.query.lang ? req.query.lang === "en" : !req.acceptsLanguages("ko")) ? "en" : "ko");
 
-/** 돌아갈 곳을 모를 때 브라우저 창에 보이는 글 */
-function showText(res, message, lang) {
-  res.status(400).type("html").send(
-    `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${inLang(lang, "로그인")}</title><p style="font:16px/1.6 sans-serif;padding:24px">${inLang(lang, message)}</p></html>`,
-  );
-}
+/** 돌아갈 곳을 모를 때: 창에 까닭만 보인다 */
+const showText = (res, message, lang) => showLoginPage(res.status(400), { title: inLang(lang, message), lang });
 
 /** 앱이 브라우저 창을 열기 전에 서버를 깨우는 주소. providers: 키를 넣어 지금 쓸 수 있는 로그인 */
 router.get("/ready", (_req, res) => {
@@ -76,7 +73,7 @@ router.get("/:provider/start", keepOpener, (req, res) => {
   if (!provider.clientId()) return sendBack(res, returnUrl, { error: `${provider.label} 로그인을 아직 쓸 수 없어요.` }, lang);
   const nonce = crypto.randomBytes(16).toString("hex");
   const state = signFor("formation_login", { provider: req.params.provider, challenge: req.query.challenge, returnUrl, nonce, lang }, "10m");
-  res.redirect(provider.authorizeUrl({ state, nonce }));
+  sendOut(res, returnUrl, provider.authorizeUrl({ state, nonce }), provider.label, lang);
 });
 
 async function onCallback(req, res) {

@@ -58,8 +58,10 @@ export function useTimelineScroll({ time, pressRef, onScrub }) {
   useLayoutEffect(() => {
     const el = scrollRef.current;
     const follow = () => {
-      const left = time.get() * pxPerMs;
-      if (Math.abs(leftRef.current - left) <= 1) return;
+      // 화면의 한 점씩 옮긴다: 1px 이 넘을 때까지 모아 두면 재생할 때 뚝뚝 끊겨 보인다
+      const dots = window.devicePixelRatio || 1;
+      const left = Math.round(time.get() * pxPerMs * dots) / dots;
+      if (Math.abs(leftRef.current - left) < 0.5 / dots) return;
       leftRef.current = left;
       ownLeftRef.current = left;
       el.scrollLeft = left;

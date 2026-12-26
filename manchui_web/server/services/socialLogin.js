@@ -103,7 +103,7 @@ const kakao = {
 
 const APPLE = "https://appleid.apple.com";
 /** iOS 앱의 번들 ID. 계정 변경 알림은 서비스 ID 가 아니라 이것 앞으로 온다 */
-const APPLE_APP_ID = "com.just2jb.yeogi";
+const APPLE_APP_ID = "com.just2jb.formation";
 
 /** Apple 은 정해진 비밀값 대신, 내려받은 키로 서명한 잠깐짜리 토큰을 받는다 */
 const appleSecret = () =>

@@ -95,7 +95,7 @@ test("계정 변경 알림은 Apple 이 서명하고 우리 앱 앞으로 온 �
   fakeFetch({ keys: [{ ...signer.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
   const event = { type: "consent-revoked", sub: "a1", event_time: 1 };
   const sign = (claims = {}, privateKey = signer.privateKey, keyid = "k1") =>
-    jwt.sign({ iss: APPLE, aud: "com.just2jb.yeogi", events: JSON.stringify(event), ...claims }, privateKey, { algorithm: "RS256", keyid });
+    jwt.sign({ iss: APPLE, aud: "com.just2jb.formation", events: JSON.stringify(event), ...claims }, privateKey, { algorithm: "RS256", keyid });
   const { readNotice } = providers.apple;
   assert.deepEqual(await readNotice(sign()), event);
   assert.deepEqual(await readNotice(sign({ aud: "com.example.web", events: event })), event);
@@ -104,6 +104,6 @@ test("계정 변경 알림은 Apple 이 서명하고 우리 앱 앞으로 온 �
   await assert.rejects(readNotice(sign({}, other.privateKey)), /signature/);
   await assert.rejects(readNotice(sign({}, other.privateKey, "k2")), /unknown key/);
   await assert.rejects(readNotice(sign({ events: undefined })), /no event/);
-  await assert.rejects(readNotice(jwt.sign({ iss: APPLE, aud: "com.just2jb.yeogi", events: event }, "k1", { keyid: "k1" })));
+  await assert.rejects(readNotice(jwt.sign({ iss: APPLE, aud: "com.just2jb.formation", events: event }, "k1", { keyid: "k1" })));
   for (const bad of [undefined, "", "x.y.z", {}]) await assert.rejects(readNotice(bad));
 });

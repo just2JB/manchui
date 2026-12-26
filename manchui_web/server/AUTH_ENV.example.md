@@ -99,11 +99,11 @@ API 는 `routes/formationAuth.js`. 대형 웹은 `CLIENT_URL` · `CLIENT_URLS` �
 
 **Apple** ([Apple Developer](https://developer.apple.com/account/resources/), 유료 개발자 계정이 필요하다)
 구글 · 카카오 로그인이 있는 iOS 앱은 이것도 있어야 심사를 통과한다 (심사 지침 4.8).
-1. Identifiers → App IDs 에서 `com.just2jb.yeogi` 의 **Sign in with Apple** 을 켜고 primary App ID 로 둔다.
+1. Identifiers → App IDs 에서 `com.just2jb.formation` 의 **Sign in with Apple** 을 켜고 primary App ID 로 둔다.
    같은 화면의 Server-to-Server Notification Endpoint 에 `<주소>/api/formation-auth/apple/notifications` 를 넣는다.
    한국 개발자는 이 주소를 넣어야 아래 Services ID 를 등록할 수 있다.
-   앱의 `app.json` 에 `ios.usesAppleSignIn` 이 없으면 `eas build` 가 이 기능을 다시 끈다.
-2. Identifiers → **Services IDs** 를 만든다 (예: `com.just2jb.yeogi.web`). 이것이 `FORMATION_APPLE_SERVICE_ID` 다. 설명은 서비스 이름으로 적는다 (로그인 화면에 나올 수 있다).
+   앱의 `app.json` 의 `ios.entitlements` 에 `com.apple.developer.applesignin` 이 없으면 `eas build` 가 이 기능을 다시 끈다.
+2. Identifiers → **Services IDs** 를 만든다 (예: `com.just2jb.formation.web`). 이것이 `FORMATION_APPLE_SERVICE_ID` 다. 설명은 서비스 이름으로 적는다 (로그인 화면에 나올 수 있다).
    Sign in with Apple 을 켜고 Configure 에서 위 App ID 를 고른 뒤, 도메인과 Return URL(위 Apple 콜백 주소)을 넣는다. `localhost` 나 IP 는 넣을 수 없다.
 3. Keys 에서 Sign in with Apple 키를 만들고 위 App ID 를 고른다. Key ID 를 `FORMATION_APPLE_KEY_ID` 에, 한 번만 받을 수 있는 `.p8` 파일의 내용을 `FORMATION_APPLE_PRIVATE_KEY` 에 옮긴다.
 4. 오른쪽 위의 Team ID(10자)를 `FORMATION_APPLE_TEAM_ID` 에 옮긴다.

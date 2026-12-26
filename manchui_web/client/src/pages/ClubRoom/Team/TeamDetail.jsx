@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { IoSettingsOutline, IoShareOutline } from "react-icons/io5";
 import { clubKeys } from "../../../queries/clubQueryKeys";
 import {
+  useTeamInviteCode,
   useTeamPollsQuery,
   useTeamPracticesQuery,
   useTeamQuery,
@@ -57,6 +58,8 @@ const TeamDetail = () => {
   const practices = practicesQuery.data ?? [];
   const polls = pollsQuery.data ?? [];
   const loading = teamQuery.isPending;
+  const isMember = isTeamMember(team, user?._id);
+  const { getInviteCode } = useTeamInviteCode(teamId, { enabled: isMember });
 
   const handlePollChanged = useCallback(
     (nextPoll) => {
@@ -144,7 +147,6 @@ const TeamDetail = () => {
   }
 
   const members = Array.isArray(team.members) ? team.members : [];
-  const isMember = isTeamMember(team, user?._id);
   const isLeader = isTeamLeader(team, user?._id);
   const accent = toVisibleTeamColor(team.teamColor);
   const comment = isDefaultComment(team.comment)
@@ -197,7 +199,7 @@ const TeamDetail = () => {
               <button
                 type="button"
                 className="teamHead__settings"
-                onClick={() => void shareTeamInvite(team.name, teamId, modal)}
+                onClick={() => void shareTeamInvite(team.name, teamId, getInviteCode, modal)}
                 aria-label="팀 초대 링크 공유"
                 title="초대 링크 공유"
               >
@@ -292,6 +294,7 @@ const TeamDetail = () => {
             onRetry={() => void pollsQuery.refetch()}
             isLeader={isLeader}
             currentUserId={user?._id}
+            getInviteCode={isMember ? getInviteCode : undefined}
             onPollChanged={handlePollChanged}
             onPollDeleted={handlePollDeleted}
           />

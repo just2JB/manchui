@@ -13,6 +13,7 @@ const { isTeamLeader } = require("../utils/teamRoles");
 const { guestResponseMatch } = require("../utils/pollGuests");
 const { isValidDateKey } = require("../utils/practiceInput");
 const { findTeam, teamsOf } = require("../utils/teamLookup");
+const { isInviteValid, joinWithInvite } = require("../utils/teamInvite");
 const { todayKeyKst } = require("../utils/scheduleDate");
 const { sendError } = require("../utils/http");
 
@@ -237,7 +238,7 @@ router.get("/mine/open", requireAuth, async (req, res) => {
   }
 });
 
-/** 공개 투표 페이지 */
+/** 공개 투표 페이지. ?invite= 는 투표 링크에 함께 든 팀 초대 값 */
 router.get("/:pollId", optionalAuth, async (req, res) => {
   try {
     const { poll, team } = await loadPollWithTeam(req.params.pollId);
@@ -257,6 +258,8 @@ router.get("/:pollId", optionalAuth, async (req, res) => {
       viewer: {
         isLeader,
         isMember,
+        // 이 링크로 계정 응답을 하면 팀에 들어갈 수 있는지
+        canJoin: !isMember && (await isInviteValid(team._id, req.query.invite)),
         myResponseId: myResponse ? String(myResponse._id) : null,
       },
       teamMembers: isMember ? await loadTeamMemberSummaries(team) : [],
@@ -417,11 +420,12 @@ function limitGuestSave(req, res, next) {
 /**
  * 응답 저장.
  * - body.guest = { name, password } 이면 게스트로 저장
- * - 아니면 로그인한 만취 계정으로 저장하고, 팀원이 아니면 자동으로 팀에 합류
+ * - 아니면 로그인한 만취 계정으로 저장한다. 팀원이 아니면 body.invite(링크에 든 초대 값)가 맞을 때만
+ *   팀에 들어가며 저장한다: 팀원이 아닌 계정의 응답은 연습 명단에 넣을 수 없다
  */
 router.put("/:pollId/response", limitGuestSave, optionalAuth, async (req, res) => {
   try {
-    const { availability, guest } = req.body ?? {};
+    const { availability, guest, invite } = req.body ?? {};
 
     if (guest) {
       const creds = validateGuestCredentials(guest.name, guest.password);
@@ -473,6 +477,13 @@ router.put("/:pollId/response", limitGuestSave, optionalAuth, async (req, res) =
       return res.status(404).json({ message: "사용자를 찾을 수 없습니다." });
     }
     const userKey = String(user._id);
+    const isMember = isTeamMemberId(team, userKey);
+    if (!isMember && !(await isInviteValid(team._id, invite))) {
+      return res.status(403).json({
+        message: "계정으로는 팀원만 응답할 수 있어요. 게스트로 응답하거나 팀원에게 새 링크를 받아 주세요.",
+        code: "NOT_MEMBER",
+      });
+    }
     const name = user.username || "회원";
     const cleanAvailability = sanitizeAvailability(poll, availability);
 
@@ -501,14 +512,7 @@ router.put("/:pollId/response", limitGuestSave, optionalAuth, async (req, res) =
       availability: cleanAvailability,
     });
 
-    let joinedTeam = false;
-    if (!isTeamMemberId(team, userKey)) {
-      await Team.updateOne(
-        { _id: team._id },
-        { $addToSet: { members: user._id } },
-      );
-      joinedTeam = true;
-    }
+    const joinedTeam = !isMember && (await joinWithInvite(team._id, invite, user._id));
 
     const saved = await loadResponse(poll._id, responseId);
     res.json({ response: serializeResponse(saved), joinedTeam });

@@ -15,6 +15,7 @@ import {
 import { getMemberDisplayName } from "../Team/teamUtils";
 import "./Poll.css";
 
+const noInviteCode = () => "";
 const PLACEHOLDER_HOURS = [17, 18, 19, 20, 21, 22];
 const EMPTY_HEATMAP = { slots: new Map(), total: 0, max: 0, respondents: [] };
 
@@ -48,6 +49,7 @@ const PollCard = ({
   teamId,
   isLeader,
   currentUserId,
+  getInviteCode,
   onChanged,
   onDeleted,
   onRefresh,
@@ -149,7 +151,7 @@ const PollCard = ({
             <button
               type="button"
               className="pollBtn pollBtn--ghost"
-              onClick={() => void sharePollLink(poll, team.name, modal)}
+              onClick={() => void sharePollLink(poll, team.name, getInviteCode, modal)}
             >
               <IoShareOutline aria-hidden /> 링크 공유
             </button>
@@ -259,6 +261,8 @@ const TeamPollSection = ({
   onRetry,
   isLeader = false,
   currentUserId,
+  /** 공유 링크에 넣을 팀 초대 값. 팀원이 아니면 넣지 않는다 */
+  getInviteCode = noInviteCode,
   onPollChanged,
   onPollDeleted,
 }) => {
@@ -358,6 +362,7 @@ const TeamPollSection = ({
               teamId={teamId}
               isLeader={isLeader}
               currentUserId={currentUserId}
+              getInviteCode={getInviteCode}
               onChanged={onPollChanged}
               onDeleted={onPollDeleted}
               onRefresh={onRetry}

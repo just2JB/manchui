@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getGuestResponses, mergePracticeGridData } from "./pollUtils.js";
+import { getGuestResponses, getPollUrl, mergePracticeGridData } from "./pollUtils.js";
+import { getTeamInviteUrl } from "../Team/teamUtils.js";
 
 const answer = (over) => ({
   kind: "user",
@@ -58,4 +59,18 @@ test("응답이 없으면 게스트 목록도 비어 있다", () => {
   assert.deepEqual(getGuestResponses(null), []);
   assert.deepEqual(getGuestResponses({ responses: [] }), []);
   assert.deepEqual(getGuestResponses(poll).map((guest) => guest._id), ["r3"]);
+});
+
+test("공유 주소: 팀 초대 값을 뒤에 붙인다", () => {
+  globalThis.window = { location: { origin: "https://site" } };
+  try {
+    assert.equal(getPollUrl("p1", "code"), "https://site/club/poll/p1/code");
+    // 초대 값이 없으면 팀원과 게스트만 응답하는 링크
+    assert.equal(getPollUrl("p1"), "https://site/club/poll/p1");
+    assert.equal(getTeamInviteUrl("t1", "code"), "https://site/club/team/join/t1/code");
+    // 팀 번호만으로는 들어올 수 없으므로 초대 링크를 만들지 않는다
+    assert.equal(getTeamInviteUrl("t1", ""), "");
+  } finally {
+    delete globalThis.window;
+  }
 });

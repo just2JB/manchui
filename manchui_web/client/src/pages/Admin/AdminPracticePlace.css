@@ -536,6 +536,30 @@ body[data-club-theme="light"] .aPlace__check input:checked + span {
 .aRecord__sums {
   margin: 0 0 20px;
 }
+.aRecord__del {
+  width: 1%;
+}
+.aRecord__delBtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-more);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.aRecord__delBtn:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+.aRecord__delBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .aRecord__costBtn {
   display: inline-flex;
   align-items: center;

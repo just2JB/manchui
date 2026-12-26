@@ -2,10 +2,12 @@ const express = require("express");
 const router = express.Router();
 const Team = require("../models/Team");
 const Practice = require("../models/Practice");
+const User = require("../models/User");
 const { resolvePracticeMembers, ensureLeaderInPractice } = require("../utils/practiceMembers");
 const {
   isValidDateKey,
   isValidPracticeTime,
+  isPastPractice,
   normalizePlace,
   keepTeamMembers,
 } = require("../utils/practiceInput");
@@ -14,7 +16,7 @@ const { getTeamLeaderIds, isTeamLeader } = require("../utils/teamRoles");
 const { sendError } = require("../utils/http");
 const requireAuth = require("../middleware/requireAuth");
 
-/** 연습을 고치고 지우는 것은 곡장 · 부곡장만 (화면과 같게) */
+/** 연습을 고치고 (오늘 이후의 것을) 지우는 것은 곡장 · 부곡장만 (화면과 같게) */
 async function isPracticeTeamLeader(practice, userId) {
   const team = await Team.findById(practice.teamId).select("leaderId coLeaderIds");
   return isTeamLeader(team, userId);
@@ -165,15 +167,22 @@ router.get("/share/:teamId", async (req, res) => {
   }
 });
 
+const isExecutive = (userId) => User.exists({ _id: userId, position: "임원진" });
+
+/** 오늘 이후의 연습은 곡장 · 부곡장이, 지난 연습은 결산 기록이라 임원진만 지운다 */
 router.delete("/:id", requireAuth, async (req, res) => {
   try {
     const practice = isDbId(req.params.id)
-      ? await Practice.findById(req.params.id).select("teamId").lean()
+      ? await Practice.findById(req.params.id).select("teamId date").lean()
       : null;
     if (!practice) {
       return res.status(404).json({ message: "없는 연습 입니다." });
     }
-    if (!(await isPracticeTeamLeader(practice, req.userId))) {
+    if (isPastPractice(practice.date)) {
+      if (!(await isExecutive(req.userId))) {
+        return res.status(403).json({ message: "지난 연습은 임원진만 지울 수 있습니다." });
+      }
+    } else if (!(await isPracticeTeamLeader(practice, req.userId))) {
       return res.status(403).json({ message: "곡장·부곡장만 연습을 지울 수 있습니다." });
     }
 

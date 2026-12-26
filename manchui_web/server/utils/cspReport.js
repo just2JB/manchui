@@ -67,11 +67,11 @@ function blockedOf(value) {
   return /^[a-z-]{1,40}$/.test(word) ? word : "?";
 }
 
-/** DB id · 긴 숫자 조각은 :id 로. 같은 화면의 기록이 한 줄로 모인다 */
+/** DB id · 팀 초대 값 · 긴 숫자 조각은 :id 로. 같은 화면의 기록이 한 줄로 모이고, 초대 값이 기록에 남지 않는다 */
 const maskIds = (path) =>
   path
     .split("/")
-    .map((part) => (/^[0-9a-f]{24}$/i.test(part) || /^\d{6,}$/.test(part) ? ":id" : part))
+    .map((part) => (/^[0-9a-f]{20,}$/i.test(part) || /^\d{6,}$/.test(part) ? ":id" : part))
     .join("/");
 
 /** 위반이 난 화면: 경로만. ? · # 뒤에는 로그인 표 같은 값이 실려 올 수 있다 */

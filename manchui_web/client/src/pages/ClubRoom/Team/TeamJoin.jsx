@@ -6,6 +6,7 @@ import ClubPageSkeleton from "../ClubPageSkeleton";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import {
   useInvalidateClubTeams,
+  useTeamInviteCheckQuery,
   useTeamPracticesQuery,
   useTeamQuery,
 } from "../../../queries/useClubQueries";
@@ -36,7 +37,7 @@ function getLeaderName(team) {
 }
 
 const TeamJoin = () => {
-  const { teamId } = useParams();
+  const { teamId, inviteCode } = useParams();
   const nav = useNavigate();
   const { user } = useAuth();
   const modal = useManchuiModal();
@@ -44,7 +45,13 @@ const TeamJoin = () => {
 
   const teamQuery = useTeamQuery(teamId);
   const team = teamQuery.data ?? null;
-  const loading = Boolean(teamId) && teamQuery.isPending;
+  const alreadyMember = isTeamMember(team, user?._id);
+  const inviteQuery = useTeamInviteCheckQuery(teamId, inviteCode);
+  /** 초대 값이 없는 예전 링크이거나, 곡장이 새 링크를 만들어 더는 쓸 수 없는 링크 */
+  const inviteEnded = !inviteCode || inviteQuery.data === false;
+  const loading =
+    Boolean(teamId) &&
+    (teamQuery.isPending || (Boolean(inviteCode) && !alreadyMember && inviteQuery.isPending));
   const [joining, setJoining] = useState(false);
   // 연습 목록은 못 불러와도 초대장은 보여준다
   const practicesQuery = useTeamPracticesQuery(teamId, { enabled: Boolean(team) });
@@ -56,13 +63,15 @@ const TeamJoin = () => {
     try {
       const res = await apiClient.post(
         "/api/team/join",
-        { teamId, userId: user._id },
+        { teamId, inviteCode },
         { withCredentials: true },
       );
       await modal(res.data?.message ?? "가입되었습니다.");
       invalidateTeams();
       nav(`/club/team/${teamId}`, { replace: true });
     } catch (error) {
+      // 화면을 연 사이 링크가 바뀌었으면 그 안내로 바꾼다
+      if (error.response?.status === 403) void inviteQuery.refetch();
       await modal(error.response?.data?.message ?? "가입에 실패했습니다.");
     } finally {
       setJoining(false);
@@ -77,7 +86,7 @@ const TeamJoin = () => {
     );
   }
 
-  if (!team) {
+  if (!team || (inviteEnded && !alreadyMember)) {
     const loadFailed = teamQuery.isLoadingError;
     return (
       <div className="teamPage teamPage--join">
@@ -87,7 +96,9 @@ const TeamJoin = () => {
             {loadFailed ? "초대장을 불러오지 못했어요" : "초대 링크를 찾을 수 없어요"}
           </h1>
           {loadFailed ? null : (
-            <p className="invite__comment">링크가 만료됐거나 팀이 삭제됐어요.</p>
+            <p className="invite__comment">
+              링크가 만료됐거나 팀이 삭제됐어요. 팀원에게 새 링크를 받아 주세요.
+            </p>
           )}
           <div className="invite__actions">
             {loadFailed ? (
@@ -116,7 +127,6 @@ const TeamJoin = () => {
 
   const members = Array.isArray(team.members) ? team.members : [];
   const accent = toVisibleTeamColor(team.teamColor);
-  const alreadyMember = isTeamMember(team, user?._id);
   const leaderName = getLeaderName(team);
   const upcoming = getUpcomingPractices(practices, { limit: 0 });
   const shownPractices = upcoming.slice(0, INVITE_PRACTICE_LIMIT);

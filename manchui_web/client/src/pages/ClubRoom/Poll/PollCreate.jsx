@@ -7,7 +7,7 @@ import {
   IoShareOutline,
 } from "react-icons/io5";
 import { createPoll } from "../../../api/pollApi";
-import { useTeamQuery } from "../../../queries/useClubQueries";
+import { useTeamInviteCode, useTeamQuery } from "../../../queries/useClubQueries";
 import { useAuth } from "../../../context/AuthContext";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import ClubPageSkeleton from "../ClubPageSkeleton";
@@ -54,6 +54,9 @@ const PollCreate = () => {
 
   const teamQuery = useTeamQuery(teamId);
   const team = teamQuery.data ?? null;
+  const { inviteCode, getInviteCode } = useTeamInviteCode(teamId, {
+    enabled: isTeamLeader(team, user?._id),
+  });
 
   const todayKey = formatDateKey(new Date());
   const initialDates = useMemo(
@@ -168,11 +171,11 @@ const PollCreate = () => {
             링크를 단톡방에 뿌려 주세요. 만취 계정이 없는 사람도 이름과 비밀번호만으로
             응답할 수 있어요.
           </p>
-          <p className="pollDone__url">{getPollUrl(created._id)}</p>
+          {inviteCode ? <p className="pollDone__url">{getPollUrl(created._id, inviteCode)}</p> : null}
           <button
             type="button"
             className="pollBtn pollBtn--primary pollBtn--block"
-            onClick={() => void sharePollLink(created, team.name, modal)}
+            onClick={() => void sharePollLink(created, team.name, getInviteCode, modal)}
           >
             <IoShareOutline aria-hidden /> 링크 공유하기
           </button>

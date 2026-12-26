@@ -1,3 +1,5 @@
+const { normalizeScheduleDate, todayKeyKst } = require("./scheduleDate");
+
 const PLACE_MAX = 40;
 const NO_PLACE = "미확정";
 
@@ -15,6 +17,12 @@ function isValidDateKey(value) {
     date.getMonth() === m - 1 &&
     date.getDate() === d
   );
+}
+
+/** 어제까지의 연습인지 (한국 날짜). 예전 모양 날짜도 맞춰 보고, 읽지 못하는 날짜는 지난 기록으로 본다 */
+function isPastPractice(date, today = todayKeyKst()) {
+  const day = normalizeScheduleDate(date);
+  return !day || day < today;
 }
 
 /** 끝이 시작보다 늦은 "HH:MM–HH:MM". 끝 00:00 은 그날 24시 */
@@ -47,6 +55,7 @@ function keepTeamMembers({ members, memberByHour }, teamMembers) {
 module.exports = {
   isValidDateKey,
   isValidPracticeTime,
+  isPastPractice,
   normalizePlace,
   keepTeamMembers,
 };

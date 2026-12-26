@@ -12,6 +12,8 @@ import { popJelly } from "../../../utils/jelly";
 import { clubKeys } from "../../../queries/clubQueryKeys";
 import {
   useInvalidateClubTeams,
+  useRenewTeamInvite,
+  useTeamInviteCode,
   useTeamQuery,
 } from "../../../queries/useClubQueries";
 import {
@@ -21,6 +23,7 @@ import {
   isMainTeamLeader,
   isTeamLeader,
   isTeamMember,
+  shareTeamInvite,
 } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
 import TeamColorPicker from "./TeamColorPicker";
@@ -97,6 +100,8 @@ const TeamSettings = () => {
   );
 
   const leader = isTeamLeader(team, user?._id);
+  const { getInviteCode } = useTeamInviteCode(teamId, { enabled: leader });
+  const renewInvite = useRenewTeamInvite(teamId);
   const mainLeader = isMainTeamLeader(team, user?._id);
   const accent = toVisibleTeamColor(team?.teamColor);
   const members = Array.isArray(team?.members) ? team.members : [];
@@ -213,10 +218,27 @@ const TeamSettings = () => {
     }
   };
 
+  const handleRenewInvite = async () => {
+    if (
+      !(await modal(
+        "초대 링크를 새로 만들까요?\n지금까지 보낸 초대 링크와 일정 종합 링크로는 팀에 들어올 수 없게 돼요.",
+        "confirm",
+      ))
+    ) {
+      return;
+    }
+    try {
+      await renewInvite.mutateAsync();
+      await modal("새 초대 링크를 만들었어요.");
+    } catch (error) {
+      await modal(error.response?.data?.message ?? "초대 링크를 새로 만들지 못했어요.");
+    }
+  };
+
   const handleRemoveMember = async (member) => {
     const memberId = member?._id ?? member;
     const label = getMemberDisplayName(member);
-    if (!(await modal(`${label}님을 팀에서 내보낼까요?`, "confirm"))) {
+    if (!(await modal(`${label}님을 팀에서 내보낼까요?\n지금까지 보낸 초대 링크도 쓸 수 없게 돼요.`, "confirm"))) {
       return;
     }
     setRemovingMemberId(String(memberId));
@@ -483,6 +505,32 @@ const TeamSettings = () => {
           })}
         </ul>
       </section>
+
+      {leader ? (
+        <section className="tEd__block tEd__block--row" aria-labelledby="team-settings-invite">
+          <h2 id="team-settings-invite" className="tEd__blockTitle">
+            초대 링크
+          </h2>
+          <div className="tEd__rowActions">
+            <button
+              type="button"
+              className="tEd__ghost"
+              onClick={() => void handleRenewInvite()}
+              disabled={renewInvite.isPending}
+            >
+              {renewInvite.isPending ? "만드는 중…" : "새로 만들기"}
+            </button>
+            <button
+              type="button"
+              className="tEd__soft"
+              onClick={() => void shareTeamInvite(savedName, teamId, getInviteCode, modal)}
+              disabled={renewInvite.isPending}
+            >
+              공유
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {leader ? (
         <section className="tEd__block" aria-labelledby="team-settings-formation">

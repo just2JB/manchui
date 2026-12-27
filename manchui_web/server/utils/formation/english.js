@@ -25,6 +25,8 @@ const WORDS = {
   "{label} 로그인으로 이동 중": "Opening {label} sign-in",
   "로그인했어요": "You're signed in",
   "앱으로 돌아가기": "Back to the app",
+  "계속하기": "Continue",
+  "연동했어요": "Account linked",
   "시간이 지났어요. 처음부터 다시 해 주세요.": "This took too long. Please start again.",
   "시간이 지났어요. 이 창을 닫고 처음부터 다시 해 주세요.": "This took too long. Close this window and start again.",
   "로그인 주소가 올바르지 않아요. 처음부터 다시 시도해 주세요.": "This sign-in link isn't valid. Please start again.",

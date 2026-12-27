@@ -9,7 +9,9 @@ const { showLoginPage } = require("./loginPage");
  * 돌아갈 때 주는 표(ticket)에는 그 지문이 들어 있어, 시작한 앱만 표를 로그인으로 바꿀 수 있다 (PKCE 와 같은 방법).
  * 그래서 남이 보낸 로그인 주소를 눌러도 보낸 사람이 표를 쓸 수 없고, 다른 앱이 주소를 가로채도 소용없다.
  */
-const APP_URL = "yeogi://auth";
+
+/** 앱의 주소. yeogi 는 예전에 깔린 앱의 것이다: 같은 이름을 쓰는 다른 앱이 깔려 있으면 폰이 어느 앱으로 돌아갈지 묻는다 */
+const APP_URLS = ["com.just2jb.formation://auth", "yeogi://auth"];
 
 const WEB_PATH = "/formation/auth";
 
@@ -17,7 +19,7 @@ const WEB_PATH = "/formation/auth";
 function allowedReturn(raw, env = process.env) {
   const list = (key) => (env[key] || "").split(",").map((url) => url.trim().replace(/\/$/, "")).filter(Boolean);
   const web = [...list("CLIENT_URL"), ...list("CLIENT_URLS")].map((origin) => origin + WEB_PATH);
-  const allowed = [APP_URL, ...web, ...list("FORMATION_APP_RETURN_URLS")];
+  const allowed = [...APP_URLS, ...web, ...list("FORMATION_APP_RETURN_URLS")];
   return typeof raw === "string" && allowed.includes(raw) ? raw : null;
 }
 
@@ -43,6 +45,15 @@ function sendOut(res, returnUrl, to, label, lang = "ko") {
 }
 
 /**
+ * 로그인을 마치고 웹의 주소로. 안드로이드에서는 화면을 한 번 거친다. 크롬은 로그인 화면을 누른 뒤 이어지는 이동(302)이
+ * 폰에 설치해 둔 웹앱의 주소면 그 앱의 창에서 여는데, 우리 화면에서 우리 주소로 가는 것은 보던 탭에 남긴다.
+ */
+function sendWeb(res, to, title, lang = "ko") {
+  if (!/Android/.test(res.req.get("user-agent"))) return res.redirect(to);
+  showLoginPage(res, { to, title, button: inLang(lang, "계속하기"), lang });
+}
+
+/**
  * 로그인 결과를 들고 시작한 곳으로. params: 표(ticket) 또는 보여 줄 글(error, 한국어) · lang: 그 글을 옮길 말
  * 앱으로는 단추가 있는 화면을 거친다. 안드로이드 크롬은 마지막으로 누른 지 15초쯤 지나면 앱으로 바로 보내지 않는다:
  * 카카오톡에 다녀오거나 비밀번호를 적을 때. 그냥 보내면(302) 로그인을 마치고도 로그인 화면이 그대로 남는다
@@ -50,8 +61,9 @@ function sendOut(res, returnUrl, to, label, lang = "ko") {
 function sendBack(res, returnUrl, params, lang = "ko") {
   const error = params.error && inLang(lang, params.error);
   const to = withParams(returnUrl, error ? { error } : params);
-  if (fromWeb(returnUrl)) return res.redirect(to);
-  showLoginPage(res, { to, title: error || inLang(lang, "로그인했어요"), button: inLang(lang, "앱으로 돌아가기"), lang });
+  const title = error || inLang(lang, "로그인했어요");
+  if (fromWeb(returnUrl)) return sendWeb(res, to, title, lang);
+  showLoginPage(res, { to, title, button: inLang(lang, "앱으로 돌아가기"), lang });
 }
 
-module.exports = { allowedReturn, isChallenge, matchesChallenge, withParams, sendOut, sendBack };
+module.exports = { allowedReturn, isChallenge, matchesChallenge, withParams, sendOut, sendWeb, sendBack };

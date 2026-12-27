@@ -31,12 +31,18 @@ async function postForm(url, params, headers = {}) {
 
 const google = {
   label: "구글",
+  /**
+   * 결과를 주소가 아니라 POST 로 보낸다. 주소로 보내면 만취 웹을 앱으로 설치한 폰에서
+   * 안드로이드 크롬이 로그인 창 대신 그 앱을 열어 로그인을 마치지 못한다 (utils/formation/once.js)
+   */
+  formPost: true,
   clientId: () => env("FORMATION_GOOGLE_CLIENT_ID"),
   authorizeUrl({ state, nonce }) {
     return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
       client_id: google.clientId(),
       redirect_uri: callbackUrl("google"),
       response_type: "code",
+      response_mode: "form_post",
       scope: "openid email profile",
       prompt: "select_account",
       state,

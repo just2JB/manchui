@@ -18,8 +18,9 @@ const { handle } = require("../utils/http");
 const { getAccessToken } = require("../utils/getToken");
 const { verifyAccessToken, cookieOptions } = require("../utils/tokens");
 const { signFor, readFor } = require("../utils/purposeToken");
-const { allowedReturn, isChallenge, matchesChallenge, withParams, sendOut, sendBack } = require("../utils/formation/appReturn");
+const { allowedReturn, isChallenge, matchesChallenge, withParams, sendOut, sendWeb, sendBack } = require("../utils/formation/appReturn");
 const { showLoginPage } = require("../utils/formation/loginPage");
+const { createOnce } = require("../utils/formation/once");
 const { inLang } = require("../utils/formation/english");
 const {
   startFormationSession,
@@ -76,6 +77,9 @@ router.get("/:provider/start", keepOpener, (req, res) => {
   sendOut(res, returnUrl, provider.authorizeUrl({ state, nonce }), provider.label, lang);
 });
 
+/** 같은 로그인 결과가 두 번 오면 처음 것을 준다. 표는 시작한 앱만 쓸 수 있어 두 번 주어도 된다 */
+const answerOnce = createOnce({ ttlMs: 60 * 1000, max: 200 });
+
 async function onCallback(req, res) {
   const name = req.params.provider;
   const answer = (req.method === "POST" ? req.body : req.query) || {};
@@ -85,14 +89,16 @@ async function onCallback(req, res) {
   if (!state || state.provider !== name) return showText(res, "시간이 지났어요. 이 창을 닫고 처음부터 다시 해 주세요.", langOf(req));
 
   const fail = (message) =>
-    login ? sendBack(res, login.returnUrl, { error: message }, login.lang) : res.redirect(webLinkUrl({ formationLinkError: message }));
+    login ? sendBack(res, login.returnUrl, { error: message }, login.lang) : sendWeb(res, webLinkUrl({ formationLinkError: message }), message);
   try {
     if (link && !webNonceMatches(req, link.nonce)) return fail("연동을 시작한 브라우저에서 다시 시도해 주세요.");
-    if (link) clearWebNonce(res);
     if (answer.error || typeof answer.code !== "string") return fail("로그인을 취소했어요.");
-    const profile = await fetchProfile(name, { code: answer.code, nonce: state.nonce, user: answer.user });
-    if (login) sendBack(res, login.returnUrl, { ticket: await ticketFor(login, profile) }, login.lang);
-    else res.redirect(await linkFromWeb(link, profile));
+    const ticket = await answerOnce(`${state.nonce} ${answer.code}`, async () => {
+      const profile = await fetchProfile(name, { code: answer.code, nonce: state.nonce, user: answer.user });
+      return login ? ticketFor(login, profile) : linkFromWeb(link, profile);
+    });
+    if (login) sendBack(res, login.returnUrl, { ticket }, login.lang);
+    else sendWeb(res, webLinkUrl({ formationLink: "success" }), "연동했어요");
   } catch (error) {
     if (error instanceof AccountError) return fail(error.message);
     console.error(`formation ${name} callback:`, error?.message);
@@ -168,7 +174,6 @@ router.delete("/link", requireFormationAuth, handle("연동을 풀지 못했어�
 const NONCE_COOKIE = "formationLinkNonce";
 const NONCE_PATH = "/api/formation-auth";
 const NONCE_MS = 10 * 60 * 1000;
-const clearWebNonce = (res) => res.clearCookie(NONCE_COOKIE, cookieOptions(undefined, NONCE_PATH));
 
 function webNonceMatches(req, nonce) {
   const got = Buffer.from(String(req.cookies?.[NONCE_COOKIE] || ""));
@@ -183,7 +188,6 @@ async function linkFromWeb(state, profile) {
   const account = await FormationAccount.findOne({ [`${state.provider}Id`]: profile.id }).select("_id").lean();
   await assertFree(state.userId, account?._id);
   await linkAccounts((await findOrCreateAccount(state.provider, profile))._id, state.userId);
-  return webLinkUrl({ formationLink: "success" });
 }
 
 /** 지금 연동된 대형 앱 계정 */

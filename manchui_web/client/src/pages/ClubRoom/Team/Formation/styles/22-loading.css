@@ -7,28 +7,64 @@
 @keyframes fmOpeningIn {
   from { opacity: 0; }
 }
-/* 편집기에서 무대 둘레에 놓일 것들의 자리 */
+/* 위쪽 줄 아래는 모두 무대다 */
+.fmOpening__under {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 편집기에서 무대와 그 둘레에 놓일 것들의 자리. 밝은 테마의 검은 무대 카드만 미리 보인다 */
 .fmOpening__hold {
   visibility: hidden;
+}
+.fmOpening__hold .fmStageWrap {
+  visibility: visible;
+}
+/* 사람들이 흩어져 서는 곳 */
+.fmOpening__open {
+  position: absolute;
+  inset: 30px calc(30px + env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) calc(30px + env(safe-area-inset-left, 0px));
 }
 .fmOpening__waking {
   position: absolute;
   right: 0;
-  bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   left: 0;
   margin: 0;
   font-size: 0.8125rem;
   text-align: center;
-  color: var(--club-text-muted);
+  color: #9b9ba2;
 }
 
-/* 가운데에서 첫 대형으로 뛰어가 서는 사람들. 크기 없는 점 하나(무대 가운데)에 모두 겹쳐 두고 자리를 옮긴다 */
+/* 흩어져 있던 사람들이 첫 대형으로 모인다. 바닥도 함께 줄어들어 편집기의 무대와 같은 자리에 선다 */
 .fmGather {
   position: absolute;
-  width: 0;
-  height: 0;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
 }
+.fmGather__floor {
+  position: absolute;
+  will-change: transform;
+}
+/* 밝은 테마는 검은 무대 카드도 바닥과 함께 줄어든다 */
+body[data-club-theme="light"] .fmGather__floor {
+  background: #0b0b0c;
+}
+/* 글자와 거리 눈금은 편집기가 뜰 때 함께 나타난다 */
+.fmGather__floor :is(text, .fmStage__dist) {
+  display: none;
+}
+.fmGather__floor--big :is(.fmStage__grid, .fmStage__center) {
+  stroke-width: var(--line);
+}
+.fmGather__floor--big .fmStage__center {
+  stroke-dasharray: var(--dash);
+}
+/* 크기 없는 점 하나(왼쪽 위)에 모두 겹쳐 두고 자리를 옮긴다 */
 .fmGather__spot,
 .fmGather__dot {
   position: absolute;

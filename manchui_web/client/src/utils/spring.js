@@ -31,32 +31,42 @@ export function springFrames(seconds, at, rest) {
   return Array.from({ length: count + 1 }, (_, i) => (i < count ? at((i * seconds) / count) : rest));
 }
 
-const LEAP = { hz: 2.7, steps: 26, past: 0.55, longest: 1.5 };
+const STEPS = 26;
+
+/** 표의 칸마다, 떠난 뒤 몇 초인지. 첫 칸은 붙어 있는 동안이다 */
+const stepTimes = (wait, all) => [0, ...Array.from({ length: STEPS + 1 }, (_, i) => (i * (all - wait)) / STEPS)];
+
+/**
+ * wait 초 붙어 있다가 떠나는 용수철의 표. all: 시계가 한 번 가는 초
+ * @returns {{ inputRange: number[], at: number[] }} inputRange: 시계(0 → 1) · at: 간 만큼(0 에서 떠나 1 에 선다)
+ */
+export function springTrack(spring, wait, all) {
+  const times = stepTimes(wait, all);
+  const last = times.length - 1;
+  return {
+    inputRange: times.map((t, i) => (i === 0 ? 0 : i === last ? 1 : (wait + t) / all)),
+    at: times.map((t, i) => (i === last ? 1 : springAt(t, spring))),
+  };
+}
+
+const LEAP = { hz: 2.2, past: 0.55, longest: 1.5 };
 
 /**
  * 용수철처럼 튀어 나가 제자리에 서는 점. 빠를 때는 가는 쪽으로 늘어나고, 지나쳤다가 돌아올 때는 찌그러진다.
  * far: 갈 거리 (점의 지름이 1). 얼마나 멀리 가든 지나치는 길이는 같다.
  * wait: 떠나기 전에 머무는 초 · all: 시계가 한 번 가는 초
  * @returns {{ inputRange: number[], at: number[], along: number[], across: number[] }}
- *   inputRange: 시계(0 → 1) · at: 간 만큼(0 에서 떠나 1 에 선다) · along, across: 가는 쪽으로 늘어난 만큼과 그 옆으로 가늘어진 만큼
+ *   springTrack 의 표에, 가는 쪽으로 늘어난 만큼(along)과 그 옆으로 가늘어진 만큼(across)을 더한 것
  */
 export function leap(far, wait, all) {
-  const { hz, steps, past, longest } = LEAP;
+  const { hz, past, longest } = LEAP;
   const spring = { hz, over: Math.min(0.3, past / Math.max(far, 0.01)) };
-  const step = (all - wait) / steps;
-  const times = [0, ...Array.from({ length: steps + 1 }, (_, i) => i * step)];
-  const last = times.length - 1;
-  const at = times.map((t, i) => (i === last ? 1 : springAt(t, spring)));
-  const along = times.map((t, i) => {
-    if (t <= 0 || i === last) return 1;
+  const { inputRange, at } = springTrack(spring, wait, all);
+  const along = stepTimes(wait, all).map((t, i) => {
+    if (t <= 0 || i === at.length - 1) return 1;
     // 화면이 한 번 바뀌는 사이(1/60초)에 가는 길이
     const stride = far * Math.abs(springAt(t + 1 / 120, spring) - springAt(t - 1 / 120, spring));
-    return Math.min(longest, 1 + stride * 0.5) - far * Math.max(0, at[i] - 1) * 0.45;
+    return Math.min(longest, 1 + stride * 0.35) - far * Math.max(0, at[i] - 1) * 0.45;
   });
-  return {
-    inputRange: times.map((t, i) => (i === 0 ? 0 : i === last ? 1 : (wait + t) / all)),
-    at,
-    along,
-    across: along.map((long) => long ** -0.8),
-  };
+  return { inputRange, at, along, across: along.map((long) => long ** -0.8) };
 }

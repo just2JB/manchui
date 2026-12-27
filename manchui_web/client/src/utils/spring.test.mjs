@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { leap, springAt, springFrames, springTime } from "./spring.js";
+import { leap, springAt, springFrames, springTime, springTrack } from "./spring.js";
 
 const JELLY = { hz: 2.5, over: 0.4 };
 
@@ -28,6 +28,13 @@ test("모습들은 고르게 이어지고 멈춘 모습으로 끝난다", () => 
   assert.equal(frames[0], 0);
   assert.ok(Math.abs(frames[15] - 0.25) < 1e-9);
   assert.equal(frames.at(-1), "멈춤");
+});
+
+test("표로 만들어도 붙어 있다가 떠나서 1 에 선다", () => {
+  const { inputRange, at } = springTrack(JELLY, 0.2, 1);
+  assert.deepEqual([inputRange[0], inputRange[1], inputRange.at(-1)], [0, 0.2, 1]);
+  assert.deepEqual([at[0], at[1], at.at(-1)], [0, 0, 1]);
+  inputRange.slice(1, -1).forEach((when, i) => assert.ok(Math.abs(at[i + 1] - springAt(when - 0.2, JELLY)) < 1e-9));
 });
 
 test("뛰는 점은 기다렸다가 떠나서 꼭 제자리에 제 모양으로 선다", () => {

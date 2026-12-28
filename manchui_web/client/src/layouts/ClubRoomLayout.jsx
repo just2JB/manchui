@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useMatches } from "react-router-dom";
 import ClubRoomNavbar from "../pages/ClubRoom/ClubRoomNavbar";
 import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
@@ -67,12 +67,14 @@ const ClubRoomLayout = () => {
   const practiceSharePage = isPracticeSharePath(location.pathname);
   const shareOnly =
     isReservationSharePath(location.pathname) || pollPage || practiceSharePage;
+  /** 없는 주소 (App.jsx 의 handle) */
+  const notFound = useMatches().some((match) => match.handle?.notFound);
   const wideBody = isWideBodyPath(location.pathname);
-  // 비로그인 게스트가 투표 링크로 들어오면 어시스턴트 탭은 숨긴다
+  // 비로그인 게스트가 투표 링크나 없는 주소로 들어오면 어시스턴트 탭은 숨긴다
   const hideBottomNav =
     location.pathname === "/club/login" ||
     isFormationEditorPath(location.pathname) ||
-    ((pollPage || practiceSharePage) && !user);
+    ((pollPage || practiceSharePage || notFound) && !user);
   /** 일정 종합 · 연습 생성 화면: 모바일 하단 탭바만 숨김 (PC 사이드바는 그대로) */
   const hideMobileTabBar = pollPage || isPracticeCreatePath(location.pathname);
 

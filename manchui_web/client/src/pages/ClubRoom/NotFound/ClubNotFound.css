@@ -1,0 +1,45 @@
+.clubNotFound {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70dvh;
+  padding: 24px 16px;
+  color: var(--club-text);
+  text-align: center;
+  word-break: keep-all;
+}
+.clubNotFound__code {
+  margin: 0 0 24px;
+  font: 400 clamp(56px, 17vw, 88px) / 1 "Moderniz", sans-serif;
+}
+.clubNotFound__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.clubNotFound__desc {
+  margin: 8px 0 0;
+  color: var(--club-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.clubNotFound__home {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  margin-top: 24px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.clubNotFound__home:focus-visible {
+  outline: 2px solid var(--club-text);
+  outline-offset: 3px;
+}

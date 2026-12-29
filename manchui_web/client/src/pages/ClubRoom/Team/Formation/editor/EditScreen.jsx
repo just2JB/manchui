@@ -71,6 +71,10 @@ const EditScreen = ({
   const openStageMenu = useCallback((point, x, y) => open("stageMenu", { point, x, y }), [open]);
   const openAddMenu = useCallback((anchor) => open("add", { anchor }), [open]);
   const menus = editMode && !marks.on;
+  const renameFormation = (id, name) => {
+    const index = doc.formations.findIndex((one) => one.id === id);
+    if (index >= 0) formations.rename(index, name);
+  };
 
   const posePanel = pose.on ? <PosePanel pose={pose} /> : null;
   const selectionBar = picking ? (
@@ -135,7 +139,7 @@ const EditScreen = ({
             {/* 도구 줄 버튼이 밀리지 않게 무대 왼쪽 아래에 겹쳐 둔다 */}
             {focus.on || marks.on ? null : (
               <div className="fmPlayer__name">
-                <NowName now={now} />
+                <NowName now={now} onRename={editMode ? renameFormation : null} />
               </div>
             )}
             {/* 끄는 동안은 옮길 자리를 가리지 않게 숨긴다 */}

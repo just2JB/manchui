@@ -19,6 +19,7 @@ const VolumeControl = ({ volume, onVolume, className = "" }) => {
       <button
         type="button"
         className={className}
+        data-spot="volume"
         onClick={() => setOpen((v) => !v)}
         onDoubleClick={() => onVolume(volume > 0 ? 0 : lastRef.current)}
         aria-expanded={open}

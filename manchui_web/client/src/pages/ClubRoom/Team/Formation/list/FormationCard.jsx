@@ -14,14 +14,16 @@ function clock(ms) {
 /**
  * 대형 카드 하나: 큰 무대 그림 · 제목 · 재생 시간 · 인원/대형 수 (앱 StageCard 와 같다)
  * liProps: 꾹 누르기 · 우클릭 같은 li 이벤트, shared: 링크로 공유 중
+ * spots: 도우미가 찾는 이름 (cardSpots.js)
  */
-const FormationCard = ({ item, shared = false, onOpen, onPlay, onMenu, busy = false, liProps }) => {
+const FormationCard = ({ item, shared = false, onOpen, onPlay, onMenu, busy = false, liProps, spots }) => {
   const prefetch = usePrefetchChoreo(item._id);
   return (
     <li className="fmCard" aria-busy={busy} {...liProps}>
       <button
         type="button"
         className="fmCard__open"
+        data-spot={spots?.open}
         data-jelly="card"
         onClick={onOpen}
         aria-label={t("{title} 열기", { title: item.title })}
@@ -36,6 +38,7 @@ const FormationCard = ({ item, shared = false, onOpen, onPlay, onMenu, busy = fa
       <button
         type="button"
         className="fmCard__more"
+        data-spot={spots?.more}
         data-jelly="icon"
         onClick={onMenu}
         disabled={busy}

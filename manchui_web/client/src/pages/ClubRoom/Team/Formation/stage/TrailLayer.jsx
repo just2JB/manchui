@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import { DANCER_RADIUS, curveAnchors, isTwoPointCurve } from "../model/formationModel";
-import { PATH_TRIM, arrowHead, curveGeometry, viewControls } from "./geometry";
+import { arrowHead, curveGeometry, isShortPath, viewControls } from "./geometry";
 import { useSlowStageFrame } from "./useStageFrame";
 import { t } from "../model/i18n";
 
@@ -38,6 +38,8 @@ const TrailLayer = ({
   const after = next
     ? dancers.flatMap((d) => (next[d.id] ? [trail("next", d, nextFrom?.[d.id] ?? now(d.id), next[d.id], nextCurves)] : []))
     : [];
+  const paths = onBend ? [...before, ...after].filter(({ from, to }) => !isShortPath(from, to)) : [];
+  const clear = clearestPath(paths, Object.values(positions));
   const drawn = ({ from, to, bend }, start) =>
     curveGeometry(toView(from), toView(to), viewControls(toView, from, to, bend), start);
 
@@ -78,8 +80,8 @@ const TrailLayer = ({
       </g>
       {onBend ? (
         <g>
-          {[...before, ...after].map((t) => (
-            <BendHandles key={`${t.which}-${t.id}`} trail={t} toView={toView} onBend={onBend} />
+          {paths.map((t) => (
+            <BendHandles key={`${t.which}-${t.id}`} trail={t} toView={toView} onBend={onBend} spot={t === clear ? "bend" : undefined} />
           ))}
         </g>
       ) : null}
@@ -87,10 +89,18 @@ const TrailLayer = ({
   );
 };
 
-/** 동선 위 원: 끌면 휘고, 꾹 누르면 점 1개 → 점 2개 → 곧게. 아주 짧은 동선에는 달지 않는다 */
-const BendHandles = ({ trail, toView, onBend }) => {
+/** 도우미가 가리킬 길: 휘는 점이 사람과 가장 떨어져 있는 것 */
+function clearestPath(paths, people) {
+  const gapOf = ({ from, to, bend }) => {
+    const [at] = curveAnchors(from, to, bend);
+    return Math.min(...people.map(({ x, y }) => Math.hypot(at.x - x, at.y - y)));
+  };
+  return paths.reduce((best, path) => (best && gapOf(best) >= gapOf(path) ? best : path), null);
+}
+
+/** 동선 위 원: 끌면 휘고, 꾹 누르면 점 1개 → 점 2개 → 곧게. spot: 도우미가 찾는 이름 */
+const BendHandles = ({ trail, toView, onBend, spot }) => {
   const { which, id, from, to, bend, color } = trail;
-  if (Math.hypot(to.x - from.x, to.y - from.y) <= PATH_TRIM * 2) return null;
   const two = isTwoPointCurve(bend);
   return curveAnchors(from, to, bend).map((point, slot) => {
     const at = toView(point);
@@ -101,7 +111,7 @@ const BendHandles = ({ trail, toView, onBend }) => {
         style={{ color }}
         onPointerDown={(e) => onBend(e, { which, id, slot, bend, a: from, b: to })}
       >
-        <circle cx={at.x} cy={at.y} r={0.22} className="fmStage__bendHit" />
+        <circle cx={at.x} cy={at.y} r={0.22} className="fmStage__bendHit" data-spot={slot === 0 ? spot : undefined} />
         <circle cx={at.x} cy={at.y} r={0.075} className="fmStage__bendDot" />
         <title>{two ? t("끌어서 동선 휘기 · 꾹 누르면 곧게") : t("끌어서 동선 휘기 · 꾹 누르면 점 2개로")}</title>
       </g>

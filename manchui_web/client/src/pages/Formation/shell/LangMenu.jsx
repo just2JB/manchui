@@ -48,6 +48,7 @@ const LangMenu = ({ className = "" }) => {
         type="button"
         className="fmAppBar__icon"
         data-jelly="icon"
+        data-spot="language"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}

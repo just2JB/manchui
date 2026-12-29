@@ -18,11 +18,15 @@ import { patchSummary, personalListKey } from "../../../queries/choreoQueries";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import PopMenu from "../../ClubRoom/Team/Formation/ui/PopMenu";
 import FormationCard, { CardSkeletons } from "../../ClubRoom/Team/Formation/list/FormationCard";
+import { MINE, MINE_WITH_TEAM } from "../../ClubRoom/Team/Formation/list/cardSpots";
 import StagePreview from "../../ClubRoom/Team/Formation/list/StagePreview";
 import { uniqueTitle } from "../../ClubRoom/Team/Formation/model/choreoList";
 import { DANCER_COLORS, createInitialDoc } from "../../ClubRoom/Team/Formation/model/formationModel";
 import { copyTitle, useChoreoActions } from "../../ClubRoom/Team/Formation/list/useChoreoActions";
 import { usePrefetchEditor } from "../../ClubRoom/Team/Formation/list/usePrefetch";
+import { HELPER, useHelperOn, useHelperSetting } from "../helper/helperSettings";
+import { useStartPractice } from "../helper/useStartPractice";
+import WelcomeCard from "../helper/WelcomeCard";
 import HomeSection from "./HomeSection";
 import { useMyTeams } from "./useMyTeams";
 import "../../ClubRoom/Team/Formation/Formation.css";
@@ -116,15 +120,30 @@ const PersonalFormations = () => {
           { key: "play", icon: <IoPlay aria-hidden />, label: t("재생"), onClick: () => open(item._id) },
           ...(item.shareKey
             ? [
-                { key: "link", icon: <IoLinkOutline aria-hidden />, label: t("보기 링크 복사"), onClick: () => void copyLink(item) },
+                {
+                  key: "link",
+                  spot: "menu-link",
+                  icon: <IoLinkOutline aria-hidden />,
+                  label: t("보기 링크 복사"),
+                  onClick: () => void copyLink(item),
+                },
                 { key: "unshare", icon: <IoLinkOutline aria-hidden />, label: t("링크 공유 끄기"), onClick: () => void handleShare(item, false) },
               ]
-            : [{ key: "share", icon: <IoLinkOutline aria-hidden />, label: t("링크로 공유"), onClick: () => void handleShare(item, true) }]),
+            : [
+                {
+                  key: "share",
+                  spot: "menu-link",
+                  icon: <IoLinkOutline aria-hidden />,
+                  label: t("링크로 공유"),
+                  onClick: () => void handleShare(item, true),
+                },
+              ]),
           { key: "copy", icon: <IoCopyOutline aria-hidden />, label: t("복사"), onClick: () => void copy(item, { title: copyTitle(item, list) }) },
           ...(teams.length
             ? [
                 {
                   key: "team",
+                  spot: "menu-team",
                   icon: <IoPeopleOutline aria-hidden />,
                   label: t("팀 대형으로 복사"),
                   keepOpen: true,
@@ -135,12 +154,25 @@ const PersonalFormations = () => {
           { key: "delete", icon: <IoTrashOutline aria-hidden />, label: t("삭제"), danger: true, onClick: () => void remove(item) },
         ];
 
+  // 팀 대형도 없는 처음 온 사람인지는 두 목록을 다 받은 뒤에 안다
+  const waiting = query.isPending || (!query.isError && list.length === 0 && teamsQuery.isPending);
+  const first = list.length === 0 && !teamsQuery.data?.choreographies?.length;
+
+  /** 고칠 수 있는 대형이 하나도 없으면 새로 만드는 것부터 안내한다 */
+  const none = list.length === 0 && !teamsQuery.data?.choreographies?.some((one) => teams.some((team) => team._id === one.teamId));
+
+  // 처음 온 사람에게 연습을 권한다
+  const helperOn = useHelperOn();
+  const [met, setMet] = useHelperSetting(HELPER.met);
+  const practice = useStartPractice(create, list);
+
   const creating = busy === "create";
   const addButton = (
     <button
       type="button"
       className="fmHome__new"
       data-jelly="chip"
+      data-spot={none ? "new-doc doc" : "new-doc"}
       onClick={() => void handleCreate()}
       disabled={busy != null}
     >
@@ -148,10 +180,6 @@ const PersonalFormations = () => {
       {creating ? t("만드는 중") : t("새 대형")}
     </button>
   );
-  // 팀 대형도 없는 처음 온 사람인지는 두 목록을 다 받은 뒤에 안다
-  const waiting = query.isPending || (!query.isError && list.length === 0 && teamsQuery.isPending);
-  const first = list.length === 0 && !teamsQuery.data?.choreographies?.length;
-
   return (
     <HomeSection title={t("내 대형")} action={waiting || query.isError || first ? null : addButton}>
       {waiting ? (
@@ -169,6 +197,7 @@ const PersonalFormations = () => {
             <FormationCard
               key={item._id}
               item={item}
+              spots={teams.length ? MINE_WITH_TEAM : MINE}
               shared={Boolean(item.shareKey)}
               onOpen={() => open(item._id, "?mode=edit")}
               onPlay={() => open(item._id)}
@@ -183,6 +212,7 @@ const PersonalFormations = () => {
           <StagePreview preview={SAMPLE} className="fmFirst__stage" />
           <p className="fmFirst__title">{t("아직 만든 대형이 없어요")}</p>
           {addButton}
+          {helperOn && !met ? <WelcomeCard busy={busy != null} onStart={() => void practice()} onSkip={() => setMet(1)} /> : null}
         </div>
       ) : (
         <p className="fmTab__empty">{t("아직 만든 대형이 없어요")}</p>

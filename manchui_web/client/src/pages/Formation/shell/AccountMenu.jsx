@@ -35,11 +35,11 @@ const AccountMenu = ({ boxRef, onClose }) => {
         {user.username || user.nickname || t("나")}
         {account?.linked ? <span>{t("동아리 계정 연동됨")}</span> : null}
       </p>
-      <Link {...ITEM} to="/formation/trash" onClick={onClose}>
+      <Link {...ITEM} data-spot="trash" to="/formation/trash" onClick={onClose}>
         {t("휴지통")}
       </Link>
       {account ? (
-        <Link {...ITEM} to={CONNECTIONS} onClick={onClose}>
+        <Link {...ITEM} data-spot="logins" to={CONNECTIONS} onClick={onClose}>
           {t("로그인 방법")}
         </Link>
       ) : null}
@@ -54,6 +54,9 @@ const AccountMenu = ({ boxRef, onClose }) => {
         </Link>
       )}
       <hr className="fmAppBar__menuLine" />
+      <Link {...ITEM} data-spot="help" to="/formation/help" onClick={onClose}>
+        {t("도움말")}
+      </Link>
       <Link {...ITEM} to="/formation/about" onClick={onClose}>
         {t("소개")}
       </Link>

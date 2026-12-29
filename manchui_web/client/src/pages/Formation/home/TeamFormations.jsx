@@ -5,6 +5,7 @@ import { IoAdd, IoCopyOutline, IoCreateOutline, IoPersonOutline, IoPlay, IoTrash
 import { createChoreography } from "../../../api/choreographyApi";
 import PopMenu from "../../ClubRoom/Team/Formation/ui/PopMenu";
 import FormationCard from "../../ClubRoom/Team/Formation/list/FormationCard";
+import { TEAM } from "../../ClubRoom/Team/Formation/list/cardSpots";
 import { formationTeamQuery } from "../../ClubRoom/Team/Formation/list/useFormationTeam";
 import { uniqueTitle } from "../../ClubRoom/Team/Formation/model/choreoList";
 import { createInitialDoc } from "../../ClubRoom/Team/Formation/model/formationModel";
@@ -111,6 +112,7 @@ const TeamFormations = () => {
                   <FormationCard
                     key={item._id}
                     item={item}
+                    spots={team.canEdit ? TEAM : undefined}
                     onOpen={() => open(item, team.canEdit ? "?mode=edit" : "")}
                     onPlay={() => open(item)}
                     busy={busy === item._id}

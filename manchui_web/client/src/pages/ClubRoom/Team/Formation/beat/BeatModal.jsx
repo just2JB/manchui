@@ -31,6 +31,9 @@ function formatOffset(ms) {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
+/** 도우미가 가리킬 이름. 박자 카운트를 켜야 바꿀 수 있다 */
+const TAB_SPOTS = { sync: "beat-tempo", display: "beat-sound" };
+
 /** 재생 위치의 템포 */
 const BpmNow = ({ beat }) => useBpmNow(beat.time, beat.grid);
 
@@ -95,13 +98,15 @@ const BeatModal = ({ beat, onBack, onClose }) => {
           ) : null}
           <h2>{t("박자 카운트")}</h2>
           <div className="fmBeatModal__headRight">
-            <PillSwitch
-              tone="color"
-              label={t("박자 카운트 켜기")}
-              text={beat.enabled ? t("켜짐") : t("꺼짐")}
-              checked={beat.enabled}
-              onChange={beat.onEnabled}
-            />
+            <span data-spot="beat-on">
+              <PillSwitch
+                tone="color"
+                label={t("박자 카운트 켜기")}
+                text={beat.enabled ? t("켜짐") : t("꺼짐")}
+                checked={beat.enabled}
+                onChange={beat.onEnabled}
+              />
+            </span>
             <button type="button" className="fmIconBtn" onClick={leave(onClose)} aria-label={t("닫기")}>
               <IoClose aria-hidden />
             </button>
@@ -115,6 +120,7 @@ const BeatModal = ({ beat, onBack, onClose }) => {
               type="button"
               role="tab"
               aria-selected={tab === key}
+              data-spot={beat.enabled ? TAB_SPOTS[key] : undefined}
               className={`fmBeatModal__tab${tab === key ? " fmBeatModal__tab--on" : ""}`}
               onClick={() => setTab(key)}
             >

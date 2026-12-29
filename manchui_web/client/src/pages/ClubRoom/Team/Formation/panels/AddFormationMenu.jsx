@@ -23,9 +23,9 @@ const AddFormationMenu = ({ anchor, currentLabel, onDuplicateCurrent, onDuplicat
   }, [anchor]);
 
   const options = [
-    { key: "current", icon: <IoCopyOutline aria-hidden />, label: t("지금 대형 복제"), sub: t("{label} 뒤에", { label: currentLabel }), onClick: onDuplicateCurrent },
+    { key: "current", icon: <IoCopyOutline aria-hidden />, label: t("지금 대형 복제"), sub: t("{label} 뒤에", { label: currentLabel }), spot: "copy", onClick: onDuplicateCurrent },
     { key: "last", icon: <IoDuplicateOutline aria-hidden />, label: t("마지막 대형 복제"), sub: t("맨 뒤에"), onClick: onDuplicateLast },
-    { key: "preset", icon: <IoShapesOutline aria-hidden />, label: t("프리셋"), sub: t("모양 골라 보기"), onClick: onPreset },
+    { key: "preset", icon: <IoShapesOutline aria-hidden />, label: t("프리셋"), sub: t("모양 골라 보기"), spot: "preset", onClick: onPreset },
   ];
 
   return createPortal(
@@ -36,6 +36,7 @@ const AddFormationMenu = ({ anchor, currentLabel, onDuplicateCurrent, onDuplicat
           type="button"
           role="menuitem"
           className="fmAddMenu__option"
+          data-spot={option.spot}
           onClick={option.onClick}
         >
           <span className="fmAddMenu__icon">{option.icon}</span>

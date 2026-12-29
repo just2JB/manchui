@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { IoArrowRedo, IoArrowUndo, IoPlayCircleOutline, IoTimeOutline } from "react-icons/io5";
 import { TITLE_MAX } from "../model/formationModel";
+import { EditorSeat } from "../../../../Formation/helper/HelperSeat";
 import { BackButton, PlayBadge, ShareButton } from "./BarParts";
 import ModeSwitch from "./ModeSwitch";
 import SaveAction from "./SaveAction";
@@ -24,6 +25,7 @@ const TitleInput = ({ title, onTitle }) => {
       key={title}
       ref={inputRef}
       className="fmBar__title"
+      data-spot="title"
       defaultValue={title}
       maxLength={TITLE_MAX}
       aria-label={t("대형 이름#문서")}
@@ -44,6 +46,7 @@ const HistoryButtons = ({ history, editMode }) => (
     <button
       type="button"
       className="fmIconBtn"
+      data-spot={editMode ? "undo" : undefined}
       onClick={history.undo}
       disabled={!history.canUndo || !editMode}
       aria-label={t("되돌리기")}
@@ -64,8 +67,8 @@ const HistoryButtons = ({ history, editMode }) => (
   </div>
 );
 
-/** 편집 화면의 위 막대 (폰 세로는 재생 모드도). save: useAutosave 의 값 */
-const EditorBar = ({ history, canEdit, editMode, tall, save, windows, onBack, onMode }) => {
+/** 편집 화면의 위 막대 (폰 세로는 재생 모드도). save: useAutosave 의 값 · asleep: 재생하는 동안 도우미가 눈을 감는다 */
+const EditorBar = ({ history, canEdit, editMode, tall, save, windows, asleep, onBack, onMode }) => {
   const { doc, commit } = history;
   return (
     <header className="fmBar">
@@ -83,6 +86,7 @@ const EditorBar = ({ history, canEdit, editMode, tall, save, windows, onBack, on
         <button
           type="button"
           className="fmBtn fmBtn--small fmBar__mode"
+          data-spot="to-play"
           onClick={() => onMode("play")}
           title={t("재생 모드로")}
         >
@@ -93,12 +97,15 @@ const EditorBar = ({ history, canEdit, editMode, tall, save, windows, onBack, on
         {save.label}
       </span>
       <SaveAction save={save} className="fmBar__saveAct" />
+      {/* 폰 세로는 위 막대가 좁아 무대 아래 버튼 줄에 앉는다 (StageActions) */}
+      {tall ? null : <EditorSeat asleep={asleep} />}
       {canEdit ? <HistoryButtons history={history} editMode={editMode} /> : null}
       <ShareButton windows={windows} />
       {canEdit ? (
         <button
           type="button"
           className="fmIconBtn fmCmtBtn"
+          data-spot="backup"
           onClick={() => windows.open("panel", { name: "backups" })}
           aria-label={save.stuck ? t("백업 · 되돌리기 ({label})", { label: save.label }) : t("백업 · 되돌리기")}
           title={t("백업 · 되돌리기")}

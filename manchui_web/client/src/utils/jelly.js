@@ -55,6 +55,11 @@ function backFrames(feel) {
   return backCache.get(feel);
 }
 
+/** 손대지 않아도 한 번 출렁인다 (바뀐 것 · 돌아와 앉은 것) */
+export function bounceJelly(el, feel = "icon") {
+  if (el?.animate && !isReducedMotion()) el.animate(backFrames(feel), BACK_TIME * 1000);
+}
+
 /** 누르는 자리를 넓힌 버튼 → 되돌릴 타이머 */
 const widened = new WeakMap();
 function widen(el) {

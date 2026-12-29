@@ -10,6 +10,7 @@ const RewindButton = ({ time, busy, className, onClick }) => {
     <button
       type="button"
       className={className}
+      data-spot="rewind"
       onClick={onClick}
       disabled={atStart && !busy}
       aria-label={t("처음으로")}

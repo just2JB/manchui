@@ -1,0 +1,1004 @@
+/* 도우미 · 첫 사용 연습 · 사용법 영상 (앱 src/features/helper 의 치수와 같다)
+ * 가리키는 것(설명 · 손 · 꼬리표)은 두 테마에서 늘 밝다: 어두운 무대와 밝은 화면 어디에 놓여도 보이게 얇은 어두운 테를 두른다 */
+.fmHelper,
+.fmCoach,
+.fmSeat {
+  --say-bg: #f2f2f3;
+  --say-ink: #0b0b0c;
+}
+.fmJelly {
+  display: block;
+  flex: none;
+}
+
+/* ───────── 앉아 있는 자리 ───────── */
+.fmSeat {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+}
+.fmSeat__body {
+  position: relative;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-origin: 50% 95%;
+  cursor: pointer;
+}
+/* 손가락으로 누를 자리는 그림보다 넓다 */
+.fmSeat__body::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.fmSeat__body:disabled {
+  cursor: default;
+}
+.fmSeat__body > .fmJelly {
+  transform-origin: 50% 95%;
+  transition: transform 0.24s ease;
+}
+.fmSeat__body--asleep > .fmJelly {
+  transform: scale(1.12, 0.62);
+}
+.fmSeat__body--out {
+  opacity: 0;
+}
+.fmSeat__body:focus-visible {
+  border-radius: 10px;
+  outline: 2px solid var(--club-text);
+  outline-offset: 3px;
+}
+.fmSeat__hint {
+  position: absolute;
+  top: 2px;
+  right: calc(100% + 6px);
+  z-index: 5;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--say-bg);
+  box-shadow: 0 0 0 1px rgba(11, 11, 12, 0.14);
+  color: var(--say-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 26px;
+  white-space: nowrap;
+  animation: fmHelperIn 0.18s ease-out;
+}
+.fmAppBar__seat {
+  margin-right: 6px;
+}
+/* 연습을 권하는 동안에는 그 카드에 앉아 있다 */
+.fmApp:has(.fmWelcome) .fmAppBar__seat {
+  display: none;
+}
+/* 폰 세로: 무대 아래 버튼 줄의 오른쪽 끝 */
+.fmActions__seat {
+  margin-left: auto;
+}
+/* 폰 세로에서 사람을 고르면 그 줄을 덮는 칸의 위쪽 끝 */
+.fmSelDock .fmSelBar__seat {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin: -8px 2px;
+}
+.fmSelDock .fmSelBar__count:has(+ .fmSelBar__seat) {
+  grid-row: 1;
+}
+@keyframes fmHelperIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 0));
+  }
+}
+
+/* ───────── 화면 맨 위 ───────── */
+.fmHelper {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fmHelper__layer {
+  position: absolute;
+  inset: 0;
+}
+.fmHelper__body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+.fmHelper__cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+.fmHelper__cover--dim {
+  background: rgba(0, 0, 0, 0.5);
+}
+.fmHelper__read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 버튼을 감싼 고리와 그 위에 앉은 캐릭터 */
+.fmGoo,
+.fmGoo__art,
+.fmGoo__rider {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.fmGoo {
+  opacity: 0;
+}
+.fmGoo__art {
+  overflow: visible;
+}
+.fmGoo__rider {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+}
+
+/* 눌러 보이는 손: 손가락 끝이 (0, 0) 이다 */
+.fmHand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.fmHand > svg {
+  position: absolute;
+  overflow: visible;
+}
+.fmHand path {
+  fill: #f2f2f3;
+  stroke: #0b0b0c;
+  stroke-width: 1.6;
+}
+.fmHand__press {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #f2f2f3;
+  border-radius: 50%;
+  background: rgba(242, 242, 243, 0.18);
+  box-shadow: 0 0 0 1px rgba(11, 11, 12, 0.3);
+}
+
+/* 몇 번째인지 */
+.fmHelper__step {
+  position: absolute;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--say-bg);
+  box-shadow: 0 0 0 1px rgba(11, 11, 12, 0.14);
+  color: var(--say-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+/* 이름과 설명 */
+.fmSay {
+  --rise: 6px;
+  position: absolute;
+  display: flex;
+  transition: opacity 0.15s ease;
+  animation: fmHelperIn 0.18s ease-out;
+}
+.fmSay--under {
+  --rise: -6px;
+}
+.fmSay--hush {
+  opacity: 0;
+}
+.fmSay__card {
+  display: grid;
+  gap: 2px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--say-bg);
+  box-shadow:
+    0 0 0 1px rgba(11, 11, 12, 0.1),
+    0 10px 26px -10px rgba(0, 0, 0, 0.7);
+  color: var(--say-ink);
+}
+.fmSay__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 20px;
+}
+.fmSay__title > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmSay__step {
+  flex: none;
+  margin-left: auto;
+  color: rgba(11, 11, 12, 0.6);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+.fmSay__note {
+  margin: 0;
+  color: rgba(11, 11, 12, 0.78);
+  font-size: 0.8125rem;
+  line-height: 18px;
+  word-break: keep-all;
+}
+
+/* ───────── 물어보는 창 ───────── */
+.fmAsk,
+.fmClip {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid rgba(var(--club-ink-rgb), 0.08);
+  background: var(--club-surface);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6);
+  color: var(--club-text);
+}
+/* 폰: 키보드 바로 위 */
+.fmAsk {
+  --rise: 10px;
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(460px, 100% - 20px);
+  max-height: calc(100% - 20px);
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: 22px;
+  outline: 0;
+  animation: fmHelperIn 0.18s ease-out;
+}
+.fmAsk--wide {
+  --rise: -10px;
+  top: 66px;
+  right: 16px;
+  bottom: auto;
+  left: auto;
+  width: 350px;
+}
+.fmAsk__note {
+  margin: 0;
+  padding: 2px 6px 0;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  line-height: 18px;
+}
+.fmAsk__answers {
+  min-height: 0;
+  overflow-y: auto;
+}
+/* 첫 줄이 입력칸에 가장 가깝다. 넘치는 줄은 위에서 잘린다 */
+.fmAsk__tips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  gap: 6px;
+  height: 74px;
+  overflow: hidden;
+}
+.fmAsk--land .fmAsk__tips {
+  height: 34px;
+}
+.fmAsk__tip {
+  max-width: 100%;
+  height: 34px;
+  padding: 0 13px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* 고리가 감쌀 자리를 남긴다 */
+.fmAsk__box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 46px;
+  margin: 14px 5px 5px;
+  padding-right: 6px;
+  border-radius: 23px;
+  background: var(--club-bg);
+}
+/* 혹보다 큰 캐릭터가 올라앉는다 */
+.fmAsk__box--tall {
+  margin-top: 28px;
+}
+.fmAsk__input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 8px 0 18px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 1rem;
+}
+.fmAsk__input::placeholder {
+  color: var(--club-text-muted);
+  opacity: 1;
+}
+.fmAsk__send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+.fmAsk__send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* 찾은 기능 하나 */
+.fmFound {
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+}
+.fmFound__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--club-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fmFound__main:disabled {
+  cursor: default;
+}
+.fmFound__main:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmFound__what {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 18px;
+  word-break: keep-all;
+}
+.fmFound__what > strong {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmFound__path {
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  line-height: 17px;
+}
+.fmFound__show {
+  flex: none;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 32px;
+  white-space: nowrap;
+}
+.fmFound__clip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+/* 폰 가로는 낮다 */
+.fmAsk--land .fmFound__say,
+.fmAsk--land .fmFound__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ───────── 사용법 영상 ───────── */
+.fmClip {
+  --art: min(400px, 100vw - 20px);
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  width: var(--art);
+  max-height: calc(100% - 20px);
+  margin: 0 auto;
+  padding: 14px;
+  overflow-y: auto;
+  border-radius: 24px;
+  outline: 0;
+}
+.fmClip--wide {
+  --art: 420px;
+  top: 50%;
+  bottom: auto;
+  translate: 0 -50%;
+}
+/* 폰 가로는 그림 옆에 글을 둔다 */
+.fmClip--land {
+  /* 334px: 옆의 글 · 그 사이 · 테두리 · 안쪽과 바깥 여백 */
+  --art: min(50vw, 100vw - 334px, (100dvh - 48px) * 1.6);
+  top: 10px;
+  bottom: auto;
+  display: grid;
+  grid-template-columns: var(--art) 270px;
+  align-content: center;
+  column-gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+}
+.fmClip--land .fmClip__art {
+  grid-row: 1 / 4;
+  grid-column: 1;
+  align-self: center;
+}
+.fmClip--land .fmClip__head,
+.fmClip--land .fmClip__steps,
+.fmClip--land .fmClip__foot {
+  grid-column: 2;
+}
+.fmClip__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 10px;
+}
+.fmClip__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmClip__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--club-text-muted);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+/* 그림은 무대처럼 늘 어둡다 */
+.fmClip__art {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0b0b0c;
+}
+.fmClip__view {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fmClip__steps {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fmClip--land .fmClip__steps {
+  margin-top: 0;
+}
+.fmClip__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 19px;
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+}
+.fmClip__step--on {
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font-weight: 600;
+}
+.fmClip__no {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.fmClip__step--on .fmClip__no {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmClip__foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+}
+.fmClip__foot:empty {
+  display: none;
+}
+.fmClip__turn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+.fmClip__count {
+  min-width: 44px;
+  color: var(--club-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.fmClip__try {
+  height: 36px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ───────── 처음 온 사람에게 권하는 연습 ───────── */
+.fmWelcome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: min(100%, 488px);
+  min-height: 76px;
+  margin-top: 8px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 22px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmWelcome__body {
+  flex: none;
+}
+.fmWelcome__text {
+  flex: 1;
+  min-width: 0;
+  padding-left: 6px;
+}
+.fmWelcome__title,
+.fmWelcome__sub {
+  margin: 0;
+}
+.fmWelcome__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 21px;
+}
+.fmWelcome__sub {
+  margin-top: 2px;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  line-height: 17px;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.fmWelcome__btn {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmWelcome__btn--main {
+  padding: 0 16px;
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmWelcome__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* 폰 가로: 그림과 버튼 아래에 한 줄로. 화면 안에 다 보이게 그림을 줄인다 */
+@media (max-height: 520px) and (min-width: 560px) {
+  .fmFirst:has(> .fmWelcome) {
+    grid-template-columns: 190px auto;
+    row-gap: 10px;
+  }
+  .fmFirst > .fmWelcome {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+}
+
+/* ───────── 연습하는 동안의 안내 줄: 도구 줄(.fmTools)과 높이가 같다 ───────── */
+.fmPractice {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: calc(0.95rem + 26px);
+  padding: 0 12px;
+}
+.fmPractice__words {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.fmPractice__words > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmPractice__words > strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+.fmPractice__words > span {
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  line-height: 16px;
+}
+.fmPractice__clip,
+.fmPractice__btn {
+  flex: none;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  font: inherit;
+  cursor: pointer;
+}
+.fmPractice__clip {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  color: var(--club-text);
+  font-size: 0.8125rem;
+}
+.fmPractice__btn {
+  padding: 0 12px;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.fmPractice__btn--main {
+  background: var(--club-text);
+  color: var(--club-bg);
+}
+.fmPractice__dots {
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  display: flex;
+  gap: 3px;
+}
+.fmPractice__dots > i {
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(var(--club-ink-rgb), 0.14);
+}
+.fmPractice__dots > .is-past {
+  background: var(--club-text-muted);
+}
+.fmPractice__dots > .is-now {
+  background: var(--club-text);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .fmPractice {
+    height: calc(0.95rem + 20px);
+  }
+  .fmPractice__words {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .fmPractice__words > strong {
+    flex: none;
+  }
+}
+
+/* ───────── 무대 위에서 손으로 보이기 (stage/CoachLayer.jsx) ───────── */
+.fmCoach {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fmCoach__spot,
+.fmCoach__ghosts > span,
+.fmCoach__area {
+  position: absolute;
+}
+.fmCoach__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fmCoach__line {
+  stroke: #f2f2f3;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  stroke-opacity: 0.75;
+  stroke-width: 2;
+}
+.fmCoach__tip {
+  fill: #f2f2f3;
+}
+.fmCoach__goal {
+  fill-opacity: 0.14;
+  stroke-dasharray: 5 4;
+  stroke-width: 2;
+}
+.fmCoach__goal--near {
+  fill-opacity: 0.45;
+  stroke: #f2f2f3;
+  stroke-dasharray: none;
+}
+.fmCoach__box {
+  fill: none;
+  stroke: #f2f2f3;
+  stroke-dasharray: 6 5;
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
+}
+.fmCoach__ghosts {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.fmCoach__ghosts > span {
+  border-radius: 50%;
+}
+.fmCoach__area {
+  border-radius: 6px;
+  background: rgba(242, 242, 243, 0.14);
+  opacity: 0;
+}
+.fmCoach__tag {
+  position: absolute;
+  display: flex;
+}
+.fmCoach__tag > span {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--say-bg);
+  box-shadow: 0 0 0 1px rgba(11, 11, 12, 0.14);
+  color: var(--say-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fmSeat__hint,
+  .fmSay,
+  .fmAsk {
+    animation: none;
+  }
+  .fmSeat__body > .fmJelly {
+    transition: none;
+  }
+}
+
+/* ───────── 도움말 화면 ───────── */
+.fmRows > li + li > .fmHelp__row {
+  border-top: 1px solid rgba(var(--club-ink-rgb), 0.07);
+}
+.fmHelp__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: left;
+}
+button.fmHelp__row {
+  cursor: pointer;
+}
+button.fmHelp__row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fmHelp__row > svg {
+  color: var(--club-text-muted);
+}
+.fmLooks {
+  padding: 2px 12px 16px;
+}
+.fmLooks__top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-left: 4px;
+}
+.fmLooks__big {
+  flex: none;
+  transform-origin: 50% 95%;
+}
+.fmLooks__title {
+  margin: 14px 0 6px;
+  padding-left: 4px;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.fmLooks__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fmLooks__tiles {
+  display: flex;
+  gap: 2px;
+}
+.fmLooks__pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.fmLooks__pick > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.fmLooks__swatches > .fmLooks__pick {
+  width: 32px;
+  height: 32px;
+}
+.fmLooks__paint {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.fmLooks__pick > input:checked + .fmLooks__paint {
+  outline: 2px solid var(--club-text);
+  outline-offset: 2px;
+}
+.fmLooks__tiles > .fmLooks__pick {
+  flex: 1;
+  max-width: 60px;
+  height: 46px;
+  border-radius: 12px;
+}
+.fmLooks__tiles > .fmLooks__pick:has(> input:checked) {
+  background: rgba(var(--club-ink-rgb), 0.12);
+}
+.fmLooks__pick:has(> input:focus-visible) {
+  border-radius: 12px;
+  outline: 2px solid var(--club-text);
+  outline-offset: 1px;
+}
+.fmLooks__auto {
+  position: absolute;
+  color: var(--club-text);
+  font-size: 0.5625rem;
+  font-weight: 700;
+}

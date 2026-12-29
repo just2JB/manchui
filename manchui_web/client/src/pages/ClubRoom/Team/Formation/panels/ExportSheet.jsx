@@ -123,6 +123,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
         <button
           type="button"
           className="fmExport__btn"
+          data-spot="save-image"
           onClick={saveImage}
           disabled={busy != null}
         >
@@ -133,6 +134,7 @@ const ExportSheet = ({ doc, onClose, modal, anchor = null, flipped = false }) =>
         <button
           type="button"
           className="fmExport__btn"
+          data-spot="save-file"
           onClick={saveFile}
           disabled={busy != null}
         >

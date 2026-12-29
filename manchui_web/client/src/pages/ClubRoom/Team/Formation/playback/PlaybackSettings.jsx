@@ -35,6 +35,7 @@ const BeatTile = ({ beat }) => {
       label={t("박자 카운트")}
       value={beat.enabled ? `${bpm ?? t("켜짐")}` : t("꺼짐")}
       active={beat.enabled}
+      spot="beat"
       onClick={beat.onOpen}
     />
   );
@@ -188,6 +189,7 @@ const PlaybackSettings = ({
           value={formatRate(rate)}
           active={rate !== 1}
           open={detail === "rate"}
+          spot="opt-rate"
           onClick={() => toggle("rate")}
         />
         <OptionTile
@@ -197,6 +199,7 @@ const PlaybackSettings = ({
           value={loopOn ? t("켜짐") : loopReady ? t("꺼짐") : t("설정#하기")}
           active={loopOn}
           open={detail === "loop"}
+          spot="opt-loop"
           onClick={() => toggle("loop")}
         />
         <OptionTile
@@ -205,6 +208,7 @@ const PlaybackSettings = ({
           value={countIn.text}
           active={countIn.on}
           open={detail === "count"}
+          spot="opt-count"
           onClick={() => toggle("count")}
         />
         <BeatTile beat={beat} />
@@ -214,6 +218,7 @@ const PlaybackSettings = ({
           value={syncMark(soundSync)}
           active={soundSync !== 0}
           open={detail === "sync"}
+          spot="opt-sync"
           onClick={() => toggle("sync")}
         />
       </OptionTiles>

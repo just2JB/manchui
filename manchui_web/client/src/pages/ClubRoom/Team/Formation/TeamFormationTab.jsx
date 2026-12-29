@@ -19,6 +19,7 @@ import { getMemberDisplayName } from "../teamUtils";
 import { uniqueTitle } from "./model/choreoList";
 import { TITLE_MAX, createInitialDoc } from "./model/formationModel";
 import { parseShareFile } from "./model/formationShare";
+import { TEAM } from "./list/cardSpots";
 import { copyTitle, useChoreoActions } from "./list/useChoreoActions";
 import { usePrefetchEditor } from "./list/usePrefetch";
 import { t } from "./model/i18n";
@@ -208,6 +209,7 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
             <FormationCard
               key={item._id}
               item={item}
+              spots={canEdit ? TEAM : undefined}
               liProps={pressHandlers(item)}
               onOpen={() => openEditor(item._id, canEdit ? "?mode=edit" : "")}
               onPlay={() => openEditor(item._id)}

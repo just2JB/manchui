@@ -4,6 +4,8 @@ import PlayerPanel, { ViewTiles } from "../playback/PlayerPanel";
 import PlayerTransport from "../playback/PlayerTransport";
 import StageWrap from "../stage/StageWrap";
 import InSlot from "../ui/InSlot";
+import { EditorSeat } from "../../../../Formation/helper/HelperSeat";
+import PracticeBar from "../../../../Formation/helper/PracticeBar";
 import { BackButton, PlayBadge, ShareButton } from "./BarParts";
 import { NowName, NowNote, StageStatus } from "./StageInfo";
 import StagePane from "./StagePane";
@@ -26,6 +28,7 @@ const PlayScreen = ({
   audio,
   audioStatus,
   windows,
+  practice,
   onBack,
   onEdit,
 }) => {
@@ -40,8 +43,9 @@ const PlayScreen = ({
         <h1 className="fmBar__title fmBar__title--static">{doc.title}</h1>
         <PlayBadge />
         <div className="fmPlayer__actions">
+          <EditorSeat asleep={play.playing || play.counting} />
           {canEdit ? (
-            <button type="button" className="fmBtn fmBtn--small fmBar__mode" onClick={onEdit} title={t("편집 모드로")}>
+            <button type="button" className="fmBtn fmBtn--small fmBar__mode" data-spot="to-edit" onClick={onEdit} title={t("편집 모드로")}>
               <IoCreateOutline aria-hidden /> {t("편집")}
             </button>
           ) : null}
@@ -49,6 +53,7 @@ const PlayScreen = ({
         </div>
       </header>
 
+      {practice ? <PracticeBar practice={practice} asleep={play.playing} /> : null}
       <main className="fmPlayer__main">
         <StageWrap time={play.time} flashGrid={beat.flashGrid} className="fmPlayer__stage">
           <StagePane
@@ -69,6 +74,7 @@ const PlayScreen = ({
                 <button
                   type="button"
                   className="fmPlayer__memo fmCmtBtn"
+                  data-spot="memo"
                   onClick={(e) => windows.openAt("note", e, { id: now.formation.id })}
                   aria-label={now.note ? t("메모 고치기") : t("메모 쓰기")}
                   title={t("메모")}

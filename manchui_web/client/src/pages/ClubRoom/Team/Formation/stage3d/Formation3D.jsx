@@ -91,7 +91,7 @@ const Formation3D = (props) => {
   }, [frames, ringIds, ringFacing, stageKey]);
 
   return (
-    <div className="fm3d" ref={hostRef}>
+    <div className="fm3d" ref={hostRef} data-people={props.drag ? dancers.length : undefined}>
       {failed ? <p className="fm3d__fail">{t("이 기기에서는 3D 보기를 쓸 수 없어요")}</p> : null}
       {facingRing && facingPanel ? (
         <div ref={panelRef} className="fmFacingPanel" style={{ visibility: "hidden" }}>

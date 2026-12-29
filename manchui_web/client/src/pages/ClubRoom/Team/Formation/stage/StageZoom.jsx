@@ -4,7 +4,7 @@ import { t } from "../model/i18n";
 
 /** 무대 확대·축소 · 전체 보기. viewer: useStageView 의 것 */
 const StageZoom = ({ viewer, focused, onToggleFocus }) => (
-  <div className="fmZoom" role="group" aria-label={t("화면 확대·축소")}>
+  <div className="fmZoom" data-spot="zoom" role="group" aria-label={t("화면 확대·축소")}>
     <button type="button" className="fmZoom__btn" onClick={() => viewer.zoomBy(1 / 1.25)} aria-label={t("축소")}>
       <IoRemove aria-hidden />
     </button>
@@ -17,6 +17,7 @@ const StageZoom = ({ viewer, focused, onToggleFocus }) => (
     <button
       type="button"
       className={`fmZoom__btn${focused ? " fmZoom__btn--on" : ""}`}
+      data-spot="full"
       onClick={() => {
         viewer.reset();
         onToggleFocus?.();

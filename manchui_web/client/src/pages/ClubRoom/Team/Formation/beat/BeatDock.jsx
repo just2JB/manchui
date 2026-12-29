@@ -27,6 +27,7 @@ const BeatDock = ({ beat, eight, enabled, bpm, marked, onOpen, variant = "dots" 
     ) : null}
     <button
       type="button"
+      data-spot="beat"
       className={`fmBeatDock__btn${enabled ? " fmBeatDock__btn--on" : ""}`}
       onClick={onOpen}
       aria-label={enabled ? t("박자 카운트 켜짐 · 설정") : t("박자 카운트 꺼짐 · 설정")}

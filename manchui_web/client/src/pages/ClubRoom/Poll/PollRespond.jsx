@@ -28,7 +28,6 @@ import {
   storeGuestCredentials,
 } from "./pollUtils";
 import { toVisibleTeamColor } from "../Team/teamColorPresets";
-import ClubSeat from "../helper/ClubSeat";
 import { useClubClip } from "../helper/useClubClip";
 import {
   formatPracticeTimeShort,
@@ -619,24 +618,19 @@ const PollRespond = () => {
 
   return (
     <div className="pollPage" style={{ "--team-accent": accent }}>
-      {user ? (
-        <div className="clSeatRow">
-          {viewer?.isMember ? (
-            <button
-              type="button"
-              className="teamPage__back"
-              data-spot="team-back"
-              onClick={() => nav(`/club/team/${poll.teamId}`)}
-            >
-              ← {teamName}
-            </button>
-          ) : null}
-          <ClubSeat className="clSeat--row" />
-        </div>
+      {viewer?.isMember ? (
+        <button
+          type="button"
+          className="teamPage__back"
+          data-spot="team-back"
+          onClick={() => nav(`/club/team/${poll.teamId}`)}
+        >
+          ← {teamName}
+        </button>
       ) : null}
 
       {/* 머리: 팀 이름만 (+ 마감 표시) · 링크 공유 */}
-      <header className="pollHero pollHero--nameOnly">
+      <header className={`pollHero pollHero--nameOnly${viewer?.isMember ? "" : " clBesideSeat"}`}>
         <h1 className="pollHero__title">
           {teamName || getPollDisplayTitle(poll)}
           {readOnly ? <span className="pollTag">마감</span> : null}

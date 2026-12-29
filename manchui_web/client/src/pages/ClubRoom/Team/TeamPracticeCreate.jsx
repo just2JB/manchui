@@ -27,7 +27,6 @@ import { formatDateKey } from "./teamCalendarUtils";
 import TeamLoadError from "./TeamLoadError";
 import { isTeamLeader, getTeamLeaderIds } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
-import ClubSeat from "../helper/ClubSeat";
 import { useClubClip } from "../helper/useClubClip";
 import "./Team.css";
 
@@ -379,17 +378,14 @@ const TeamPracticeCreate = () => {
   useClubClip("pick", !loading && dateKeys.length > 0);
 
   const backButton = (label) => (
-    <div className="clSeatRow">
-      <button
-        type="button"
-        className="teamPage__back"
-        data-spot="team-back"
-        onClick={() => nav(teamId ? `/club/team/${teamId}` : "/club/team")}
-      >
-        ← {label}
-      </button>
-      <ClubSeat className="clSeat--row" />
-    </div>
+    <button
+      type="button"
+      className="teamPage__back"
+      data-spot="team-back"
+      onClick={() => nav(teamId ? `/club/team/${teamId}` : "/club/team")}
+    >
+      ← {label}
+    </button>
   );
 
   if (loading) {

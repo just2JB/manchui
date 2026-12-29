@@ -489,7 +489,9 @@ const NUDGE_MS = 7000;
 let nudged = 0;
 /** 앉은 자리에서 먼저 말을 건다. 다른 것을 알려 주고 있거나 자리가 없으면 false @param {string} text @param {() => void} [go] 누르면 할 일 */
 export function nudge(text, go) {
-  if (state.out || isBusy() || !seatRect()) return false;
+  const seat = seatRect();
+  // 화면을 내려서 자리가 안 보이면 다음에 말한다
+  if (state.out || isBusy() || !seat || seat.y < 0) return false;
   set({ nudge: { text, go: go ?? null } });
   clearTimeout(nudged);
   nudged = setTimeout(hideNudge, NUDGE_MS);

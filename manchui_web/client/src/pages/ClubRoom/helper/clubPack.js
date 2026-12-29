@@ -17,7 +17,7 @@ export const clubPack = {
   useFit: useClubFit,
   useInstead: useClubInstead,
   clips: { all: CLUB_CLIPS, ids: CLUB_CLIP_IDS, tries: { invite: "invite", plan: "poll-new", paint: "answer", pick: "practice-add" }, seen: CLUB_HELPER.clips, bit: clubClipBit },
-  // 사이드바가 있는 넓은 화면에서만 옆에 놓는다 (ClubRoomNavbar.css)
+  // 사이드바가 있는 넓은 화면에서만 오른쪽 위에 연다 (ClubRoomNavbar.css)
   wide: "(min-width: 1024px)",
   className: "fmHelper--club",
   Now: ClubNow,

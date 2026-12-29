@@ -54,7 +54,7 @@ const MypageReservations = () => {
 
   return (
     <div className="mypageHub myRes">
-      <header className="myRes__top">
+      <header className="myRes__top clBesideSeat clBesideSeat--narrow">
         <button
           type="button"
           className="myRes__back"

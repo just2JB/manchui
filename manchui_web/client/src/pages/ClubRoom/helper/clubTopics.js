@@ -106,7 +106,7 @@ export const SPOTS = {
   "my-install": "앱 설치",
   "my-contact": "개발자 문의",
   "my-logout": "로그아웃",
-  looks: "색 · 캐릭터 · 테두리",
+  looks: "캐릭터 · 테두리",
   clips: "사용법 영상",
 };
 
@@ -346,7 +346,7 @@ export const TOPICS = [
   topic("contact", "개발자에게 문의", "오류 · 건의 보낼 곳", ["tab-mypage", "my-contact"], "문의 오류 버그 건의 신고 고장 안돼요 연락"),
   topic("logout", "로그아웃", "이 기기에서 나가기", ["tab-mypage", "my-logout"], "로그아웃 계정바꾸기 다른계정 logout"),
   topic("leave", "회원 탈퇴", "계정과 내 기록 지우기", ["tab-mypage", "my-card", "my-leave"], "회원탈퇴 계정삭제 계정탈퇴 계정지우기"),
-  topic("jelly", "도우미 꾸미기", "색 · 캐릭터 · 테두리 고르기, 끄기", ["tab-mypage", "my-helper", "looks"], "도우미 도우미색 캐릭터 젤리 젤리색 푸딩 테두리 도우미끄기 끄기 없애기"),
+  topic("jelly", "도우미 꾸미기", "맥주 · 소주 · 푸딩, 테두리 고르기, 끄기", ["tab-mypage", "my-helper", "looks"], "도우미 도우미색 도우미모양 모양 캐릭터 젤리 젤리색 맥주 소주 푸딩 테두리 도우미끄기 끄기 없애기"),
   topic("clips", "사용법 영상", "헷갈리기 쉬운 네 가지", ["tab-mypage", "my-helper", "clips"], "사용법영상 사용법 영상보기 설명서 튜토리얼 배우기 처음 도움말"),
 ];
 

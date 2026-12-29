@@ -13,14 +13,14 @@ export const SEAT = 30;
 /**
  * 젤리가 앉아 있는 자리. 누르면 물어보는 창이 열린다.
  * asleep: 재생하는 동안 눈을 감고 납작하게 엎드린다 · still: 물어볼 수 없는 자리 (연습 줄)
- * hints: 연습이 끝나면 여기라고 알려 주고, 먼저 말을 거는 자리 (편집기의 위 막대 · 동아리방) · setting: 켜고 끄는 설정
+ * hints: 연습이 끝나면 여기라고 알려 주고, 먼저 말을 거는 자리 (편집기의 위 막대 · 동아리방) · setting: 켜고 끄는 설정 · looks: 고를 수 있는 모습
  */
-const HelperSeat = ({ asleep = false, still = false, hints = false, setting = HELPER.on, className = "" }) => {
+const HelperSeat = ({ asleep = false, still = false, hints = false, setting = HELPER.on, looks, className = "" }) => {
   const on = useHelperSetting(setting)[0] === 1;
   const out = useHelper((now) => now.out);
   const hint = useHelper((now) => now.hint);
   const nudge = useHelper((now) => now.nudge);
-  const { ink, figure } = useHelperLook();
+  const { ink, figure } = useHelperLook(looks);
   const buttonRef = useRef(null);
   const wasOut = useRef(out);
   useEffect(() => {

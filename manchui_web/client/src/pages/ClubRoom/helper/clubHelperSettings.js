@@ -1,10 +1,13 @@
 import { numberSetting } from "../../Formation/helper/helperSettings";
 
-/* 동아리방 도우미의 설정. 색 · 캐릭터 · 테두리는 대형 서비스와 같이 쓰고, 켜고 끄는 것과 본 것은 따로 둔다 */
+/* 동아리방 도우미의 설정. 대형 서비스의 것과 따로 둔다 */
 
 export const CLUB_HELPER = {
   /** 켜고 끄기 */
   on: numberSetting("manchui.club.helper", 1, 2),
+  /** 캐릭터 (clubLooks.js) · 테두리 (helperLook.js) 의 몇 번째인지 */
+  figure: numberSetting("manchui.club.helperFigure", 0, 3),
+  ring: numberSetting("manchui.club.helperRing", 0, 7),
   /** 어디 앉아 있는지 알려 줬는지 */
   met: numberSetting("manchui.club.helperMet", 0, 2),
   /** 본 사용법 영상 (clubClipSeen.js 의 clubClipBit 를 더한 값) */

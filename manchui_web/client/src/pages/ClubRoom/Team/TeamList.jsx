@@ -30,7 +30,7 @@ const TeamList = () => {
 
   return (
     <div className="teamPage teamPage--list">
-      <header className="teamPage__header">
+      <header className="teamPage__header clBesideSeat">
         <div className="teamPage__headerText">
           <h1 className="teamPage__title">팀</h1>
         </div>

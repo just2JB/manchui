@@ -9,7 +9,6 @@ import Gum from "../../components/Gum/Gum";
 import UserAvatar from "../../components/UserAvatar/UserAvatar";
 import { holdJelly } from "../../utils/jelly";
 import { ClubNavIcon } from "./ClubNavIcons";
-import ClubSeat from "./helper/ClubSeat";
 import { useNavMark } from "./useNavMark";
 import { useAuth } from "../../context/AuthContext";
 
@@ -139,7 +138,6 @@ const ClubRoomNavbar = () => {
             </button>
           );
         })}
-        <ClubSeat className="clSeat--bar" />
       </nav>
 
       <nav className="ClubRoomSideNav" aria-label="어시스턴트 메뉴">
@@ -147,7 +145,6 @@ const ClubRoomNavbar = () => {
           <span className="ClubRoomSideNav__logo">MANCHUI</span>
           <span className="ClubRoomSideNav__brandSub">어시스턴트</span>
         </Link>
-        <ClubSeat className="clSeat--side" />
 
         <div ref={sideRef} className="ClubRoomSideNav__tabs">
           <Gum ref={sideMarkRef} className="ClubRoomSideNav__mark" />

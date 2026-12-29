@@ -3,6 +3,7 @@ import { Outlet, useLocation, useMatches } from "react-router-dom";
 import ClubRoomNavbar from "../pages/ClubRoom/ClubRoomNavbar";
 import { useHelper } from "../pages/Formation/helper/helper";
 import ClubHelper from "../pages/ClubRoom/helper/ClubHelper";
+import ClubSeat from "../pages/ClubRoom/helper/ClubSeat";
 import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
 import "../pages/ClubRoom/clubLookNext.css";
@@ -40,6 +41,11 @@ function isPracticeCreatePath(pathname) {
 /** 대형 편집기: 전체 화면을 쓰므로 하단 탭·PC 사이드바를 모두 숨긴다 */
 function isFormationEditorPath(pathname) {
   return /^\/club\/team\/[^/]+\/formation\/[^/]+\/?$/.test(pathname);
+}
+
+/** 팀 초대를 받는 화면: 메뉴도 도우미도 없이 초대만 보여 준다 */
+function isTeamJoinPath(pathname) {
+  return pathname.includes("/club/team/join");
 }
 
 /** 홈 룩을 적용하는 페이지 (팀 페이지는 아직 제외) */
@@ -175,6 +181,7 @@ const ClubRoomLayout = () => {
           .join(" ")}
         data-spot-page
       >
+        {showNav && !isTeamJoinPath(location.pathname) ? <ClubSeat /> : null}
         <Outlet />
       </div>
       {/* 설치 안내: 로그인한 사람, 하단 탭이 보이는 일반 화면에서만 */}

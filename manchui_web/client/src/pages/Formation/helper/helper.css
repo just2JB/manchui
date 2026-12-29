@@ -44,7 +44,8 @@
 .fmSeat__body--asleep > .fmJelly {
   transform: scale(1.12, 0.62);
 }
-.fmSeat__body--out {
+/* 버튼의 투명도는 누를 때의 움직임(utils/jelly.js)이 한동안 덮어쓴다 */
+.fmSeat__body--out > .fmJelly {
   opacity: 0;
 }
 .fmSeat__body:focus-visible {

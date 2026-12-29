@@ -198,7 +198,7 @@ const ClubRoom = () => {
 
   return (
     <div className="clubHome dHome">
-      <header className="dHome__head">
+      <header className="dHome__head clBesideSeat">
         {/* 머리말은 날짜 한 줄만 (화면 제목은 숨김 제목으로) */}
         <h1 className="dHome__srTitle">홈</h1>
         <p className="dHome__today">{formatLongDate(todayKey)}</p>

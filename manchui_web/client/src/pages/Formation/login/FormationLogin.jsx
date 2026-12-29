@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { goSignIn } from "../../../api/formationSession";
+import { CONNECTIONS, goSignIn } from "../../../api/formationSession";
 import { useAuth } from "../../../context/AuthContext";
 import { safeInternalPath } from "../../../utils/safeInternalPath";
 import AppInstall from "./AppInstall";
@@ -10,8 +10,9 @@ import { SERVICE_NAME } from "../shell/formationBrand";
 import LegalLinks from "../legal/LegalLinks";
 import LoginStage from "./LoginStage";
 import ProviderButton from "./ProviderButton";
+import { useProviderTrip } from "./useProviderTrip";
 import { useSignInProviders } from "./useSignInProviders";
-import { useSlow, WAKING } from "../../../hooks/useSlow";
+import { WAKING } from "../../../hooks/useSlow";
 import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
 /** 대형 서비스 로그인: 대형 앱과 같은 계정(구글 · 카카오 · Apple). 동아리방 계정으로도 이어서 쓸 수 있다 */
@@ -28,32 +29,21 @@ const FormationLogin = () => {
   /** 보기 링크를 받아 온 사람 */
   const invited = /^\/formation\/me\/[^?]+\?(.*&)?key=/.test(redirectTo);
 
-  const [busy, setBusy] = useState(null); // "kakao" | "google" | "apple"
-  const slow = useSlow(busy !== null);
+  /** 로그인 방법은 대형 계정의 화면이라 동아리 계정으로는 들어갈 수 없다 */
+  const clubTo = redirectTo === CONNECTIONS ? "/formation" : redirectTo;
+
+  const { busy, slow, start } = useProviderTrip((provider, hasLeft) => goSignIn(provider, hasLeft, redirectTo));
   const [error, setError] = useState(location.state?.error ?? "");
 
-  // 이미 로그인돼 있으면 바로 들어간다. 방금 로그아웃하고 왔으면(stay) 동아리방 로그인이 남아 있어도 여기 머문다
+  // 이미 로그인돼 있으면 바로 들어간다. stay: 동아리방 로그인만 남아 있으면 여기 머문다
   const stay = Boolean(location.state?.stay);
   useEffect(() => {
-    if (sessionReady && user && !stay) navigate(redirectTo, { replace: true });
+    if (sessionReady && user && (!stay || user.account)) navigate(redirectTo, { replace: true });
   }, [sessionReady, user, stay, navigate, redirectTo]);
 
-  // 로그인 회사의 화면에서 뒤로 돌아오면 멈춰 둔 화면이 그대로 뜬다: 단추를 다시 쓸 수 있게
-  useEffect(() => {
-    const onShow = (event) => event.persisted && setBusy(null);
-    window.addEventListener("pageshow", onShow);
-    return () => window.removeEventListener("pageshow", onShow);
-  }, []);
-
-  const start = async (provider) => {
-    setBusy(provider);
+  const signIn = (provider) => {
     setError("");
-    try {
-      await goSignIn(provider, redirectTo);
-    } catch {
-      setError(t("서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요."));
-      setBusy(null);
-    }
+    start(provider).catch(() => setError(t("서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.")));
   };
 
   return (
@@ -74,10 +64,10 @@ const FormationLogin = () => {
               provider={provider}
               busy={busy === provider}
               disabled={busy !== null}
-              onClick={() => void start(provider)}
+              onClick={() => signIn(provider)}
             />
           ))}
-          <Link className="fmAuth__club" data-jelly="wide" to={`/club/login?from=${encodeURIComponent(redirectTo)}`}>
+          <Link className="fmAuth__club" data-jelly="wide" to={`/club/login?from=${encodeURIComponent(clubTo)}`}>
             {t("동아리 계정으로 로그인")}
           </Link>
           {error ? (

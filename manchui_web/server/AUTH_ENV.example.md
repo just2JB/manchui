@@ -25,7 +25,7 @@ FORMATION_GOOGLE_CLIENT_ID=
 FORMATION_GOOGLE_CLIENT_SECRET=
 FORMATION_KAKAO_REST_API_KEY=
 FORMATION_KAKAO_CLIENT_SECRET=
-# 선택: 계정을 지울 때 카카오의 앱 연결도 끊는다 (Admin 키)
+# 선택: 계정을 지우거나 연결을 풀 때 카카오의 앱 연결도 끊는다 (Admin 키)
 # FORMATION_KAKAO_ADMIN_KEY=
 # Apple 네 개는 함께 채운다. 비어 있으면 웹 · 안드로이드에는 Apple 버튼이 나오지 않는다
 FORMATION_APPLE_SERVICE_ID=

@@ -123,6 +123,9 @@ const formationAuthLimiter = makeLimiter({ limit: 30, failedOnly: true });
 
 const byActor = (req) => `formation:${req.actor.authorId}`;
 
+/** 로그인 방법 연결 · 풀기: 한 사람이 30번 / 15분. requireFormationAuth 뒤에 둔다 */
+const formationConnectLimiter = makeLimiter({ limit: 30, keyGenerator: byActor });
+
 /** 대형 저장: 한 사람이 900번 / 15분 (편집기는 고치는 동안 1초쯤에 한 번 저장한다). requireFormationAuth 뒤에 둔다 */
 const formationSaveLimiter = makeLimiter({ limit: 900, keyGenerator: byActor });
 
@@ -142,6 +145,7 @@ const cspReportLimiter = rateLimit({
 module.exports = {
   cspReportLimiter,
   formationAuthLimiter,
+  formationConnectLimiter,
   formationSaveLimiter,
   formationCreateLimiter,
   loginLimiter,

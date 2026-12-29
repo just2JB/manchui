@@ -3,7 +3,7 @@ const jwt = require("jsonwebtoken");
 
 /**
  * 대형 앱 계정의 구글 · 카카오 · Apple 로그인. 회원번호 · 이름 · 확인된 이메일만 받고, 받은 토큰은 저장하지 않는다.
- * Apple 만 계정을 지울 때 연결을 끊는 데 필요한 refresh 토큰을 남긴다.
+ * Apple 만 계정을 지우거나 연결을 풀 때 그쪽 연결도 끊는 데 필요한 refresh 토큰을 남긴다.
  * (만취 웹의 카카오 로그인은 routes/kakaoAuth.js 로 따로다)
  */
 const TIMEOUT_MS = 10000;
@@ -95,7 +95,7 @@ const kakao = {
       email: account.is_email_valid && account.is_email_verified ? account.email : null,
     };
   },
-  /** 계정을 지울 때 카카오 쪽 연결도 끊는다. 어드민 키가 없으면 하지 않는다 */
+  /** 계정을 지우거나 연결을 풀 때 카카오 쪽 연결도 끊는다. 어드민 키가 없으면 하지 않는다 */
   async unlink({ kakaoId }) {
     const key = env("FORMATION_KAKAO_ADMIN_KEY");
     if (!key) return;
@@ -169,7 +169,7 @@ const apple = {
       refreshToken: tokens.refresh_token,
     };
   },
-  /** 계정을 지우면 Apple 쪽 연결도 끊어야 한다 (App Store 심사 지침 5.1.1) */
+  /** 계정을 지우거나 연결을 풀면 Apple 쪽 연결도 끊어야 한다 (App Store 심사 지침 5.1.1) */
   async unlink({ appleRefreshToken }) {
     if (!appleRefreshToken) return;
     await postForm(`${APPLE}/auth/revoke`, {

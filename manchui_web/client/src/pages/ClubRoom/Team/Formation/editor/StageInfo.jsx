@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { IoPencil } from "react-icons/io5";
 import LiveBeat from "../beat/LiveBeat";
 import FocusOverlay from "./FocusOverlay";
@@ -21,7 +21,20 @@ const NameIndex = ({ index, count }) => (
 export const NowName = ({ now, onRename }) => {
   /** 이름을 적고 있는 대형. 그 사이 재생이 다음 대형으로 넘어가도 연 대형의 것을 바꾼다 */
   const [writing, setWriting] = useState(null);
-  if (writing && onRename) return <NameField {...writing} count={now.count} onRename={onRename} onClose={() => setWriting(null)} />;
+  // 적는 중에 재생 모드로 바꿨다: 돌아왔을 때 다시 열리지 않게
+  if (writing && !onRename) setWriting(null);
+  /** 키보드로 마쳤으면 보던 자리로 돌아온다 */
+  const pillRef = useRef(null);
+  const keyedRef = useRef(false);
+  useEffect(() => {
+    if (!writing && keyedRef.current) pillRef.current?.focus({ preventScroll: true });
+    keyedRef.current = false;
+  }, [writing]);
+  const close = (keyed) => {
+    keyedRef.current = keyed;
+    setWriting(null);
+  };
+  if (writing && onRename) return <NameField {...writing} count={now.count} onRename={onRename} onClose={close} />;
   const inside = (
     <>
       <NameIndex index={now.index} count={now.count} />
@@ -42,6 +55,7 @@ export const NowName = ({ now, onRename }) => {
   const { id, name } = now.formation;
   return (
     <button
+      ref={pillRef}
       type="button"
       className="fmPlayer__namePill fmPlayer__namePill--button"
       data-spot="formation-name"
@@ -58,11 +72,11 @@ export const NowName = ({ now, onRename }) => {
 const NameField = ({ id, name, index, count, onRename, onClose }) => {
   // 닫히면서 초점을 잃을 때 한 번 더 저장하지 않게
   const doneRef = useRef(false);
-  const finish = (value) => {
+  const finish = (value, keyed = false) => {
     if (doneRef.current) return;
     doneRef.current = true;
     if (value !== name) onRename(id, value);
-    onClose();
+    onClose(keyed);
   };
   return (
     <span className="fmPlayer__namePill fmPlayer__namePill--write">
@@ -80,8 +94,10 @@ const NameField = ({ id, name, index, count, onRename, onClose }) => {
         onKeyDown={(event) => {
           // 한글을 짓는 중의 Enter 는 글자를 마치는 것이다
           if (event.nativeEvent.isComposing) return;
-          if (event.key === "Enter") finish(event.target.value.trim());
-          if (event.key === "Escape") finish(name);
+          if (event.key !== "Enter" && event.key !== "Escape") return;
+          // 돌아온 버튼까지 이 키로 눌리지 않게
+          event.preventDefault();
+          finish(event.key === "Enter" ? event.target.value.trim() : name, true);
         }}
       />
     </span>

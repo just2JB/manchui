@@ -139,6 +139,7 @@ const HelperLayer = () => {
   const out = useHelper((now) => now.out);
   const from = useHelper((now) => now.from);
   const cheer = useHelper((now) => now.cheer);
+  const asking = useHelper((now) => now.asking);
   const screen = useViewport();
   const { ink, figure, look } = useHelperLook();
   const target = useMemo(() => (aim ? ringOf(aim, screen) : null), [aim, screen]);
@@ -148,7 +149,7 @@ const HelperLayer = () => {
   const ring = landed ? target : null;
   const words = aim?.topic ? wordsOf(aim) : null;
   const lastRef = useRef(null);
-  const { bodyRef, fly, aim: retarget } = useFlight();
+  const { bodyRef, fly, stop, aim: retarget } = useFlight();
 
   useEffect(() => {
     const before = lastRef.current;
@@ -156,11 +157,14 @@ const HelperLayer = () => {
     if (target) {
       const to = bumpOf(target);
       if (!before && from) fly(middle(from), to, false, () => setLanded(true));
+      // 자리로 돌아가던 길이면 그만두고 여기서 바로 감싼다
+      else if (!before) stop();
       // 날아가는 사이에 요소가 움직였으면 (키보드가 올라오면) 그쪽으로 튼다
       else retarget(to);
       return undefined;
     }
-    if (!out) return undefined;
+    // 물어보는 창이 놓이는 동안에는 돌아가지 않는다
+    if (!out || asking) return undefined;
     const start = before ? bumpOf(before) : from && middle(from);
     let timer = 0;
     const home = (again) => {
@@ -171,7 +175,14 @@ const HelperLayer = () => {
     };
     home(true);
     return () => clearTimeout(timer);
-  }, [target, out, from, cheer, fly, retarget]);
+  }, [target, out, asking, from, cheer, fly, stop, retarget]);
+  // 다시 달리면 (개발 모드) 처음부터 날아온다
+  useEffect(
+    () => () => {
+      lastRef.current = null;
+    },
+    [],
+  );
 
   return (
     <div className="fmHelper__layer" aria-hidden="true">

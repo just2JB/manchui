@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { k } from "../../ClubRoom/Team/Formation/model/i18n";
 import { HELPER, helperSetting } from "./helperSettings";
-import { findSpot, isPeople, reveal, sightOf } from "./spots";
+import { findSpot, leastOf, reveal, sightOf } from "./spots";
 
 /**
  * 도우미의 상태와, 버튼 가리키기. 그리는 것은 HelperLive.jsx 가 한다.
@@ -74,9 +74,9 @@ let goHome = () => {};
 const isCovered = () => document.querySelector(".fmOpening:not(.is-leaving), .fmSplash") != null;
 const isHere = (name) => findSpot(name) != null;
 
-/** 지금 열린 편집기 @type {{ canEdit: boolean, view3d: boolean, bends: "next" | "ghost" | null, calm: () => void, unpick: () => void, leave: (go: () => void) => void } | null} */
+/** 지금 열린 편집기 @type {{ canEdit: boolean, people: number, view3d: boolean, bends: "next" | "ghost" | null, calm: () => void, unpick: () => void, leave: (go: () => void) => void } | null} */
 let editor = null;
-/** view3d: 3D 로 보고 있다 · bends: 휠 동선을 보여 주는 버튼 · calm: 재생 · 마킹을 멈추고 평면으로 되돌린다 · unpick: 고른 사람을 푼다 · leave: 저장하고 나간다 */
+/** people: 모두 몇 명인지 · view3d: 3D 로 보고 있다 · bends: 휠 동선을 보여 주는 버튼 · calm: 재생 · 마킹을 멈추고 평면으로 되돌린다 · unpick: 고른 사람을 푼다 · leave: 저장하고 나간다 */
 export function noteEditor(open) {
   editor = open;
   return () => {
@@ -84,13 +84,15 @@ export function noteEditor(open) {
   };
 }
 const inEditor = ({ place }) => openId() != null && place === "editor";
+/** 보기 전용에서도 그 칸까지는 열리지만, 고칠 수 있을 때만 쓰는 자리 */
+const EDITS = ["bend", "load-audio", "beat-tempo"];
 /** 그 버튼이 아예 없는 까닭. 안내할 수 있으면 null @param {Topic} topic */
 export function whyNot(topic) {
   const { needs, path: steps } = topic;
   if (inEditor(topic) && editor) {
-    const bend = steps.includes("bend");
-    if (!editor.canEdit && (bend || !steps.some(isHere))) return k("보기 전용 대형에는 없는 버튼");
-    if (bend && !editor.bends) return k("앞뒤 대형과 자리가 다른 사람이 있어야 나오는 점");
+    if (!editor.canEdit && (steps.some((spot) => EDITS.includes(spot)) || !steps.some(isHere))) return k("보기 전용 대형에는 없는 버튼");
+    if (editor.people < Math.max(...steps.map(leastOf))) return k("인원을 더 추가해야 쓸 수 있는 기능");
+    if (steps.includes("bend") && !editor.bends) return k("앞뒤 대형과 자리가 다른 사람이 있어야 나오는 점");
   }
   // 목록이 보일 때와 대형을 열어 둔 때에만 알 수 있다
   const lacks = needs && (inEditor(topic) ? !TEAM_EDITOR.test(path) : HOME.test(path) && !isHere(needs.spot));
@@ -292,7 +294,7 @@ export function lead(topic) {
     // 재생 · 마킹 중이거나 3D 로 보고 있으면 없는 버튼도 있다
     if (!here || (flat && !isHere(flat))) editor?.calm();
     // 폰에서는 고른 사람 칸이 타임라인과 그 위의 버튼을 덮는다
-    else if (!topic.path.some(isPeople)) editor?.unpick();
+    else if (!topic.path.some(leastOf)) editor?.unpick();
   }
   begin({ steps: topic.path, side: null, fx: null, tap: false, guide: topic }, 0);
   if (!far) return;
@@ -385,7 +387,8 @@ export function endPractice(hint) {
   const from = seatRect();
   stop();
   const shown = hint && helperSetting(HELPER.on) === 1;
-  set({ practice: null, coach: null, aim: null, cheer: false, hint: shown, out: shown && from != null, from, deck: null });
+  const seat = shown ? from : null;
+  set({ practice: null, coach: null, aim: null, cheer: false, hint: shown, out: seat != null, from: seat, deck: null });
   if (shown) setTimeout(() => set({ hint: false }), HINT_MS);
 }
 

@@ -6,12 +6,13 @@ import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 import { useBackdrop, useEscape } from "../../ClubRoom/Team/Formation/ui/useDismiss";
 import { clipBit } from "./clipSeen";
 import ClipView from "./ClipView";
-import { closeClip, lead, showClip, whyNot } from "./helper";
+import { closeClip, lead, showClip, useHelper, whyNot } from "./helper";
 import { CLIPS, CLIP_IDS } from "./helperClips";
 import { useHelperLook } from "./helperLook";
 import { HELPER, helperSetting, setHelperSetting } from "./helperSettings";
 import { TOPICS } from "./helperTopics";
 import JellyBody from "./JellyBody";
+import { keepKeys } from "./keepKeys";
 import { LAND, WIDE } from "./screens";
 
 /** 영상의 동작을 직접 해 볼 자리 (helperTopics 의 id) */
@@ -31,6 +32,10 @@ const ClipCard = ({ id, all }) => {
     cardRef.current.focus({ preventScroll: true });
     return () => before?.focus?.({ preventScroll: true });
   }, []);
+  // 다음 영상으로 넘기면 누른 버튼이 새로 그려진다
+  useLayoutEffect(() => {
+    if (!cardRef.current.contains(document.activeElement)) cardRef.current.focus({ preventScroll: true });
+  }, [id]);
   return (
     <div className="fmHelper__cover fmHelper__cover--dim" {...useBackdrop(closeClip)}>
       <div
@@ -40,8 +45,7 @@ const ClipCard = ({ id, all }) => {
         aria-modal="true"
         aria-label={t(CLIPS[id].title)}
         tabIndex={-1}
-        // 버튼을 스페이스로 눌러도 편집기가 재생되지 않게
-        onKeyDown={(e) => e.stopPropagation()}
+        onKeyDown={keepKeys}
       >
         <Body key={id} id={id} all={all} />
       </div>
@@ -52,6 +56,7 @@ const ClipCard = ({ id, all }) => {
 const Body = ({ id, all }) => {
   const clip = CLIPS[id];
   const { ink, figure } = useHelperLook();
+  const practicing = useHelper((state) => state.practice != null);
   const [jump, setJump] = useState({ step: 0, no: 0 });
   const [now, setNow] = useState(0);
   const topic = TOPICS.find((one) => one.id === TRY[id]);
@@ -99,7 +104,7 @@ const Body = ({ id, all }) => {
           </>
         ) : null}
         {topic && !whyNot(topic) ? (
-          <button type="button" className="fmClip__try" data-jelly="chip" onClick={() => lead(topic)}>
+          <button type="button" className="fmClip__try" data-jelly="chip" onClick={() => (practicing ? closeClip() : lead(topic))}>
             {t("직접 해 보기")}
           </button>
         ) : null}

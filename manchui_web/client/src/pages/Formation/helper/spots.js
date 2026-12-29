@@ -12,7 +12,7 @@
 const FIRST = new Set(["doc", "team-doc", "doc-more", "mine-more", "team-more", "dancer-row"]);
 /** 사람을 고르라고 할 때: 몇 명이 있어야 하는지 */
 const PEOPLE = { someone: 1, pair: 2, crowd: 2, trio: 3 };
-export const isPeople = (name) => name in PEOPLE;
+export const leastOf = (name) => PEOPLE[name] ?? 0;
 
 const toRect = ({ left, top, width, height }) => ({ x: left, y: top, w: width, h: height });
 export const rectOf = (el) => toRect(el.getBoundingClientRect());
@@ -93,7 +93,7 @@ function findDancer(selector) {
 
 /** 지금 화면에서 그 자리를 찾는다 @param {string} name @returns {Found | null} */
 export function findSpot(name) {
-  if (isPeople(name)) return findPeople(PEOPLE[name]);
+  if (name in PEOPLE) return findPeople(PEOPLE[name]);
   if (name === "bend") return findBend();
   if (name === "dancer-0") return findDancer(".fmDancer");
   if (name === "dancer-on") return findDancer(".fmDancer--selected");

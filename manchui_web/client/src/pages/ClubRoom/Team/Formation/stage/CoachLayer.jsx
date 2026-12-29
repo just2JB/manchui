@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FRAME_MS, MOVE_MS, frameHand, moveHand, planFrame, reached } from "../../../../Formation/helper/coach";
 import Hand from "../../../../Formation/helper/Hand";
 import { setGrip, slip, useHelper } from "../../../../Formation/helper/helper";
@@ -18,7 +18,8 @@ const BACK_MS = 450;
 /** 무대 칸에서의 자리 재기 { x, y, unit, width, height }: 화면 좌표(m)의 원점 · 1m 의 px · 칸 크기. 화면을 옮기거나 칸이 바뀌면 다시 잰다 */
 function usePlace(on, hostRef, svgRef, viewBox) {
   const [place, setPlace] = useState(null);
-  useLayoutEffect(() => {
+  // 무대와 함께 처음 그려질 때는 (PC 에서 모드를 바꾸면) 감싼 칸이 뒤이어 붙는다: 다 붙은 다음에
+  useEffect(() => {
     if (!on) return undefined;
     const measure = () => {
       const matrix = svgRef.current?.getScreenCTM();
@@ -72,7 +73,7 @@ const CoachLayer = ({ hostRef, svgRef, viewer, layout, stage, dancers, frames, g
   const room = { toPx, unit: place.unit, width: place.width, height: place.height, frames };
   return (
     <div className="fmCoach" aria-hidden="true">
-      {coach.kind === "move" ? <Move {...room} coach={coach} dancers={dancers} /> : <Frame {...room} stage={stage} gripped={gripped} />}
+      {coach.kind === "move" ? <Move {...room} coach={coach} dancers={dancers} /> : <Frame {...room} coach={coach} stage={stage} gripped={gripped} />}
     </div>
   );
 };
@@ -172,8 +173,9 @@ function between(a, b, near, far) {
 /** 누를 자리를 감싸는 크기 */
 const CORNER = 13;
 
-const Frame = ({ stage, frames, gripped, toPx, width, height }) => {
-  const box = useMemo(() => planFrame(frames.get().positions, stage), [frames, stage]);
+/** coach: 다시 가리킬 때마다 새것이라, 그때의 자리로 다시 잰다 */
+const Frame = ({ coach, stage, frames, gripped, toPx, width, height }) => {
+  const box = useMemo(() => coach && planFrame(frames.get().positions, stage), [coach, frames, stage]);
   const corners = useMemo(() => box && [toPx(box.a), toPx(box.b)], [box, toPx]);
   if (!corners) return null;
   const [a, b] = corners;

@@ -53,8 +53,8 @@ const PlayScreen = ({
         </div>
       </header>
 
+      {practice ? <PracticeBar practice={practice} asleep={play.playing} /> : null}
       <main className="fmPlayer__main">
-        {practice ? <PracticeBar practice={practice} asleep={play.playing} /> : null}
         <StageWrap time={play.time} flashGrid={beat.flashGrid} className="fmPlayer__stage">
           <StagePane
             doc={doc}

@@ -4,7 +4,7 @@ import { readSetting, writeSetting } from "../../ClubRoom/Team/Formation/model/e
 /* 도우미 설정. 여러 곳(앉은 자리 · 날아가는 모습 · 설정 화면)이 같은 값을 함께 보므로, 바뀌면 모두 다시 그린다 */
 
 /** 0 ~ n-1 */
-const under = (n) => (raw) => (Number.isInteger(Number(raw)) && raw >= 0 && raw < n ? Number(raw) : null);
+const under = (n) => (raw) => (String(raw).trim() && Number.isInteger(Number(raw)) && raw >= 0 && raw < n ? Number(raw) : null);
 const setting = (name, fallback, n) => ({ key: `manchui.formation.${name}`, fallback, clean: under(n) });
 
 export const HELPER = {

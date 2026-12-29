@@ -16,7 +16,8 @@ import useChoreoAudio from "../playback/useChoreoAudio";
 import { usePlayback } from "../playback/usePlayback";
 import { usePlaybackOptions } from "../playback/usePlaybackOptions";
 import { hasPath } from "../stage/geometry";
-import { useDismissOutside } from "../ui/useDismiss";
+import { isTypingTarget } from "../ui/isTypingTarget";
+import { settleInput, useDismissOutside } from "../ui/useDismiss";
 import EditScreen from "./EditScreen";
 import PlaybackModals from "./PlaybackModals";
 import PlayScreen from "./PlayScreen";
@@ -173,6 +174,8 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   const player = !editMode && !screen.tall;
 
   const switchMode = (mode) => {
+    // 적던 대형 이름을 먼저 반영한다
+    if (isTypingTarget(document.activeElement)) settleInput();
     selection.clear();
     windows.close("panel", "add", "preset", "stageMenu", "dancerMenu", "playback");
     // 공유 열쇠(key)와 돌아갈 곳(back)은 주소를 바꿔도 이어 준다
@@ -188,7 +191,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   };
 
   /* ───────── 도우미 ───────── */
-  const practice = usePractice({ doc, now, play, selection, view, windows, dragging }, choreoId);
+  const practice = usePractice({ doc, now, play, selection, view, windows, dragging, editMode, marking: marks.on }, choreoId);
   /** 휠 동선을 보여 주는 버튼: 다음 대형으로 가는 길, 없으면 이전 대형에서 온 길 */
   const [came, goes] = [doc.formations[now.index - 1], doc.formations[now.index + 1]];
   const bends = useMemo(
@@ -206,7 +209,11 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   });
   const leaveTo = useEvent((go) => void save.leave(go));
   const unpick = selection.clear;
-  useEffect(() => noteEditor({ canEdit, view3d: view.view3d, bends, calm, unpick, leave: leaveTo }), [canEdit, view.view3d, bends, calm, unpick, leaveTo]);
+  const people = doc.dancers.length;
+  useEffect(
+    () => noteEditor({ canEdit, people, view3d: view.view3d, bends, calm, unpick, leave: leaveTo }),
+    [canEdit, people, view.view3d, bends, calm, unpick, leaveTo],
+  );
 
   // 무대 밖(재생 줄 · 타임라인 · 버튼 줄 등)을 누르면 고르기를 푼다
   useDismissOutside(selection.ids.size > 0, {

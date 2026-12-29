@@ -279,6 +279,7 @@
   margin: 0 auto;
   padding: 10px;
   border-radius: 22px;
+  outline: 0;
   animation: fmHelperIn 0.18s ease-out;
 }
 .fmAsk--wide {
@@ -486,7 +487,8 @@
 }
 /* 폰 가로는 그림 옆에 글을 둔다 */
 .fmClip--land {
-  --art: min(50vw, (100dvh - 48px) * 1.6);
+  /* 334px: 옆의 글 · 그 사이 · 테두리 · 안쪽과 바깥 여백 */
+  --art: min(50vw, 100vw - 334px, (100dvh - 48px) * 1.6);
   top: 10px;
   bottom: auto;
   display: grid;

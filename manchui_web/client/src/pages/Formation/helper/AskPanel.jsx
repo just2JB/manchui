@@ -6,13 +6,13 @@ import { useBackdrop, useEscape } from "../../ClubRoom/Team/Formation/ui/useDism
 import { closeAsk, lead, pathFrom, reaim, ripple, showClip, whyNot } from "./helper";
 import { useHelperLook } from "./helperLook";
 import { SPOTS, TOPICS, findTopics, suggestTopics } from "./helperTopics";
+import { keepKeys } from "./keepKeys";
 import { LAND, WIDE } from "./screens";
 import { useKeyboardInset } from "./useKeyboardInset";
 
 /** 아직 치지 않았을 때 보일 것 */
 const TIPS = ["music", "people", "spacing", "pose", "volume", "rate"].flatMap((id) => TOPICS.filter((one) => one.id === id));
 const MAX_LENGTH = 40;
-const hideKeyboard = () => document.activeElement?.blur();
 
 /** 젤리에게 물어보는 창. 치는 대로 위의 제안이 바뀐다. 폰은 키보드 바로 위, 넓은 화면은 오른쪽 위. 뜻은 이 브라우저 안에서 찾는다 */
 const AskPanel = () => {
@@ -29,6 +29,7 @@ const AskPanel = () => {
   }, [typed]);
   const { figure } = useHelperLook();
   const inputRef = useRef(null);
+  const boxRef = useRef(null);
 
   useEscape(closeAsk, { top: true });
   useLayoutEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
@@ -38,8 +39,8 @@ const AskPanel = () => {
   const show = (next) => {
     setAnswer(next);
     ripple();
-    // 폰 가로: 키보드 위에는 답이 다 들어가지 않는다
-    if (land) hideKeyboard();
+    // 누른 제안은 답으로 바뀌며 없어지고, 폰 가로에서는 키보드 위에 답이 다 들어가지 않는다. 초점이 창 밖으로 나가지 않게 창이 받는다
+    if (land || document.activeElement !== inputRef.current) boxRef.current.focus({ preventScroll: true });
   };
   const find = (event) => {
     event.preventDefault();
@@ -55,13 +56,14 @@ const AskPanel = () => {
   return (
     <div className="fmHelper__cover" {...useBackdrop(closeAsk)}>
       <div
+        ref={boxRef}
         className={`fmAsk${wide ? " fmAsk--wide" : ""}${land ? " fmAsk--land" : ""}`}
         style={!wide && keyboard ? { bottom: keyboard + 10 } : undefined}
         role="dialog"
         aria-modal="true"
         aria-label={t("도우미")}
-        // 버튼을 스페이스로 눌러도 편집기가 재생되지 않게
-        onKeyDown={(e) => e.stopPropagation()}
+        tabIndex={-1}
+        onKeyDown={keepKeys}
       >
         {none ? <p className="fmAsk__note">{t("아직 모르는 말이에요")}</p> : null}
         {answer && !none ? (

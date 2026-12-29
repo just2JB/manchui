@@ -198,6 +198,8 @@ export const helper = {
   "한 명 옮기기": "Move one dancer",
   "1번을 누른 채 점선까지 끌기": "Drag dancer 1 to the dashed circle",
   "점선 자리까지 더 끌기": "A little further, to the dashed circle",
+  "편집 누르기": "Tap Edit",
+  "인원을 더 추가해야 쓸 수 있는 기능": "Needs more people",
   "점선 자리에서 손 떼기": "Let go on the dashed circle",
   "인원 누르기": "Tap Dancers",
   "댄서 추가 누르기": "Tap Add dancer",

@@ -86,7 +86,7 @@ export function useStageView(svgRef, layout) {
     };
   }, [svgRef]);
 
-  const reset = () => setView(wholeStage(layout));
+  const reset = useCallback(() => setView(wholeStage(layout)), [layout]);
 
   // 휠: 페이지가 같이 스크롤되지 않도록 passive: false 로 직접 단다
   useEffect(() => {
@@ -124,10 +124,13 @@ export function useStageView(svgRef, layout) {
     };
   }, [svgRef, zoomAround, panBy]);
 
+  const whole = wholeStage(layout);
   const w = layout.base.w / view.zoom;
   const h = layout.base.h / view.zoom;
   return {
     zoom: view.zoom,
+    /** 크기는 그대로인데 옆으로 밀려 있다 */
+    panned: view.zoom === 1 && Math.hypot(view.cx - whole.cx, view.cy - whole.cy) > 0.01,
     viewBox: `${view.cx - w / 2} ${view.cy - h / 2} ${w} ${h}`,
     touchesRef,
     zoomBy,

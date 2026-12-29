@@ -24,6 +24,7 @@ const PlayerTransport = ({ play, settings, onOpenCount, onOpenSettings }) => {
         <RewindButton time={play.time} busy={playing || counting} className="fmPlayer__side" onClick={play.rewind} />
         <button
           type="button"
+          data-spot="play"
           className={`fmPlayer__play${counting ? " fmPlayer__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}
           onClick={() => void play.toggle()}
           aria-label={playing ? t("일시정지") : counting ? t("카운트 취소") : t("재생")}
@@ -37,6 +38,7 @@ const PlayerTransport = ({ play, settings, onOpenCount, onOpenSettings }) => {
           <button
             type="button"
             className="fmPlayer__side"
+            data-spot="sound"
             onClick={onOpenSettings}
             aria-label={t("재생 설정 열기")}
             title={t("재생 설정")}

@@ -69,6 +69,7 @@ const DancerMenu = ({ dancers, x, y, onClose, onColor, onRename, onRemove, onPos
         <button
           type="button"
           className="fmMenu__item"
+          data-spot="pose3d"
           onClick={() => {
             onClose();
             onPose3d();

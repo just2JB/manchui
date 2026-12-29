@@ -14,6 +14,7 @@ export const ShareButton = ({ windows }) => (
   <button
     type="button"
     className="fmIconBtn"
+    data-spot="share"
     onClick={(e) => windows.openAt("share", e)}
     aria-label={t("내보내기")}
     title={t("내보내기")}

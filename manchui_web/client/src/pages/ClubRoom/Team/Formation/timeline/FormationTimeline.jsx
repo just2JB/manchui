@@ -158,6 +158,7 @@ const FormationTimeline = ({
               <button
                 type="button"
                 className="fmTl__add"
+                data-spot="add"
                 style={{ left: lastEndMs * pxPerMs + 8 }}
                 onClick={(e) => onAdd(e.currentTarget.getBoundingClientRect())}
                 disabled={maxReached}
@@ -173,7 +174,7 @@ const FormationTimeline = ({
       </div>
       <div className="fmTl__playhead" aria-hidden="true" />
       {/* 확대·축소 (Ctrl+휠 · 두 손가락으로도) · 마지막 대형 끝으로 */}
-      <div className="fmTlZoom">
+      <div className="fmTlZoom" data-spot="time-zoom">
         <button
           type="button"
           className="fmTlZoom__btn"

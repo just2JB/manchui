@@ -19,10 +19,11 @@ import PlaybackSettings from "./PlaybackSettings";
 import SyncDetail from "./SyncDetail";
 import { t } from "../model/i18n";
 
-/** 동그란 아이콘 + 이름 + 지금 값. open: 아래에 설정을 펼치는 타일이면 펼쳤는지 */
-const PlayerTile = ({ icon: Icon, label, value, on = false, open, pressed, onClick }) => (
+/** 동그란 아이콘 + 이름 + 지금 값. open: 아래에 설정을 펼치는 타일이면 펼쳤는지 · spot: 도우미가 가리킬 이름 */
+const PlayerTile = ({ icon: Icon, label, value, on = false, open, pressed, spot, onClick }) => (
   <button
     type="button"
+    data-spot={spot}
     className={`fmPTile${on ? " fmPTile--on" : ""}${open ? " fmPTile--open" : ""}`}
     aria-pressed={pressed}
     aria-expanded={open}
@@ -37,11 +38,12 @@ const PlayerTile = ({ icon: Icon, label, value, on = false, open, pressed, onCli
 );
 
 /** 보기 타일 다섯 개. PC 는 오른쪽 칸 맨 위, 폰 가로는 무대 아래. view: useViewOptions 의 값 */
+const VIEW_SPOTS = { flipped: "stage-audience", mirrored: "mirror", view3d: "view3d", ghost: "ghost", next: "next" };
 export const ViewTiles = ({ view }) => {
   const tile = (key, icon, label, words = [t("꺼짐"), t("켜짐")]) => {
     const on = view[key];
     return (
-      <PlayerTile icon={icon} label={label} value={words[on ? 1 : 0]} on={on} pressed={on} onClick={view.toggle[key]} />
+      <PlayerTile icon={icon} label={label} value={words[on ? 1 : 0]} on={on} pressed={on} spot={VIEW_SPOTS[key]} onClick={view.toggle[key]} />
     );
   };
   return (
@@ -64,6 +66,7 @@ const BeatTile = ({ beat }) => {
       label={t("박자 카운트")}
       value={bpm ? `${bpm} BPM` : t("설정#하기")}
       on={Boolean(beat.enabled && bpm)}
+      spot="beat"
       onClick={beat.onOpen}
     />
   );
@@ -81,7 +84,7 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
       <ViewTiles view={view} />
 
       <h2 className="fmSide__title">{t("배속 · {rate}", { rate: formatRate(rate) })}</h2>
-      <div className="fmChips">
+      <div className="fmChips" data-spot="opt-rate">
         {RATE_PRESETS.map((value) => (
           <button
             key={value}
@@ -108,7 +111,7 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
           {loopOn ? t("켜짐") : t("꺼짐")}
         </button>
       </div>
-      <div className="fmLoopPoints">
+      <div className="fmLoopPoints" data-spot="opt-loop">
         <button type="button" className="fmLoopPoints__btn" onClick={() => onLoopPoint("start")}>
           <span>{t("시작")}</span>
           <strong>{loop.start != null ? formatTime(loop.start) : "—"}</strong>
@@ -124,7 +127,9 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
         ) : null}
       </div>
 
-      <PlaybackSettings {...settings} only="count" />
+      <div data-spot="opt-count">
+        <PlaybackSettings {...settings} only="count" />
+      </div>
 
       <h2 className="fmSide__title">{t("박자 · 음원")}</h2>
       <div className="fmPTiles">
@@ -135,6 +140,7 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
           value={syncMark(soundSync)}
           on={soundSync !== 0}
           open={syncOpen}
+          spot="opt-sync"
           onClick={() => setSyncOpen((open) => !open)}
         />
         <PlayerTile
@@ -142,6 +148,7 @@ const PlayerPanel = ({ view, settings, hasAudio, canEdit, onOpenAudio, onExport,
           label={t("음원")}
           value={hasAudio ? t("연결됨") : canEdit ? t("연결하기") : t("없음")}
           on={hasAudio}
+          spot="sound"
           onClick={onOpenAudio}
         />
       </div>

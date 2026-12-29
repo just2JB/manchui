@@ -2,6 +2,10 @@ import { DANCER_RADIUS, cubicPoint, curveControls } from "../model/formationMode
 
 /** 동선 양 끝을 이만큼 잘라 점 안으로 파고들지 않게 한다 (m) */
 export const PATH_TRIM = DANCER_RADIUS + 0.06;
+/** 두 점이 거의 붙어 있어 그릴 길도, 휘는 점도 없다 */
+export const isShortPath = (from, to) => Math.hypot(to.x - from.x, to.y - from.y) <= PATH_TRIM * 2;
+/** 두 대형 사이에 휠 수 있는 길이 하나라도 있나 (대형이 없으면 없다) */
+export const hasPath = (from, to) => Object.entries(to ?? {}).some(([id, at]) => from?.[id] && at && !isShortPath(from[id], at));
 
 /** 이보다 덜 움직였으면 끈 것이 아니라 누른 것으로 본다 (px) */
 export const DRAG_THRESHOLD_PX = 4;

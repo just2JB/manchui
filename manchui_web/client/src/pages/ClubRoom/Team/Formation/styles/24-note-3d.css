@@ -330,12 +330,37 @@
   box-shadow: none;
 }
 .fmSelDock__pose .fmPose__levels {
-  width: min(216px, 100%);
+  max-width: 100%;
+}
+.fm3dPose__foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .fm3dPose__hint {
   margin: 0;
   color: var(--club-text-muted);
   font-size: 0.75rem;
+}
+.fm3dPose__clip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(var(--club-ink-rgb), 0.7);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+/* 누르는 자리는 보이는 것보다 넓게 */
+.fm3dPose__clip::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 
 /* 평면 무대: 방향 원 · 정한 방향 점 */

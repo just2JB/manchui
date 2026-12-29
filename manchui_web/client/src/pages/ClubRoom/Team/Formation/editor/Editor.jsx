@@ -1,9 +1,12 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useManchuiModal } from "../../../../../hooks/ManchuiModal";
 import useEvent from "../../../../../hooks/useEvent";
 import { dropChoreo } from "../../../../../queries/choreoQueries";
+import { noteEditor, useHelper } from "../../../../Formation/helper/helper";
+import { useAutoClips } from "../../../../Formation/helper/useAutoClips";
+import { usePractice } from "../../../../Formation/helper/usePractice";
 import { useBeat } from "../beat/useBeat";
 import { useBeatOptions } from "../beat/useBeatOptions";
 import { useFormationTeam } from "../list/useFormationTeam";
@@ -12,6 +15,7 @@ import { formationTimes, pickDoc, totalDurationMs } from "../model/formationMode
 import useChoreoAudio from "../playback/useChoreoAudio";
 import { usePlayback } from "../playback/usePlayback";
 import { usePlaybackOptions } from "../playback/usePlaybackOptions";
+import { hasPath } from "../stage/geometry";
 import { useDismissOutside } from "../ui/useDismiss";
 import EditScreen from "./EditScreen";
 import PlaybackModals from "./PlaybackModals";
@@ -34,8 +38,8 @@ import { useWindows } from "./hooks/useWindows";
 import "../Formation.css";
 import { t } from "../model/i18n";
 
-/** 여기를 누르면 고른 사람을 그대로 둔다: 무대(직접 처리한다) · 고른 사람 메뉴 · 위 막대 · 떠 있는 창과 메뉴 */
-const SELECTION_KEEP = '.fmStageWrap, .fmSelDock, .fmBar, [role="dialog"], [role="menu"]';
+/** 여기를 누르면 고른 사람을 그대로 둔다: 무대(직접 처리한다) · 고른 사람 메뉴 · 위 막대 · 연습 안내 줄 · 떠 있는 창과 메뉴 */
+const SELECTION_KEEP = '.fmStageWrap, .fmSelDock, .fmBar, .fmPractice, [role="dialog"], [role="menu"]';
 
 /**
  * 대형 편집기 · 재생 화면. 상태와 동작은 hooks 에 나눠 두고, 여기서는 그것들을 이어 두 화면 중 하나를 그린다.
@@ -160,7 +164,9 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
   const [focused, setFocused] = useState(false);
   const focus = { on: focused, toggle: useCallback(() => setFocused((on) => !on), []) };
   const [folded, setFolded] = useState(false);
-  const fold = { down: folded, toggle: () => setFolded(!folded) };
+  // 도우미가 가리키는 버튼이 타임라인에 가리면 그동안 내리거나 올려 둔다
+  const deck = useHelper((helper) => helper.deck);
+  const fold = { down: deck ? deck === "down" : folded, toggle: () => setFolded(!folded) };
   // 고른 사람 메뉴. 폰은 무대를 가리지 않게 맨 아래(재생 줄 · 타임라인 자리)에 띄운다
   const picking = editable && !marks.on && selection.ids.size > 0;
   const docked = screen.narrow && !focused;
@@ -180,6 +186,27 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
       { replace: true, state: { back: backTo } },
     );
   };
+
+  /* ───────── 도우미 ───────── */
+  const practice = usePractice({ doc, now, play, selection, view, windows, dragging }, choreoId);
+  /** 휠 동선을 보여 주는 버튼: 다음 대형으로 가는 길, 없으면 이전 대형에서 온 길 */
+  const [came, goes] = [doc.formations[now.index - 1], doc.formations[now.index + 1]];
+  const bends = useMemo(
+    () => (hasPath(now.formation.positions, goes?.positions) ? "next" : hasPath(came?.positions, now.formation.positions) ? "ghost" : null),
+    [came, now.formation, goes],
+  );
+  useAutoClips(editMode && !practice, view, bends);
+  const calm = useEvent(() => {
+    play.stop();
+    if (play.counting) void play.toggle();
+    marks.stop();
+    view.flatten();
+    selection.clear();
+    if (now.moving) now.select(now.index);
+  });
+  const leaveTo = useEvent((go) => void save.leave(go));
+  const unpick = selection.clear;
+  useEffect(() => noteEditor({ canEdit, view3d: view.view3d, bends, calm, unpick, leave: leaveTo }), [canEdit, view.view3d, bends, calm, unpick, leaveTo]);
 
   // 무대 밖(재생 줄 · 타임라인 · 버튼 줄 등)을 누르면 고르기를 푼다
   useDismissOutside(selection.ids.size > 0, {
@@ -215,6 +242,7 @@ const Editor = ({ teamId, choreoId, shareKey, opened, backTo }) => {
     settings,
     audioStatus: audioInfo.status,
     windows,
+    practice,
     onBack: () => void save.leave(goBack),
   };
   return (

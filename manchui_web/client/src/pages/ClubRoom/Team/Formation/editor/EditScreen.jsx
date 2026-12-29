@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import useEvent from "../../../../../hooks/useEvent";
+import PracticeBar from "../../../../Formation/helper/PracticeBar";
 import { MARK_MAX } from "../model/formationModel";
 import MarkBar from "../panels/MarkBar";
 import PosePanel from "../panels/PosePanel";
@@ -21,6 +22,7 @@ import TimelineDock from "./TimelineDock";
  *
  * screen: useEditorScreen 의 값 · focus: 무대 전체 보기 · fold: 폰 가로의 타임라인 접기 · snap: 칸에 맞추기
  * editable: 무대를 고칠 수 있는 때 (대형에 멈췄을 때) · picking: 고른 사람 메뉴를 보일 때 · docked: 그 메뉴를 맨 아래 칸에
+ * practice: 도우미의 사용법 연습 (usePractice). 연습 중이 아니면 null
  */
 const EditScreen = ({
   history,
@@ -50,6 +52,7 @@ const EditScreen = ({
   dancers,
   save,
   windows,
+  practice,
   onBack,
   onMode,
   onStartMarking,
@@ -70,7 +73,9 @@ const EditScreen = ({
   const openDancerMenu = useCallback((menuIds, x, y) => open("dancerMenu", { ids: menuIds, x, y }), [open]);
   const openStageMenu = useCallback((point, x, y) => open("stageMenu", { point, x, y }), [open]);
   const openAddMenu = useCallback((anchor) => open("add", { anchor }), [open]);
-  const menus = editMode && !marks.on;
+  // 연습에서는 오래 누르고 있어도 메뉴가 가로막지 않는다
+  const menus = editMode && !marks.on && (!practice || practice.ended);
+  const asleep = play.playing || play.counting;
   const renameFormation = (id, name) => {
     const index = doc.formations.findIndex((one) => one.id === id);
     if (index >= 0) formations.rename(index, name);
@@ -91,6 +96,7 @@ const EditScreen = ({
       onCommit={commit}
       onAnimate={now.animateNext}
       onTemplate={() => open("preset", { ids })}
+      seat={docked && tall}
     />
   ) : null;
 
@@ -103,13 +109,18 @@ const EditScreen = ({
         tall={tall}
         save={save}
         windows={windows}
+        asleep={asleep}
         onBack={onBack}
         onMode={onMode}
       />
 
       <div className="fmBody">
         <main className="fmMain">
-          <StageTools stage={doc.stage} editMode={editMode} view={view} snap={snap} selection={selection} />
+          {practice ? (
+            <PracticeBar practice={practice} asleep={asleep} />
+          ) : (
+            <StageTools stage={doc.stage} editMode={editMode} view={view} snap={snap} selection={selection} />
+          )}
 
           <StageWrap time={play.time} flashGrid={beat.flashGrid}>
             <StagePane
@@ -172,6 +183,8 @@ const EditScreen = ({
               settings={settings}
               windows={windows}
               zoomRef={setZoomSlot}
+              seat={tall}
+              asleep={asleep}
             />
             <InSlot slot={narrow ? dock : null}>
               <AudioBar

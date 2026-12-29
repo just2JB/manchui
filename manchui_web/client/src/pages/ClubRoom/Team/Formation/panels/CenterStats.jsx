@@ -74,7 +74,7 @@ const CenterStats = (props) => {
   const [open, setOpen] = useState(false);
   return (
     <div className="fmCenterStat">
-      <button type="button" className="fmCenterStat__toggle" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
+      <button type="button" className="fmCenterStat__toggle" data-spot="center" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
         {t("센터 시간 보기")}
         {open ? <IoChevronUp aria-hidden /> : <IoChevronDown aria-hidden />}
       </button>

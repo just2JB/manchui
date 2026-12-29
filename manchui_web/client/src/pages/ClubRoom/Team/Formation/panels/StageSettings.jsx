@@ -15,9 +15,9 @@ const SIZE_PRESETS = [
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-/** 제목 줄이 있는 카드. right: 오른쪽에 놓을 글자나 버튼 */
-const Card = ({ title, count = 0, right, children }) => (
-  <div className="fmStageSet__card">
+/** 제목 줄이 있는 카드. right: 오른쪽에 놓을 글자나 버튼 · spot: 도우미가 가리킬 이름 */
+const Card = ({ title, count = 0, right, spot, children }) => (
+  <div className="fmStageSet__card" data-spot={spot}>
     <div className="fmStageSet__head">
       <strong>
         {title}
@@ -93,7 +93,7 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
 
   return (
     <>
-      <Card title={t("크기")} right={t("{width} × {depth}칸", { width, depth })}>
+      <Card spot="stage-size" title={t("크기")} right={t("{width} × {depth}칸", { width, depth })}>
         <Presets
           label={t("크기 프리셋")}
           items={SIZE_PRESETS.map((p) => ({
@@ -109,7 +109,7 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
         </div>
       </Card>
 
-      <Card title={t("격자")} right={t("한 칸 {grid}m", { grid })}>
+      <Card spot="stage-grid" title={t("격자")} right={t("한 칸 {grid}m", { grid })}>
         <Presets
           label={t("격자 크기 추천")}
           items={GRID_PRESETS.map((p) => ({
@@ -123,6 +123,7 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
       </Card>
 
       <Card
+        spot="stage-around"
         title={t("무대 아래 공간")}
         right={
           front + back + left + right > 0 ? (
@@ -153,6 +154,7 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
       </Card>
 
       <Card
+        spot="stage-front"
         title={t("돌출 무대")}
         right={
           <PillSwitch
@@ -212,6 +214,7 @@ const StageEdit = ({ stage, onResize, onStartMarking, onClearMarks }) => {
       </Card>
 
       <Card
+        spot="stage-marks"
         title={t("마킹 · 사물")}
         count={markCount}
         right={markCount > 0 ? <LinkButton onClick={onClearMarks}>{t("모두 지우기")}</LinkButton> : t("바닥 테이프 · 큐브 · 계단")}
@@ -244,6 +247,7 @@ const StageSettings = ({ stage, canEdit, flipped, onToggleFlipped, onResize, onS
     )}
 
     <Card
+      spot="stage-audience"
       title={t("관객 방향")}
       right={
         <Segments
@@ -259,7 +263,7 @@ const StageSettings = ({ stage, canEdit, flipped, onToggleFlipped, onResize, onS
     />
 
     {canEdit ? (
-      <button type="button" className="fmStageSet__delete" onClick={onDelete}>
+      <button type="button" className="fmStageSet__delete" data-spot="stage-delete" onClick={onDelete}>
         <IoTrashOutline aria-hidden /> {t("이 대형 전체 삭제")}
       </button>
     ) : null}

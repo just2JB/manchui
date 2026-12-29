@@ -50,6 +50,7 @@ const TimelineCard = ({
     <div
       role="button"
       tabIndex={0}
+      data-spot={active && resizable ? "card" : undefined}
       aria-label={t("{label}, {time}부터", { label, time: formatTime(startMs) })}
       aria-current={active ? "true" : undefined}
       className={`fmTl__card${active ? " fmTl__card--active" : ""}${index % 2 === 1 ? " fmTl__card--alt" : ""}${lifted ? " fmTl__card--dragging" : ""}`}

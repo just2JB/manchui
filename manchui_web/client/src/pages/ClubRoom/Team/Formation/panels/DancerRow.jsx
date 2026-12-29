@@ -6,7 +6,7 @@ import { t } from "../model/i18n";
 
 /** 인원 한 줄: 번호를 누르면 고르고, 색 · 이름은 그 자리에서 고친다 */
 const DancerRow = ({ dancer, number, selected, coloring, canEdit, onSelect, onColoring, onColor, onRename, onRemove }) => (
-  <li className={`fmPanel__row${selected ? " fmPanel__row--selected" : ""}`}>
+  <li className={`fmPanel__row${selected ? " fmPanel__row--selected" : ""}`} data-spot={canEdit ? "dancer-row" : undefined}>
     <button
       type="button"
       className="fmPanel__pick"

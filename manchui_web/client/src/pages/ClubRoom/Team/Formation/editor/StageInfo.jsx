@@ -44,6 +44,7 @@ export const NowName = ({ now, onRename }) => {
     <button
       type="button"
       className="fmPlayer__namePill fmPlayer__namePill--button"
+      data-spot="formation-name"
       onClick={() => setWriting({ id, name, index: now.index })}
       aria-label={`${now.index + 1} / ${now.count} ${now.label}, ${t("대형 이름 바꾸기")}`}
       title={t("대형 이름 바꾸기")}

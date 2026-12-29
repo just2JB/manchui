@@ -22,6 +22,7 @@ import {
   setSpacing,
   swapSelection,
 } from "../model/formationModel";
+import { EditorSeat } from "../../../../Formation/helper/HelperSeat";
 import { k, t } from "../model/i18n";
 
 const TOOLS = {
@@ -47,6 +48,7 @@ const ALIGN_MODES = [
  *
  * 슬라이더는 열었을 때의 대형을 기준으로 값을 바로 적용한다.
  * 한 번 끌기 = 되돌리기 한 칸. 다른 곳에서 문서가 바뀌면(되돌리기 등) 슬라이더는 닫힌다.
+ * seat: 도우미가 앉은 줄을 덮는 동안에는 여기로 옮겨 앉는다 (폰 세로)
  */
 const SelectionBar = ({
   doc,
@@ -61,6 +63,7 @@ const SelectionBar = ({
   onCommit,
   onAnimate,
   onTemplate,
+  seat = false,
 }) => {
   const multi = ids.length >= 2;
   // { kind, value, base, last, gestureStart, key }
@@ -301,15 +304,17 @@ const SelectionBar = ({
 
       <div className="fmSelBar__row">
         <span className="fmSelBar__count">{t("{n}명", { n: ids.length })}</span>
+        {seat ? <EditorSeat className="fmSelBar__seat" /> : null}
         {multi ? (
           <>
             {/* 묶음: 떠 있는 막대에서는 그냥 한 줄, 폰 세로 아래 칸에서는 제목 붙은 묶음 */}
             <div className="fmSelBar__cat" role="group" aria-label={t("모양")}>
             <span className="fmSelBar__catName" aria-hidden>{t("모양")}</span>
-            <BarButton icon={<IoExpandOutline />} label={t("간격")} on={active?.kind === "spacing"} onClick={() => toggleTool("spacing")} />
+            <BarButton spot="bar-spacing" icon={<IoExpandOutline />} label={t("간격")} on={active?.kind === "spacing"} onClick={() => toggleTool("spacing")} />
             {ids.length === 2 ? (
               // 두 명은 회전 = 자리 바꾸기
               <BarButton
+                spot="bar-swap"
                 icon={<IoRefreshOutline />}
                 label={t("자리 바꾸기")}
                 onClick={() => {
@@ -318,13 +323,14 @@ const SelectionBar = ({
                 }}
               />
             ) : (
-              <BarButton icon={<IoRefreshOutline />} label={t("회전")} on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
+              <BarButton spot="bar-rotate" icon={<IoRefreshOutline />} label={t("회전")} on={active?.kind === "rotate"} onClick={() => toggleTool("rotate")} />
             )}
-            <BarButton icon={<IoReorderThreeOutline />} label={t("정렬")} on={active?.kind === "align"} onClick={() => toggleTool("align")} />
+            <BarButton spot="bar-align" icon={<IoReorderThreeOutline />} label={t("정렬")} on={active?.kind === "align"} onClick={() => toggleTool("align")} />
             {onTemplate && ids.length >= 3 ? (
-              <BarButton icon={<IoGridOutline />} label={t("프리셋")} onClick={onTemplate} />
+              <BarButton spot="bar-preset" icon={<IoGridOutline />} label={t("프리셋")} onClick={onTemplate} />
             ) : null}
             <BarButton
+              spot="bar-flip"
               icon={<IoSwapHorizontalOutline />}
               label={t("좌우 뒤집기")}
               onClick={() => {
@@ -349,6 +355,7 @@ const SelectionBar = ({
             {t("위치")}
           </span>
           <BarButton
+            spot="bar-copy"
             icon={<IoCopyOutline />}
             label={t("위치 복사#단추")}
             onClick={() => {
@@ -369,6 +376,7 @@ const SelectionBar = ({
         <div className="fmSelBar__cat" role="group" aria-label={t("댄서")}>
           <span className="fmSelBar__catName" aria-hidden>{t("댄서")}</span>
           <BarButton
+            spot="dancer-set"
             icon={<IoPersonOutline />}
             label={t("댄서 설정#단추")}
             onClick={(e) => onOpenDancer(e.currentTarget.getBoundingClientRect())}
@@ -379,9 +387,11 @@ const SelectionBar = ({
   );
 };
 
-const BarButton = ({ icon, label, on, disabled, onClick }) => (
+/** spot: 도우미가 가리킬 이름 */
+const BarButton = ({ icon, label, on, disabled, spot, onClick }) => (
   <button
     type="button"
+    data-spot={spot}
     className={`fmSelBar__btn${on ? " fmSelBar__btn--on" : ""}`}
     onClick={onClick}
     disabled={disabled}

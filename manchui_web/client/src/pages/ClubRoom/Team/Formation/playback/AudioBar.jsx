@@ -51,6 +51,7 @@ const AudioBar = ({
         <RewindButton time={time} busy={playing || counting} className="fmAudio__rewind" onClick={play.rewind} />
         <button
           type="button"
+          data-spot="play"
           className={`fmAudio__play${counting ? " fmAudio__play--counting" : ""}${waiting ? " fmPlay--waiting" : ""}`}
           onClick={() => void play.toggle()}
           aria-label={playing ? t("일시정지") : counting ? t("카운트 취소") : t("재생")}
@@ -65,6 +66,7 @@ const AudioBar = ({
       <div className="fmAudio__pick">
         <button
           type="button"
+          data-spot="sound"
           className={`fmAudio__track${assetId ? " fmAudio__track--on" : ""}`}
           onClick={onOpenSettings}
           aria-expanded={settingsOpen}

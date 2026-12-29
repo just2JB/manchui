@@ -105,7 +105,7 @@ const DancerPanel = ({
           {freeMembers.length > 0 ? (
             <TeamMemberPicker members={freeMembers} query={query} room={room} onAdd={onAddMembers} />
           ) : null}
-          <button type="button" className="fmPanel__guestBtn" disabled={full} onClick={onAddGuest}>
+          <button type="button" className="fmPanel__guestBtn" data-spot="add-dancer" disabled={full} onClick={onAddGuest}>
             <IoPersonAdd aria-hidden />
             {t("댄서 추가")}
           </button>

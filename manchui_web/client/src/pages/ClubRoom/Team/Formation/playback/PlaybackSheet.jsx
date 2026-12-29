@@ -76,7 +76,7 @@ const PlaybackSheet = ({
     <OptionSheet title={t("재생 설정")} onClose={onClose} anchor={open.anchor}>
       <PlaybackSettings {...settings} />
 
-      <OptionCard title={t("음원")} className="fmAudioCard">
+      <OptionCard title={t("음원")} className="fmAudioCard" spot="load-audio">
         {isPending ? (
           <p className="fmAudio__menuHint">{t("불러오는 중…")}</p>
         ) : assets.length === 0 ? (

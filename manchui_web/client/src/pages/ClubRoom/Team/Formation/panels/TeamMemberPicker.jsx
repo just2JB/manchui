@@ -20,7 +20,7 @@ const TeamMemberPicker = ({ members, query, room, onAdd }) => {
     });
 
   return (
-    <>
+    <div className="fmPanel__add" data-spot="members">
       <div className="fmPanel__addHead">
         <span>{t("팀원 추가 · 눌러서 고르기")}</span>
         {shown.length > 1 ? (
@@ -70,7 +70,7 @@ const TeamMemberPicker = ({ members, query, room, onAdd }) => {
           {t("고른 {n}명 추가", { n: Math.min(chosen.length, room) })}
         </button>
       ) : null}
-    </>
+    </div>
   );
 };
 

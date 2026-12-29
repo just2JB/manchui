@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useEvent from "../../../../../hooks/useEvent";
+import CoachLayer from "./CoachLayer";
 import DancerLayer from "./DancerLayer";
 import FacingRing, { FacingPanel } from "./FacingRing";
 import MarkLayer from "./MarkLayer";
@@ -160,6 +161,16 @@ const FormationStage = (props) => {
           />
         ) : null}
       </svg>
+      <CoachLayer
+        hostRef={hostRef}
+        svgRef={svgRef}
+        viewer={viewer}
+        layout={layout}
+        stage={floor}
+        dancers={dancers}
+        frames={frames}
+        gripped={Boolean(armedAt || marquee)}
+      />
       {ring && facingPanel ? (
         <FacingPanel ring={ring} layout={layout} svgRef={svgRef} hostRef={hostRef}>
           {facingPanel}

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import FormationAuthProvider from "../pages/Formation/shell/FormationAuthProvider";
-import HelperHost from "../pages/Formation/helper/HelperHost";
+import FormationHelper from "../pages/Formation/helper/FormationHelper";
 import FormationSplash from "../pages/Formation/shell/FormationSplash";
 import { FAVICON_SVG, SERVICE_NAME } from "../pages/Formation/shell/formationBrand";
 import "../pages/ClubRoom/clubMinimalTheme.css";
@@ -51,7 +51,7 @@ const FormationLayout = () => {
         <FormationAuthProvider>
           {/* 말을 바꾸면 화면을 새로 그린다 */}
           <Outlet key={lang} />
-          <HelperHost key={`helper-${lang}`} />
+          <FormationHelper key={`helper-${lang}`} />
         </FormationAuthProvider>
       </div>
       <FormationSplash />

@@ -5,7 +5,9 @@ import { readSetting, writeSetting } from "../../ClubRoom/Team/Formation/model/e
 
 /** 0 ~ n-1 */
 const under = (n) => (raw) => (String(raw).trim() && Number.isInteger(Number(raw)) && raw >= 0 && raw < n ? Number(raw) : null);
-const setting = (name, fallback, n) => ({ key: `manchui.formation.${name}`, fallback, clean: under(n) });
+/** 0 ~ n-1 가운데 하나를 브라우저에 적어 두는 설정 */
+export const numberSetting = (key, fallback, n) => ({ key, fallback, clean: under(n) });
+const setting = (name, fallback, n) => numberSetting(`manchui.formation.${name}`, fallback, n);
 
 export const HELPER = {
   /** 켜고 끄기 */

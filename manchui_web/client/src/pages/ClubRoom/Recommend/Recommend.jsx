@@ -426,7 +426,7 @@ const Recommend = () => {
       </div>
 
       <div className="recommend__toolbar" role="search">
-        <div className="recommend__searchWrap">
+        <div className="recommend__searchWrap" data-spot="recommend-search">
           <IoSearch className="recommend__searchIcon" aria-hidden />
           <div className="recommend__searchFlow">
             {committedTags.length > 0 ? (
@@ -478,6 +478,7 @@ const Recommend = () => {
         <button
           type="button"
           className="recommend__randomBtn"
+          data-spot="recommend-random"
           onClick={() => void goRandom()}
           disabled={randomBusy}
           title="아무 추천이나 보기"
@@ -556,6 +557,7 @@ const Recommend = () => {
       <button
         type="button"
         className="recommend__fab"
+        data-spot="recommend-new"
         disabled={!user?._id}
         title={user?._id ? "새 추천" : "로그인 후 등록할 수 있습니다"}
         aria-label="새 추천"

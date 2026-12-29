@@ -35,6 +35,7 @@ const ReservationHome = () => {
             key={key}
             type="button"
             className="reservation__view"
+            data-spot={key === "rooms" ? "reserve-rooms" : view === "club" ? undefined : "reserve-club"}
             aria-pressed={view === key}
             onClick={() => setSearchParams(key === "rooms" ? { view: key } : {}, { replace: true })}
           >

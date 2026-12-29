@@ -188,6 +188,7 @@ const TeamDetail = () => {
                 aria-selected={activeTab === tab.key}
                 aria-controls={`team-panel-${tab.key}`}
                 className={`teamTabs__tab${activeTab === tab.key ? " teamTabs__tab--active" : ""}`}
+                data-spot={tab.key === "formation" ? "formation-tab" : activeTab === "home" ? undefined : "practice-tab"}
                 onClick={() => selectTab(tab.key)}
               >
                 {tab.label}
@@ -199,6 +200,7 @@ const TeamDetail = () => {
               <button
                 type="button"
                 className="teamHead__settings"
+                data-spot="invite"
                 onClick={() => void shareTeamInvite(team.name, teamId, getInviteCode, modal)}
                 aria-label="팀 초대 링크 공유"
                 title="초대 링크 공유"
@@ -209,6 +211,7 @@ const TeamDetail = () => {
             <button
               type="button"
               className="teamHead__settings"
+              data-spot="team-gear"
               onClick={() => nav(`/club/team/${teamId}/settings`)}
               aria-label="팀 설정"
               title="팀 설정"
@@ -262,6 +265,7 @@ const TeamDetail = () => {
             teamId={teamId}
             teamName={team.name}
             practices={practices}
+            loading={practicesQuery.isPending}
             loadFailed={practicesQuery.isLoadingError}
             onRetry={() => void practicesQuery.refetch()}
             members={members}

@@ -58,7 +58,7 @@ const TeamCreate = () => {
         </div>
       </header>
 
-      <form className="tEd__form" onSubmit={handleSubmit}>
+      <form className="tEd__form" data-spot-form onSubmit={handleSubmit}>
         <div className="tEd__tile">
           <div className="tEd__tileCard" inert aria-hidden="true">
             <TeamListCard team={{ name: name.trim() || "새 팀", teamColor }} meta="멤버 1명 · 곡장" />
@@ -83,7 +83,7 @@ const TeamCreate = () => {
         </section>
 
         <div className="tEd__dock tEd__dock--flow">
-          <button type="submit" className="tEd__primary" disabled={!canSubmit}>
+          <button type="submit" className="tEd__primary" data-spot={canSubmit ? "team-make" : undefined} disabled={!canSubmit}>
             {submitting ? "만드는 중…" : name.trim() ? `'${name.trim()}' 만들기` : "팀 이름을 써 주세요"}
           </button>
         </div>

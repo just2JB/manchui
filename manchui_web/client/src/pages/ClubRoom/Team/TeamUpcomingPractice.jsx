@@ -19,9 +19,10 @@ import { shareTeamPracticeSchedule } from "./teamUtils";
 /** 처음에 보여줄 연습 수 (다음 연습 1 + 이후 3) */
 const INITIAL_COUNT = 4;
 
+const NO_PLACE = "미확정";
 function formatPlace(place) {
   const value = String(place ?? "").trim();
-  return value || "미확정";
+  return value || NO_PLACE;
 }
 
 function formatDDay(dateKey) {
@@ -39,6 +40,7 @@ const TeamUpcomingPractice = ({
   isLeader = false,
   /** 연습 목록을 못 불러왔을 때 '없음' 대신 다시 시도를 보여 준다 */
   loadFailed = false,
+  loading = false,
   onRetry,
   onPracticeClick,
   onAddPractice,
@@ -52,6 +54,8 @@ const TeamUpcomingPractice = ({
   const [next, ...rest] = all;
   const visibleRest = expanded ? rest : rest.slice(0, INITIAL_COUNT - 1);
   const hiddenCount = rest.length - visibleRest.length;
+  /** 접힌 연습 가운데 장소가 없는 것이 있다: 도우미가 더 보기부터 가리킨다 */
+  const hidesBare = rest.slice(visibleRest.length).some((practice) => formatPlace(practice.place) === NO_PLACE);
 
   const handleCopy = async () => {
     const text = buildUpcomingPracticesCopyText(practices, members);
@@ -80,6 +84,7 @@ const TeamUpcomingPractice = ({
       <button
         type="button"
         className={`${className} teamUpcoming__item--clickable`}
+        data-spot={formatPlace(practice.place) === NO_PLACE ? "practice-row practice-bare" : "practice-row"}
         onClick={() => onPracticeClick?.(practice)}
         aria-label={labelOf(practice)}
       >
@@ -92,6 +97,7 @@ const TeamUpcomingPractice = ({
   return (
     <section
       className="teamDetailBlock teamUpcoming"
+      data-spot-late={loading || undefined}
       aria-labelledby="team-upcoming-title"
     >
       <div className="teamUpcoming__head">
@@ -106,6 +112,7 @@ const TeamUpcomingPractice = ({
           <button
             type="button"
             className="teamUpcoming__copyBtn"
+            data-spot="practice-share"
             onClick={() => void shareTeamPracticeSchedule(teamName, teamId, modal)}
             aria-label="연습 일정 공유 페이지 링크 보내기"
             title="연습 일정 공유"
@@ -117,6 +124,7 @@ const TeamUpcomingPractice = ({
           <button
             type="button"
             className="teamUpcoming__copyBtn"
+            data-spot="practice-copy"
             onClick={() => void handleCopy()}
             aria-label="연습 일정 클립보드에 복사"
             title="연습 일정 복사"
@@ -183,6 +191,7 @@ const TeamUpcomingPractice = ({
             <button
               type="button"
               className="teamUpcoming__moreBtn"
+              data-spot={hidesBare ? "practice-more" : undefined}
               onClick={() => setExpanded((value) => !value)}
               aria-expanded={expanded}
             >
@@ -202,7 +211,7 @@ const TeamUpcomingPractice = ({
 
       {/* 팀장: 연습 추가 (일정 종합에서 고르기 / 직접 입력은 추가 페이지에서) */}
       {onAddPractice ? (
-        <button type="button" className="teamUpcoming__addBtn" onClick={onAddPractice}>
+        <button type="button" className="teamUpcoming__addBtn" data-spot="practice-add" onClick={onAddPractice}>
           <IoAdd aria-hidden />
           연습 추가
         </button>

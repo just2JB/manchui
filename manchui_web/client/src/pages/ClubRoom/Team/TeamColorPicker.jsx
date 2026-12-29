@@ -18,7 +18,7 @@ const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
     if (open) panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [open]);
   return (
-    <div className={`teamColor${open ? " teamColor--open" : ""}`} role="group" aria-label={label}>
+    <div className={`teamColor${open ? " teamColor--open" : ""}`} role="group" aria-label={label} data-spot="team-color">
       <button
         type="button"
         className="teamColor__toggle"

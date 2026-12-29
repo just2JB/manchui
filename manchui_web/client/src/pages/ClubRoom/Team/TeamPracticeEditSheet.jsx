@@ -151,6 +151,7 @@ const TeamPracticeEditSheet = ({
         ref={popDialog}
         className="teamPracticeModal teamPracticeEdit"
         style={{ "--team-accent": accentColor }}
+        data-spot-form
         role="dialog"
         aria-modal="true"
         aria-labelledby="team-practice-edit-title"
@@ -176,7 +177,7 @@ const TeamPracticeEditSheet = ({
           </button>
         </div>
 
-        <div className="teamPracticeEdit__section">
+        <div className="teamPracticeEdit__section" data-spot="practice-place">
           <label className="teamPracticeEdit__label" htmlFor="team-practice-place">
             장소
           </label>
@@ -223,6 +224,7 @@ const TeamPracticeEditSheet = ({
           <button
             type="button"
             className="teamPracticeEdit__deleteBtn"
+            data-spot="practice-delete"
             onClick={() => void handleDelete()}
             disabled={busy}
           >

@@ -76,6 +76,7 @@ const router = createBrowserRouter([
             lazy: page(() => import("./pages/ClubRoom/Mypage/MypageSavedRecommendations")),
           },
           { path: "mypage/rooms", lazy: page(() => import("./pages/ClubRoom/Mypage/MypageRooms")) },
+          { path: "mypage/helper", lazy: page(() => import("./pages/ClubRoom/helper/ClubHelperPage")) },
           { path: "mypage/reservations", lazy: page(() => import("./pages/ClubRoom/Mypage/MypageReservations")) },
           { path: "mypage/profile", lazy: page(() => import("./pages/ClubRoom/Mypage/EditProfile")) },
           { path: "mypage/username", lazy: page(() => import("./pages/ClubRoom/Mypage/EditUser")) },

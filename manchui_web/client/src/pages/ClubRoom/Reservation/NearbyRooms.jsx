@@ -31,7 +31,7 @@ function FindPanel({ findLink }) {
           </div>
         ))}
       </dl>
-      <Link className="nearRooms__go" {...findLink}>
+      <Link className="nearRooms__go" data-spot="rooms-find" {...findLink}>
         날짜와 시간 고르기
       </Link>
     </section>

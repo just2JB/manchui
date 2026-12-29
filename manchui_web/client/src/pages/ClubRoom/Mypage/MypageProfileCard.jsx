@@ -9,8 +9,9 @@ import "./MypageProfileCard.css";
  * 움직임 줄이기 설정이면 기울기·애니메이션 없음 (CSS 에서도 끔).
  * onOpen 이 없으면 눌러서 이동하지 않는 카드(div)로 그린다 (내 정보 수정 화면 상단).
  * avatarInputId 를 주면 사진을 눌러 그 파일 선택 칸을 연다 (사진 바꾸기).
+ * spot: 도우미가 가리킬 이름
  */
-export default function MypageProfileCard({ user, isKakaoLinked, onOpen, avatarInputId, avatarBusy = false }) {
+export default function MypageProfileCard({ user, isKakaoLinked, onOpen, avatarInputId, avatarBusy = false, spot }) {
   const cardRef = useRef(null);
 
   const setPointer = (event) => {
@@ -44,6 +45,7 @@ export default function MypageProfileCard({ user, isKakaoLinked, onOpen, avatarI
       ref={cardRef}
       type={clickable ? "button" : undefined}
       className={`profileCard${clickable ? "" : " profileCard--static"}`}
+      data-spot={spot}
       onClick={clickable ? onOpen : undefined}
       onPointerMove={setPointer}
       onPointerLeave={resetPointer}

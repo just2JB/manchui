@@ -65,7 +65,7 @@ export default function ReservationDayTimeline({
   const nowHour = now ? now.getHours() + now.getMinutes() / 60 : null;
 
   return (
-    <div className="dayTimeline">
+    <div className="dayTimeline" data-spot={selectable ? "reserve-hours" : undefined}>
       {ROWS.map((row) => {
         const rowBlocks = blocks
           .filter((b) => b.row === row.key)

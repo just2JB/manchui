@@ -7,7 +7,7 @@ import {
   IoShareOutline,
 } from "react-icons/io5";
 import { createPoll } from "../../../api/pollApi";
-import { useTeamInviteCode, useTeamQuery } from "../../../queries/useClubQueries";
+import { useInvalidatePolls, useTeamInviteCode, useTeamQuery } from "../../../queries/useClubQueries";
 import { useAuth } from "../../../context/AuthContext";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import ClubPageSkeleton from "../ClubPageSkeleton";
@@ -51,6 +51,7 @@ const PollCreate = () => {
   const nav = useNavigate();
   const modal = useManchuiModal();
   const { user } = useAuth();
+  const invalidatePolls = useInvalidatePolls(user?._id);
 
   const teamQuery = useTeamQuery(teamId);
   const team = teamQuery.data ?? null;
@@ -118,6 +119,7 @@ const PollCreate = () => {
         endHour,
       });
       setCreated(poll);
+      invalidatePolls(teamId);
     } catch (error) {
       await modal(error.response?.data?.message ?? "일정 종합을 만들지 못했습니다.");
     } finally {
@@ -175,6 +177,7 @@ const PollCreate = () => {
           <button
             type="button"
             className="pollBtn pollBtn--primary pollBtn--block"
+            data-spot="poll-link"
             onClick={() => void sharePollLink(created, team.name, getInviteCode, modal)}
           >
             <IoShareOutline aria-hidden /> 링크 공유하기
@@ -206,6 +209,7 @@ const PollCreate = () => {
       <button
         type="button"
         className="teamPage__back"
+        data-spot="team-back"
         onClick={() => nav(`/club/team/${teamId}`)}
       >
         ← {team.name}
@@ -219,7 +223,7 @@ const PollCreate = () => {
         </p>
       </div>
 
-      <form className="teamForm" onSubmit={handleSubmit}>
+      <form className="teamForm" data-spot-form onSubmit={handleSubmit}>
         <div className="teamForm__card">
           <div className="teamForm__field">
             <div className="pollCreate__labelRow">
@@ -249,7 +253,7 @@ const PollCreate = () => {
               ) : null}
             </div>
 
-            <div className="pollCal">
+            <div className="pollCal" data-spot="poll-dates">
               <div className="pollCal__nav">
                 <button
                   type="button"
@@ -385,6 +389,7 @@ const PollCreate = () => {
         <button
           type="submit"
           className="teamForm__submit"
+          data-spot={sortedDates.length > 0 && startHour < endHour ? "poll-make" : undefined}
           disabled={submitting || sortedDates.length === 0 || startHour >= endHour}
         >
           {submitting ? "만드는 중…" : "만들고 링크 받기"}

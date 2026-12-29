@@ -92,7 +92,8 @@ export function useNavMark(boxRef, markRef, activeIndex, hidden, kind) {
 
     // ResizeObserver 는 크기가 그대로여도 observe 직후 한 번 부른다 (감춘 막대는 브라우저마다 다르다).
     // 그때 다시 놓으면 방금 시작한 움직임이 끊긴다
-    const sizeOf = () => `${box.offsetWidth}x${box.offsetHeight}`;
+    // 도우미의 자리가 생기거나 없어지면 막대는 그대로여도 탭들이 밀려난다
+    const sizeOf = () => `${box.offsetWidth}x${box.offsetHeight}x${tabs.length ? spotOf(tabs.at(-1)).end : 0}`;
     let size = sizeOf();
     const ro = new ResizeObserver(() => {
       if (sizeOf() === size) return;
@@ -100,7 +101,7 @@ export function useNavMark(boxRef, markRef, activeIndex, hidden, kind) {
       lastRef.current = { index: activeIndex, spots: tabs.map(spotOf) };
       put(false);
     });
-    ro.observe(box);
+    for (const one of [box, ...tabs]) ro.observe(one);
     return () => ro.disconnect();
   }, [boxRef, markRef, activeIndex, hidden, kind]);
 }

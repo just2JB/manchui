@@ -39,6 +39,7 @@ const TeamIdentityCard = ({
           <>
             <input
               className="tId__name"
+              data-spot="team-name"
               type="text"
               value={name}
               onChange={(e) => onName(e.target.value)}

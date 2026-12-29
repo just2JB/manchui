@@ -54,7 +54,7 @@ export default function PollAggregate({ poll, showLegend = true }) {
           </span>
         </div>
       ) : null}
-      <div className="pollGridScroll">
+      <div className="pollGridScroll" data-spot="poll-table">
         <PollGrid
           dates={poll.dates}
           hours={hours}

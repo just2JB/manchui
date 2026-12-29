@@ -22,7 +22,7 @@ export default function InstallAppNotice() {
   };
 
   return (
-    <div className="installNotice" role="status">
+    <div className="installNotice" role="status" data-spot-bar>
       <span className="installNotice__text">만취를 앱으로 설치할 수 있어요</span>
       <button type="button" className="installNotice__install" onClick={onInstall}>
         설치

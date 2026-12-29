@@ -134,6 +134,7 @@ const PollCard = ({
         <button
           type="button"
           className="teamPollCard__count"
+          data-spot="poll-count"
           aria-expanded={showWho}
           onClick={() => setShowWho((v) => !v)}
         >
@@ -144,6 +145,7 @@ const PollCard = ({
             <button
               type="button"
               className="pollBtn pollBtn--primary"
+              data-spot="poll-answer"
               onClick={() => nav(`/club/poll/${poll._id}`)}
             >
               {responded ? "내 시간 수정" : "내 시간 입력"}
@@ -151,6 +153,7 @@ const PollCard = ({
             <button
               type="button"
               className="pollBtn pollBtn--ghost"
+              data-spot="poll-share"
               onClick={() => void sharePollLink(poll, team.name, getInviteCode, modal)}
             >
               <IoShareOutline aria-hidden /> 링크 공유
@@ -211,6 +214,7 @@ const PollCard = ({
           <button
             type="button"
             className="pollBtn pollBtn--text"
+            data-spot={poll.closed ? "poll-reopen" : active ? "poll-close" : undefined}
             onClick={() => void toggleClosed()}
             disabled={busy}
           >
@@ -219,6 +223,7 @@ const PollCard = ({
           <button
             type="button"
             className="pollBtn pollBtn--text pollBtn--danger"
+            data-spot="poll-delete"
             onClick={() => void remove()}
             disabled={busy}
           >
@@ -289,6 +294,7 @@ const TeamPollSection = ({
           <button
             type="button"
             className="teamPolls__new"
+            data-spot="poll-new"
             onClick={() => nav(`/club/team/${teamId}/poll/new`)}
           >
             <IoAdd aria-hidden /> 새 일정 종합
@@ -297,7 +303,7 @@ const TeamPollSection = ({
       </div>
 
       {loading ? (
-        <p className="teamPolls__empty">불러오는 중…</p>
+        <p className="teamPolls__empty" data-spot-late>불러오는 중…</p>
       ) : loadFailed ? (
         <div role="alert">
           <p className="teamPolls__empty">일정 종합을 불러오지 못했어요.</p>
@@ -322,6 +328,7 @@ const TeamPollSection = ({
               <button
                 type="button"
                 className="teamPolls__startBtn"
+                data-spot="poll-new"
                 onClick={() => nav(`/club/team/${teamId}/poll/new`)}
               >
                 <IoAdd aria-hidden /> 일정 종합 시작하기
@@ -345,6 +352,7 @@ const TeamPollSection = ({
                     role="tab"
                     aria-selected={on}
                     className="teamPolls__switchBtn"
+                    data-spot={poll.closed ? "poll-past" : undefined}
                     onClick={() => setSelectedId(poll._id)}
                   >
                     {formatPollRange(poll.dates)}

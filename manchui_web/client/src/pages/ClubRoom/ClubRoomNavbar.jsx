@@ -9,27 +9,31 @@ import Gum from "../../components/Gum/Gum";
 import UserAvatar from "../../components/UserAvatar/UserAvatar";
 import { holdJelly } from "../../utils/jelly";
 import { ClubNavIcon } from "./ClubNavIcons";
+import ClubSeat from "./helper/ClubSeat";
 import { useNavMark } from "./useNavMark";
 import { useAuth } from "../../context/AuthContext";
 
-/** 하단 탭(모바일)과 사이드바(PC)가 같은 목록을 사용 */
+/** 하단 탭(모바일)과 사이드바(PC)가 같은 목록을 사용. spot: 도우미가 가리킬 이름 (helper/clubTopics.js) */
 const NAV_ITEMS = [
   {
     path: "/club",
     label: "홈",
     icon: "home",
+    spot: "tab-home",
     isActive: (pathname) => (pathname.replace(/\/+$/, "") || "/") === "/club",
   },
   {
     path: "/club/team",
     label: "팀",
     icon: "team",
+    spot: "tab-team",
     isActive: (pathname) => pathname.startsWith("/club/team"),
   },
   {
     path: "/club/reservation",
     label: "예약",
     icon: "reservation",
+    spot: "tab-reservation",
     isActive: (pathname) => pathname.startsWith("/club/reservation"),
   },
   {
@@ -37,6 +41,7 @@ const NAV_ITEMS = [
     label: "추천",
     sideLabel: "노래 추천",
     icon: "recommend",
+    spot: "tab-recommend",
     isActive: (pathname) => pathname.startsWith("/club/recommend"),
   },
   {
@@ -44,6 +49,7 @@ const NAV_ITEMS = [
     label: "내 정보",
     sideLabel: "마이페이지",
     icon: "mypage",
+    spot: "tab-mypage",
     isActive: (pathname) => pathname.startsWith("/club/mypage"),
   },
 ];
@@ -99,7 +105,7 @@ const ClubRoomNavbar = () => {
 
   return (
     <>
-      <nav ref={barRef} className="ClubRoomBottomNav" aria-label="클럽룸 하단 메뉴">
+      <nav ref={barRef} className="ClubRoomBottomNav" aria-label="클럽룸 하단 메뉴" data-spot-bar>
         <Gum ref={barMarkRef} className="ClubRoomBottomNav__mark" />
         {items.map((item, index) => {
           return (
@@ -107,6 +113,7 @@ const ClubRoomNavbar = () => {
               key={item.path}
               type="button"
               className={itemClass("ClubRoomBottomNav__item", item)}
+              data-spot={item.spot}
               onClick={() => goTab(index)}
               data-jelly="none"
               onPointerDown={(e) => holdJelly(e, e.currentTarget, "tab", e.currentTarget.firstElementChild)}
@@ -132,6 +139,7 @@ const ClubRoomNavbar = () => {
             </button>
           );
         })}
+        <ClubSeat className="clSeat--bar" />
       </nav>
 
       <nav className="ClubRoomSideNav" aria-label="어시스턴트 메뉴">
@@ -139,6 +147,7 @@ const ClubRoomNavbar = () => {
           <span className="ClubRoomSideNav__logo">MANCHUI</span>
           <span className="ClubRoomSideNav__brandSub">어시스턴트</span>
         </Link>
+        <ClubSeat className="clSeat--side" />
 
         <div ref={sideRef} className="ClubRoomSideNav__tabs">
           <Gum ref={sideMarkRef} className="ClubRoomSideNav__mark" />
@@ -149,6 +158,7 @@ const ClubRoomNavbar = () => {
                   <button
                     type="button"
                     className={itemClass("ClubRoomSideNav__item", item)}
+                    data-spot={item.spot}
                     data-jelly="row"
                     onClick={() => goTab(index)}
                     onPointerEnter={() => warmTab(item.path)}

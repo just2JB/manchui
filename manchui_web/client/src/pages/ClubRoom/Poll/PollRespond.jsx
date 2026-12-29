@@ -9,7 +9,7 @@ import {
   fetchPoll,
   savePollResponse,
 } from "../../../api/pollApi";
-import { useTeamInviteCode } from "../../../queries/useClubQueries";
+import { useInvalidatePolls, useTeamInviteCode } from "../../../queries/useClubQueries";
 import GumTabs from "../GumTabs";
 import PollGrid from "./PollGrid";
 import PollGridNav from "./PollGridNav";
@@ -28,6 +28,8 @@ import {
   storeGuestCredentials,
 } from "./pollUtils";
 import { toVisibleTeamColor } from "../Team/teamColorPresets";
+import ClubSeat from "../helper/ClubSeat";
+import { useClubClip } from "../helper/useClubClip";
 import {
   formatPracticeTimeShort,
   getUpcomingPractices,
@@ -50,6 +52,7 @@ const PollRespond = () => {
   const nav = useNavigate();
   const modal = useManchuiModal();
   const { user, sessionReady } = useAuth();
+  const invalidatePolls = useInvalidatePolls(user?._id);
 
   const [poll, setPoll] = useState(null);
   const [viewer, setViewer] = useState({});
@@ -207,6 +210,7 @@ const PollRespond = () => {
           inviteCode,
         });
         applyResponse(response);
+        invalidatePolls(poll.teamId);
         if (identity.kind === "user" && response?._id) {
           setViewer((prev) => ({
             ...prev,
@@ -257,7 +261,7 @@ const PollRespond = () => {
         if (pending) void flushSaveRef.current?.(pending);
       }
     },
-    [poll, identity, applyResponse, modal, teamName, pollId, inviteCode, load, setIdentity],
+    [poll, identity, applyResponse, invalidatePolls, modal, teamName, pollId, inviteCode, load, setIdentity],
   );
   useLayoutEffect(() => {
     flushSaveRef.current = flushSave;
@@ -324,9 +328,15 @@ const PollRespond = () => {
     );
   }, []);
 
+  // 손가락으로는 꾹 눌러야 칠해진다. 마우스는 바로 끌면 되고, 칠해 본 사람은 안다 (다 지운 것은 처음이 아니다)
+  const [painted, setPainted] = useState(false);
+  if (!painted && mySlots.size > 0) setPainted(true);
+  const paints = identity != null && !readOnly && tab === "mine" && !painted;
+  useClubClip("paint", paints && window.matchMedia("(pointer: coarse)").matches);
+
   if (loading || !sessionReady) {
     return (
-      <div className="pollPage">
+      <div className="pollPage" data-spot-wait>
         <Loading overlay={false} />
       </div>
     );
@@ -465,6 +475,7 @@ const PollRespond = () => {
       <div
         ref={mineScroll.ref}
         className="pollGridScroll pollGridScroll--paged"
+        data-spot="poll-mine"
         data-more-right={mineScroll.edges.right ? "" : undefined}
       >
         <PollGrid
@@ -506,6 +517,7 @@ const PollRespond = () => {
           <button
             type="button"
             className="pollBtn pollBtn--primary pollBtn--block"
+            data-spot="poll-me"
             onClick={handleUseAccount}
           >
             <IoPersonCircleOutline aria-hidden />
@@ -603,14 +615,20 @@ const PollRespond = () => {
 
   return (
     <div className="pollPage" style={{ "--team-accent": accent }}>
-      {viewer?.isMember ? (
-        <button
-          type="button"
-          className="teamPage__back"
-          onClick={() => nav(`/club/team/${poll.teamId}`)}
-        >
-          ← {teamName}
-        </button>
+      {user ? (
+        <div className="clSeatRow">
+          {viewer?.isMember ? (
+            <button
+              type="button"
+              className="teamPage__back"
+              data-spot="team-back"
+              onClick={() => nav(`/club/team/${poll.teamId}`)}
+            >
+              ← {teamName}
+            </button>
+          ) : null}
+          <ClubSeat className="clSeat--row" />
+        </div>
       ) : null}
 
       {/* 머리: 팀 이름만 (+ 마감 표시) · 링크 공유 */}
@@ -635,6 +653,7 @@ const PollRespond = () => {
             role="tab"
             aria-selected={tab === "mine"}
             className={`pollTabs__tab${tab === "mine" ? " pollTabs__tab--on" : ""}`}
+            data-spot={tab === "mine" ? undefined : "poll-mine-tab"}
             onClick={() => setTab("mine")}
           >
             {identity ? "내 시간 입력" : "응답하기"}
@@ -651,7 +670,7 @@ const PollRespond = () => {
         </GumTabs>
       ) : null}
 
-      <div className={`pollColumns pollColumns--${leftPanel ? tab : "group"}`}>
+      <div className={`pollColumns pollColumns--${leftPanel ? tab : "group"}`} data-spot-form>
         {leftPanel ? <div className="pollColumns__mine">{leftPanel}</div> : null}
         <div className="pollColumns__group">{groupPanel}</div>
       </div>

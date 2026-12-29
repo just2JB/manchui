@@ -48,6 +48,7 @@ const Mypage = () => {
         user={user}
         isKakaoLinked={isKakaoLinked}
         onOpen={() => nav("/club/mypage/profile", cardTurn())}
+        spot="my-card"
       />
 
       <div className="mypageOverview__columns">
@@ -95,6 +96,7 @@ const Mypage = () => {
             <button
               type="button"
               className="mypageHub__menuRow"
+              data-spot="my-likes"
               onClick={() => nav("/club/mypage/recommendations/likes")}
             >
               <span>좋아요한 추천</span>
@@ -108,6 +110,7 @@ const Mypage = () => {
             <button
               type="button"
               className="mypageHub__menuRow"
+              data-spot="my-scraps"
               onClick={() => nav("/club/mypage/recommendations/scraps")}
             >
               <span>스크랩한 추천</span>
@@ -126,13 +129,19 @@ const Mypage = () => {
         <h2 id="mypage-appearance-title" className="mypageHub__sectionTitle mypageHub__sectionTitle--ko">화면 설정</h2>
         <ul className="mypageHub__menuList">
           <li className="mypageHub__menuItem">
-            <button type="button" className="mypageHub__menuRow" role="switch"
+            <button type="button" className="mypageHub__menuRow" role="switch" data-spot="my-theme"
               aria-checked={theme === "dark"} aria-label="다크 모드" onClick={toggleTheme}>
               <span className="mypageHub__themeLabel">
                 <span>다크 모드</span>
                 <span className="mypageHub__themeHint">{theme === "dark" ? "어두운 화면 사용 중" : "밝은 화면 사용 중"}</span>
               </span>
               <GumSwitch on={theme === "dark"} />
+            </button>
+          </li>
+          <li className="mypageHub__menuItem">
+            <button type="button" className="mypageHub__menuRow" data-spot="my-helper" onClick={() => nav("/club/mypage/helper")}>
+              <span>도우미</span>
+              <MdOutlineKeyboardArrowRight className="mypageHub__menuRowArrow" aria-hidden />
             </button>
           </li>
         </ul>
@@ -145,7 +154,7 @@ const Mypage = () => {
         <ul className="mypageHub__menuList">
           {!installApp.installed ? (
             <li className="mypageHub__menuItem">
-              <button type="button" className="mypageHub__menuRow" onClick={installApp.install}>
+              <button type="button" className="mypageHub__menuRow" data-spot="my-install" onClick={installApp.install}>
                 <span className="mypageHub__themeLabel">
                   <span>앱 설치</span>
                   <span className="mypageHub__themeHint">홈 화면에서 바로 열 수 있어요</span>
@@ -171,6 +180,7 @@ const Mypage = () => {
             <button
               type="button"
               className="mypageHub__menuRow"
+              data-spot="my-contact"
               onClick={() => manchuiModal(DEVELOPER_CONTACT_MODAL_MESSAGE)}
             >
               <span>개발자 문의</span>
@@ -215,6 +225,7 @@ const Mypage = () => {
         <button
           type="button"
           className="mypageHub__logout"
+          data-spot="my-logout"
           onClick={handleLogout}
         >
           로그아웃

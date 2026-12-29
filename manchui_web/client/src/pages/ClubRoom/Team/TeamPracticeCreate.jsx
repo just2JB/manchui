@@ -27,6 +27,8 @@ import { formatDateKey } from "./teamCalendarUtils";
 import TeamLoadError from "./TeamLoadError";
 import { isTeamLeader, getTeamLeaderIds } from "./teamUtils";
 import { toVisibleTeamColor } from "./teamColorPresets";
+import ClubSeat from "../helper/ClubSeat";
+import { useClubClip } from "../helper/useClubClip";
 import "./Team.css";
 
 const NO_DATES = [];
@@ -44,6 +46,7 @@ function ManualEntryForm({ onAdd }) {
       <button
         type="button"
         className="practiceManual__open"
+        data-spot="practice-manual"
         onClick={() => setOpen(true)}
       >
         + 직접 입력
@@ -128,6 +131,7 @@ function ManualEntryForm({ onAdd }) {
         <button
           type="button"
           className="practiceManual__add"
+          data-spot="manual-add"
           disabled={!valid}
           onClick={handleAdd}
         >
@@ -372,14 +376,20 @@ const TeamPracticeCreate = () => {
     }
   };
 
+  useClubClip("pick", !loading && dateKeys.length > 0);
+
   const backButton = (label) => (
-    <button
-      type="button"
-      className="teamPage__back"
-      onClick={() => nav(teamId ? `/club/team/${teamId}` : "/club/team")}
-    >
-      ← {label}
-    </button>
+    <div className="clSeatRow">
+      <button
+        type="button"
+        className="teamPage__back"
+        data-spot="team-back"
+        onClick={() => nav(teamId ? `/club/team/${teamId}` : "/club/team")}
+      >
+        ← {label}
+      </button>
+      <ClubSeat className="clSeat--row" />
+    </div>
   );
 
   if (loading) {
@@ -430,6 +440,7 @@ const TeamPracticeCreate = () => {
     <div
       className="teamPage teamPage--practiceCreate"
       style={{ "--team-accent": accent }}
+      data-spot-form
     >
       {backButton(team.name)}
 
@@ -510,13 +521,14 @@ const TeamPracticeCreate = () => {
         manualForm={<ManualEntryForm onAdd={addManualEntry} />}
         emptyMain={emptyMain}
         footer={
-          <div className="practiceCreate__bar">
+          <div className="practiceCreate__bar" data-spot-bar>
             <p className="practiceCreate__barInfo" aria-live="polite">
               {totalCount === 0 ? "시간을 선택하세요" : `연습 ${totalCount}개 선택됨`}
             </p>
             <button
               type="button"
               className="practiceCreate__submit"
+              data-spot={totalCount > 0 ? "practice-make" : undefined}
               onClick={() => void handleCreate()}
               disabled={totalCount === 0 || submitting}
             >

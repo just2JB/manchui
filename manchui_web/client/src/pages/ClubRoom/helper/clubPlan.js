@@ -13,8 +13,12 @@ const hasPlace = ({ place }) => {
   const value = String(place ?? "").trim();
   return Boolean(value) && value !== "미확정";
 };
-/** 이 일정 종합으로 잡은 연습인지. 어느 것으로 잡았는지 적히지 않은 연습은 날짜로 본다 */
-const isFrom = (poll) => (practice) => (practice.pollId ? String(practice.pollId) === String(poll._id) : (poll.dates ?? []).includes(practice.dateKey));
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+/** 만든 때 (ms). 따로 적혀 있지 않으면 id 의 앞자리에 있다. 알 수 없으면 NaN */
+const madeAt = ({ _id, createdAt }) => (createdAt ? Date.parse(createdAt) : OBJECT_ID.test(_id) ? parseInt(String(_id).slice(0, 8), 16) * 1000 : NaN);
+/** 이 일정 종합으로 잡은 연습인지. 어느 것으로 잡았는지 적히지 않은 연습(직접 입력)은 그 뒤에 만들었고 날짜가 겹치면 그렇다고 본다 */
+const isFrom = (poll) => (practice) =>
+  practice.pollId ? String(practice.pollId) === String(poll._id) : (poll.dates ?? []).includes(practice.dateKey) && !(madeAt(practice) < madeAt(poll));
 
 /** 지금 이야기할 일정 종합: 열려 있는 것, 그 가운데 아직 연습을 안 잡은 것 먼저. 날짜가 다 지난 것은 뺀다 */
 function currentPoll(polls, upcoming) {

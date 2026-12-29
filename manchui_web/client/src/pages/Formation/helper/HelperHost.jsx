@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import useEvent from "../../../hooks/useEvent";
 import { loadCode } from "../../../layouts/lazyPage";
 import { whenIdle } from "../../../utils/whenIdle";
-import { leavePlace, listen, setPlace, useHelper } from "./helper";
+import { enterPlace, leavePlace, listen, setPlace, useHelper } from "./helper";
 import { useHelperSetting } from "./helperSettings";
 import { setRules } from "./pack";
 
@@ -18,6 +18,7 @@ const HelperHost = ({ at, setting, rules, load, Live }) => {
   const nav = useNavigate();
   const on = useHelperSetting(setting)[0] === 1;
   const go = useEvent((to = at) => nav(to));
+  useLayoutEffect(() => enterPlace(at), [at]);
   useLayoutEffect(() => setRules(rules), [rules]);
   useEffect(() => setPlace(pathname, go), [pathname, go]);
   useEffect(() => {
@@ -29,7 +30,8 @@ const HelperHost = ({ at, setting, rules, load, Live }) => {
   }, []);
   useEffect(() => (on ? whenIdle(() => void loadCode(load).catch(() => {})) : undefined), [on, load]);
 
-  const needed = useHelper((now) => now.out || now.clip != null || now.practice != null);
+  // 앞 서비스가 남긴 상태로 그리지 않는다. 영상은 서비스마다 달라서 없는 것을 찾게 된다
+  const needed = useHelper((now) => now.owner === at && (now.out || now.clip != null || now.practice != null));
   const [met, setMet] = useState(false);
   if (!met && needed) setMet(true);
   if (!met) return null;

@@ -85,12 +85,23 @@ describe("동아리방 도우미", () => {
       "연습 시간 바꾸기": "practice-time",
       "연습 취소": "practice-delete",
       "연습 일정 공유": "practice-share",
+      "연습 일정 보기": "practice-see",
+      "일정 확인": "practice-see",
+      "이번주 연습": "practice-see",
+      "연습 언제야": "practice-see",
+      "일정 입력하기": "answer",
+      "가능한 시간 입력하기": "answer",
+      "모두 되는 시간 보기": "poll-table",
+      "다같이 되는 시간 찾기": "poll-table",
+      "애들 시간 다 모였는데 어떻게 해": "practice-add",
       // 팀
       "팀원 초대": "invite",
       "팀 초대하는 법": "invite",
       "초대 링크": "invite",
       "친구 부르고 싶어": "invite",
       "팀원 추가하기": "invite",
+      "초대 링크 다시 만들기": "invite-renew",
+      "링크 어떻게 보내": "poll-share",
       "초대 링크 받았는데 어떻게 들어가": "join",
       "팀 가입": "join",
       "팀장 바꾸기": "transfer",
@@ -134,7 +145,8 @@ describe("동아리방 도우미", () => {
     assert.equal(names["card-t1"], "네온 스텝");
   });
   test("다른 팀의 화면에서는 그 팀의 화면부터 연다", () => {
-    const { path, from } = fromTeam(topicOf("poll-new"), { _id: "t1" });
+    const { path, from, fromName } = fromTeam(topicOf("poll-new"), { _id: "t1", name: "네온 스텝" });
+    assert.equal(fromName, "네온 스텝");
     assert.equal(from, "/club/team/t1");
     assert.deepEqual(path.slice(0, 3), ["team-back", "practice-tab", "poll-new"]);
   });

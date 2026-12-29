@@ -71,6 +71,7 @@ const TeamCreate = () => {
           band={false}
           editable
           autoFocus
+          spot="team-name"
           onName={setName}
           onComment={setComment}
         />

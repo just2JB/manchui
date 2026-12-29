@@ -7,11 +7,15 @@ import { cardSpot } from "./cardSpot.js";
 
 /** @typedef {"team" | "lead" | "main" | "member"} Role 팀원 · 곡장과 부곡장 · 곡장 · 곡장도 부곡장도 아닌 팀원 */
 /**
- * @typedef {"invited" | "poll" | "any-poll" | "closed-poll" | "practice" | "others" | "install"} Need
- *   있어야 할 수 있는 것: 받은 링크 · 진행 중인 일정 종합 · 끝난 것도 되는 일정 종합 · 마감한 일정 종합 · 잡힌 연습 · 관리할 다른 팀원 · 설치하지 않은 앱
+ * @typedef {"invited" | "poll" | "any-poll" | "closed-poll" | "practice" | "others" | "install" | "password"} Need
+ *   있어야 할 수 있는 것: 받은 링크 · 진행 중인 일정 종합 · 끝난 것도 되는 일정 종합 · 마감한 일정 종합 · 잡힌 연습 · 관리할 다른 팀원 · 설치하지 않은 앱 · 비밀번호가 있는 계정
  */
 /** @typedef {keyof typeof SPOTS} SpotName */
-/** @typedef {{ id: string, name: string, say: string, end?: string, path: SpotName[], words: string, role?: Role, need?: Need, names?: Record<string, string>, from?: string, clip?: import("./clubClips.js").ClubClipId }} ClubTopic end: 마지막 버튼에서 보일 말 (없으면 say) · from: 먼저 열 화면 */
+/**
+ * @typedef {{ id: string, name: string, say: string, end?: string, path: SpotName[], words: string, role?: Role, need?: Need, fixed?: boolean, instead?: string, names?: Record<string, string>, from?: string, fromName?: string, clip?: import("./clubClips.js").ClubClipId }} ClubTopic
+ *   end: 마지막 버튼에서 보일 말 (없으면 say) · from, fromName: 먼저 열 화면과 그 이름
+ *   fixed: 팀의 화면에서 물으면 그 팀의 것만 안내한다 · instead: 할 수 없을 때 대신 권할 기능의 id
+ */
 
 /** 안내할 수 있는 자리와 부르는 이름 */
 export const SPOTS = {
@@ -64,6 +68,7 @@ export const SPOTS = {
   "practice-place": "장소",
   "practice-delete": "삭제",
   // 팀 설정
+  "team-edit": "팀 이름",
   "team-color": "팀 색",
   members: "멤버",
   "member-more": "멤버 메뉴",
@@ -146,14 +151,14 @@ export const TOPICS = [
     "팀원에게 되는 시간을 묻는 표 만들기",
     [...toPractice("lead-card"), "poll-new", "poll-dates", "poll-make", "poll-link"],
     "일정종합 일정투표 투표 투표만들기 웬투밋 when2meet 일정조율 시간조율 시간모으기 가능한시간 되는시간묻기 시간묻기 일정취합",
-    { role: "lead", clip: "plan", end: "단톡방에 보내면 가입하지 않은 사람도 응답" },
+    { role: "lead", clip: "plan", end: "단톡방에 보내면 가입하지 않은 사람도 응답", instead: "answer" },
   ),
   topic(
     "poll-share",
     "일정 종합 링크 보내기",
     "단톡방에 보내면 가입하지 않은 사람도 응답",
     [...toPractice("team-card"), "poll-share"],
-    "투표링크 투표공유 일정종합공유 일정링크 응답받기 답모으기 재촉 다시보내기 링크공유",
+    "투표링크 투표공유 일정종합공유 일정링크 응답받기 답모으기 재촉 다시보내기 링크공유 링크보내기",
     { role: "team", need: "poll" },
   ),
   topic(
@@ -161,7 +166,7 @@ export const TOPICS = [
     "내 시간 입력하기",
     "되는 시간을 칠하기, 저장은 자동",
     [...toPractice("team-card"), "poll-answer", "poll-mine-tab", "poll-me", "poll-mine"],
-    "내시간 시간입력 응답 응답하기 투표하기 투표참여 가능시간 되는시간 되는시간표시 시간표 칠하기 시간수정 응답수정",
+    "내시간 시간입력 응답 응답하기 투표하기 투표참여 가능시간 가능한시간입력 되는시간 되는시간표시 시간표 칠하기 시간수정 응답수정 일정입력 내일정입력 일정넣기 일정응답",
     { role: "team", need: "poll", clip: "paint", end: "꾹 누른 채 끌어서 칠하기, 저장은 자동" },
   ),
   topic(
@@ -169,7 +174,7 @@ export const TOPICS = [
     "모두의 시간 보기",
     "진할수록 많이 되는 시간, 누르면 이름",
     [...toPractice("team-card"), "poll-table"],
-    "모두의시간 결과 결과보기 투표결과 되는사람 누가되는지 겹치는시간 모은시간 취합",
+    "모두의시간 결과 결과보기 투표결과 되는사람 누가되는지 겹치는시간 모은시간 취합 모두되는시간 다되는시간 다같이되는시간 되는시간보기 되는시간알고",
     { role: "team", need: "any-poll" },
   ),
   topic(
@@ -205,7 +210,7 @@ export const TOPICS = [
     "연습 추가",
     "모은 시간에서 골라 연습 정하기",
     [...toPractice("lead-card"), "practice-add", "practice-manual", "manual-add", "practice-cells", "practice-make"],
-    "연습추가 연습만들기 연습생성 연습확정 연습정하기 연습등록 확정 시간고르기 시간확정",
+    "연습추가 연습만들기 연습생성 연습확정 연습정하기 연습등록 확정 시간고르기 시간확정 다모였는데",
     { role: "lead", clip: "pick", end: "눌러야 끝, 팀원 모두에게 보이는 일정" },
   ),
   topic(
@@ -222,7 +227,7 @@ export const TOPICS = [
     "연습을 누르고 장소를 적거나 빈 방에서 고르기",
     [...toPractice("lead-card"), "practice-row", "practice-more", "practice-bare", "practice-place"],
     "장소 연습장소 장소바꾸기 장소입력 어디서연습 연습실정하기 미확정 연습실입력",
-    { role: "lead", need: "practice", end: "직접 적거나 빈 방 찾기에서 고르고 저장" },
+    { role: "lead", need: "practice", end: "직접 적거나 빈 방 찾기에서 고르고 저장", instead: "practice-see" },
   ),
   topic(
     "practice-time",
@@ -230,7 +235,7 @@ export const TOPICS = [
     "지운 다음 연습 추가에서 다시 만들기",
     [...toPractice("lead-card"), "practice-row", "practice-delete"],
     "시간바꾸기 시간변경 날짜바꾸기 날짜변경 연습변경 연습수정 연습미루기 일정변경 일정수정",
-    { role: "lead", need: "practice" },
+    { role: "lead", need: "practice", instead: "practice-see" },
   ),
   topic("practice-delete", "연습 삭제", "연습을 누르면 나오는 삭제", [...toPractice("lead-card"), "practice-row", "practice-delete"], "연습취소 연습지우기 연습없애기", {
     role: "lead",
@@ -248,14 +253,14 @@ export const TOPICS = [
     role: "team",
     need: "practice",
   }),
-  topic("practice-see", "내 연습 모아 보기", "모든 팀의 연습이 모이는 달력", ["tab-home"], "내연습 다음연습 연습보기 연습확인 달력 캘린더 오늘연습 언제"),
+  topic("practice-see", "내 연습 모아 보기", "모든 팀의 연습이 모이는 달력", ["tab-home"], "내연습 다음연습 연습보기 연습확인 연습일정보기 연습일정확인 일정보기 일정확인 이번주연습 달력 캘린더 오늘연습 언제 연습언제 연습몇시"),
   // 팀
   topic(
     "invite",
     "팀원 초대하기",
     "링크를 받은 사람이 로그인하고 가입",
     ["tab-team", "team-card", "team-back", "invite"],
-    "초대 팀초대 팀원초대 멤버초대 친구초대 초대하기 초대링크 팀링크 팀원추가 멤버추가 사람추가 인원추가 팀원모으기 부르기 데려오기 가입시키기",
+    "초대 팀초대 팀원초대 멤버초대 친구초대 초대하기 초대링크 팀링크 팀원추가 멤버추가 사람추가 인원추가 팀원모으기 부르기 데려오기 가입시키기 링크보내기",
     { role: "team", clip: "invite", end: "단톡방에 보내기, 받은 사람은 로그인하고 가입" },
   ),
   topic(
@@ -272,7 +277,7 @@ export const TOPICS = [
     "초대 링크 새로 만들기",
     "전에 보낸 링크를 막고 새 링크로 바꾸기",
     [...toSettings("lead-card"), "invite-renew"],
-    "초대링크새로 링크초기화 링크바꾸기 링크막기 재발급 새링크",
+    "초대링크새로 링크초기화 링크바꾸기 링크막기 재발급 새링크 링크다시만들기 초대링크다시만들기",
     { role: "lead" },
   ),
   topic("members", "팀 멤버 보기", "누가 있는지, 곡장과 부곡장이 누구인지", [...toSettings("team-card"), "members"], "멤버 멤버목록 팀원목록 팀원보기 누가있는지 인원 구성원", {
@@ -285,17 +290,19 @@ export const TOPICS = [
   topic("transfer", "곡장 넘기기", "멤버의 … 버튼에서 곡장 위임", [...toSettings("main-card"), "member-more"], "곡장 팀장 리더 곡장위임 팀장위임 위임 팀장바꾸기 곡장바꾸기 리더바꾸기 양도", {
     role: "main",
     need: "others",
+    fixed: true,
   }),
   topic("kick", "멤버 내보내기", "멤버의 … 버튼에서 내보내기", [...toSettings("lead-card"), "member-more"], "내보내기 강퇴 추방 멤버삭제 팀원삭제 팀원빼기 팀원내보내기", {
     role: "lead",
     need: "others",
+    fixed: true,
   }),
-  topic("team-edit", "팀 이름 · 소개 바꾸기", "고치면 나오는 저장 버튼까지", [...toSettings("lead-card"), "team-name"], "팀이름 팀이름바꾸기 팀소개 팀명 이름변경 소개", {
+  topic("team-edit", "팀 이름 · 소개 바꾸기", "고치면 나오는 저장 버튼까지", [...toSettings("lead-card"), "team-edit"], "팀이름 팀이름바꾸기 팀소개 팀명 이름변경 소개", {
     role: "lead",
   }),
   topic("team-color", "팀 색 바꾸기", "고르면 나오는 저장 버튼까지", [...toSettings("lead-card"), "team-color"], "팀색 색 색깔 팀컬러 컬러", { role: "lead" }),
-  topic("team-quit", "팀 나가기", "다시 들어올 때는 초대 링크로", [...toSettings("member-card"), "team-quit"], "팀탈퇴 나가기 팀에서나가기 탈퇴", { role: "member" }),
-  topic("team-delete", "팀 삭제", "연습 일정까지 모두 지워지고 복구 불가", [...toSettings("main-card"), "team-delete"], "팀지우기 팀없애기 팀해체 해체", { role: "main" }),
+  topic("team-quit", "팀 나가기", "다시 들어올 때는 초대 링크로", [...toSettings("member-card"), "team-quit"], "팀탈퇴 나가기 팀에서나가기 탈퇴", { role: "member", fixed: true }),
+  topic("team-delete", "팀 삭제", "연습 일정까지 모두 지워지고 복구 불가", [...toSettings("main-card"), "team-delete"], "팀지우기 팀없애기 팀해체 해체", { role: "main", fixed: true }),
   topic("formation", "팀 대형 보기", "대형을 만들고 재생하는 탭", ["tab-team", "team-card", "team-back", "formation-tab"], "대형 동선 포메이션 안무 대형만들기 formation 팀대형", {
     role: "team",
   }),
@@ -330,7 +337,7 @@ export const TOPICS = [
   // 내 정보
   topic("photo", "프로필 사진 바꾸기", "팀 멤버와 명함에 보이는 사진", ["tab-mypage", "my-card", "my-photo"], "사진 프로필 프사 프로필사진 얼굴 이미지"),
   topic("name", "내 이름 바꾸기", "팀원에게 보이는 이름", ["tab-mypage", "my-card", "my-name"], "이름 내이름 닉네임 이름변경 실명"),
-  topic("password", "비밀번호 바꾸기", "아이디로 로그인할 때 쓰는 비밀번호", ["tab-mypage", "my-card", "my-password"], "비밀번호 비번 비번변경 암호"),
+  topic("password", "비밀번호 바꾸기", "아이디로 로그인할 때 쓰는 비밀번호", ["tab-mypage", "my-card", "my-password"], "비밀번호 비번 비번변경 암호", { need: "password" }),
   topic("kakao", "카카오 로그인 연결", "아이디 대신 카카오로 로그인", ["tab-mypage", "my-card", "my-kakao"], "카카오 카톡 카카오연결 카카오로그인 카톡로그인"),
   topic("formation-account", "대형 서비스 계정 연결", "대형 서비스에서도 팀 대형 열기", ["tab-mypage", "my-card", "my-formation"], "대형계정 대형연결 대형서비스 계정연결 계정연동 연동 앱연결"),
   topic("theme", "밝은 화면 · 어두운 화면", "화면 바탕을 밝게 또는 어둡게", ["tab-mypage", "my-theme"], "다크모드 라이트모드 밝은화면 어두운화면 밝게 어둡게 검은화면 흰화면 테마"),
@@ -351,10 +358,11 @@ export const forTeam = (topic, team) => {
   const card = cardSpot(team._id);
   return { ...topic, names: { [card]: team.name }, path: topic.path.map((spot) => (CARDS.has(spot) ? /** @type {SpotName} */ (card) : spot)) };
 };
-/** 다른 팀의 화면에 있으면 그 팀의 버튼을 가리키게 되므로, 이 팀의 화면부터 연다 @param {ClubTopic} topic @param {{ _id: string }} team @returns {ClubTopic} */
+/** 다른 팀의 화면에 있으면 그 팀의 버튼을 가리키게 되므로, 이 팀의 화면부터 연다 @param {ClubTopic} topic @param {{ _id: string, name: string }} team @returns {ClubTopic} */
 export const fromTeam = (topic, team) => ({
   ...topic,
   from: `/club/team/${team._id}`,
+  fromName: team.name,
   path: topic.path.slice(topic.path.findIndex((spot) => CARDS.has(spot)) + 1),
 });
 

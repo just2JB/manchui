@@ -386,7 +386,8 @@ const Reservation = () => {
     <button
       type="button"
       className="reservation__btn reservation__btn--primary reservation__reserveBtn"
-      data-spot={cannotOpen ? undefined : "reserve-open"}
+      // 다 써서 못 누를 때는 그렇게 적힌 이 버튼까지 안내한다
+      data-spot={cannotOpen && !quotaFull ? undefined : "reserve-open"}
       onClick={openSheet}
       disabled={cannotOpen}
     >
@@ -517,6 +518,7 @@ const Reservation = () => {
             <div
               className={`reservation__dayBody${slowLoading ? " reservation__dayBody--loading" : ""}`}
               aria-busy={loading}
+              data-spot-late={loading || undefined}
             >
               {loadFailed ? (
                 <div className="reservation__loadError">
@@ -537,6 +539,7 @@ const Reservation = () => {
                   now={now}
                   onSelect={setViewingReservation}
                   selectable={!loading && !quotaFull}
+                  spot={loading || quotaFull ? undefined : "reserve-hours"}
                   selectedHours={selectedHours}
                   isHourBlocked={isHourBlocked}
                   onSelectHour={(h) => void handleHourClick(h)}

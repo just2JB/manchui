@@ -113,6 +113,16 @@
   background: var(--club-text);
   color: var(--club-bg);
 }
+.clPlan__fail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0;
+}
+.clPlan__steps[hidden] {
+  display: none;
+}
 .clPlan__steps {
   display: grid;
   gap: 2px;

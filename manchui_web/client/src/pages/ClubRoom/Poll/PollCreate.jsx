@@ -177,7 +177,7 @@ const PollCreate = () => {
           <button
             type="button"
             className="pollBtn pollBtn--primary pollBtn--block"
-            data-spot="poll-link"
+            data-spot="poll-link poll-share"
             onClick={() => void sharePollLink(created, team.name, getInviteCode, modal)}
           >
             <IoShareOutline aria-hidden /> 링크 공유하기
@@ -185,6 +185,7 @@ const PollCreate = () => {
           <button
             type="button"
             className="pollBtn pollBtn--secondary pollBtn--block"
+            data-spot="poll-answer"
             onClick={() => nav(`/club/poll/${created._id}`)}
           >
             내 시간 먼저 입력하기
@@ -192,6 +193,7 @@ const PollCreate = () => {
           <button
             type="button"
             className="pollBtn pollBtn--text"
+            data-spot="team-back"
             onClick={() => nav(`/club/team/${teamId}`, { replace: true })}
           >
             팀으로 돌아가기

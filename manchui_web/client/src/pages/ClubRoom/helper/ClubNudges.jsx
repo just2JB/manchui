@@ -5,7 +5,7 @@ import { nudge } from "../../Formation/helper/helper";
 import { useHelperSetting } from "../../Formation/helper/helperSettings";
 import { isTeamLeader } from "../Team/teamUtils";
 import { CLUB_HELPER, isTold, noteTold } from "./clubHelperSettings";
-import { teamOfPath, useClubTeam, useLeadTeam, usePlan } from "./useClubTeam";
+import { isTeamHome, useClubTeam, useLeadTeam, usePlan } from "./useClubTeam";
 
 /** 화면이 다 놓이고 나서 */
 const WAIT_MS = 1200;
@@ -20,8 +20,9 @@ const WORDS = {
 const ClubNudges = () => {
   const { pathname } = useLocation();
   const { userId, team } = useClubTeam();
-  const here = team && teamOfPath(pathname) === String(team._id) && !pathname.replace(/\/$/, "").endsWith("/settings") ? team : null;
-  const plan = usePlan(here, userId);
+  // 연습 추가처럼 안쪽 화면에서 하던 일을 끊지 않는다
+  const here = team && isTeamHome(pathname) && pathname.includes(team._id) ? team : null;
+  const { plan } = usePlan(here, userId);
   const go = useLeadTeam();
   const [met, setMet] = useHelperSetting(CLUB_HELPER.met);
   const now = plan?.now;

@@ -2,11 +2,12 @@
 import { isPollActive } from "../Poll/pollUtils.js";
 import { getUpcomingPractices } from "../Team/teamCalendarUtils.js";
 import { isCoTeamLeader, isMainTeamLeader, isTeamLeader } from "../Team/teamUtils.js";
-import { forTeam, fromTeam } from "./clubTopics.js";
+import { forTeam, fromTeam, topicOf } from "./clubTopics.js";
 
 /**
  * 지금 사정. 아직 받지 못한 것은 undefined 이고, 있는 것으로 본다
- * @typedef {{ userId?: string, teams?: object[], polls?: object[], practices?: object[], installed?: boolean }} ClubState polls · practices: 내 팀 모두의 일정 종합과 연습
+ * @typedef {{ userId?: string, teams?: object[], polls?: object[], practices?: object[], installed?: boolean, kakaoOnly?: boolean }} ClubState
+ *   polls · practices: 내 팀 모두의 일정 종합과 연습 · kakaoOnly: 비밀번호가 없는 계정
  */
 
 /** 그 역할로 할 수 있는 팀인지 */
@@ -39,33 +40,50 @@ const WHY = {
   practice: "잡힌 연습이 있어야 보이는 버튼",
   others: "관리할 다른 팀원이 있어야 보이는 버튼",
   install: "이미 설치한 앱",
+  password: "카카오로 가입한 계정에는 없는 버튼",
 };
 
-const inRole = ({ role }, { userId, teams = [] }) => teams.filter((team) => FITS[role](team, userId));
+/** 어느 팀에서 찾을지. 되돌리기 어려운 것은 보고 있는 팀에서만 찾는다: 다른 팀을 지우러 데려가지 않게 */
+function teamsFor({ fixed }, { teams = [] }, here) {
+  const at = fixed ? teams.filter((team) => String(team._id) === here) : [];
+  return at.length ? at : teams;
+}
+const inRole = (topic, now, here) => teamsFor(topic, now, here).filter((team) => FITS[topic.role](team, now.userId));
 const isAble = ({ need }, now) => (team) => !need || HAS[need](team, now);
 
-/** 안내할 수 있으면 null @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now */
-export function whyNotNow(topic, now) {
+/**
+ * 지금 할 수 없는 까닭. 안내할 수 있으면 null
+ * @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now
+ * @param {string | null} [here] 지금 화면의 팀 (팀의 화면이 아니면 null, 어느 팀인지 모르면 "")
+ */
+export function whyNotNow(topic, now, here = null) {
   const { role, need } = topic;
   if (need === "invited") return WHY.invited;
   if (need === "install") return now.installed ? WHY.install : null;
+  if (need === "password") return now.kakaoOnly ? WHY.password : null;
   if (!role || !now.teams) return null;
   if (now.teams.length === 0) return WHY.noTeam;
-  const teams = inRole(topic, now);
+  const teams = inRole(topic, now, here);
   if (teams.length === 0) return WHY[role];
   return teams.some(isAble(topic, now)) ? null : WHY[need];
 }
 
-/**
- * 그 기능을 쓸 수 있는 팀으로 가는 길. 아무 카드나 눌러도 되면 그대로 둔다
- * @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now
- * @param {string | null} here 지금 화면의 팀 (팀의 화면이 아니면 null, 어느 팀인지 모르면 "")
- */
+/** 할 수 없을 때 대신 권할 것. 팀이 없으면 팀 만들기부터 @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now @param {string | null} [here] */
+export function insteadOf(topic, now, here = null) {
+  const id = topic.role && now.teams?.length === 0 ? "team-new" : topic.instead;
+  const other = id ? topicOf(id) : null;
+  return other && whyNotNow(other, now, here) == null ? other : null;
+}
+
+/** 그 기능을 쓸 수 있는 팀으로 가는 길. 아무 카드나 눌러도 되면 그대로 둔다 @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now @param {string | null} here */
 export function fitTopic(topic, now, here) {
   if (!topic.role || !now.teams) return topic;
-  const teams = inRole(topic, now);
+  const teams = inRole(topic, now, here);
   const able = teams.filter(isAble(topic, now));
-  if (able.length === 0 || able.some((team) => String(team._id) === here)) return topic;
+  // 아직 받는 중이라 어느 팀의 화면인지 모를 때도 그대로 둔다. 내 팀의 화면일 수 있다
+  if (able.length === 0 || (here === "" && !now.polls)) return topic;
+  const at = able.find((team) => String(team._id) === here);
+  if (at) return forTeam(topic, at);
   if (here != null) return fromTeam(topic, able[0]);
   return able.length === teams.length ? topic : forTeam(topic, able[0]);
 }

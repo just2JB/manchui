@@ -181,6 +181,7 @@ const TeamSettings = () => {
         { withCredentials: true },
       );
       await modal(appoint ? "부곡장으로 임명했습니다." : "부곡장을 해임했습니다.");
+      invalidateTeams();
       await loadTeam();
     } catch (error) {
       await modal(
@@ -210,6 +211,7 @@ const TeamSettings = () => {
         { withCredentials: true },
       );
       await modal("곡장이 위임되었습니다.");
+      invalidateTeams();
       await loadTeam();
     } catch (error) {
       await modal(error.response?.data?.message ?? "곡장 위임에 실패했습니다.");
@@ -249,6 +251,7 @@ const TeamSettings = () => {
         { withCredentials: true },
       );
       await modal("멤버를 내보냈습니다.");
+      invalidateTeams();
       await loadTeam();
     } catch (error) {
       await modal(
@@ -392,6 +395,7 @@ const TeamSettings = () => {
             memberCount={members.length}
             band={false}
             editable
+            spot="team-edit"
             onName={setName}
             onComment={setComment}
           />
@@ -399,7 +403,7 @@ const TeamSettings = () => {
             <h2 id="team-settings-color" className="tEd__blockTitle">
               팀 색
             </h2>
-            <TeamColorPicker value={teamColor} onChange={setTeamColor} />
+            <TeamColorPicker value={teamColor} onChange={setTeamColor} spot="team-color" />
           </section>
           {/* 바꾼 게 있을 때만 아래에 붙는 저장 줄 */}
           {infoChanged || savingInfo || savedNotice ? (

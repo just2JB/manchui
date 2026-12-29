@@ -4,16 +4,16 @@ import { Found } from "../../Formation/helper/AskPanel";
 import { showClip } from "../../Formation/helper/helper";
 import { isTeamLeader } from "../Team/teamUtils";
 import { topicOf } from "./clubTopics";
-import { useClubState, useClubTeam, useLeadTeam, usePlan } from "./useClubTeam";
+import { useClubTeam, useLeadTeam, usePageTeam, usePlan } from "./useClubTeam";
 
 /** 물어보는 창의 맨 위: 이 팀에서 지금 할 차례. 할 것이 없으면 비운다 */
 export const ClubNow = () => {
-  const { userId, team } = useClubTeam();
-  const plan = usePlan(team, userId);
+  const here = usePageTeam();
+  const { userId, team } = useClubTeam(here);
+  const { plan } = usePlan(team, userId);
   const go = useLeadTeam();
-  // 묻는 동안 미리 받아 둔다. 답을 바로 눌러도 되는 팀으로 데려갈 수 있게
-  useClubState();
-  if (!plan?.now?.can) return null;
+  // 어느 팀의 일정 종합인지 모를 때 다른 팀의 차례를 내밀지 않는다
+  if (here === "" || !plan?.now?.can) return null;
   const { now, at, steps } = plan;
   // 팀원에게는 내가 답할 차례만 알린다
   if (!isTeamLeader(team, userId) && now.topic !== "answer") return null;
@@ -36,9 +36,11 @@ export const ClubNow = () => {
 /** "연습 일정 잡기"의 답: 네 단계와 지금 할 차례. 단계를 누르면 그 버튼까지 안내한다 */
 export const PlanAnswer = ({ topic }) => {
   const [picked, setPicked] = useState(null);
-  const { userId, teams, team, loaded } = useClubTeam(picked);
-  const plan = usePlan(team, userId);
+  const here = usePageTeam();
+  const { userId, teams, team, loaded, retry: retryTeams } = useClubTeam(picked ?? here);
+  const { plan, retry: retryPlan } = usePlan(team, userId);
   const go = useLeadTeam();
+  const retry = retryTeams ?? retryPlan;
   if (loaded && !team) {
     return (
       <>
@@ -73,7 +75,15 @@ export const PlanAnswer = ({ topic }) => {
           ))}
         </div>
       ) : null}
-      <ol className="clPlan__steps" aria-busy={plan == null}>
+      {retry ? (
+        <p className="fmAsk__note clPlan__fail" role="status">
+          연습 일정을 불러오지 못했어요
+          <button type="button" className="fmAsk__tip" data-jelly="chip" onClick={retry}>
+            다시 시도
+          </button>
+        </p>
+      ) : null}
+      <ol className="clPlan__steps" aria-busy={plan == null && !retry} hidden={retry != null}>
         {(plan?.steps ?? []).map((step, i) => {
           const on = i === plan.at;
           return (

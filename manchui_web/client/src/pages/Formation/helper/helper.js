@@ -18,6 +18,8 @@ import { findSpot, leastOf, reveal, sightOf } from "./spots";
  */
 
 let state = {
+  /** 지금 있는 서비스 (그 첫 화면의 주소) */
+  owner: "",
   /** 제자리를 떠나 있다: 앉아 있던 도우미는 그리지 않는다 */
   out: false,
   /** 떠나온 자리 @type {Rect | null} */
@@ -135,7 +137,7 @@ export function pathFrom(topic) {
 /**
  * steps: 감쌀 것. 화면에 있는 것 가운데 맨 뒤 · deck: 버튼과 상관없이 타임라인을 이렇게 둔다
  * guide: 물은 것을 안내하는 중이면 그 기능. 다른 곳을 누르면 그만두고, 마지막 것을 누르면 끝난다
- * away: 갈 화면이 아직 열리지 않았다. 지금 화면에도 같은 이름의 버튼이 있어 기다린다
+ * away: 갈 화면이 아직 열리지 않았다. 지금 화면에도 같은 이름의 버튼이 있어 기다린다 · start: 그때 떠나온 화면. 돌아오면 그만둔다
  */
 let want = null;
 /** 안내에서 지나온 길: 처음에 몇 단계였는지 */
@@ -254,7 +256,8 @@ function point(asked, steps, at, rect, found) {
   if (fresh) {
     aimedAt = Date.now();
     // 키보드로 고른 안내면 그 버튼에서 이어서 누를 수 있게. 이름을 적거나 칸을 고르던 중이면 초점을 뺏지 않는다
-    if (guide && keyed && !held && !document.activeElement?.matches("input, textarea, select")) found.el.focus?.({ preventScroll: true });
+    const busy = rules.page && (held || document.activeElement?.matches("input, textarea, select"));
+    if (guide && keyed && !busy) found.el.focus?.({ preventScroll: true });
   }
   const label = guide && total > 1 ? `${total - left + 1} / ${total}` : "";
   set({ out: true, cheer: false, hush: state.hush && !fresh, aim: { spot, rect, side, fx, tap, label, topic: guide, last: left === 1 } });
@@ -334,7 +337,7 @@ export function lead(topic) {
     // 폰에서는 고른 사람 칸이 타임라인과 그 위의 버튼을 덮는다
     else if (!topic.path.some(leastOf)) editor?.unpick();
   }
-  begin({ steps: topic.path, side: null, fx: null, tap: false, guide: topic, away }, 0);
+  begin({ steps: topic.path, side: null, fx: null, tap: false, guide: topic, away, start: away ? path : null }, 0);
   if (!far) return;
   const go = () => goTo(away ? topic.from : undefined);
   if (editor) editor.leave(go);
@@ -350,8 +353,9 @@ export const pressedSince = (when) => pressedAt > when;
 export const isKeyed = () => keyed;
 /** 같은 이름의 다른 것을 눌러도 (팀 카드가 여럿일 때) 안내를 따르는 것이다. 긴 화면에서만 본다 @param {Element | null} el */
 const isSpot = (el, spot) => rules.page && el?.closest(`[data-spot~="${spot}"]`) != null;
-/** 가리키는 버튼과 같은 양식의 다른 칸: 날짜를 고르다가 시간을 바꿀 수 있다 @param {Element | null} el */
-const isBeside = (el, spot) => el?.closest("[data-spot-form]")?.contains(findSpot(spot)?.el ?? null) === true;
+/** 가리키는 버튼과 같은 양식의 다른 칸: 날짜를 고르다가 시간을 바꿀 수 있다. 뒤로 가기는 양식 안에 있어도 나가는 것이다 @param {Element | null} el */
+const isBeside = (el, spot) =>
+  ![...rules.menu].some((name) => isSpot(el, name)) && el?.closest("[data-spot-form]")?.contains(findSpot(spot)?.el ?? null) === true;
 /** 안내의 마지막 자리 */
 const lastSpot = () => (rules.page && want?.guide ? stepsOf(want.steps).at(-1) : undefined);
 /** 고리가 옮겨 가기 전에 마지막 버튼부터 눌렀다: 이름을 적자마자 만들기를 누른다 @param {Element | null} el */
@@ -410,7 +414,8 @@ export function listen() {
     const { x, y, el } = down;
     down = null;
     // 끌어서 칠하는 자리가 아니면 화면을 넘긴 것이다
-    if (Math.hypot(e.clientX - x, e.clientY - y) < SLOP || (state.aim && rules.stay.has(state.aim.spot))) noteTouch(x, y, el);
+    const paints = state.aim && rules.stay.has(state.aim.spot) && isSpot(el, state.aim.spot);
+    if (paints || Math.hypot(e.clientX - x, e.clientY - y) < SLOP) noteTouch(x, y, el);
   }, options);
   window.addEventListener("pointercancel", () => {
     down = null;
@@ -446,7 +451,10 @@ export function listen() {
   };
   window.addEventListener("scroll", follow, options);
   window.addEventListener("resize", follow, options);
-  return () => over.abort();
+  return () => {
+    over.abort();
+    cancelAnimationFrame(frame);
+  };
 }
 
 /* ───────── 사용법 영상 ───────── */
@@ -456,7 +464,7 @@ export const isBusy = () => state.practice != null || state.asking || want != nu
 /** @param {string} id 꾸러미의 영상 @param {boolean} [all] */
 export function showClip(id, all = false) {
   if (want || state.asking) release(false);
-  set({ clip: { id, all } });
+  set({ clip: { id, all }, nudge: null });
 }
 export const closeClip = () => set({ clip: null });
 
@@ -484,8 +492,13 @@ export function nudge(text, go) {
   if (state.out || isBusy() || !seatRect()) return false;
   set({ nudge: { text, go: go ?? null } });
   clearTimeout(nudged);
-  nudged = setTimeout(() => set({ nudge: null }), NUDGE_MS);
+  nudged = setTimeout(hideNudge, NUDGE_MS);
   return true;
+}
+/** 키보드로 그 말에 가 있으면 떠날 때까지 둔다 */
+function hideNudge() {
+  if (document.activeElement?.matches(".fmSeat__hint--go")) nudged = setTimeout(hideNudge, NUDGE_MS);
+  else set({ nudge: null });
 }
 
 /** 도우미가 자리로 옮겨 앉는다 (첫 화면의 카드에서) @param {Rect} from */
@@ -501,6 +514,8 @@ export function setPlace(pathname, go) {
   if (state.practice && openId() !== state.practice) endPractice(false);
   if (state.clip) closeClip();
   if (state.asking) release(false);
+  // 다른 팀의 화면으로 데려갔는데 되돌아왔다. 여기에도 같은 이름의 버튼이 있어 엉뚱한 팀의 것을 가리키게 된다
+  else if (want && !want.away && want.start === pathname) release(false);
   else if (want) {
     seen = null;
     want = { ...want, away: false };
@@ -509,6 +524,13 @@ export function setPlace(pathname, go) {
 /** 그 서비스에서 나갔다 */
 export function leavePlace() {
   stop();
+  clearTimeout(nudged);
   path = "";
-  set({ out: false, from: null, asking: false, aim: null, practice: null, hint: false, nudge: null, clip: null, coach: null, deck: null });
+  set({ out: false, from: null, asking: false, aim: null, cheer: false, practice: null, hint: false, nudge: null, clip: null, coach: null, grip: false, hush: false, deck: null });
+}
+/** 서비스로 들어왔다. 다른 서비스에서 바로 넘어오면 그쪽이 치우기 전에 먼저 그려지므로 여기에서도 치운다 @param {string} at 그 서비스의 첫 화면 */
+export function enterPlace(at) {
+  if (state.owner === at) return;
+  leavePlace();
+  set({ owner: at });
 }

@@ -9,7 +9,7 @@ import {
   fetchPoll,
   savePollResponse,
 } from "../../../api/pollApi";
-import { useInvalidatePolls, useTeamInviteCode } from "../../../queries/useClubQueries";
+import { useInvalidateClubTeams, useInvalidatePolls, useTeamInviteCode } from "../../../queries/useClubQueries";
 import GumTabs from "../GumTabs";
 import PollGrid from "./PollGrid";
 import PollGridNav from "./PollGridNav";
@@ -53,6 +53,7 @@ const PollRespond = () => {
   const modal = useManchuiModal();
   const { user, sessionReady } = useAuth();
   const invalidatePolls = useInvalidatePolls(user?._id);
+  const invalidateTeams = useInvalidateClubTeams(user?._id);
 
   const [poll, setPoll] = useState(null);
   const [viewer, setViewer] = useState({});
@@ -211,6 +212,8 @@ const PollRespond = () => {
         });
         applyResponse(response);
         invalidatePolls(poll.teamId);
+        // 초대 링크로 답하면 팀에도 들어간다
+        if (joinedTeam) invalidateTeams();
         if (identity.kind === "user" && response?._id) {
           setViewer((prev) => ({
             ...prev,
@@ -261,7 +264,7 @@ const PollRespond = () => {
         if (pending) void flushSaveRef.current?.(pending);
       }
     },
-    [poll, identity, applyResponse, invalidatePolls, modal, teamName, pollId, inviteCode, load, setIdentity],
+    [poll, identity, applyResponse, invalidatePolls, invalidateTeams, modal, teamName, pollId, inviteCode, load, setIdentity],
   );
   useLayoutEffect(() => {
     flushSaveRef.current = flushSave;
@@ -640,6 +643,7 @@ const PollRespond = () => {
         <button
           type="button"
           className="pollBtn pollBtn--ghost pollHero__share"
+          data-spot="poll-share"
           onClick={() => void sharePollLink(poll, teamName, getInviteCode, modal)}
         >
           <IoShareOutline aria-hidden /> 링크 공유
@@ -663,6 +667,7 @@ const PollRespond = () => {
             role="tab"
             aria-selected={tab === "group"}
             className={`pollTabs__tab${tab === "group" ? " pollTabs__tab--on" : ""}`}
+            data-spot={tab === "group" ? undefined : "poll-table"}
             onClick={() => setTab("group")}
           >
             모두의 시간 · {heatmap.total}

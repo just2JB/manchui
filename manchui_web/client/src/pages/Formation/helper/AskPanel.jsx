@@ -6,7 +6,7 @@ import { useBackdrop, useEscape } from "../../ClubRoom/Team/Formation/ui/useDism
 import { closeAsk, lead, pathFrom, reaim, ripple, showClip } from "./helper";
 import { useHelperLook } from "./helperLook";
 import { keepKeys } from "./keepKeys";
-import { usePack, useSame } from "./pack";
+import { useNone, usePack, useSame } from "./pack";
 import { LAND, WIDE } from "./screens";
 import { useKeyboardInset } from "./useKeyboardInset";
 
@@ -73,6 +73,7 @@ const AskPanel = () => {
               const Answer = answers[topic.id] ?? Found;
               return <Answer key={topic.id} topic={topic} />;
             })}
+            <Instead topics={answer.topics.filter(({ id }) => !answers[id])} all={answer.topics.length} />
           </div>
         ) : (
           // 줄 수가 바뀌어도 입력칸이 움직이지 않게 높이를 정해 둔다
@@ -110,12 +111,22 @@ const AskPanel = () => {
   );
 };
 
+/** 찾은 것이 모두 지금 할 수 없는 일이면, 그 아래에 대신 할 수 있는 것 @param {{ topics: import("./pack").Topic[], all: number }} props all: 찾은 것의 수 */
+const Instead = ({ topics, all }) => {
+  const { useWhyNot, useInstead = useNone } = usePack();
+  const whyNot = useWhyNot();
+  const insteadOf = useInstead();
+  if (topics.length < all || topics.some((topic) => whyNot(topic) == null)) return null;
+  const others = new Set(topics.map(insteadOf).filter(Boolean));
+  return [...others].map((topic) => <Found key={topic.id} topic={topic} />);
+};
+
 /** 찾은 기능 하나: 이름 · 하는 일 · 거기까지 가는 길. 헷갈리는 것에는 영상도 */
 export const Found = ({ topic }) => {
   const { spots, useWhyNot, useFit = useSame } = usePack();
   const why = useWhyNot()(topic);
   const fit = useFit()(topic);
-  const steps = pathFrom(fit).map((spot) => t(spots[spot] ?? fit.names?.[spot] ?? ""));
+  const steps = [fit.fromName ?? "", ...pathFrom(fit).map((spot) => spots[spot] ?? fit.names?.[spot] ?? "")].filter(Boolean).map((name) => t(name));
   return (
     <div className="fmFound">
       <button type="button" className="fmFound__main" data-jelly="wide" disabled={why != null} onClick={() => lead(fit)}>

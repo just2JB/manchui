@@ -3,7 +3,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { planOf } from "./clubPlan.js";
 import { topicOf } from "./clubTopics.js";
-import { fitTopic, whyNotNow } from "./clubWhy.js";
+import { fitTopic, insteadOf, whyNotNow } from "./clubWhy.js";
 
 const day = (n) => {
   const d = new Date();
@@ -49,6 +49,12 @@ describe("연습 잡는 순서", () => {
     const old = practice({ pollId: "p0", place: "동아리방" });
     assert.deepEqual(now({ polls: [poll()], practices: [old] }), ["collect", "answer", true]);
     assert.deepEqual(now({ polls: [poll()], practices: [practice({ pollId: "p1" })] }), ["place", "practice-place", true]);
+  });
+  test("직접 넣은 연습은 일정 종합보다 나중에 만든 것만 센다", () => {
+    const asked = poll({ createdAt: "2026-12-20T10:00:00.000Z" });
+    const madeOn = (when, more) => practice({ _id: `${Math.floor(Date.parse(when) / 1000).toString(16)}${"0".repeat(16)}`, pollId: null, ...more });
+    assert.deepEqual(now({ polls: [asked], practices: [madeOn("2026-12-19T10:00:00.000Z", { place: "동아리방" })] }), ["collect", "answer", true]);
+    assert.deepEqual(now({ polls: [asked], practices: [madeOn("2026-12-21T10:00:00.000Z")] }), ["place", "practice-place", true]);
   });
   test("열린 것을 다 잡았으면 연습 없이 마감한 옛것으로 돌아가지 않는다", () => {
     const polls = [poll(), poll({ _id: "p0", closed: true, dates: [day(3)] })];
@@ -115,9 +121,31 @@ describe("지금 할 수 없는 까닭", () => {
     assert.equal(why("answer", { polls: undefined }), null);
     assert.equal(why("practice-place", { practices: undefined }), null);
   });
+  test("비밀번호는 카카오로 가입한 계정에 없다", () => {
+    assert.equal(why("password"), null);
+    assert.match(why("password", { kakaoOnly: true }), /^카카오로 가입한/);
+  });
   test("받은 링크와 설치", () => {
     assert.match(why("join"), /받은 링크/);
     assert.match(why("install", { installed: true }), /이미 설치/);
+  });
+});
+
+describe("할 수 없을 때 대신 권할 것", () => {
+  const instead = (id, state, here) => insteadOf(topicOf(id), { userId: "lee", teams: [team], polls: [poll()], practices: [practice()], ...state }, here)?.id ?? null;
+  test("팀원이 투표를 물으면 내 시간 입력을, 연습 장소를 물으면 내 연습을", () => {
+    assert.equal(instead("poll-new"), "answer");
+    assert.equal(instead("practice-place"), "practice-see");
+    assert.equal(instead("practice-time"), "practice-see");
+  });
+  test("그것도 할 수 없으면 권하지 않는다", () => {
+    assert.equal(instead("poll-new", { polls: [] }), null);
+    assert.equal(instead("team-delete"), null);
+  });
+  test("팀이 없으면 팀 만들기", () => {
+    assert.equal(instead("invite", { teams: [] }), "team-new");
+    assert.equal(instead("poll-new", { teams: [] }), "team-new");
+    assert.equal(instead("join", { teams: [] }), null);
   });
 });
 
@@ -133,19 +161,34 @@ describe("팀이 여럿일 때", () => {
     assert.deepEqual(route("answer"), [null, "tab-team", "card-t2"]);
     assert.equal(fitTopic(topicOf("answer"), state, null).names["card-t2"], "둘째");
   });
-  test("되는 팀의 화면에 있으면 그대로, 다른 팀의 화면이면 그 팀의 화면부터 연다", () => {
-    assert.deepEqual(route("answer", "t2"), [null, "tab-team", "team-card"]);
+  test("되는 팀의 화면에 있으면 그 팀의 카드로, 다른 팀의 화면이면 그 팀의 화면부터 연다", () => {
+    assert.deepEqual(route("answer", "t2"), [null, "tab-team", "card-t2"]);
     assert.deepEqual(route("answer", "t1"), ["/club/team/t2", "team-back", "practice-tab"]);
     assert.deepEqual(route("answer", ""), ["/club/team/t2", "team-back", "practice-tab"]);
+    assert.equal(fitTopic(topicOf("answer"), state, "t1").fromName, "둘째");
   });
   test("어느 팀이어도 되면 아무 카드나 고르게 둔다", () => {
     assert.deepEqual(route("poll-new"), [null, "tab-team", "lead-card"]);
     assert.deepEqual(route("poll-new", null, { teams: [...state.teams, joined] }), [null, "tab-team", "lead-card"]);
-    assert.deepEqual(route("invite", "t1"), [null, "tab-team", "team-card"]);
+    assert.deepEqual(route("invite"), [null, "tab-team", "team-card"]);
+  });
+  test("되돌리기 어려운 것은 보고 있는 팀에서만 찾는다", () => {
+    const mixed = { ...state, teams: [...state.teams, joined] };
+    assert.match(whyNotNow(topicOf("team-delete"), mixed, "t3"), /^곡장에게만/);
+    assert.match(whyNotNow(topicOf("team-quit"), mixed, "t1"), /곡장 · 부곡장에게는 없는/);
+    assert.equal(whyNotNow(topicOf("team-delete"), mixed, "t2"), null);
+    assert.deepEqual(route("team-delete", "t2", mixed), [null, "tab-team", "card-t2"]);
+    // 팀의 화면이 아니면 할 수 있는 팀으로
+    assert.equal(whyNotNow(topicOf("team-quit"), mixed), null);
+    assert.deepEqual(route("team-quit", null, mixed), [null, "tab-team", "member-card"]);
+    // 다른 것은 되는 팀으로 데려간다
+    assert.equal(whyNotNow(topicOf("poll-new"), mixed, "t3"), null);
   });
   test("아직 모르거나 되는 팀이 없으면 그대로 둔다", () => {
     assert.deepEqual(route("answer", null, { teams: undefined }), [null, "tab-team", "team-card"]);
     assert.deepEqual(route("answer", null, { polls: [] }), [null, "tab-team", "team-card"]);
+    // 일정 종합 화면인데 목록을 아직 못 받았다
+    assert.deepEqual(route("answer", "", { polls: undefined }), [null, "tab-team", "team-card"]);
     assert.deepEqual(route("reserve", "t1"), [null, "tab-reservation", "reserve-club"]);
   });
 });

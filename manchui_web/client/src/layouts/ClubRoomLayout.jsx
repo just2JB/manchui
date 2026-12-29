@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from "react";
 import { Outlet, useLocation, useMatches } from "react-router-dom";
 import ClubRoomNavbar from "../pages/ClubRoom/ClubRoomNavbar";
+import { useHelper } from "../pages/Formation/helper/helper";
 import ClubHelper from "../pages/ClubRoom/helper/ClubHelper";
 import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
@@ -50,6 +51,9 @@ function isNextLookPath(pathname) {
 function isWideBodyPath(pathname) {
   return /^\/club\/reservation\/?$/.test(pathname) || isPollPath(pathname);
 }
+
+/** 설치 안내. 도우미가 버튼을 가리키는 동안에는 치운다: 아래쪽 버튼을 덮는다 */
+const QuietInstallNotice = () => (useHelper((now) => now.out) ? null : <InstallAppNotice />);
 
 const ClubRoomLayout = () => {
   const { theme, toggleTheme } = useClubTheme();
@@ -174,7 +178,7 @@ const ClubRoomLayout = () => {
         <Outlet />
       </div>
       {/* 설치 안내: 로그인한 사람, 하단 탭이 보이는 일반 화면에서만 */}
-      {user && showNav && !hideMobileTabBar && !shareOnly ? <InstallAppNotice /> : null}
+      {user && showNav && !hideMobileTabBar && !shareOnly ? <QuietInstallNotice /> : null}
     </div>
   );
   // 공유 링크에서 다른 화면으로 가면 그때 설정을 받는다. 도우미는 그동안에도 놓아 둔다: 내리면 하던 안내가 끊긴다

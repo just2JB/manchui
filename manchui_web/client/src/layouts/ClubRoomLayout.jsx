@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect } from "react";
 import { Outlet, useLocation, useMatches } from "react-router-dom";
 import ClubRoomNavbar from "../pages/ClubRoom/ClubRoomNavbar";
+import { useHelper } from "../pages/Formation/helper/helper";
+import ClubHelper from "../pages/ClubRoom/helper/ClubHelper";
 import "../pages/ClubRoom/clubMinimalTheme.css";
 import "../pages/ClubRoom/clubPalette.css";
 import "../pages/ClubRoom/clubLookNext.css";
@@ -25,9 +27,9 @@ function isPracticeSharePath(pathname) {
   return /^\/club\/practice\/share\/[^/]+\/?$/.test(pathname);
 }
 
-/** 일정 투표 링크: 비회원도 열 수 있는 공개 페이지 */
+/** 일정 투표 링크: 비회원도 열 수 있는 공개 페이지. 뒤에 팀 초대 값이 붙기도 한다 */
 function isPollPath(pathname) {
-  return /^\/club\/poll\/[^/]+\/?$/.test(pathname);
+  return /^\/club\/poll\/[^/]+(?:\/[^/]+)?\/?$/.test(pathname);
 }
 
 /** 연습 생성(시간 정하기) 화면: 하단에 만들기 바가 붙으므로 탭바를 숨긴다 */
@@ -49,6 +51,9 @@ function isNextLookPath(pathname) {
 function isWideBodyPath(pathname) {
   return /^\/club\/reservation\/?$/.test(pathname) || isPollPath(pathname);
 }
+
+/** 설치 안내. 도우미가 버튼을 가리키는 동안에는 치운다: 아래쪽 버튼을 덮는다 */
+const QuietInstallNotice = () => <InstallAppNotice hidden={useHelper((now) => now.out)} />;
 
 const ClubRoomLayout = () => {
   const { theme, toggleTheme } = useClubTheme();
@@ -126,15 +131,9 @@ const ClubRoomLayout = () => {
   /** 모바일: 하단 탭 / PC(1024px+): 왼쪽 사이드바 */
   const showNav = assistantEnabled && !hideBottomNav;
 
-  if (joinConfigLoading && !shareOnly) {
-    return (
-      <div className="clubRoomLayout preparingWrapper">
-        <Loading overlay={false} size="sm" />
-      </div>
-    );
-  }
+  const waiting = joinConfigLoading && !shareOnly;
 
-  if (joinConfigLoaded && siteRestricted) {
+  if (!waiting && joinConfigLoaded && siteRestricted) {
     return (
       <div className="clubRoomLayout preparingWrapper">
         <PreparingPage variant="club" reason="siteRestricted" />
@@ -142,7 +141,7 @@ const ClubRoomLayout = () => {
     );
   }
 
-  if (joinConfigLoaded && assistantEnabled === false && !shareOnly) {
+  if (!waiting && joinConfigLoaded && assistantEnabled === false && !shareOnly) {
     return (
       <div className="clubRoomLayout preparingWrapper">
         <PreparingPage variant="club" reason="assistantDisabled" />
@@ -150,34 +149,44 @@ const ClubRoomLayout = () => {
     );
   }
 
-  return (
-    <ClubThemeContext.Provider value={{ theme, toggleTheme }}>
-      <ScrollToTopOnRoute />
+  const page = waiting ? (
+    <div className="clubRoomLayout preparingWrapper" data-spot-wait>
+      <Loading overlay={false} size="sm" />
+    </div>
+  ) : (
+    <div
+      className={[
+        "clubRoomLayout",
+        showNav && "clubRoomLayout--withNav",
+        hideMobileTabBar && "clubRoomLayout--noTabBar",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {showNav ? <ClubRoomNavbar /> : null}
       <div
+        {...bodyScroll}
         className={[
-          "clubRoomLayout",
-          showNav && "clubRoomLayout--withNav",
-          hideMobileTabBar && "clubRoomLayout--noTabBar",
+          "clubRoombody",
+          (hideBottomNav || hideMobileTabBar) && "clubRoombody--noBottomNav",
+          wideBody && "clubRoombody--wide",
         ]
           .filter(Boolean)
           .join(" ")}
+        data-spot-page
       >
-        {showNav ? <ClubRoomNavbar /> : null}
-        <div
-          {...bodyScroll}
-          className={[
-            "clubRoombody",
-            (hideBottomNav || hideMobileTabBar) && "clubRoombody--noBottomNav",
-            wideBody && "clubRoombody--wide",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          <Outlet />
-        </div>
-        {/* 설치 안내: 로그인한 사람, 하단 탭이 보이는 일반 화면에서만 */}
-        {user && showNav && !hideMobileTabBar && !shareOnly ? <InstallAppNotice /> : null}
+        <Outlet />
       </div>
+      {/* 설치 안내: 로그인한 사람, 하단 탭이 보이는 일반 화면에서만 */}
+      {user && showNav && !hideMobileTabBar && !shareOnly ? <QuietInstallNotice /> : null}
+    </div>
+  );
+  // 공유 링크에서 다른 화면으로 가면 그때 설정을 받는다. 도우미는 그동안에도 놓아 둔다: 내리면 하던 안내가 끊긴다
+  return (
+    <ClubThemeContext.Provider value={{ theme, toggleTheme }}>
+      {waiting ? null : <ScrollToTopOnRoute />}
+      {page}
+      <ClubHelper />
     </ClubThemeContext.Provider>
   );
 };

@@ -6,9 +6,9 @@ import GooRing from "./GooRing";
 import Hand from "./Hand";
 import { seatRect, settle, useHelper } from "./helper";
 import { useHelperLook } from "./helperLook";
-import { HOW, SPOTS } from "./helperTopics";
 import { SEAT } from "./HelperSeat";
 import JellyBody from "./JellyBody";
+import { usePack } from "./pack";
 import { useViewport } from "./useViewport";
 
 /** 요소와 고리 사이 */
@@ -127,9 +127,9 @@ function useFlight() {
 /* ───────── 그리기 ───────── */
 
 /** 마지막 버튼에는 그 기능의 설명을, 거쳐 가는 버튼에는 이름만으로 모를 때만 */
-function wordsOf({ topic, spot, last }) {
-  if (last) return { title: topic.name, note: topic.say };
-  return HOW[spot] ? { title: SPOTS[spot], note: HOW[spot] } : null;
+function wordsOf({ topic, spot, last }, { spots, how }) {
+  if (last) return { title: topic.name, note: topic.end ?? topic.say };
+  return how[spot] ? { title: spots[spot], note: how[spot] } : null;
 }
 
 /** 화면 맨 위의 젤리: 자리에서 날아와 요소를 감싸고, 끝나면 돌아간다 */
@@ -147,7 +147,8 @@ const HelperLayer = () => {
   const [landed, setLanded] = useState(false);
   if (landed !== (target != null && (landed || !from))) setLanded(!landed);
   const ring = landed ? target : null;
-  const words = aim?.topic ? wordsOf(aim) : null;
+  const pack = usePack();
+  const words = aim?.topic ? wordsOf(aim, pack) : null;
   const lastRef = useRef(null);
   const { bodyRef, fly, stop, aim: retarget } = useFlight();
 

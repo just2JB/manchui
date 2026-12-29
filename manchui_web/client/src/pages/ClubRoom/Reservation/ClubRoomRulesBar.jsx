@@ -20,6 +20,7 @@ export default function ClubRoomRulesBar({ inline = false }) {
         <button
           type="button"
           className="reservation__rulesOpenBtn"
+          data-spot="reserve-rules"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={open}

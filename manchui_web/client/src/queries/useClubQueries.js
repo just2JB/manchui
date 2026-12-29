@@ -3,6 +3,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -213,22 +214,47 @@ export function useTeamQuery(teamId) {
   });
 }
 
+const teamPracticesQuery = (teamId) => ({
+  queryKey: clubKeys.teamPractices(teamId),
+  queryFn: () => fetchTeamPractices(teamId),
+  staleTime: TEAM_STALE_TIME_MS,
+});
+const teamPollsQuery = (teamId) => ({
+  queryKey: clubKeys.teamPolls(teamId),
+  queryFn: () => fetchTeamPolls(teamId),
+  staleTime: TEAM_STALE_TIME_MS,
+});
+
 export function useTeamPracticesQuery(teamId, { enabled = true } = {}) {
-  return useQuery({
-    queryKey: clubKeys.teamPractices(teamId),
-    queryFn: () => fetchTeamPractices(teamId),
-    staleTime: TEAM_STALE_TIME_MS,
-    enabled: Boolean(teamId) && enabled,
-  });
+  return useQuery({ ...teamPracticesQuery(teamId), enabled: Boolean(teamId) && enabled });
 }
 
 export function useTeamPollsQuery(teamId, { enabled = true } = {}) {
-  return useQuery({
-    queryKey: clubKeys.teamPolls(teamId),
-    queryFn: () => fetchTeamPolls(teamId),
-    staleTime: TEAM_STALE_TIME_MS,
-    enabled: Boolean(teamId) && enabled,
-  });
+  return useQuery({ ...teamPollsQuery(teamId), enabled: Boolean(teamId) && enabled });
+}
+
+const NO_TEAMS = [];
+/** 다 받았을 때만 한 줄로 잇는다. 낡아서 새로 받는 동안에는 모르는 것(undefined)으로 둔다 */
+const joinAll = (results) =>
+  results.every((one) => one.data && !(one.isStale && one.isFetching)) ? results.flatMap((one) => one.data) : undefined;
+/** 여러 팀의 일정 종합과 연습을 한꺼번에. 팀 화면과 같은 캐시를 쓴다 @param {object[] | undefined} teams */
+export function useTeamsPollsAndPractices(teams = NO_TEAMS) {
+  const ids = teams.map((team) => String(team._id));
+  const polls = useQueries({ queries: ids.map(teamPollsQuery), combine: joinAll });
+  const practices = useQueries({ queries: ids.map(teamPracticesQuery), combine: joinAll });
+  return { polls, practices };
+}
+
+/** 일정 종합을 만들거나 답한 뒤: 그 팀의 목록과 홈의 진행 중 목록을 새로 받게 한다 */
+export function useInvalidatePolls(userId) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (teamId) => {
+      void queryClient.invalidateQueries({ queryKey: clubKeys.teamPolls(teamId) });
+      if (userId) void queryClient.invalidateQueries({ queryKey: clubKeys.openPolls(userId) });
+    },
+    [queryClient, userId],
+  );
 }
 
 /** 초대 값은 드물게 바뀐다 (새로 만들기 · 내보내기). 창으로 돌아올 때 이보다 오래됐으면 다시 받는다 */

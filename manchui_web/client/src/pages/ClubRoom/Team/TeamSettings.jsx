@@ -181,6 +181,7 @@ const TeamSettings = () => {
         { withCredentials: true },
       );
       await modal(appoint ? "부곡장으로 임명했습니다." : "부곡장을 해임했습니다.");
+      invalidateTeams();
       await loadTeam();
     } catch (error) {
       await modal(
@@ -210,6 +211,7 @@ const TeamSettings = () => {
         { withCredentials: true },
       );
       await modal("곡장이 위임되었습니다.");
+      invalidateTeams();
       await loadTeam();
     } catch (error) {
       await modal(error.response?.data?.message ?? "곡장 위임에 실패했습니다.");
@@ -249,6 +251,7 @@ const TeamSettings = () => {
         { withCredentials: true },
       );
       await modal("멤버를 내보냈습니다.");
+      invalidateTeams();
       await loadTeam();
     } catch (error) {
       await modal(
@@ -364,7 +367,7 @@ const TeamSettings = () => {
   return (
     <div className="tEd" style={{ "--team-accent": previewAccent }}>
       <header className="tEd__top">
-        <button type="button" className="tEd__back" onClick={() => nav(`/club/team/${teamId}`)} aria-label="팀으로">
+        <button type="button" className="tEd__back" data-spot="team-back" onClick={() => nav(`/club/team/${teamId}`)} aria-label="팀으로">
           <IoArrowBack aria-hidden />
         </button>
         <div className="tEd__heading">
@@ -385,13 +388,14 @@ const TeamSettings = () => {
       </div>
 
       {leader ? (
-        <form className="tEd__form" onSubmit={handleSaveInfo}>
+        <form className="tEd__form" data-spot-form onSubmit={handleSaveInfo}>
           <TeamIdentityCard
             name={name}
             comment={comment}
             memberCount={members.length}
             band={false}
             editable
+            spot="team-edit"
             onName={setName}
             onComment={setComment}
           />
@@ -399,11 +403,11 @@ const TeamSettings = () => {
             <h2 id="team-settings-color" className="tEd__blockTitle">
               팀 색
             </h2>
-            <TeamColorPicker value={teamColor} onChange={setTeamColor} />
+            <TeamColorPicker value={teamColor} onChange={setTeamColor} spot="team-color" />
           </section>
           {/* 바꾼 게 있을 때만 아래에 붙는 저장 줄 */}
           {infoChanged || savingInfo || savedNotice ? (
-            <div className="tEd__dock">
+            <div className="tEd__dock" data-spot-bar>
               <div className="tEd__saveBar" role="status">
                 <span className="tEd__saveText">
                   {savedNotice && !infoChanged ? "저장했어요" : "바꾼 내용이 있어요"}
@@ -426,7 +430,7 @@ const TeamSettings = () => {
         <TeamIdentityCard name={savedName} comment={savedComment} memberCount={members.length} band={false} />
       )}
 
-      <section className="tEd__block" aria-labelledby="team-settings-members">
+      <section className="tEd__block" aria-labelledby="team-settings-members" data-spot="members">
         <h2 id="team-settings-members" className="tEd__blockTitle">
           멤버 <span className="tEd__blockCount">{members.length}</span>
         </h2>
@@ -462,6 +466,7 @@ const TeamSettings = () => {
                     <button
                       type="button"
                       className="tMem__moreBtn"
+                      data-spot="member-more"
                       onClick={() => setOpenMemberId((prev) => (prev === memberId ? null : memberId))}
                       aria-expanded={isOpen}
                       aria-haspopup="menu"
@@ -515,6 +520,7 @@ const TeamSettings = () => {
             <button
               type="button"
               className="tEd__ghost"
+              data-spot="invite-renew"
               onClick={() => void handleRenewInvite()}
               disabled={renewInvite.isPending}
             >
@@ -523,6 +529,7 @@ const TeamSettings = () => {
             <button
               type="button"
               className="tEd__soft"
+              data-spot="invite"
               onClick={() => void shareTeamInvite(savedName, teamId, getInviteCode, modal)}
               disabled={renewInvite.isPending}
             >
@@ -533,7 +540,7 @@ const TeamSettings = () => {
       ) : null}
 
       {leader ? (
-        <section className="tEd__block" aria-labelledby="team-settings-formation">
+        <section className="tEd__block" aria-labelledby="team-settings-formation" data-spot="formation-policy">
           <h2 id="team-settings-formation" className="tEd__blockTitle">
             대형 편집
           </h2>
@@ -566,14 +573,14 @@ const TeamSettings = () => {
       {mainLeader ? (
         <section className="tEd__block tEd__block--danger">
           <h2 className="tEd__blockTitle">팀 삭제</h2>
-          <button type="button" className="tEd__dangerBtn" onClick={() => void handleDeleteTeam()} disabled={deletingTeam}>
+          <button type="button" className="tEd__dangerBtn" data-spot="team-delete" onClick={() => void handleDeleteTeam()} disabled={deletingTeam}>
             {deletingTeam ? "삭제 중…" : "팀 삭제"}
           </button>
         </section>
       ) : !leader ? (
         <section className="tEd__block tEd__block--danger">
           <h2 className="tEd__blockTitle">팀 나가기</h2>
-          <button type="button" className="tEd__dangerBtn" onClick={() => void handleQuit()} disabled={quitting}>
+          <button type="button" className="tEd__dangerBtn" data-spot="team-quit" onClick={() => void handleQuit()} disabled={quitting}>
             {quitting ? "처리 중…" : "나가기"}
           </button>
         </section>

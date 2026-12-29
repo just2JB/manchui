@@ -376,18 +376,19 @@ const Reservation = () => {
   const submitDisabled =
     submitting || selectedHours.length === 0 || !trimmedTeamName || quotaFull;
 
+  const cannotOpen =
+    loading ||
+    !selectedDateKey ||
+    !selectedDayHasFreeHour ||
+    quotaFull ||
+    selectedHours.length === 0;
   const reserveButton = (
     <button
       type="button"
       className="reservation__btn reservation__btn--primary reservation__reserveBtn"
+      data-spot={cannotOpen ? undefined : "reserve-open"}
       onClick={openSheet}
-      disabled={
-        loading ||
-        !selectedDateKey ||
-        !selectedDayHasFreeHour ||
-        quotaFull ||
-        selectedHours.length === 0
-      }
+      disabled={cannotOpen}
     >
       {quotaFull
         ? `예약 가능 건수(${reservationLimit}건)를 모두 사용했어요`
@@ -405,7 +406,7 @@ const Reservation = () => {
         날짜를 골라 예약 현황을 보고, 팀 이름으로 예약하세요.
       </p>
 
-      <div className="reservation__layout">
+      <div className="reservation__layout" data-spot-form>
         <section
           className={`reservation__calendarSection${slowLoading ? " reservation__calendarSection--loading" : ""}`}
           aria-label="예약 캘린더"
@@ -516,6 +517,7 @@ const Reservation = () => {
             <div
               className={`reservation__dayBody${slowLoading ? " reservation__dayBody--loading" : ""}`}
               aria-busy={loading}
+              data-spot-late={loading || undefined}
             >
               {loadFailed ? (
                 <div className="reservation__loadError">
@@ -536,6 +538,7 @@ const Reservation = () => {
                   now={now}
                   onSelect={setViewingReservation}
                   selectable={!loading && !quotaFull}
+                  spot={loading || quotaFull ? undefined : "reserve-hours"}
                   selectedHours={selectedHours}
                   isHourBlocked={isHourBlocked}
                   onSelectHour={(h) => void handleHourClick(h)}
@@ -548,6 +551,7 @@ const Reservation = () => {
 
           <section
             className="reservation__mySection"
+            data-spot="reserve-mine"
             aria-labelledby="reservation-mine-title"
           >
             <div className="reservation__myHead">
@@ -600,6 +604,7 @@ const Reservation = () => {
         <button
           type="button"
           className="reservation__mapBtn"
+          data-spot="reserve-map"
           onClick={() => setLocationModalOpen(true)}
           aria-label="동아리방 위치 보기"
         >
@@ -622,6 +627,7 @@ const Reservation = () => {
               <form
                 ref={riseSheet}
                 className="reservation__sheet"
+                data-spot-form
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="reservation-sheet-title"
@@ -654,6 +660,7 @@ const Reservation = () => {
                       <input
                         type="text"
                         className="reservation__input"
+                        data-spot="reserve-team"
                         value={teamName}
                         onChange={(e) =>
                           setTeamName(e.target.value.slice(0, TEAM_NAME_MAX))
@@ -739,6 +746,7 @@ const Reservation = () => {
                   <button
                     type="submit"
                     className="reservation__btn reservation__btn--primary"
+                    data-spot={submitDisabled ? undefined : "reserve-make"}
                     disabled={submitDisabled}
                   >
                     {submitting ? "처리 중…" : "예약하기"}

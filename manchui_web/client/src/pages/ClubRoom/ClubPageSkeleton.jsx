@@ -7,7 +7,7 @@ import "./ClubPageSkeleton.css";
  * @param {{ variant?: "detail" | "grid" | "form" | "home" }} props
  */
 const ClubPageSkeleton = ({ variant = "detail" }) => (
-  <div className={`clubSk clubSk--${variant}`} role="status" aria-label="불러오는 중">
+  <div className={`clubSk clubSk--${variant}`} role="status" aria-label="불러오는 중" data-spot-wait>
     <span className="clubSk__bar clubSk__bar--title" />
     <span className="clubSk__bar clubSk__bar--sub" />
     {variant === "grid" ? (

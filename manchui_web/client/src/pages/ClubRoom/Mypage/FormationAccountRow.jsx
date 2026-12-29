@@ -84,6 +84,7 @@ const FormationAccountRow = () => {
       <button
         type="button"
         className="mypageHub__menuRow"
+        data-spot="my-formation"
         onClick={onClick}
         disabled={busy || isPending}
         aria-expanded={account ? undefined : choosing}

@@ -3,20 +3,19 @@ import { IoArrowUp, IoPlay } from "react-icons/io5";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 import { useBackdrop, useEscape } from "../../ClubRoom/Team/Formation/ui/useDismiss";
-import { closeAsk, lead, pathFrom, reaim, ripple, showClip, whyNot } from "./helper";
+import { closeAsk, lead, pathFrom, reaim, ripple, showClip } from "./helper";
 import { useHelperLook } from "./helperLook";
-import { SPOTS, TOPICS, findTopics, suggestTopics } from "./helperTopics";
 import { keepKeys } from "./keepKeys";
+import { useNone, usePack, useSame } from "./pack";
 import { LAND, WIDE } from "./screens";
 import { useKeyboardInset } from "./useKeyboardInset";
 
-/** 아직 치지 않았을 때 보일 것 */
-const TIPS = ["music", "people", "spacing", "pose", "volume", "rate"].flatMap((id) => TOPICS.filter((one) => one.id === id));
 const MAX_LENGTH = 40;
 
 /** 젤리에게 물어보는 창. 치는 대로 위의 제안이 바뀐다. 폰은 키보드 바로 위, 넓은 화면은 오른쪽 위. 뜻은 이 브라우저 안에서 찾는다 */
 const AskPanel = () => {
-  const wide = useMediaQuery(WIDE);
+  const { tips, find: findTopics, suggest, wide: wideAt = WIDE, Now, answers = {} } = usePack();
+  const wide = useMediaQuery(wideAt);
   const land = useMediaQuery(LAND);
   const keyboard = useKeyboardInset();
   const [text, setText] = useState("");
@@ -24,9 +23,9 @@ const AskPanel = () => {
   // 글자가 먼저 보이고 제안은 뒤따라 바뀐다
   const typed = useDeferredValue(text);
   const chips = useMemo(() => {
-    const near = suggestTopics(typed, t, 5);
-    return near.length ? near : TIPS;
-  }, [typed]);
+    const near = suggest(typed, t, 5);
+    return near.length ? near : tips;
+  }, [typed, suggest, tips]);
   const { figure } = useHelperLook();
   const inputRef = useRef(null);
   const boxRef = useRef(null);
@@ -58,20 +57,23 @@ const AskPanel = () => {
       <div
         ref={boxRef}
         className={`fmAsk${wide ? " fmAsk--wide" : ""}${land ? " fmAsk--land" : ""}`}
-        style={!wide && keyboard ? { bottom: keyboard + 10 } : undefined}
+        style={!wide && keyboard ? { bottom: keyboard + 10, maxHeight: `calc(100% - ${keyboard + 20}px)` } : undefined}
         role="dialog"
         aria-modal="true"
         aria-label={t("도우미")}
         tabIndex={-1}
         onKeyDown={keepKeys}
       >
+        {Now && !answer && !text ? <Now /> : null}
         {none ? <p className="fmAsk__note">{t("아직 모르는 말이에요")}</p> : null}
         {answer && !none ? (
           <div className="fmAsk__answers">
             {answer.sure ? null : <p className="fmAsk__note">{t("혹시 이거예요?")}</p>}
-            {answer.topics.map((topic) => (
-              <Found key={topic.id} topic={topic} />
-            ))}
+            {answer.topics.map((topic) => {
+              const Answer = answers[topic.id] ?? Found;
+              return <Answer key={topic.id} topic={topic} />;
+            })}
+            <Instead topics={answer.topics.filter(({ id }) => !answers[id])} all={answer.topics.length} />
           </div>
         ) : (
           // 줄 수가 바뀌어도 입력칸이 움직이지 않게 높이를 정해 둔다
@@ -109,13 +111,25 @@ const AskPanel = () => {
   );
 };
 
+/** 찾은 것이 모두 지금 할 수 없는 일이면, 그 아래에 대신 할 수 있는 것 @param {{ topics: import("./pack").Topic[], all: number }} props all: 찾은 것의 수 */
+const Instead = ({ topics, all }) => {
+  const { useWhyNot, useInstead = useNone } = usePack();
+  const whyNot = useWhyNot();
+  const insteadOf = useInstead();
+  if (topics.length < all || topics.some((topic) => whyNot(topic) == null)) return null;
+  const others = new Set(topics.map(insteadOf).filter(Boolean));
+  return [...others].map((topic) => <Found key={topic.id} topic={topic} />);
+};
+
 /** 찾은 기능 하나: 이름 · 하는 일 · 거기까지 가는 길. 헷갈리는 것에는 영상도 */
-const Found = ({ topic }) => {
-  const steps = pathFrom(topic).map((spot) => t(SPOTS[spot]));
-  const why = whyNot(topic);
+export const Found = ({ topic }) => {
+  const { spots, useWhyNot, useFit = useSame } = usePack();
+  const why = useWhyNot()(topic);
+  const fit = useFit()(topic);
+  const steps = [fit.fromName ?? "", ...pathFrom(fit).map((spot) => spots[spot] ?? fit.names?.[spot] ?? "")].filter(Boolean).map((name) => t(name));
   return (
     <div className="fmFound">
-      <button type="button" className="fmFound__main" data-jelly="wide" disabled={why != null} onClick={() => lead(topic)}>
+      <button type="button" className="fmFound__main" data-jelly="wide" disabled={why != null} onClick={() => lead(fit)}>
         <span className="fmFound__what">
           <strong>{t(topic.name)}</strong>
           <span className="fmFound__say">{t(topic.say)}</span>

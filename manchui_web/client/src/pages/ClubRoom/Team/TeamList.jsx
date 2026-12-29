@@ -11,7 +11,8 @@ import TeamListCard from "./TeamListCard";
 import TeamListEmpty from "./TeamListEmpty";
 import TeamListSkeleton from "./TeamListSkeleton";
 import TeamLoadError from "./TeamLoadError";
-import { isTeamLeader } from "./teamUtils";
+import { cardSpot } from "../helper/cardSpot";
+import { isMainTeamLeader, isTeamLeader } from "./teamUtils";
 import "./Team.css";
 
 const TeamList = () => {
@@ -38,6 +39,7 @@ const TeamList = () => {
             type="button"
             className="teamPage__headerAction"
             onClick={create}
+            data-spot="team-new"
             disabled={loading}
             aria-busy={loading || undefined}
           >
@@ -62,12 +64,14 @@ const TeamList = () => {
           <div className="teamPage__list teamPage__list--tiles">
             {teams.map((team) => {
               const id = String(team._id);
+              const leads = isTeamLeader(team, userId);
               return (
                 <div key={id} className="teamTileWrap">
                   <TeamListCard
                     team={team}
-                    isLeader={isTeamLeader(team, user?._id)}
+                    isLeader={leads}
                     isActive={activeTeamIds.includes(id)}
+                    spot={`team-card ${leads ? "lead-card" : "member-card"} ${isMainTeamLeader(team, userId) ? "main-card " : ""}${cardSpot(id)}`}
                     onClick={() => nav(`/club/team/${team._id}`)}
                     onPrefetch={() => prefetchTeam(id)}
                   />

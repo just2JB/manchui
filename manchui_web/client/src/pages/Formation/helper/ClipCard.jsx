@@ -4,26 +4,22 @@ import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { popDialog } from "../../../utils/jelly";
 import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 import { useBackdrop, useEscape } from "../../ClubRoom/Team/Formation/ui/useDismiss";
-import { clipBit } from "./clipSeen";
 import ClipView from "./ClipView";
-import { closeClip, lead, showClip, useHelper, whyNot } from "./helper";
-import { CLIPS, CLIP_IDS } from "./helperClips";
+import { closeClip, lead, showClip, useHelper } from "./helper";
 import { useHelperLook } from "./helperLook";
-import { HELPER, helperSetting, setHelperSetting } from "./helperSettings";
-import { TOPICS } from "./helperTopics";
+import { helperSetting, setHelperSetting } from "./helperSettings";
 import JellyBody from "./JellyBody";
 import { keepKeys } from "./keepKeys";
+import { usePack, useSame } from "./pack";
 import { LAND, WIDE } from "./screens";
 
-/** 영상의 동작을 직접 해 볼 자리 (helperTopics 의 id) */
-const TRY = { select: "area", pose: "pose", curve: "curve", card: "card", loop: "loop" };
-
-/** 사용법 영상을 보이는 창. all: 도움말에서 열어 다섯 가지를 넘겨 본다 */
+/** 사용법 영상을 보이는 창. all: 도움말에서 열어 모두 넘겨 본다 */
 const ClipCard = ({ id, all }) => {
+  const { clips } = usePack();
   const wide = useMediaQuery(WIDE);
   const land = useMediaQuery(LAND);
   useEscape(closeClip, { top: true });
-  useEffect(() => setHelperSetting(HELPER.clips, helperSetting(HELPER.clips) | clipBit(id)), [id]);
+  useEffect(() => setHelperSetting(clips.seen, helperSetting(clips.seen) | clips.bit(id)), [clips, id]);
   // 닫으면 누르던 버튼으로 돌아간다
   const cardRef = useRef(null);
   useLayoutEffect(() => {
@@ -43,7 +39,7 @@ const ClipCard = ({ id, all }) => {
         className={`fmClip${wide ? " fmClip--wide" : ""}${land ? " fmClip--land" : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label={t(CLIPS[id].title)}
+        aria-label={t(clips.all[id].title)}
         tabIndex={-1}
         onKeyDown={keepKeys}
       >
@@ -54,14 +50,18 @@ const ClipCard = ({ id, all }) => {
 };
 
 const Body = ({ id, all }) => {
-  const clip = CLIPS[id];
+  const { clips, topics, useWhyNot, useFit = useSame } = usePack();
+  const whyNot = useWhyNot();
+  const fit = useFit();
+  const { ids } = clips;
+  const clip = clips.all[id];
   const { ink, figure } = useHelperLook();
   const practicing = useHelper((state) => state.practice != null);
   const [jump, setJump] = useState({ step: 0, no: 0 });
   const [now, setNow] = useState(0);
-  const topic = TOPICS.find((one) => one.id === TRY[id]);
-  const at = CLIP_IDS.indexOf(id);
-  const turn = (by) => showClip(CLIP_IDS[(at + by + CLIP_IDS.length) % CLIP_IDS.length], true);
+  const topic = topics.find((one) => one.id === clips.tries[id]);
+  const at = ids.indexOf(id);
+  const turn = (by) => showClip(ids[(at + by + ids.length) % ids.length], true);
   return (
     <>
       <div className="fmClip__head">
@@ -96,7 +96,7 @@ const Body = ({ id, all }) => {
               <IoChevronBack aria-hidden />
             </button>
             <span className="fmClip__count">
-              {at + 1} / {CLIP_IDS.length}
+              {at + 1} / {ids.length}
             </span>
             <button type="button" className="fmClip__turn" data-jelly="icon" onClick={() => turn(1)} aria-label={t("다음 영상")}>
               <IoChevronForward aria-hidden />
@@ -104,7 +104,7 @@ const Body = ({ id, all }) => {
           </>
         ) : null}
         {topic && !whyNot(topic) ? (
-          <button type="button" className="fmClip__try" data-jelly="chip" onClick={() => (practicing ? closeClip() : lead(topic))}>
+          <button type="button" className="fmClip__try" data-jelly="chip" onClick={() => (practicing ? closeClip() : lead(fit(topic)))}>
             {t("직접 해 보기")}
           </button>
         ) : null}

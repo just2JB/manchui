@@ -9,7 +9,7 @@ const TeamListEmpty = ({ onCreate }) => {
 
   return (
     <div className="teamPage__list teamPage__list--tiles">
-      <button ref={ref} type="button" className="teamTile teamTile--empty" onClick={onCreate} {...handlers}>
+      <button ref={ref} type="button" className="teamTile teamTile--empty" data-spot="team-new" onClick={onCreate} {...handlers}>
         <span className="teamTile__glare" aria-hidden="true" />
         <span className="teamTile__meta">아직 가입한 팀이 없어요</span>
         <span className="teamTile__name">팀 만들기</span>

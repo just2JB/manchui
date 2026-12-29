@@ -1,5 +1,7 @@
+import { rules } from "./pack";
+
 /**
- * 도우미가 가리킬 수 있는 자리. 버튼에 data-spot="이름" 을 적어 두면 여기서 찾는다 (이름은 helperTopics.js 의 SPOTS).
+ * 도우미가 가리킬 수 있는 자리. 버튼에 data-spot="이름" 을 적어 두면 여기서 찾는다 (이름은 꾸러미의 spots).
  * 도우미만 쓰는 이름: seat 앉는 자리 · ask 물어보는 창의 입력칸 · coach-from, coach-to 무대 위에 그린 자리.
  * 무대 위의 사람들은 따로 적지 않고 지금 그려진 것을 본다.
  *
@@ -8,8 +10,6 @@
  * @typedef {{ el: Element, rect: () => Rect | null, room?: () => Rect, deck: Deck }} Found room: 이 안을 누르는 것은 안내를 따르는 것이다
  */
 
-/** 같은 이름이 여럿일 때 앞의 것을 가리킨다. 나머지는 뒤의 것(나중에 뜬 창)이다 */
-const FIRST = new Set(["doc", "team-doc", "doc-more", "mine-more", "team-more", "dancer-row"]);
 /** 사람을 고르라고 할 때: 몇 명이 있어야 하는지 */
 const PEOPLE = { someone: 1, pair: 2, crowd: 2, trio: 3 };
 export const leastOf = (name) => PEOPLE[name] ?? 0;
@@ -91,14 +91,19 @@ function findDancer(selector) {
   return dancer ? { el: dancer, rect: () => dotOf(dancer, SNUG), deck: "down" } : null;
 }
 
+/** 긴 화면을 덮은 창. 그 아래의 버튼은 보여도 누를 수 없다 */
+const topSheet = () => [...document.querySelectorAll('[aria-modal="true"]')].findLast((el) => isShown(el) && !el.closest(".fmHelper"));
+
 /** 지금 화면에서 그 자리를 찾는다 @param {string} name @returns {Found | null} */
 export function findSpot(name) {
   if (name in PEOPLE) return findPeople(PEOPLE[name]);
   if (name === "bend") return findBend();
   if (name === "dancer-0") return findDancer(".fmDancer");
   if (name === "dancer-on") return findDancer(".fmDancer--selected");
-  const all = [...document.querySelectorAll(`[data-spot~="${name}"]`)];
-  const el = FIRST.has(name) ? all.find(isShown) : all.findLast(isShown);
+  const sheet = rules.page && name !== "seat" && name !== "ask" ? topSheet() : null;
+  const all = [...(sheet ?? document).querySelectorAll(`[data-spot~="${name}"]`)];
+  // 같은 이름이 여럿일 때 앞의 것을 가리키는 것이 있다. 나머지는 뒤의 것(나중에 뜬 창)이다
+  const el = rules.first.has(name) ? all.find(isShown) : all.findLast(isShown);
   return el ? { el, rect: () => rectOf(el), deck: deckOf(el) } : null;
 }
 
@@ -109,16 +114,39 @@ const CLIPS = /auto|scroll|hidden|clip/;
 /** 이만큼은 삐져나와도 보이는 것으로 친다 */
 const SLACK = 8;
 
+/** 이것을 품은 칸들. 떠 있는 것(position: fixed)은 그 바깥의 칸에 잘리지 않는다 */
 function parentsOf(el) {
   const list = [];
-  for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) list.push(at);
+  for (let at = el; at && at !== document.body; at = at.parentElement) {
+    if (at !== el) list.push(at);
+    if (getComputedStyle(at).position === "fixed") break;
+  }
   return list;
 }
-/** 화면에서 위쪽 줄을 뺀 칸 */
+/** 화면 아래쪽에 떠서 내용을 덮는 줄에 적는다 */
+const BAR = "[data-spot-bar]";
+/** 화면에 떠 있는 것. 스크롤과 상관없이 그 자리에 있다. data-spot-page: 화면을 채우고 안에서 스크롤되는 바탕이라 떠 있는 것이 아니다 */
+function isFloating(el) {
+  const root = [el, ...parentsOf(el)].at(-1);
+  return getComputedStyle(root).position === "fixed" && !root.matches("[data-spot-page]");
+}
+/** 이 줄이 덮기 시작하는 높이. 제자리에 놓인 줄(sticky)은 그 아래의 것을 덮지 않는다 */
+function coverOf(bar, el) {
+  const { position } = getComputedStyle(bar);
+  const { top, bottom } = bar.getBoundingClientRect();
+  const over = position === "fixed" || (position === "sticky" && top > window.innerHeight / 2 && bottom > el.getBoundingClientRect().top);
+  return over ? top : Infinity;
+}
+/** 화면에서 위쪽 줄과 아래쪽에 뜬 줄을 뺀 칸 */
 function screenFor(el) {
   const bar = document.querySelector(".fmAppBar");
   const top = bar && !bar.contains(el) && document.querySelector(".fmApp")?.contains(el) ? bar.getBoundingClientRect().bottom : 0;
-  return { x: 0, y: top, w: window.innerWidth, h: window.innerHeight - top };
+  let bottom = window.innerHeight;
+  const bars = document.querySelectorAll(BAR);
+  if (bars.length && !isFloating(el)) {
+    for (const one of bars) if (!one.contains(el) && isShown(one)) bottom = Math.min(bottom, coverOf(one, el));
+  }
+  return { x: 0, y: top, w: window.innerWidth, h: bottom - top };
 }
 
 /** 이것이 보이는 칸: 화면과, 이것을 품은 스크롤 칸이 겹친 곳 */
@@ -145,14 +173,17 @@ export function sightOf(el, { x, y, w, h }) {
 export function reveal(el, { x, y, w, h }) {
   const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   const off = (at, size, from, room) => (at < from || at + size > from + room ? at + size / 2 - (from + room / 2) : 0);
+  const screen = screenFor(el);
+  const floor = screen.y + screen.h;
   for (const box of parentsOf(el)) {
     const { overflowX, overflowY } = getComputedStyle(box);
     const view = rectOf(box);
+    // 스크롤되는 칸이 아래쪽 줄의 뒤까지 이어진다
+    if (rules.page && floor > view.y) view.h = Math.min(view.h, floor - view.y);
     const left = SCROLLS.test(overflowX) && box.scrollWidth > box.clientWidth + 1 ? off(x, w, view.x, view.w) : 0;
     const top = SCROLLS.test(overflowY) && box.scrollHeight > box.clientHeight + 1 ? off(y, Math.min(h, view.h), view.y, view.h) : 0;
     if (left || top) box.scrollBy({ left, top, behavior });
   }
-  const screen = screenFor(el);
   const top = off(y, Math.min(h, screen.h), screen.y, screen.h);
   if (top && document.querySelector(".fmApp")?.contains(el)) window.scrollBy({ top, behavior });
 }

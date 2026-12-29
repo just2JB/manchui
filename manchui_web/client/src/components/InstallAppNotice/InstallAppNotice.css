@@ -15,6 +15,9 @@
   color: var(--club-text);
   font-size: 0.9rem;
 }
+.installNotice[hidden] {
+  display: none;
+}
 
 .installNotice__text {
   flex: 1;

@@ -5,9 +5,9 @@ import { TEAM_COLOR_PRESETS, colorFromHue, hueOf, isTeamColorPreset } from "./te
 /**
  * 팀 색 고르기: 추천 12색(큰 동그라미) + '다른 색' 무지개 막대.
  * 막대로 고른 색은 밝기 · 채도를 맞춰 두어서 어느 화면에서나 잘 보인다.
- * 평소에는 지금 색 한 줄만 보이고, 누르면 펼쳐진다. 추천 색을 고르면 다시 접힌다.
+ * 평소에는 지금 색 한 줄만 보이고, 누르면 펼쳐진다. 추천 색을 고르면 다시 접힌다. spot: 도우미가 찾는 이름
  */
-const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
+const TeamColorPicker = ({ value, onChange, label = "팀 색상", spot }) => {
   const custom = Boolean(value) && !isTeamColorPreset(value);
   const hue = hueOf(value) ?? 0;
   const [open, setOpen] = useState(false);
@@ -18,7 +18,7 @@ const TeamColorPicker = ({ value, onChange, label = "팀 색상" }) => {
     if (open) panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [open]);
   return (
-    <div className={`teamColor${open ? " teamColor--open" : ""}`} role="group" aria-label={label}>
+    <div className={`teamColor${open ? " teamColor--open" : ""}`} role="group" aria-label={label} data-spot={spot}>
       <button
         type="button"
         className="teamColor__toggle"

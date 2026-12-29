@@ -69,6 +69,11 @@
   white-space: nowrap;
   animation: fmHelperIn 0.18s ease-out;
 }
+.fmSeat__hint--go {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
 .fmAppBar__seat {
   margin-right: 6px;
 }

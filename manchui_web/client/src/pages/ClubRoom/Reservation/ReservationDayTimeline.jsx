@@ -31,6 +31,7 @@ function toSegments(timeArr) {
  * 블록을 누르면 예약 상세(onSelect)를 연다.
  * legend: 시간을 고른 뒤 아래에 칸 설명을 보여 준다.
  * selectable 이면 빈 칸을 눌러 예약할 시간을 고른다(onSelectHour: 시작 → 끝 순서, 규칙은 부모가 처리).
+ * spot: 도우미가 찾는 이름. 빈 연습실 찾기도 이 막대를 쓴다.
  */
 export default function ReservationDayTimeline({
   reservations,
@@ -44,6 +45,7 @@ export default function ReservationDayTimeline({
   onSelectHour,
   legend = true,
   footer = null,
+  spot,
 }) {
   const selectedSet = useMemo(() => new Set(selectedHours.map(Number)), [selectedHours]);
   const blocks = useMemo(() => {
@@ -65,7 +67,7 @@ export default function ReservationDayTimeline({
   const nowHour = now ? now.getHours() + now.getMinutes() / 60 : null;
 
   return (
-    <div className="dayTimeline">
+    <div className="dayTimeline" data-spot={spot}>
       {ROWS.map((row) => {
         const rowBlocks = blocks
           .filter((b) => b.row === row.key)

@@ -10,8 +10,8 @@ import "./TeamListCard.css";
  * 배경 글자 폰트: 영문 Bebas Neue, 한글 Black Han Sans. 한글은 같은 크기면 커 보여서 조금 작게.
  * 앞쪽 이름은 흰색.
  */
-/** meta: 위쪽 작은 줄을 직접 줄 때 (관리자 화면 등) */
-const TeamListCard = ({ team, isLeader, isActive, onClick, onPrefetch, meta: metaOverride, className = "", ariaLabel }) => {
+/** meta: 위쪽 작은 줄을 직접 줄 때 (관리자 화면 등) · spot: 도우미가 가리킬 이름 */
+const TeamListCard = ({ team, isLeader, isActive, onClick, onPrefetch, meta: metaOverride, className = "", ariaLabel, spot }) => {
   const { ref, handlers } = useShineCard();
   const color = toVisibleTeamColor(team.teamColor);
   const memberCount = Array.isArray(team.members) ? team.members.length : 0;
@@ -62,6 +62,7 @@ const TeamListCard = ({ team, isLeader, isActive, onClick, onPrefetch, meta: met
       ref={ref}
       type="button"
       className={`teamTile${className ? ` ${className}` : ""}`}
+      data-spot={spot}
       onClick={onClick}
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}

@@ -208,6 +208,7 @@ const EditProfile = () => {
           <li className="mypageHub__menuItem">
             <label
               htmlFor={avatarInputId}
+              data-spot="my-photo"
               className={`mypageHub__menuRow editProfile__avatarRow${avatarBusy ? " is-busy" : ""}`}
               data-jelly="wide"
             >
@@ -242,6 +243,7 @@ const EditProfile = () => {
             <button
               type="button"
               className="mypageHub__menuRow"
+              data-spot="my-name"
               onClick={() => nav("/club/mypage/username")}
             >
               <span className="editProfile__label">이름</span>
@@ -270,6 +272,7 @@ const EditProfile = () => {
             <button
               type="button"
               className="mypageHub__menuRow"
+              data-spot="my-password"
               onClick={() => nav("/club/mypage/password")}
               hidden={user?.authProvider === "kakao"}
             >
@@ -283,7 +286,7 @@ const EditProfile = () => {
           </li>
           <li className="mypageHub__menuItem">
             {isKakaoLinked ? (
-              <div className="mypageHub__menuRow editProfile__rowStatic">
+              <div className="mypageHub__menuRow editProfile__rowStatic" data-spot="my-kakao">
                 <span className="editProfile__label">카카오</span>
                 <span className="editProfile__value">연동됨</span>
               </div>
@@ -291,6 +294,7 @@ const EditProfile = () => {
               <button
                 type="button"
                 className="mypageHub__menuRow"
+                data-spot="my-kakao"
                 onClick={() => void handleKakaoLink()}
                 disabled={kakaoLinkLoading}
               >
@@ -318,6 +322,7 @@ const EditProfile = () => {
             <button
               type="button"
               className="mypageHub__menuRow mypageHub__menuRow--danger editProfile__deleteRow"
+              data-spot="my-leave"
               onClick={() => void deleteUserHandle()}
             >
               <span className="editProfile__deleteText">

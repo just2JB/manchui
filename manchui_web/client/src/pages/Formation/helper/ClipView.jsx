@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import useEvent from "../../../hooks/useEvent";
 import { isReducedMotion } from "../../../utils/jelly";
 import { t } from "../../ClubRoom/Team/Formation/model/i18n";
-import { CLIP_H, CLIP_W, clipStep } from "./helperClips";
+import { CLIP_H, CLIP_W, clipStep } from "./clipKit";
 
 /** 그림에 쓰는 색. 무대처럼 늘 어둡다. one ~ four 는 사람 */
 const TONES = {
@@ -15,6 +15,8 @@ const TONES = {
   two: "#ffa64d",
   three: "#5cc3ff",
   four: "#6fdc9c",
+  // 겹칠수록 진해진다
+  thin: "rgba(111,220,156,0.3)",
   deep: "#c9423b",
   blue: "#38bdf8",
   ink: "#0b0b0c",
@@ -22,7 +24,7 @@ const TONES = {
 const shapeAt = ({ d }, ms) => (typeof d === "string" ? d : d(ms));
 
 /**
- * 사용법 영상 하나. 프레임마다 움직이는 겹의 모양만 바로 적는다 (helperClips.js).
+ * 사용법 영상 하나. 프레임마다 움직이는 겹의 모양만 바로 적는다 (clipKit.js).
  * jump: { step, no } 고른 단계. no 가 바뀔 때마다 그 단계의 처음으로 · onStep(step): 지금 보이는 단계가 바뀔 때
  */
 const ClipView = ({ clip, jump, onStep }) => {

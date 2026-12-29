@@ -6,7 +6,7 @@ export const TEAM_INTRO_MAX = 200;
 /**
  * 팀 카드: 위쪽 색 띠 + 큰 이름 + 소개.
  * editable 이면 카드 안에서 바로 이름 · 소개를 고친다 (보이는 그대로가 결과).
- * 색은 --team-accent 로 받는다.
+ * 색은 --team-accent 로 받는다. spot: 도우미가 이름 칸을 찾는 이름. 만들기와 설정이 달라야 엉뚱한 칸을 가리키지 않는다
  */
 const TeamIdentityCard = ({
   name,
@@ -15,6 +15,7 @@ const TeamIdentityCard = ({
   editable = false,
   band = true,
   autoFocus = false,
+  spot,
   onName,
   onComment,
 }) => {
@@ -39,6 +40,7 @@ const TeamIdentityCard = ({
           <>
             <input
               className="tId__name"
+              data-spot={spot}
               type="text"
               value={name}
               onChange={(e) => onName(e.target.value)}

@@ -488,7 +488,7 @@ const TeamPracticeAvailabilityGrid = ({
           ) : null}
         </div>
 
-        <div ref={scrollRef} className="teamPracticeGrid__scroll">
+        <div ref={scrollRef} className="teamPracticeGrid__scroll" data-spot="practice-cells">
           <table className="teamPracticeGrid__table">
             <thead>
               <tr>

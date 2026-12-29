@@ -990,12 +990,32 @@ button.fmHelp__row:disabled {
 }
 .fmLooks__tiles > .fmLooks__pick {
   flex: 1;
+  grid-template-columns: minmax(0, auto);
+  min-width: 0;
   max-width: 60px;
   height: 46px;
   border-radius: 12px;
 }
+.fmLooks__pick > svg {
+  max-width: 100%;
+}
 .fmLooks__tiles > .fmLooks__pick:has(> input:checked) {
   background: rgba(var(--club-ink-rgb), 0.12);
+}
+/* 색이 정해진 캐릭터: 크게, 이름과 함께 */
+.fmLooks__tiles--big {
+  gap: 6px;
+}
+.fmLooks__tiles--big > .fmLooks__pick {
+  align-content: center;
+  gap: 6px;
+  max-width: 120px;
+  height: 104px;
+  border-radius: 14px;
+}
+.fmLooks__name {
+  color: var(--club-text);
+  font-size: 0.8125rem;
 }
 .fmLooks__pick:has(> input:focus-visible) {
   border-radius: 12px;

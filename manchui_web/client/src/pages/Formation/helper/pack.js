@@ -14,12 +14,12 @@ import { createContext, useContext } from "react";
  *   find: (question: string, read?: (words: Words) => string) => { sure: boolean, topics: Topic[] },
  *   suggest: (text: string, read?: (words: Words) => string, max?: number) => Topic[],
  *   useWhyNot: () => (topic: Topic) => Words | null, useFit?: () => (topic: Topic) => Topic, useInstead?: () => (topic: Topic) => Topic | null,
- *   clips: PackClips, wide?: string, className?: string,
+ *   clips: PackClips, looks?: import("./helperLook").Looks, wide?: string, className?: string,
  *   Now?: import("react").ComponentType, answers?: Record<string, import("react").ComponentType<{ topic: Topic }>>,
  * }} Pack
  *   spots: 자리의 이름 · how: 이름만으로 할 일을 알기 어려운 자리의 설명 · tips: 아직 치지 않았을 때 보일 것 · useWhyNot: 지금 할 수 없는 까닭
  *   useFit: 안내하기 전에 길을 지금 사정에 맞춘다 (팀이 여럿일 때 되는 팀으로) · useInstead: 찾은 것을 할 수 없을 때 대신 권할 것
- *   wide: 물어보는 창을 넓은 화면처럼 놓을 크기 · Now: 물어보는 창의 맨 위에 늘 보일 것 · answers: 기능 한 줄 대신 보일 답 (id 마다)
+ *   looks: 고를 수 있는 모습 (없으면 대형 서비스의 것) · wide: 물어보는 창을 넓은 화면처럼 놓을 크기 · Now: 물어보는 창의 맨 위에 늘 보일 것 · answers: 기능 한 줄 대신 보일 답 (id 마다)
  */
 
 export const PackContext = createContext(/** @type {Pack | null} */ (null));

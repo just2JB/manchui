@@ -6,7 +6,7 @@ const LIGHT = "#ffffff";
 const EYE = { w: 11, h: 19, shut: 4 };
 const PUDDING = "M9 95C4 95 1 91 2 85C7 40 20 9 50 9S93 40 98 85C99 91 96 95 91 95Z";
 
-/** eye: 두 눈의 가운데 x · y, 가운데에서 눈까지 (그림 크기는 100). 앱 JellyBody.tsx 와 같은 그림이다 */
+/** eye: 두 눈의 가운데 x · y, 가운데에서 눈까지 (그림 크기는 100). 앱 JellyBody.tsx 와 같은 그림이다. beer · soju 는 동아리방에만 있다 */
 const ART = {
   pudding: { eye: [50, 54, 11], draw: (color) => <path d={PUDDING} fill={color} /> },
   phones: {
@@ -73,6 +73,26 @@ const ART = {
         <path d="M15 82V38A35 35 0 0 1 85 38V82Q85 91 76 91H24Q15 91 15 82Z" fill={color} />
         <path d="M25 77V38A25 25 0 0 1 75 38V77Q75 81 71 81H29Q25 81 25 77Z" fill="#dfe8ee" />
         <path d="M36 38L49 25M42 41L58 25" stroke={LIGHT} strokeWidth={4.5} strokeLinecap="round" fill="none" />
+      </>
+    ),
+  },
+  beer: {
+    eye: [43, 70, 11],
+    draw: (color) => (
+      <>
+        <path d="M72 48H80Q93 48 93 61V69Q93 82 80 82H72" fill="none" stroke={color} strokeWidth={9} />
+        <path d="M11 32H75V83Q75 97 61 97H25Q11 97 11 83Z" fill={color} />
+        <path d="M17 40C7 41 2 33 6 26C3 16 13 8 22 12C28 2 44 1 50 9C60 4 73 9 73 19C82 22 83 35 73 39V48C73 57 61 57 61 48V42H17Z" fill={LIGHT} />
+      </>
+    ),
+  },
+  soju: {
+    eye: [50, 65, 11],
+    draw: (color) => (
+      <>
+        <rect x={37} y={2} width={26} height={12} rx={4} fill={LIGHT} />
+        <path d="M41 12H59V22Q59 30 66 35Q78 42 78 55V84Q78 98 64 98H36Q22 98 22 84V55Q22 42 34 35Q41 30 41 22Z" fill={color} />
+        <rect x={28} y={49} width={44} height={32} rx={5} fill={LIGHT} />
       </>
     ),
   },

@@ -8,6 +8,7 @@ import { useHelperSetting } from "../../Formation/helper/helperSettings";
 import GumSwitch from "../GumSwitch";
 import { CLUB_CLIP_ORDER } from "./clubClipSeen";
 import { CLUB_HELPER } from "./clubHelperSettings";
+import { CLUB_LOOKS } from "./clubLooks";
 import "../Reservation/MyReservationCards.css";
 import "../Mypage/Mypage.css";
 import "./clubHelper.css";
@@ -34,7 +35,7 @@ const ClubHelperPage = () => {
               </span>
               <GumSwitch on={on === 1} />
             </button>
-            {on ? <HelperLooks /> : null}
+            {on ? <HelperLooks looks={CLUB_LOOKS} /> : null}
           </li>
           <li className="mypageHub__menuItem">
             <button type="button" className="mypageHub__menuRow" data-spot="clips" onClick={() => showClip(CLUB_CLIP_ORDER[0], true)}>

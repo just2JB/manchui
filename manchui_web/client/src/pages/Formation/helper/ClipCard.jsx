@@ -50,12 +50,12 @@ const ClipCard = ({ id, all }) => {
 };
 
 const Body = ({ id, all }) => {
-  const { clips, topics, useWhyNot, useFit = useSame } = usePack();
+  const { clips, topics, looks, useWhyNot, useFit = useSame } = usePack();
   const whyNot = useWhyNot();
   const fit = useFit();
   const { ids } = clips;
   const clip = clips.all[id];
-  const { ink, figure } = useHelperLook();
+  const { ink, figure } = useHelperLook(looks);
   const practicing = useHelper((state) => state.practice != null);
   const [jump, setJump] = useState({ step: 0, no: 0 });
   const [now, setNow] = useState(0);

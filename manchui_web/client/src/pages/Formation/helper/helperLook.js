@@ -34,11 +34,23 @@ export const HELPER_RINGS = [
   { look: "bulbs", name: k("전구") },
 ];
 
-/** 고른 모습. 브라우저에 몇 번째인지로 남으니 새 것은 뒤에 더한다 */
-export function useHelperLook() {
-  const [color, setColor] = useHelperSetting(HELPER.color);
-  const [figureAt, setFigure] = useHelperSetting(HELPER.figure);
-  const [ringAt, setRing] = useHelperSetting(HELPER.ring);
-  const { key: figure, look: own } = HELPER_FIGURES[figureAt];
-  return { color, setColor, figureAt, setFigure, ringAt, setRing, ink: HELPER_COLORS[color][0], figure, own, look: HELPER_RINGS[ringAt].look ?? own };
+/**
+ * 서비스마다 고를 수 있는 모습과, 고른 것을 적어 두는 설정. 동아리방은 ClubRoom/helper/clubLooks.js 에 있다.
+ * 브라우저에 몇 번째인지로 남으니 새 것은 뒤에 더한다
+ * @typedef {{ figures: { key: string, name: string, look: string, ink?: string }[], figure: object, ring: object, color?: object }} Looks
+ *   ink: 캐릭터에 정해진 색 · color: 색을 따로 고르는 서비스에만 있다
+ * @type {Looks}
+ */
+const FORMATION_LOOKS = { figures: HELPER_FIGURES, figure: HELPER.figure, ring: HELPER.ring, color: HELPER.color };
+
+/** 고른 모습 @param {Looks} [looks] */
+export function useHelperLook(looks = FORMATION_LOOKS) {
+  const { figures } = looks;
+  const [color, setColor] = useHelperSetting(looks.color ?? HELPER.color);
+  const [figureAt, setFigure] = useHelperSetting(looks.figure);
+  const [ringAt, setRing] = useHelperSetting(looks.ring);
+  const now = figures[figureAt];
+  const inkOf = (one) => one.ink ?? HELPER_COLORS[color][0];
+  const picked = { color, setColor, figureAt, setFigure, ringAt, setRing };
+  return { ...picked, figures, colored: looks.color != null, inkOf, ink: inkOf(now), figure: now.key, own: now.look, look: HELPER_RINGS[ringAt].look ?? now.look };
 }

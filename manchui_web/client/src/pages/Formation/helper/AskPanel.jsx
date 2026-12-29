@@ -14,7 +14,7 @@ const MAX_LENGTH = 40;
 
 /** 젤리에게 물어보는 창. 치는 대로 위의 제안이 바뀐다. 폰은 키보드 바로 위, 넓은 화면은 오른쪽 위. 뜻은 이 브라우저 안에서 찾는다 */
 const AskPanel = () => {
-  const { tips, find: findTopics, suggest, wide: wideAt = WIDE, Now, answers = {} } = usePack();
+  const { tips, find: findTopics, suggest, wide: wideAt = WIDE, looks, Now, answers = {} } = usePack();
   const wide = useMediaQuery(wideAt);
   const land = useMediaQuery(LAND);
   const keyboard = useKeyboardInset();
@@ -26,7 +26,7 @@ const AskPanel = () => {
     const near = suggest(typed, t, 5);
     return near.length ? near : tips;
   }, [typed, suggest, tips]);
-  const { figure } = useHelperLook();
+  const { figure } = useHelperLook(looks);
   const inputRef = useRef(null);
   const boxRef = useRef(null);
 

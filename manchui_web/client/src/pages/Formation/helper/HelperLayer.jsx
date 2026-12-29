@@ -141,13 +141,13 @@ const HelperLayer = () => {
   const cheer = useHelper((now) => now.cheer);
   const asking = useHelper((now) => now.asking);
   const screen = useViewport();
-  const { ink, figure, look } = useHelperLook();
+  const pack = usePack();
+  const { ink, figure, look } = useHelperLook(pack.looks);
   const target = useMemo(() => (aim ? ringOf(aim, screen) : null), [aim, screen]);
   /** 요소까지 날아와서 녹았는지. 떠나온 자리가 없으면 바로 녹는다 */
   const [landed, setLanded] = useState(false);
   if (landed !== (target != null && (landed || !from))) setLanded(!landed);
   const ring = landed ? target : null;
-  const pack = usePack();
   const words = aim?.topic ? wordsOf(aim, pack) : null;
   const lastRef = useRef(null);
   const { bodyRef, fly, stop, aim: retarget } = useFlight();

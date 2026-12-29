@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
@@ -11,7 +11,7 @@ import { filterVisibleReservations } from "../Reservation/reservationRetention";
 import { isTeamLeader } from "../Team/teamUtils";
 import { planOf } from "./clubPlan";
 import { forTeam, fromTeam, topicOf } from "./clubTopics";
-import { fitTopic, insteadOf, whyNotNow } from "./clubWhy";
+import { fitTopic, insteadOf, OPENING, whyNotNow } from "./clubWhy";
 
 const NO_TEAMS = [];
 const TEAM_PATH = /^\/club\/team\/(?!new\/?$|join\/)([^/]+)/;
@@ -28,14 +28,24 @@ function hereOf(pathname, polls = []) {
 
 /** 일정 종합 화면에 나오는 자리 (PollRespond.jsx) */
 const ON_POLL = new Set(["poll-share", "poll-table", "poll-mine-tab", "poll-me", "poll-mine"]);
+const isOpening = () => document.querySelector("[data-spot-wait]") != null;
+const watchOpening = (tell) => {
+  const timer = setInterval(tell, 200);
+  return () => clearInterval(timer);
+};
+const watchNothing = () => () => {};
 /**
- * 지금 연 일정 종합 화면에 있는 버튼인지. 그 화면의 것이면 어느 팀이든 그대로 안내한다: 링크로 온 사람은 아직 그 팀의 팀원이 아니다.
- * 화면을 받는 중이면 나올 것으로 본다. 다 받아도 이 창은 다시 그려지지 않는다
- * @param {import("./clubTopics").ClubTopic} topic @param {string} pathname
+ * 지금 연 일정 종합 화면. 그 화면의 버튼이면 어느 팀이든 그대로 안내한다: 링크로 온 사람은 아직 그 팀의 팀원이 아니다.
+ * opening: 화면을 받는 중. 마감했거나 없는 일정 종합이면 버튼이 나오지 않으므로 다 받을 때까지 기다린다 · isOnPoll: 그 화면에 있는(받는 중이면 있을 수 있는) 버튼인지
  */
-function isOnPoll({ path }, pathname) {
-  const spots = POLL_PATH.test(pathname) ? path.filter((spot) => ON_POLL.has(spot)) : [];
-  return spots.length > 0 && (document.querySelector("[data-spot-wait]") != null || spots.some((spot) => findSpot(spot) != null));
+function usePollPage() {
+  const { pathname } = useLocation();
+  const onPoll = POLL_PATH.test(pathname);
+  const waits = useSyncExternalStore(onPoll ? watchOpening : watchNothing, isOpening);
+  const opening = onPoll && waits;
+  /** @param {import("./clubTopics").ClubTopic} topic */
+  const isOnPoll = ({ path }) => onPoll && path.some((spot) => ON_POLL.has(spot) && (opening || findSpot(spot) != null));
+  return { opening, isOnPoll };
 }
 /** 받지 못한 것이 있으면 다시 받는 함수, 없으면 null @param {import("@tanstack/react-query").UseQueryResult[]} queries */
 function retryOf(queries) {
@@ -95,17 +105,24 @@ export function usePageTeam() {
 export function useClubWhyNot() {
   const now = useClubState();
   const { pathname } = useLocation();
-  return (topic) => (isOnPoll(topic, pathname) ? null : whyNotNow(topic, now, hereOf(pathname, now.polls)));
+  const { opening, isOnPoll } = usePollPage();
+  return (topic) => {
+    if (isOnPoll(topic)) return opening ? OPENING : null;
+    return whyNotNow(topic, now, hereOf(pathname, now.polls));
+  };
 }
 /** 할 수 없을 때 대신 권할 것을 알려 주는 함수 */
 export function useClubInstead() {
   const now = useClubState();
   const whyNot = useClubWhyNot();
-  return (topic) => insteadOf(topic, now, whyNot);
+  const { opening } = usePollPage();
+  // 화면을 다 받으면 할 수 있는 것이 바뀐다. 권했다가 바꾸지 않는다
+  return (topic) => (opening ? null : insteadOf(topic, now, whyNot));
 }
 /** 그 기능을 쓸 수 있는 팀으로 길을 맞추는 함수 */
 export function useClubFit() {
   const now = useClubState();
   const { pathname } = useLocation();
-  return (topic) => (isOnPoll(topic, pathname) ? topic : fitTopic(topic, now, hereOf(pathname, now.polls)));
+  const { isOnPoll } = usePollPage();
+  return (topic) => (isOnPoll(topic) ? topic : fitTopic(topic, now, hereOf(pathname, now.polls)));
 }

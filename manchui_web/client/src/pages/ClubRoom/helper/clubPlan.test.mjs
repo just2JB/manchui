@@ -154,6 +154,9 @@ describe("할 수 없을 때 대신 권할 것", () => {
     assert.equal(instead("invite", { teams: [] }), "team-new");
     assert.equal(instead("poll-new", { teams: [] }), "team-new");
     assert.equal(instead("join", { teams: [] }), null);
+    // 팀이 없으면 모아 볼 연습도 없다
+    assert.equal(instead("practice-place", { teams: [] }), "team-new");
+    assert.equal(instead("practice-time", { teams: [] }), "team-new");
     // 링크로 온 사람은 팀이 없어도 그 화면에서 답할 수 있다
     assert.equal(instead("poll-new", { teams: [] }, (other) => (other.id === "answer" ? null : "")), "answer");
   });

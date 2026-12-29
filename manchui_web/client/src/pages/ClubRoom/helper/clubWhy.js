@@ -44,6 +44,9 @@ const WHY = {
   quota: "예약할 수 있는 건수를 모두 사용",
 };
 
+/** 화면을 받는 동안. 다 받으면 다시 본다 */
+export const OPENING = "화면을 불러오는 중";
+
 /** 어느 팀에서 찾을지. 되돌리기 어려운 것은 보고 있는 팀에서만 찾는다: 다른 팀을 지우러 데려가지 않게 */
 function teamsFor({ fixed }, { teams = [] }, here) {
   const at = fixed ? teams.filter((team) => String(team._id) === here) : [];
@@ -71,12 +74,14 @@ export function whyNotNow(topic, now, here = null) {
 }
 
 /**
- * 할 수 없을 때 대신 권할 것. 그것도 할 수 없고 팀이 없으면 팀 만들기
+ * 할 수 없을 때 대신 권할 것. 팀이 없으면 팀 만들기. 링크로 온 사람이 그 화면에서 바로 할 수 있는 팀의 일이면 그것부터
  * @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now @param {(topic: import("./clubTopics.js").ClubTopic) => string | null} whyNot
  */
 export function insteadOf(topic, now, whyNot) {
-  const ids = [topic.instead, topic.role && now.teams?.length === 0 ? "team-new" : null];
-  return ids.filter(Boolean).map(topicOf).find((other) => whyNot(other) == null) ?? null;
+  const other = topic.instead ? topicOf(topic.instead) : null;
+  const noTeam = topic.role && now.teams?.length === 0;
+  const list = noTeam ? [other?.role ? other : null, topicOf("team-new")] : [other];
+  return list.find((one) => one && whyNot(one) == null) ?? null;
 }
 
 /** 그 기능을 쓸 수 있는 팀으로 가는 길. 아무 카드나 눌러도 되면 그대로 둔다 @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now @param {string | null} here */

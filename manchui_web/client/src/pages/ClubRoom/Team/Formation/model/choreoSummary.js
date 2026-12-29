@@ -6,15 +6,7 @@ const TRAIL_MAX = 10;
 const round = (v) => Math.round(Number(v) * 100) / 100;
 const spotOf = (p) => (p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)) ? { x: round(p.x), y: round(p.y) } : null);
 
-/** 네모 하나로 그릴 수 없는 무대일 때만: 무대 아래 공간(앞 · 뒤 · 좌 · 우) · 돌출 무대 · 1m 가 아닌 격자 */
-function shapeOf(stage) {
-  const parts = ["front", "back", "left", "right", "thrust"].filter((part) => stage?.[part]);
-  const extra = Object.fromEntries(parts.map((part) => [part, stage[part]]));
-  if (stage?.grid && stage.grid !== 1) extra.grid = stage.grid;
-  return Object.keys(extra).length ? { extra } : {};
-}
-
-/** 카드에 그릴 것: 무대 크기, 첫 대형의 점(위치 · 색), 다음 대형에서 설 자리(to). extra 는 열 때 무대를 제 모양으로 그리는 데 쓴다 */
+/** 카드에 그릴 것: 무대 크기, 첫 대형의 점(위치 · 색), 다음 대형에서 설 자리(to) */
 function previewOf({ stage, dancers, formations }) {
   const [first, next] = formations;
   const dots = dancers
@@ -24,7 +16,7 @@ function previewOf({ stage, dancers, formations }) {
     })
     .filter(Boolean);
   if (dots.length > TRAIL_MAX) for (const dot of dots) delete dot.to;
-  return { w: Number(stage?.width) || 10, h: Number(stage?.depth) || 8, ...shapeOf(stage), dots };
+  return { w: Number(stage?.width) || 10, h: Number(stage?.depth) || 8, dots };
 }
 
 /**

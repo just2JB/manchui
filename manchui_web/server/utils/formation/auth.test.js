@@ -10,12 +10,14 @@ process.env.FORMATION_GOOGLE_CLIENT_ID = "google-client";
 process.env.FORMATION_KAKAO_REST_API_KEY = "kakao-key";
 delete process.env.KAKAO_REDIRECT_URI;
 
-const { allowedReturn, isChallenge, matchesChallenge, withParams, sendOut, sendBack } = require("./appReturn");
+const { allowedReturn, isChallenge, markOf, matchesMark, withParams, sendOut, sendBack } = require("./appReturn");
 const { signFor, readFor } = require("../purposeToken");
 const { buildActor, isSelf } = require("./actor");
 const { signFormationToken, readFormationToken } = require("./session");
 const { signAccessToken, verifyAccessToken } = require("../tokens");
 const { providers, providerOf } = require("../../services/socialLogin");
+const FormationAccount = require("../../models/FormationAccount");
+const { hasLogin, findOrCreateAccount, connectRefusal, describeAccount } = require("./accounts");
 
 test("앱으로 돌아가는 주소는 정해 둔 것만 받는다", () => {
   // yeogi 는 예전에 깔린 앱의 주소
@@ -67,9 +69,15 @@ test("로그인하러 갈 때: 앱이 연 빈 창에는 화면을 먼저 보이�
     assert.ok(!app.got.body.includes("<a ") && !app.got.body.includes("<script"));
   }
   const english = reply();
-  sendOut(english.res, APP, to, "카카오", "en");
+  sendOut(english.res, APP, to, "카카오", { lang: "en" });
   assert.ok(english.got.body.includes('<html lang="en">') && english.got.body.includes("Opening Kakao sign-in"));
   assert.ok(!/[가-힣]/.test(english.got.body));
+
+  // 이미 로그인한 앱에서 연결하러 갈 때는 로그인이라고 하지 않는다
+  const connect = reply();
+  sendOut(connect.res, APP, to, "카카오", { connect: true });
+  assert.ok(connect.got.body.includes("FormPlay 계정에 연결할 카카오 계정 고르기"));
+  assert.ok(!connect.got.body.includes("카카오 로그인으로 이동 중"));
 });
 
 test("앱으로는 단추가 있는 화면으로, 웹으로는 바로 돌려보낸다", () => {
@@ -90,6 +98,17 @@ test("앱으로는 단추가 있는 화면으로, 웹으로는 바로 돌려보�
   sendBack(failed.res, APP, { error: '<b>"안 됨"</b>' });
   assert.ok(failed.got.body.includes("<h1>&lt;b&gt;&quot;안 됨&quot;&lt;/b&gt;</h1>"));
   assert.ok(!failed.got.body.includes("<b>"));
+});
+
+test("연결하러 다녀온 결과는 로그인과 다른 이름으로 보낸다", () => {
+  const app = reply();
+  sendBack(app.res, APP, { connect: "a.b" });
+  assert.ok(app.got.body.includes(`<a href="${APP}?connect=a.b">`) && app.got.body.includes("<h1>계정을 확인했어요</h1>"));
+  // 안 됐을 때도 시작한 곳이 로그인과 구별한다
+  const web = reply();
+  sendBack(web.res, WEB, { connect: "", error: "연결을 취소했어요." }, "en");
+  const back = new URL(web.got.url).searchParams;
+  assert.deepEqual([back.get("connect"), back.get("error"), back.get("ticket")], ["", "Connecting was canceled.", null]);
 });
 
 test("안드로이드에서는 웹으로도 화면을 거쳐 돌려보낸다: 바로 보내면 설치해 둔 웹앱의 창에서 열린다", () => {
@@ -119,18 +138,23 @@ test("표는 비밀값을 가진 앱만 쓸 수 있다", () => {
   const verifier = crypto.randomBytes(32).toString("base64url");
   const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
   assert.ok(isChallenge(challenge));
-  assert.ok(matchesChallenge(verifier, challenge));
-  assert.ok(!matchesChallenge(crypto.randomBytes(32).toString("base64url"), challenge));
-  assert.ok(!matchesChallenge(challenge, challenge));
-  assert.ok(!matchesChallenge(undefined, challenge));
-  assert.ok(!matchesChallenge(verifier, undefined));
-  assert.ok(!matchesChallenge("short", crypto.createHash("sha256").update("short").digest("base64url")));
+  const mark = markOf(challenge);
+  assert.ok(isChallenge(mark) && matchesMark(verifier, mark));
+  assert.ok(!matchesMark(crypto.randomBytes(32).toString("base64url"), mark));
+  // 주소에 보이는 지문이나 표에 적힌 것만 알아서는 쓸 수 없다
+  for (const seen of [challenge, mark]) assert.ok(!matchesMark(seen, mark) && !matchesMark(verifier, markOf(mark)));
+  assert.ok(!matchesMark(verifier, challenge));
+  assert.ok(!matchesMark(undefined, mark));
+  assert.ok(!matchesMark(verifier, undefined));
+  assert.ok(!matchesMark("short", markOf(markOf("short"))));
 });
 
 test("용도가 다른 토큰은 읽지 않는다", () => {
   const token = signFor("formation_ticket", { accountId: "a" }, "3m");
   assert.equal(readFor("formation_ticket", token).accountId, "a");
-  assert.equal(readFor("formation_web_link", token), null);
+  // 연결할 표로 로그인하거나, 로그인할 표로 연결할 수 없다
+  for (const other of ["formation_web_link", "formation_connect_ticket", "formation_login"]) assert.equal(readFor(other, token), null);
+  assert.equal(readFor("formation_ticket", signFor("formation_connect_ticket", { accountId: "a" }, "3m")), null);
   assert.equal(readFor("formation_ticket", signFor("formation_ticket", {}, -1)), null);
   assert.equal(readFor("formation_ticket", { $ne: null }), null);
 });
@@ -172,6 +196,69 @@ test("구글 · 카카오로 보내는 주소", () => {
   const moved = new URL(providers.kakao.authorizeUrl({ state: "s" }));
   assert.equal(moved.searchParams.get("redirect_uri"), "https://www.example.com/api/formation-auth/kakao/callback");
   assert.equal(providerOf("constructor"), null);
+});
+
+test("표를 받은 뒤에 연결을 풀었으면 그 표는 쓸 수 없다", () => {
+  const who = markOf("g1");
+  assert.ok(hasLogin({ googleId: "g1" }, "google", who));
+  // 풀었거나, 풀고 다른 구글 계정을 연결했다
+  for (const account of [{ kakaoId: "k1" }, { kakaoId: "k1", googleId: "g2" }]) assert.ok(!hasLogin(account, "google", who));
+  assert.ok(!hasLogin({ googleId: "g1" }, "google", undefined));
+});
+
+test("연결하려고 로그인만 한 계정은 가입한 것으로 치지 않는다", async (t) => {
+  const mine = { googleId: "g1", email: "a@example.com" };
+  const saved = [];
+  const same = (account, where) => Object.entries(where).every(([key, value]) => account[key] === value);
+  t.mock.method(FormationAccount, "findOne", async ({ $or, ...where }) =>
+    $or ? [mine, ...saved].find((account) => !account.connectUntil && $or.some((one) => same(account, one))) : saved.find((account) => same(account, where)),
+  );
+  t.mock.method(FormationAccount, "create", async (fields) => {
+    const account = { ...fields, deleteOne: async () => saved.splice(saved.indexOf(account), 1) };
+    saved.push(account);
+    return account;
+  });
+  const kakao = { id: "k1", name: "가", email: "a@example.com" };
+
+  // 이메일이 같아도 연결할 표를 받아야 하므로 만든다. 그만두면 저절로 지워진다
+  assert.ok((await findOrCreateAccount("kakao", kakao, { connecting: true })).connectUntil > Date.now() + 10 * 60 * 1000);
+  // 그만둔 뒤에 그것으로 로그인하면, 빈 계정에 들어가지 않고 전처럼 알려 준다
+  await assert.rejects(findOrCreateAccount("kakao", kakao), /구글로 가입한 계정/);
+  assert.equal(saved.length, 0);
+  // 이메일이 다르면 새로 가입한 것이고, 지워지지 않는다
+  await findOrCreateAccount("kakao", { ...kakao, email: "b@example.com" }, { connecting: true });
+  const joined = await findOrCreateAccount("kakao", { ...kakao, name: "이름 없음", email: "b@example.com" });
+  assert.ok(saved.length === 1 && saved[0] === joined && !("connectUntil" in joined));
+  // 이름을 처음 한 번만 주는 회사가 있어서, 지운 것의 이름을 이어 쓴다
+  assert.equal(joined.name, "가");
+});
+
+test("합칠 수 없는 계정은 까닭을 알려 준다", () => {
+  const google = { googleId: "g1" };
+  const kakao = { kakaoId: "k1" };
+  assert.equal(connectRefusal(google, kakao, "kakao"), null);
+  assert.equal(connectRefusal(google, { ...kakao, appleId: "a1" }, "kakao"), null);
+  assert.equal(connectRefusal({ ...google, manchuiUserId: "u1" }, kakao, "kakao"), null);
+  // 이 계정에 다른 카카오가 이미 있다
+  assert.match(connectRefusal({ ...google, kakaoId: "k2" }, kakao, "kakao"), /이미 다른 카카오 계정/);
+  // 카카오로 쓰던 계정에 다른 구글이 있다: 하나를 버리게 된다
+  assert.match(connectRefusal(google, { ...kakao, googleId: "g2" }, "kakao"), /구글 연결을 먼저/);
+  assert.match(connectRefusal({ ...google, manchuiUserId: "u1" }, { ...kakao, manchuiUserId: "u2" }, "kakao"), /동아리 계정/);
+});
+
+test("연결한 회사마다 어느 계정인지 보인다", async () => {
+  const seen = async (account) => (await describeAccount({ _id: "a1", name: "가", email: null, ...account })).logins;
+  // 예전 계정에는 회사별 이메일이 없다: 회사가 하나면 계정의 것이다
+  assert.deepEqual(await seen({ googleId: "g1", email: "a@example.com" }), { google: "a@example.com" });
+  assert.deepEqual(await seen({ kakaoId: "k1", name: "나" }), { kakao: "나" });
+  const both = { googleId: "g1", googleEmail: "a@example.com", googleName: "가", kakaoId: "k1", kakaoName: "나" };
+  assert.deepEqual(await seen({ ...both, email: "a@example.com" }), { google: "a@example.com", kakao: "나" });
+});
+
+test("합쳐져 없어진 계정들을 알려 준다: 그 계정으로 쓰던 기기가 이어받는다", async () => {
+  const seen = async (account) => (await describeAccount({ _id: "a1", googleId: "g1", ...account })).merged;
+  assert.deepEqual(await seen({}), []);
+  assert.deepEqual(await seen({ mergedIds: ["b1", "c1"] }), ["b1", "c1"]);
 });
 
 test("주소에 값 붙이기", () => {

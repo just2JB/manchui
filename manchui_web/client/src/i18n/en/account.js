@@ -15,6 +15,26 @@ export const account = {
   "계정 삭제": "Delete account",
   "계정을 지우지 못했어요.": "Couldn't delete your account.",
 
+  // 로그인 방법
+  "카카오": "Kakao",
+  "구글": "Google",
+  "Apple": "Apple",
+  "로그인 방법": "Sign-in methods",
+  "연결": "Connect",
+  "사용 중": "In use",
+  "연결 풀기": "Disconnect",
+  "연결하지 못했어요.": "Couldn't connect.",
+  "두 계정을 하나로 합칠까요?": "Merge the two accounts?",
+  "그 계정의 대형 {n}개를 지금 계정으로 옮겨요.": [
+    "Its {n} project moves to the account you're using now.",
+    "Its {n} projects move to the account you're using now.",
+  ],
+  "동아리 계정 연동도 함께 옮겨요.": "Its club account link moves too.",
+  "되돌릴 수 없어요.": "This can't be undone.",
+  "연결을 풀지 못했어요.": "Couldn't disconnect.",
+  "{name} 연결을 풀까요?\n이제 {name} 로그인으로는 이 계정에 들어올 수 없어요.\n다른 기기에서는 로그아웃돼요.":
+    "Disconnect {name}?\nYou won't be able to sign in to this account with {name} anymore.\nOther devices will be signed out.",
+
   // 언어
   "언어": "Language",
 

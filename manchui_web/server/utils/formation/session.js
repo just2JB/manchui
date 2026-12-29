@@ -4,6 +4,8 @@ const {
   cookieOptions,
   createRefreshToken,
   continueSession,
+  isSessionOf,
+  revokeOtherSessions,
   revokeRefreshToken,
 } = require("../tokens");
 
@@ -53,6 +55,12 @@ async function resumeFormationSession(req) {
   };
 }
 
+/** 로그인한 그 기기에서 온 요청인지. 액세스 토큰만 새어 나가서는 로그인 방법을 바꾸지 못하게 한다 */
+const hasFormationSession = (req, accountId) => isSessionOf(req.cookies?.[COOKIE], accountId);
+
+/** 이 기기만 남기고 로그아웃 */
+const endOtherFormationSessions = (req, accountId) => revokeOtherSessions(accountId, req.cookies?.[COOKIE]);
+
 async function endFormationSession(req, res) {
   await revokeRefreshToken(req.cookies?.[COOKIE]);
   clearFormationCookie(res);
@@ -63,6 +71,8 @@ module.exports = {
   readFormationToken,
   startFormationSession,
   resumeFormationSession,
+  hasFormationSession,
+  endOtherFormationSessions,
   endFormationSession,
   clearFormationCookie,
 };

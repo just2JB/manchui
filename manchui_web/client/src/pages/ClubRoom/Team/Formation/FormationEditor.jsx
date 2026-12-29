@@ -5,7 +5,7 @@ import { setFormationShareKey } from "../../../../api/apiClient";
 import { useAuth } from "../../../../context/AuthContext";
 import { lazyPart } from "../../../../layouts/lazyPage";
 import { choreoQuery, peekSummary } from "../../../../queries/choreoQueries";
-import { isEditorLoaded, loadEditor } from "./editor/loadEditor";
+import { loadEditor } from "./editor/loadEditor";
 import OpeningCover from "./editor/opening/OpeningCover";
 import { forgetRecentPlay } from "./list/recentPlays";
 import "./Formation.css";
@@ -49,15 +49,13 @@ const Opening = ({ teamId, choreoId, shareKey }) => {
   // 지워졌거나 볼 수 없게 된 대형. 갖고 있던 것을 먼저 보여 줬어도 여기서 막는다
   const lost = !belongs || [403, 404].includes(error?.response?.status);
   const opened = lost ? null : data;
-  const loaded = useEditorCode();
   const [drawn, setDrawn] = useState(false);
-  const edit = new URLSearchParams(location.search).get("mode") === "edit" && opened?.canEdit !== false;
 
   useEffect(() => {
     if (lost) forgetRecentPlay(userId, choreoId);
   }, [lost, userId, choreoId]);
 
-  // 편집기는 그릴 것이 많다: 덮는 화면이 먼저 움직이기 시작하고, 편집기는 그 아래에서 이어서 그린다
+  // 편집기는 그릴 것이 많다: 덮는 화면이 먼저 나오고, 편집기는 그 아래에서 이어서 그린다
   const ready = useDeferredValue(Boolean(opened), false);
 
   if (lost || (error && !opened)) {
@@ -85,34 +83,10 @@ const Opening = ({ teamId, choreoId, shareKey }) => {
           </>
         ) : null}
       </Suspense>
-      <OpeningCover
-        listed={listed}
-        choreography={opened?.choreography}
-        edit={edit}
-        waiting={!opened || !loaded}
-        drawn={drawn}
-        onBack={goBack}
-      />
+      <OpeningCover title={(opened?.choreography ?? listed)?.title} waiting={!opened} drawn={drawn} onBack={goBack} />
     </>
   );
 };
-
-/** 편집기 코드를 받았는지 */
-function useEditorCode() {
-  const [loaded, setLoaded] = useState(isEditorLoaded);
-  useEffect(() => {
-    let here = true;
-    // 못 받으면 편집기를 그리는 쪽에서 알린다
-    loadEditor().then(
-      () => here && setLoaded(true),
-      () => {},
-    );
-    return () => {
-      here = false;
-    };
-  }, []);
-  return loaded;
-}
 
 /** 곁의 편집기가 화면에 있는지 알린다 (편집기 코드를 받는 동안에는 아직 없다) */
 const Drawn = ({ onChange }) => {

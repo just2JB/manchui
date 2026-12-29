@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { CONNECTIONS } from "../../../api/formationSession";
 import { useAuth } from "../../../context/AuthContext";
 import { popJelly } from "../../../utils/jelly";
 import { useMenuDismiss } from "../../ClubRoom/Team/Formation/ui/useDismiss";
@@ -37,6 +38,11 @@ const AccountMenu = ({ boxRef, onClose }) => {
       <Link {...ITEM} to="/formation/trash" onClick={onClose}>
         {t("휴지통")}
       </Link>
+      {account ? (
+        <Link {...ITEM} to={CONNECTIONS} onClick={onClose}>
+          {t("로그인 방법")}
+        </Link>
+      ) : null}
       {account?.linked ? (
         <button {...ITEM} type="button" onClick={pick(unlink)}>
           {t("동아리 계정 연동 풀기")}

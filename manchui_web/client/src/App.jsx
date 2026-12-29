@@ -121,6 +121,7 @@ const router = createBrowserRouter([
           { index: true, lazy: page(() => import("./pages/Formation/home/FormationHome")) },
           { path: "team/:teamId", lazy: page(() => import("./pages/Formation/home/FormationTeam")) },
           { path: "trash", lazy: page(() => import("./pages/Formation/home/FormationTrash")) },
+          { path: "connections", lazy: page(() => import("./pages/Formation/home/FormationConnections")) },
           {
             // 개인 대형 (공유 링크면 ?key=)
             path: "me/:choreoId",

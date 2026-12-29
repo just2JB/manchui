@@ -24,6 +24,8 @@ const WORDS = {
   "로그인": "Sign in",
   "{label} 로그인으로 이동 중": "Opening {label} sign-in",
   "로그인했어요": "You're signed in",
+  "FormPlay 계정에 연결할 {label} 계정 고르기": "Choose the {label} account to connect to FormPlay",
+  "계정을 확인했어요": "Account confirmed",
   "앱으로 돌아가기": "Back to the app",
   "계속하기": "Continue",
   "연동했어요": "Account linked",
@@ -42,6 +44,20 @@ const WORDS = {
   "계정을 지우지 못했어요.": "Couldn't delete your account.",
   "계정을 지웠어요.": "Your account was deleted.",
   "이 이메일은 {label}로 가입한 계정이에요. {label}로 로그인해 주세요.": "This email is registered with {label}. Please sign in with {label}.",
+
+  // 로그인 방법 연결
+  "연결을 취소했어요.": "Connecting was canceled.",
+  "연결하지 못했어요. 잠시 뒤 다시 해 주세요.": "Couldn't connect. Please try again in a moment.",
+  "연결하지 못했어요.": "Couldn't connect.",
+  "연결을 풀지 못했어요.": "Couldn't disconnect.",
+  "연결을 시작한 계정으로 다시 로그인해 주세요.": "Please sign in with the account you started connecting from.",
+  "이미 다른 {label} 계정이 연결돼 있어요. 연결을 먼저 풀어 주세요.": "Another {label} account is already connected. Disconnect it first.",
+  "{label}로 쓰던 계정이 따로 있어요.": "There's another FormPlay account that uses this {label} account.",
+  "{label}로 쓰던 계정에도 {both} 로그인이 연결돼 있어 합칠 수 없어요. 그 계정에서 {both} 연결을 먼저 풀어 주세요.":
+    "The accounts can't be merged because the {label} one also has a {both} sign-in. Disconnect {both} there first.",
+  "두 계정이 서로 다른 동아리 계정과 연동돼 있어 합칠 수 없어요. 한쪽 연동을 먼저 풀어 주세요.":
+    "The accounts can't be merged because they're linked to different club accounts. Unlink one of them first.",
+  "로그인 방법이 하나는 있어야 해요.": "You need at least one way to sign in.",
 
   // 동아리 계정 연동
   "연동을 시작한 브라우저에서 다시 시도해 주세요.": "Please try again in the browser where you started linking.",

@@ -1,13 +1,13 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IoArrowBack, IoTrashOutline } from "react-icons/io5";
+import { IoTrashOutline } from "react-icons/io5";
 import { fetchTrash, purgeChoreography, restoreChoreography, setTrashDays } from "../../../api/choreographyApi";
 import { useManchuiModal } from "../../../hooks/ManchuiModal";
 import { refreshLists } from "../../../queries/choreoQueries";
 import { toVisibleTeamColor } from "../../ClubRoom/Team/teamColorPresets";
 import FormationHeader from "../shell/FormationHeader";
 import HomeSection from "./HomeSection";
+import PageHead from "./PageHead";
 import "../../ClubRoom/Team/Formation/Formation.css";
 import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 
@@ -53,12 +53,12 @@ const TrashSection = ({ title, accent, days, dayOptions, canSetDays, items, busy
     {items.length === 0 ? (
       <p className="fmTab__empty">{t("비어 있어요")}</p>
     ) : (
-      <ul className="fmTrash__list">
+      <ul className="fmRows">
         {items.map((item) => (
-          <li key={item._id} className="fmTrash__item">
-            <div className="fmTrash__info">
-              <p className="fmTrash__name">{item.title || t("제목 없음")}</p>
-              <p className="fmTrash__meta">
+          <li key={item._id} className="fmRow">
+            <div className="fmRow__info">
+              <p className="fmRow__name">{item.title || t("제목 없음")}</p>
+              <p className="fmRow__meta">
                 {[
                   leftText(item.purgeAt),
                   dateText(item.deletedAt) + (item.deletedByName ? ` (${item.deletedByName})` : ""),
@@ -69,7 +69,7 @@ const TrashSection = ({ title, accent, days, dayOptions, canSetDays, items, busy
             </div>
             <button
               type="button"
-              className="fmTrash__restore"
+              className="fmRow__btn"
               data-jelly="chip"
               disabled={Boolean(busy)}
               onClick={() => onRestore(item)}
@@ -96,7 +96,6 @@ const TrashSection = ({ title, accent, days, dayOptions, canSetDays, items, busy
 
 /** 대형 휴지통: 되살리기 · 완전 삭제 · 보관 기간 */
 const FormationTrash = () => {
-  const nav = useNavigate();
   const modal = useManchuiModal();
   const queryClient = useQueryClient();
   const trashQuery = useQuery({ queryKey: trashKey, queryFn: fetchTrash, refetchOnMount: "always" });
@@ -138,19 +137,8 @@ const FormationTrash = () => {
   return (
     <>
       <FormationHeader />
-      <main className="fmHome fmTrash">
-        <div className="fmHome__head">
-          <button
-            type="button"
-            className="fmHome__back"
-            data-jelly="icon"
-            onClick={() => nav("/formation")}
-            aria-label={t("목록으로")}
-          >
-            <IoArrowBack aria-hidden />
-          </button>
-          <h1 className="fmHome__teamName">{t("휴지통")}</h1>
-        </div>
+      <main className="fmHome fmHome--narrow">
+        <PageHead backLabel={t("목록으로")}>{t("휴지통")}</PageHead>
         {trashQuery.isLoading ? (
           <p className="fmTab__empty">{t("불러오는 중…")}</p>
         ) : trashQuery.isError ? (

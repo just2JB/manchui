@@ -61,6 +61,10 @@ export const deleteAccount = {
           type: "list",
           items: [
             { label: "One project", text: "Delete it from the list, then choose Delete forever in Trash. Its audio is deleted too." },
+            {
+              label: "Sign-in methods",
+              text: "Disconnect one in the app's Settings or on the web under My account › Sign-in methods. The member number and email from that company are deleted.",
+            },
             { label: "Club account link", text: "You can unlink it in the app's settings or under My account on the web." },
           ],
         },

@@ -127,7 +127,14 @@ async function revokeAllRefreshTokens(userId) {
   await RefreshToken.deleteMany({ userId });
 }
 
-/** 비밀번호를 바꾼 뒤: 지금 기기만 남기고 다른 기기는 모두 로그아웃 */
+/** 이 사람의 살아 있는 로그인인지 */
+async function isSessionOf(refreshToken, userId) {
+  if (!refreshToken) return false;
+  const live = { tokenHash: hashToken(refreshToken), userId, expiresAt: { $gt: new Date() } };
+  return Boolean(await RefreshToken.exists(live));
+}
+
+/** 비밀번호를 바꾸거나 로그인 방법을 뗀 뒤: 지금 기기만 남기고 다른 기기는 모두 로그아웃 */
 async function revokeOtherSessions(userId, refreshToken) {
   const current = refreshToken
     ? await RefreshToken.findOne({ tokenHash: hashToken(refreshToken), userId })
@@ -269,6 +276,7 @@ module.exports = {
   issueTokenPair,
   revokeRefreshToken,
   revokeAllRefreshTokens,
+  isSessionOf,
   revokeOtherSessions,
   continueSession,
   sanitizeUser,

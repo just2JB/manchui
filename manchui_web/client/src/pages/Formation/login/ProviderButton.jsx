@@ -15,6 +15,19 @@ const GOOGLE = [
   ["#34A853", "M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"],
 ];
 
+export const ProviderMark = ({ provider, size }) =>
+  provider === "google" ? (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      {GOOGLE.map(([color, d]) => (
+        <path key={color} d={d} fill={color} />
+      ))}
+    </svg>
+  ) : (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={provider === "kakao" ? KAKAO : APPLE} fill="#000" />
+    </svg>
+  );
+
 const ProviderButton = ({ provider, busy, disabled, onClick }) => (
   <button
     type="button"
@@ -24,17 +37,7 @@ const ProviderButton = ({ provider, busy, disabled, onClick }) => (
     disabled={disabled}
     aria-busy={busy}
   >
-    {provider === "google" ? (
-      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-        {GOOGLE.map(([color, d]) => (
-          <path key={color} d={d} fill={color} />
-        ))}
-      </svg>
-    ) : (
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-        <path d={provider === "kakao" ? KAKAO : APPLE} fill="#000" />
-      </svg>
-    )}
+    <ProviderMark provider={provider} size={20} />
     {busy ? t("여는 중") : t(LABEL[provider])}
   </button>
 );

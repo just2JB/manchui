@@ -125,6 +125,11 @@ describe("지금 할 수 없는 까닭", () => {
     assert.equal(why("password"), null);
     assert.match(why("password", { kakaoOnly: true }), /^카카오로 가입한/);
   });
+  test("예약할 수 있는 건수를 다 쓰면 예약할 수 없다", () => {
+    assert.equal(why("reserve"), null);
+    assert.match(why("reserve", { booked: true }), /건수를 모두 사용/);
+    assert.equal(why("reserve-mine", { booked: true }), null);
+  });
   test("받은 링크와 설치", () => {
     assert.match(why("join"), /받은 링크/);
     assert.match(why("install", { installed: true }), /이미 설치/);
@@ -132,7 +137,10 @@ describe("지금 할 수 없는 까닭", () => {
 });
 
 describe("할 수 없을 때 대신 권할 것", () => {
-  const instead = (id, state, here) => insteadOf(topicOf(id), { userId: "lee", teams: [team], polls: [poll()], practices: [practice()], ...state }, here)?.id ?? null;
+  const instead = (id, state, whyNot) => {
+    const now = { userId: "lee", teams: [team], polls: [poll()], practices: [practice()], ...state };
+    return insteadOf(topicOf(id), now, whyNot ?? ((other) => whyNotNow(other, now)))?.id ?? null;
+  };
   test("팀원이 투표를 물으면 내 시간 입력을, 연습 장소를 물으면 내 연습을", () => {
     assert.equal(instead("poll-new"), "answer");
     assert.equal(instead("practice-place"), "practice-see");
@@ -146,6 +154,11 @@ describe("할 수 없을 때 대신 권할 것", () => {
     assert.equal(instead("invite", { teams: [] }), "team-new");
     assert.equal(instead("poll-new", { teams: [] }), "team-new");
     assert.equal(instead("join", { teams: [] }), null);
+    // 링크로 온 사람은 팀이 없어도 그 화면에서 답할 수 있다
+    assert.equal(instead("poll-new", { teams: [] }, (other) => (other.id === "answer" ? null : "")), "answer");
+  });
+  test("예약을 다 썼으면 내 예약", () => {
+    assert.equal(instead("reserve", { booked: true }), "reserve-mine");
   });
 });
 

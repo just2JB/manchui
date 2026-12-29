@@ -53,7 +53,7 @@ function isWideBodyPath(pathname) {
 }
 
 /** 설치 안내. 도우미가 버튼을 가리키는 동안에는 치운다: 아래쪽 버튼을 덮는다 */
-const QuietInstallNotice = () => (useHelper((now) => now.out) ? null : <InstallAppNotice />);
+const QuietInstallNotice = () => <InstallAppNotice hidden={useHelper((now) => now.out)} />;
 
 const ClubRoomLayout = () => {
   const { theme, toggleTheme } = useClubTheme();

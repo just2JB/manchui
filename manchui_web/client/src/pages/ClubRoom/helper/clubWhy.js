@@ -6,8 +6,8 @@ import { forTeam, fromTeam, topicOf } from "./clubTopics.js";
 
 /**
  * 지금 사정. 아직 받지 못한 것은 undefined 이고, 있는 것으로 본다
- * @typedef {{ userId?: string, teams?: object[], polls?: object[], practices?: object[], installed?: boolean, kakaoOnly?: boolean }} ClubState
- *   polls · practices: 내 팀 모두의 일정 종합과 연습 · kakaoOnly: 비밀번호가 없는 계정
+ * @typedef {{ userId?: string, teams?: object[], polls?: object[], practices?: object[], installed?: boolean, kakaoOnly?: boolean, booked?: boolean }} ClubState
+ *   polls · practices: 내 팀 모두의 일정 종합과 연습 · kakaoOnly: 비밀번호가 없는 계정 · booked: 예약할 수 있는 건수를 다 썼다
  */
 
 /** 그 역할로 할 수 있는 팀인지 */
@@ -41,6 +41,7 @@ const WHY = {
   others: "관리할 다른 팀원이 있어야 보이는 버튼",
   install: "이미 설치한 앱",
   password: "카카오로 가입한 계정에는 없는 버튼",
+  quota: "예약할 수 있는 건수를 모두 사용",
 };
 
 /** 어느 팀에서 찾을지. 되돌리기 어려운 것은 보고 있는 팀에서만 찾는다: 다른 팀을 지우러 데려가지 않게 */
@@ -61,6 +62,7 @@ export function whyNotNow(topic, now, here = null) {
   if (need === "invited") return WHY.invited;
   if (need === "install") return now.installed ? WHY.install : null;
   if (need === "password") return now.kakaoOnly ? WHY.password : null;
+  if (need === "quota") return now.booked ? WHY.quota : null;
   if (!role || !now.teams) return null;
   if (now.teams.length === 0) return WHY.noTeam;
   const teams = inRole(topic, now, here);
@@ -68,11 +70,13 @@ export function whyNotNow(topic, now, here = null) {
   return teams.some(isAble(topic, now)) ? null : WHY[need];
 }
 
-/** 할 수 없을 때 대신 권할 것. 팀이 없으면 팀 만들기부터 @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now @param {string | null} [here] */
-export function insteadOf(topic, now, here = null) {
-  const id = topic.role && now.teams?.length === 0 ? "team-new" : topic.instead;
-  const other = id ? topicOf(id) : null;
-  return other && whyNotNow(other, now, here) == null ? other : null;
+/**
+ * 할 수 없을 때 대신 권할 것. 그것도 할 수 없고 팀이 없으면 팀 만들기
+ * @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now @param {(topic: import("./clubTopics.js").ClubTopic) => string | null} whyNot
+ */
+export function insteadOf(topic, now, whyNot) {
+  const ids = [topic.instead, topic.role && now.teams?.length === 0 ? "team-new" : null];
+  return ids.filter(Boolean).map(topicOf).find((other) => whyNot(other) == null) ?? null;
 }
 
 /** 그 기능을 쓸 수 있는 팀으로 가는 길. 아무 카드나 눌러도 되면 그대로 둔다 @param {import("./clubTopics.js").ClubTopic} topic @param {ClubState} now @param {string | null} here */

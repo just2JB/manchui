@@ -400,6 +400,7 @@ const PollRespond = () => {
       </div>
       <div
         ref={groupScroll.ref}
+        data-spot="poll-table"
         className="pollGridScroll pollGridScroll--paged"
         data-more-right={groupScroll.edges.right ? "" : undefined}
       >

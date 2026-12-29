@@ -386,8 +386,7 @@ const Reservation = () => {
     <button
       type="button"
       className="reservation__btn reservation__btn--primary reservation__reserveBtn"
-      // 다 써서 못 누를 때는 그렇게 적힌 이 버튼까지 안내한다
-      data-spot={cannotOpen && !quotaFull ? undefined : "reserve-open"}
+      data-spot={cannotOpen ? undefined : "reserve-open"}
       onClick={openSheet}
       disabled={cannotOpen}
     >

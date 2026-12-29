@@ -4,9 +4,10 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import { useInstallApp } from "../../../hooks/useInstallApp";
 import { clubKeys } from "../../../queries/clubQueryKeys";
-import { useTeamPollsQuery, useTeamPracticesQuery, useTeamsPollsAndPractices, useUserTeamsQuery } from "../../../queries/useClubQueries";
+import { useMyReservationsQuery, useTeamPollsQuery, useTeamPracticesQuery, useTeamsPollsAndPractices, useUserTeamsQuery } from "../../../queries/useClubQueries";
 import { lead } from "../../Formation/helper/helper";
 import { findSpot } from "../../Formation/helper/spots";
+import { filterVisibleReservations } from "../Reservation/reservationRetention";
 import { isTeamLeader } from "../Team/teamUtils";
 import { planOf } from "./clubPlan";
 import { forTeam, fromTeam, topicOf } from "./clubTopics";
@@ -25,13 +26,16 @@ function hereOf(pathname, polls = []) {
   return poll ? String(polls.find(({ _id }) => String(_id) === poll)?.teamId ?? "") : teamOfPath(pathname);
 }
 
+/** 일정 종합 화면에 나오는 자리 (PollRespond.jsx) */
+const ON_POLL = new Set(["poll-share", "poll-table", "poll-mine-tab", "poll-me", "poll-mine"]);
 /**
- * 일정 종합 화면에 이미 나와 있는 버튼인지. 그 화면의 것이면 어느 팀이든 그대로 안내한다: 링크로 온 사람은 아직 그 팀의 팀원이 아니다
+ * 지금 연 일정 종합 화면에 있는 버튼인지. 그 화면의 것이면 어느 팀이든 그대로 안내한다: 링크로 온 사람은 아직 그 팀의 팀원이 아니다.
+ * 화면을 받는 중이면 나올 것으로 본다. 다 받아도 이 창은 다시 그려지지 않는다
  * @param {import("./clubTopics").ClubTopic} topic @param {string} pathname
  */
 function isOnPoll({ path }, pathname) {
-  const tab = path.indexOf("practice-tab");
-  return tab >= 0 && POLL_PATH.test(pathname) && path.slice(tab + 1).some((spot) => findSpot(spot) != null);
+  const spots = POLL_PATH.test(pathname) ? path.filter((spot) => ON_POLL.has(spot)) : [];
+  return spots.length > 0 && (document.querySelector("[data-spot-wait]") != null || spots.some((spot) => findSpot(spot) != null));
 }
 /** 받지 못한 것이 있으면 다시 받는 함수, 없으면 null @param {import("@tanstack/react-query").UseQueryResult[]} queries */
 function retryOf(queries) {
@@ -78,7 +82,9 @@ function useClubState() {
   const { data } = useUserTeamsQuery(user?._id);
   const { polls, practices } = useTeamsPollsAndPractices(data?.teams);
   const { installed } = useInstallApp();
-  return { userId: user?._id, teams: data?.teams, polls, practices, installed, kakaoOnly: user?.authProvider === "kakao" };
+  const { data: mine } = useMyReservationsQuery(user?._id);
+  const booked = mine != null && filterVisibleReservations(mine.reservations, new Date()).length >= mine.quota.limit;
+  return { userId: user?._id, teams: data?.teams, polls, practices, installed, booked, kakaoOnly: user?.authProvider === "kakao" };
 }
 /** 지금 화면의 팀 (hereOf). 묻는 창을 열 때부터 부르면 답에 쓸 것도 미리 받는다 */
 export function usePageTeam() {
@@ -94,8 +100,8 @@ export function useClubWhyNot() {
 /** 할 수 없을 때 대신 권할 것을 알려 주는 함수 */
 export function useClubInstead() {
   const now = useClubState();
-  const { pathname } = useLocation();
-  return (topic) => insteadOf(topic, now, hereOf(pathname, now.polls));
+  const whyNot = useClubWhyNot();
+  return (topic) => insteadOf(topic, now, whyNot);
 }
 /** 그 기능을 쓸 수 있는 팀으로 길을 맞추는 함수 */
 export function useClubFit() {

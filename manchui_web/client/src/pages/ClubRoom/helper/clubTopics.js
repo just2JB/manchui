@@ -7,8 +7,8 @@ import { cardSpot } from "./cardSpot.js";
 
 /** @typedef {"team" | "lead" | "main" | "member"} Role 팀원 · 곡장과 부곡장 · 곡장 · 곡장도 부곡장도 아닌 팀원 */
 /**
- * @typedef {"invited" | "poll" | "any-poll" | "closed-poll" | "practice" | "others" | "install" | "password"} Need
- *   있어야 할 수 있는 것: 받은 링크 · 진행 중인 일정 종합 · 끝난 것도 되는 일정 종합 · 마감한 일정 종합 · 잡힌 연습 · 관리할 다른 팀원 · 설치하지 않은 앱 · 비밀번호가 있는 계정
+ * @typedef {"invited" | "poll" | "any-poll" | "closed-poll" | "practice" | "others" | "install" | "password" | "quota"} Need
+ *   있어야 할 수 있는 것: 받은 링크 · 진행 중인 일정 종합 · 끝난 것도 되는 일정 종합 · 마감한 일정 종합 · 잡힌 연습 · 관리할 다른 팀원 · 설치하지 않은 앱 · 비밀번호가 있는 계정 · 남은 예약 건수
  */
 /** @typedef {keyof typeof SPOTS} SpotName */
 /**
@@ -316,6 +316,7 @@ export const TOPICS = [
     "날짜와 빈 시간을 고르고 팀 이름 적기",
     ["tab-reservation", "reserve-club", "reserve-hours", "reserve-open", "reserve-team", "reserve-make"],
     "예약 예약하기 동아리방 동방 동방예약 동아리방예약 방예약 방잡기 연습실예약",
+    { need: "quota", instead: "reserve-mine" },
   ),
   topic("reserve-mine", "내 예약 보기 · 취소", "휴지통이 취소, 그 옆이 공유", ["tab-reservation", "reserve-club", "reserve-mine"], "내예약 예약취소 예약확인 예약삭제 예약공유 예약내역"),
   topic("rooms", "주변 연습실 보기", "동아리방 말고 가까운 연습실 목록", ["tab-reservation", "reserve-rooms"], "주변연습실 연습실 외부연습실 대관 근처 스튜디오 연습실목록 요금 가격"),

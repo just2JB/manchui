@@ -49,6 +49,7 @@ export const home = {
   "{title} 열기": "Open {title}",
   "대형 목록으로": "Back to projects",
   "팀 목록으로": "Back to projects",
+  "페이지를 찾을 수 없어요": "Page not found",
   "팀을 찾을 수 없어요": "Couldn't find the team",
   "팀 대형": "Team projects",
   "내 대형을 불러오지 못했어요.": "Couldn't load your projects.",

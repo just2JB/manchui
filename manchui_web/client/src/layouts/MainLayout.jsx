@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useMatches } from "react-router-dom";
 import Navbar from "../components/Navbar/Navbar";
 import Footer from "../components/Footer/Footer";
 import { ScrollToTopOnRoute } from "../components/ScrollToTopOnRoute/ScrollToTopOnRoute";
@@ -28,6 +28,9 @@ const MainLayout = () => {
     (p) => location.pathname === p || location.pathname.startsWith(p + "/"),
   );
 
+  /** 없는 주소 (App.jsx 의 handle) */
+  const notFound = useMatches().some((match) => match.handle?.notFound);
+
   // 어느 페이지로 들어와도 한 번은 새 설정을 받는다: 저장해 둔 '준비 중'이 공개 뒤에도 남지 않게.
   // (못 받았으면 가입 쪽으로 갈 때 다시 받는다)
   useEffect(() => {
@@ -40,14 +43,14 @@ const MainLayout = () => {
   }, []);
 
   const showPreparing =
-    joinConfigLoaded && joinConfig.siteRestricted && !isJoinPath;
+    joinConfigLoaded && joinConfig.siteRestricted && !isJoinPath && !notFound;
   const navbarSiteRestricted = joinConfigLoaded ? joinConfig.siteRestricted : false;
   const navbarAssistantEnabled = joinConfigLoaded
     ? joinConfig.assistantEnabled
     : true;
 
   const path = location.pathname.replace(/\/+$/, "") || "/";
-  const stageView = showPreparing ? null : (STAGE_VIEWS[path] ?? null);
+  const stageView = showPreparing ? null : notFound ? "notFound" : (STAGE_VIEWS[path] ?? null);
 
   return (
     <div className="layout-wrapper">
@@ -59,7 +62,7 @@ const MainLayout = () => {
         siteRestricted={navbarSiteRestricted}
         assistantEnabled={navbarAssistantEnabled}
       />
-      {isJoinPath && joinConfigLoading ? (
+      {isJoinPath && !notFound && joinConfigLoading ? (
         <div className="join-route-loading">
           <Loading overlay={false} size="sm" />
         </div>

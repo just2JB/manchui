@@ -41,6 +41,8 @@ const router = createBrowserRouter([
       { path: "/join", lazy: page(() => import("./pages/Join/Join")) },
       { path: "/join/check", lazy: page(() => import("./pages/Join/JoinCheck")) },
       { path: "/join/form", lazy: page(() => import("./pages/Join/JoinForm")) },
+      // 어느 주소에도 안 맞을 때 (/club · /formation 아래는 그 서비스의 404 로 간다)
+      { path: "*", handle: { notFound: true }, lazy: page(() => import("./pages/NotFound/NotFound")) },
     ],
   },
   {
@@ -59,6 +61,7 @@ const router = createBrowserRouter([
       { path: "practice/share/:teamId", lazy: page(() => import("./pages/ClubRoom/Team/TeamPracticeShare")) },
       /** 웬투밋식 일정 투표: 계정 없이(게스트)도 응답 가능. 뒤에 팀 초대 값이 있으면 계정으로 응답하며 팀에 들어온다 */
       { path: "poll/:pollId/:inviteCode?", lazy: page(() => import("./pages/ClubRoom/Poll/PollRespond")) },
+      { path: "*", handle: { notFound: true }, lazy: page(() => import("./pages/ClubRoom/NotFound/ClubNotFound")) },
       {
         element: <ProtectedRoute />,
         children: [
@@ -114,6 +117,8 @@ const router = createBrowserRouter([
       { path: "about", lazy: page(() => import("./pages/Formation/about/FormationIntro")) },
       { path: "privacy", lazy: page(() => import("./pages/Formation/legal/FormationPrivacy")) },
       { path: "terms", lazy: page(() => import("./pages/Formation/legal/FormationTerms")) },
+      // 만취의 404 로 넘어가지 않게 따로 둔다
+      { path: "*", lazy: page(() => import("./pages/Formation/home/FormationNotFound")) },
       { path: "delete-account", lazy: page(() => import("./pages/Formation/legal/FormationDeleteAccount")) },
       {
         element: <ProtectedRoute loginPath="/formation/login" />,
@@ -164,12 +169,6 @@ const router = createBrowserRouter([
         ],
       },
     ],
-  },
-  {
-    path: "*",
-    hydrateFallbackElement: routeFallback,
-    errorElement: routeError,
-    lazy: page(() => import("./pages/NotFound/NotFound")),
   },
 ]);
 

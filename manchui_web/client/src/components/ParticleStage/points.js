@@ -197,9 +197,9 @@ export function contours(model, { grain, gap, step, wire = false, cord = null, l
 
 /**
  * 로고: 속은 비우고 테두리만. 앞에 한 줄(1), 두께는 그 테두리를 뒤로 겹쳐 놓은 빨간 줄(3).
- * band: 앞 테두리 바로 뒤의 가는 띠. 뒤의 줄이 앞 테두리 위로 비치지 않게 가린다
+ * band: 앞 테두리 바로 뒤의 가는 띠 (wide: 반 너비). 뒤의 줄이 앞 테두리 위로 비치지 않게 가린다
  */
-export function logoLines(model, { step, rows }) {
+export function logoLines(model, { step, rows, wide = step * 1.5 }) {
   const { vn, at } = model;
   const { walk, done } = trail();
   let deep = 0;
@@ -216,7 +216,7 @@ export function logoLines(model, { step, rows }) {
       walk(sides.flatMap((n, i) => [node(rim[i], n), node(rim[i + 1], n)]), step); // 모서리에서 꺾이도록 마디마다 제 방향을 쓴다
     }
     sides.forEach((n, i) => {
-      const first = band.at.length / 3, w = step * 1.5;
+      const first = band.at.length / 3, w = wide;
       for (const [x, y] of [rim[i], rim[i + 1]]) for (const s of [-w, w]) band.at.push(x + n[0] * s, y + n[1] * s, -0.002);
       band.index.push(first, first + 1, first + 2, first + 1, first + 3, first + 2);
     });

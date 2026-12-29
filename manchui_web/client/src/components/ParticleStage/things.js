@@ -5,6 +5,7 @@ import glasses from "./models/glasses.bin?url";
 import handset from "./models/handset.bin?url";
 import logoLong from "./models/logo-long.bin?url";
 import logoShort from "./models/logo-short.bin?url";
+import notFound from "./models/not-found.bin?url";
 import phone from "./models/phone.bin?url";
 import question from "./models/question.bin?url";
 import slogan from "./models/slogan.bin?url";
@@ -27,7 +28,7 @@ const level = (part) => {
  *   cord 그 줄의 색 (points.js 의 CORDS: "grain" 몸통의 결처럼 · "ember" 먹빛과 빨강이 번갈아 · "fade" 끝으로 갈수록 짙은 빨강, 없으면 모델의 색)
  * - turn · sway: 전체 각도와 좌우로 천천히 도는 폭(도), size 크기 (phone: 세로 화면에서 곱하는 값)
  * - ring: 둘레를 도는 궤도의 크기 (기본 1, 0 이면 궤도가 없다)
- * - bend: 링을 따라 휘어 물결치는 얇은 로고, next: 잠시 뒤 바뀔 다음 사물
+ * - bend: 링을 따라 휘어 물결치는 얇은 로고 (dense: 윤곽이 짧아 점이 적을 때 몇 배로 촘촘히 놓을지. 점을 덜 그리는 폰에서 선이 끊기지 않게), next: 잠시 뒤 바뀔 다음 사물
  */
 export const THINGS = {
   join: {
@@ -41,6 +42,11 @@ export const THINGS = {
   contact: {
     parts: [{ url: handset, at: [0.02, -0.1, 0], size: 4.4, wire: true, cord: "grain" }],
     turn: [-24, 10, 14], sway: 8, size: 0.92, phone: 0.84,
+  },
+  // 없는 주소: 로고처럼 테두리만 있는 숫자 404
+  notFound: {
+    parts: [{ url: notFound }],
+    turn: [0, 11, 7], sway: 12, size: 1.1, phone: 0.72, bend: true, dense: 14,
   },
   // 파는 상품: 후드 돕바 · 오버핏 티셔츠 · 모자 · 슬로건
   goods: {

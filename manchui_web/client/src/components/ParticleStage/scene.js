@@ -67,6 +67,8 @@ const mix = (a, b, t) => a + (b - a) * t;
 const CLEAR = 9;
 /** 토막을 늘리는 한도. 더 길면 굽은 줄이 각져 보인다 */
 const LONGEST = new THREE.Vector2(3, 3);
+/** 촘촘히 놓은 사물(things.js 의 dense)은 덜 늘려서 모서리 밖으로 삐져나오지 않게 하되, 이보다 짧게는 안 한다 */
+const SHORTEST = new THREE.Vector2(1, 1);
 /** 큰 글자가 다른 글자로 바뀌는 시간(초)과, 그중 앞 글자가 사라지는 몫 */
 const TURN_SECONDS = 0.65, TURN_AWAY = 0.38;
 const AWAY_SECONDS = 0.6; // 내려갈 때 큰 글자가 줄로 풀려 사라지는 시간 (올라오면 같은 길로 돌아온다)
@@ -303,7 +305,7 @@ export function createScene(canvas, { calm = false, home }) {
   const things = {};
   /** 사물의 조각들을 받아 제자리에 놓는다 (한 번만). 조각마다 화면에서 같은 간격이 되게 썬다 */
   const build = async (name) => {
-    const { parts, bend = false, size: large, phone } = THINGS[name];
+    const { parts, bend = false, dense = 1, size: large, phone } = THINGS[name];
     const spots = vec3s(), grains = vec3s();
     const perPx = (2 * 3.4 * Math.tan(rad((portrait ? 58 : 42) / 2)) * grow) / height / (large * (name.startsWith("act") ? actScale() : portrait ? phone : 1));
     const job = parts.map(({ url, at = [0, 0, 0], turn = [0, 0, 0], size = 1, grain = [0, 1, 0], wire, cord }, i) => {
@@ -313,11 +315,11 @@ export function createScene(canvas, { calm = false, home }) {
       const step = (STEP * perPx) / size;
       return {
         url: full(url), size, matrix: new THREE.Matrix4().compose(spots[i], spin, new THREE.Vector3(size, size, size)).elements,
-        cut: bend ? { step: step * 0.5, rows: portrait ? 1 : 2 } : { gap: (GAP * perPx) / size, step, grain, wire, cord }, // 좁은 화면의 로고는 뒤 테두리를 한 줄만
+        cut: bend ? { step: (step * 0.5) / dense, wide: step * 0.75, rows: portrait ? 1 : 2 } : { gap: (GAP * perPx) / size, step, grain, wire, cord }, // 좁은 화면의 로고는 뒤 테두리를 한 줄만
       };
     });
     const done = await weave("thing", { parts: job, bend, clear: CLEAR, turn: THINGS[name].turn });
-    return { name, crowd: done.crowd, ...slots(done), box: new THREE.Vector4(...done.box), mesh: meshOf(done.mesh), spots, grains, reach: done.reach, bend: bend ? 1 : 0 };
+    return { name, crowd: done.crowd / dense, ...slots(done), box: new THREE.Vector4(...done.box), mesh: meshOf(done.mesh), spots, grains, reach: done.reach, bend: bend ? 1 : 0 };
   };
   const fetchThing = (name) => (things[name] ??= build(name).catch((error) => { delete things[name]; throw error; })); // 못 받았으면 다음에 다시
   /** 주요 활동의 칸에 놓이는 배율 */
@@ -377,7 +379,7 @@ export function createScene(canvas, { calm = false, home }) {
   const trim = () => {
     const share = Math.min(1, (keepFor(width, height) * quality) / keepMax);
     geo.setDrawRange(0, Math.round(count * share));
-    u.uLong.value.copy(crowd).divideScalar(share).min(LONGEST); // 덜 그리면 그만큼 길게 그려 끊긴 데를 메운다
+    u.uLong.value.copy(crowd).divideScalar(share).clamp(SHORTEST, LONGEST); // 덜 그리면 그만큼 길게 그려 끊긴 데를 메운다
   };
   const resize = () => {
     width = canvas.clientWidth || window.innerWidth || 1; // 숨어 있는 동안에도 사물을 짤 수 있게

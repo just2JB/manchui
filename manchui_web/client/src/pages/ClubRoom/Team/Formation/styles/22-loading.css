@@ -1,4 +1,4 @@
-/* 대형을 여는 동안 편집기를 덮는 화면 */
+/* 대형을 여는 동안 편집기를 덮는 로딩 화면 */
 
 /* 바탕은 바로 깔고 그 위의 것만 스며들게 한다: 덮개가 비치면 아래에서 그려지는 편집기가 먼저 보인다 */
 .fmOpening > * {
@@ -7,78 +7,50 @@
 @keyframes fmOpeningIn {
   from { opacity: 0; }
 }
-/* 위쪽 줄 아래는 모두 무대다 */
-.fmOpening__under {
-  position: relative;
+/* 위쪽 바의 높이만큼 아래를 비워서 화면 한가운데에 놓는다 */
+.fmOpening__middle {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
 }
-/* 편집기에서 무대와 그 둘레에 놓일 것들의 자리. 밝은 테마의 검은 무대 카드만 미리 보인다 */
-.fmOpening__hold {
-  visibility: hidden;
-}
-.fmOpening__hold .fmStageWrap {
-  visibility: visible;
-}
-/* 사람들이 흩어져 서는 곳 */
-.fmOpening__open {
-  position: absolute;
-  inset: 30px calc(30px + env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) calc(30px + env(safe-area-inset-left, 0px));
-}
-.fmOpening__waking {
-  position: absolute;
-  right: 0;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  left: 0;
-  margin: 0;
-  font-size: 0.8125rem;
-  text-align: center;
-  color: #9b9ba2;
-}
-
-/* 흩어져 있던 사람들이 첫 대형으로 모인다. 바닥도 함께 줄어들어 편집기의 무대와 같은 자리에 선다 */
-.fmGather {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
+/* 무대가 비치기 시작하면 점이 사람들과 겹쳐 보여서, 표시는 덮개보다 먼저 사라진다 */
+.fmOpening.is-leaving {
   pointer-events: none;
 }
-.fmGather__floor {
+.fmOpening.is-leaving .fmOpening__middle {
+  opacity: 0;
+  transition: opacity 0.09s 0.032s;
+}
+.fmOpening__middle p {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.fmOpening__mark {
+  --dot: 12px;
+  position: relative;
+}
+@media (min-width: 900px) {
+  .fmOpening__mark {
+    --dot: 14px;
+  }
+}
+/* 모두 한가운데에 겹쳐 두고 translate 로 자리를 옮긴다. 마지막이 맨 앞의 빨간 점이다 */
+.fmOpening__mark > span {
   position: absolute;
-  will-change: transform;
-}
-/* 밝은 테마는 검은 무대 카드도 바닥과 함께 줄어든다 */
-body[data-club-theme="light"] .fmGather__floor {
-  background: #0b0b0c;
-}
-/* 글자와 거리 눈금은 편집기가 뜰 때 함께 나타난다 */
-.fmGather__floor :is(text, .fmStage__dist) {
-  display: none;
-}
-.fmGather__floor--big :is(.fmStage__grid, .fmStage__center) {
-  stroke-width: var(--line);
-}
-.fmGather__floor--big .fmStage__center {
-  stroke-dasharray: var(--dash);
-}
-/* 크기 없는 점 하나(왼쪽 위)에 모두 겹쳐 두고 자리를 옮긴다 */
-.fmGather__spot,
-.fmGather__dot {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: transform;
-}
-.fmGather__spot {
-  width: 0;
-  height: 0;
-}
-.fmGather__dot {
-  display: block;
+  top: calc(50% - var(--dot) / 2);
+  left: calc(50% - var(--dot) / 2);
   width: var(--dot);
   height: var(--dot);
-  margin: calc(var(--dot) / -2);
+  border-radius: 50%;
+  background: var(--club-text);
+  will-change: translate;
+}
+.fmOpening__mark > span:last-child {
+  background: #ff655c;
 }

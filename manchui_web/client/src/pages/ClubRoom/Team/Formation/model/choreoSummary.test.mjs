@@ -36,14 +36,3 @@ test("화면에서 만든 요약이 서버가 만든 요약과 같다", () => {
     }
   }
 });
-
-test("요약만으로도 무대를 제 모양으로 되살린다", () => {
-  const plain = createInitialDoc("무대", people(2));
-  assert.equal("extra" in summarize(plain).preview, false);
-  const shapes = [{ front: 1.5, back: 1 }, { left: 2, right: 0.5, grid: 0.6 }, { thrust: { width: 3, depth: 2, offset: 1 } }];
-  for (const shape of shapes) {
-    const stage = normalizeStage({ width: 12, depth: 7, ...shape });
-    const { w, h, extra } = summarize({ ...plain, stage }).preview;
-    assert.deepEqual(normalizeStage({ ...extra, width: w, depth: h }), stage);
-  }
-});

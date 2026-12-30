@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -14,12 +14,14 @@ import { createChoreography, fetchTeamChoreographies } from "../../../../api/cho
 import PopMenu from "./ui/PopMenu";
 import FormationCard, { CardSkeletons } from "./list/FormationCard";
 import { clubKeys } from "../../../../queries/clubQueryKeys";
+import { useAuth } from "../../../../context/AuthContext";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import { uniqueTitle } from "./model/choreoList";
 import { TITLE_MAX, createInitialDoc } from "./model/formationModel";
 import { parseShareFile } from "./model/formationShare";
 import { TEAM } from "./list/cardSpots";
+import { matchRecentPlays } from "./list/recentPlays";
 import { copyTitle, useChoreoActions } from "./list/useChoreoActions";
 import { usePrefetchEditor } from "./list/usePrefetch";
 import { t } from "./model/i18n";
@@ -54,6 +56,12 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
     enabled: Boolean(teamId),
   });
   const list = query.data?.choreographies ?? [];
+  // 다른 웹에서 고친 제목과 지운 안무를 홈의 '최근 재생한 안무'에도 맞춘다
+  const userId = useAuth().user?._id;
+  const { data } = query;
+  useEffect(() => {
+    if (data) matchRecentPlays(userId, teamId, data.choreographies);
+  }, [data, userId, teamId]);
   const canEdit = Boolean(query.data?.canEdit);
   usePrefetchEditor();
 

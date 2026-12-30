@@ -6,24 +6,28 @@
  *   → 표(ticket)를 들고 앱으로 → 앱이 /exchange 로 로그인 (표와 비밀값의 관계는 utils/formation/appReturn.js)
  * 로그인 방법 연결도 같은 길이다: /start 에 지금 계정(connect)을 적는다 → 그 회사로 로그인하면 연결할 표(connect)를 들고 돌아간다
  *   → 앱이 지금 로그인으로 POST /me/providers. 창에는 앱의 로그인이 없어서 여기서 두 계정이 만난다
+ * 동아리방에서 대형 웹으로 바로 들어가는 길은 utils/formation/clubEntry.js 에 있다: /club/ticket → /club/enter
  * 연동은 만취 웹에서만 시작한다: 마이페이지 → /link/web/start → /link/web/go → 구글 · 카카오 · Apple → /:provider/callback → 마이페이지
  */
 const crypto = require("crypto");
 const express = require("express");
 const FormationAccount = require("../models/FormationAccount");
+const User = require("../models/User");
 const requireAuth = require("../middleware/requireAuth");
 const requireFormationAuth = require("../middleware/requireFormationAuth");
 const { formationAuthLimiter, formationConnectLimiter } = require("../middleware/rateLimits");
 const { requireAppAccount } = requireFormationAuth;
 const { providers, providerOf, fetchProfile } = require("../services/socialLogin");
 const { handle } = require("../utils/http");
-const { getAccessToken } = require("../utils/getToken");
+const { getAccessToken, getRefreshToken } = require("../utils/getToken");
 const { verifyAccessToken, cookieOptions } = require("../utils/tokens");
 const { signFor, readFor } = require("../utils/purposeToken");
 const { allowedReturn, isChallenge, markOf, matchesMark, withParams, sendOut, sendWeb, sendBack } = require("../utils/formation/appReturn");
 const { showLoginPage } = require("../utils/formation/loginPage");
 const { createOnce } = require("../utils/formation/once");
 const { inLang } = require("../utils/formation/english");
+const { giveTicket, enter } = require("../utils/formation/clubEntry");
+const { clubUrl } = require("../utils/formation/webUrl");
 const {
   startFormationSession,
   resumeFormationSession,
@@ -45,11 +49,10 @@ const {
   deleteAccount,
   onAppleNotice,
   describeAccount,
+  describeMember,
 } = require("../utils/formation/accounts");
 
 const router = express.Router();
-
-const clientUrl = () => (process.env.CLIENT_URL || "").replace(/\/$/, "");
 
 /** 로그인 창에 보일 말: 앱 · 웹이 lang 으로 알려 준다. 모르면 브라우저의 말 */
 const langOf = (req) => ((req.query.lang ? req.query.lang === "en" : !req.acceptsLanguages("ko")) ? "en" : "ko");
@@ -61,6 +64,25 @@ const showText = (res, message, lang) => showLoginPage(res.status(400), { title:
 router.get("/ready", (_req, res) => {
   res.json({ ready: true, providers: Object.keys(providers).filter((name) => providers[name].isOpen()) });
 });
+
+/* ───────── 동아리방에서 바로 들어가기 (clubEntry.js) ───────── */
+
+/** 대형 웹의 로그인 화면에서 동아리 계정을 골랐다: 동아리방에 로그인하고, 옛 주소(/formation/…)를 거쳐 표를 들고 돌아온다 */
+router.get("/club/start", (req, res) => {
+  const { to } = req.query;
+  const from = `/formation${typeof to === "string" && to.startsWith("/") ? to : ""}`;
+  res.redirect(`${clubUrl()}/club/login?${new URLSearchParams({ from })}`);
+});
+
+router.post("/club/ticket", requireAuth, handle("대형을 열지 못했어요.", async (req, res) => {
+  const ticket = await giveTicket(req.userId, getRefreshToken(req));
+  if (!ticket) return res.status(401).json({ message: "로그인이 필요합니다." });
+  res.json({ ticket });
+}));
+
+router.post("/club/enter", formationAuthLimiter, handle("로그인하지 못했어요.", async (req, res) => {
+  res.json(await enter(req, res));
+}));
 
 /* ───────── 구글 · 카카오 · Apple 로 보내고 받기 ───────── */
 
@@ -160,7 +182,8 @@ router.post("/exchange", formationAuthLimiter, handle("로그인하지 못했어
 
 router.post("/refresh", handle("로그인 확인에 실패했습니다.", async (req, res) => {
   const session = await resumeFormationSession(req);
-  if (!session || !(await FormationAccount.exists({ _id: session.accountId }))) {
+  const isThere = session?.memberId ? User.exists({ _id: session.memberId }) : FormationAccount.exists({ _id: session?.accountId });
+  if (!session || !(await isThere)) {
     clearFormationCookie(res);
     return res.status(401).json({ message: "로그인이 필요합니다." });
   }
@@ -172,10 +195,11 @@ router.post("/logout", handle("로그아웃하지 못했어요.", async (req, re
   res.json({ message: "로그아웃했어요." });
 }));
 
-router.get("/me", requireFormationAuth, requireAppAccount, handle("계정을 불러오지 못했어요.", async (req, res) => {
-  const account = await FormationAccount.findById(req.actor.accountId);
-  if (!account) return res.status(401).json({ message: "계정을 찾을 수 없어요." });
-  res.json({ account: await describeAccount(account) });
+router.get("/me", requireFormationAuth, handle("계정을 불러오지 못했어요.", async (req, res) => {
+  const { kind, accountId, memberId } = req.actor;
+  const found = kind === "account" ? await FormationAccount.findById(accountId) : await User.findById(memberId).select("username Identification").lean();
+  if (!found) return res.status(401).json({ message: "계정을 찾을 수 없어요." });
+  res.json({ account: kind === "account" ? await describeAccount(found) : describeMember(found) });
 }));
 
 router.delete("/me", requireFormationAuth, requireAppAccount, handle("계정을 지우지 못했어요.", async (req, res) => {
@@ -230,7 +254,7 @@ function webNonceMatches(req, nonce) {
   return got.length > 0 && got.length === want.length && crypto.timingSafeEqual(got, want);
 }
 
-const webLinkUrl = (params) => withParams(`${clientUrl()}/club/mypage/profile`, params);
+const webLinkUrl = (params) => withParams(`${clubUrl()}/club/mypage/profile`, params);
 
 async function linkFromWeb(state, profile) {
   // 연동할 수 없는 만취 계정이면 대형 앱 계정을 새로 만들지도 않는다

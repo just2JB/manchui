@@ -8,6 +8,7 @@ const { revokeAllRefreshTokens } = require("../tokens");
 const { markOf } = require("./appReturn");
 const { handOver } = require("./handOver");
 const { deleteUserChoreographies } = require("./remove");
+const { clubUrl } = require("./webUrl");
 
 /** 사용자에게 그대로 보여 줄 수 있는 오류. 대형 앱 · 대형 웹에도 나오므로 만취라는 이름을 쓰지 않는다 */
 class AccountError extends HttpError {
@@ -293,6 +294,14 @@ async function describeAccount(account) {
   };
 }
 
+/** 동아리방에서 넘어온 사람. 대형 앱 계정이 아니라 로그인 방법 · 연동 · 탈퇴가 없다. home: 돌아갈 동아리방 */
+const describeMember = (user) => ({
+  _id: String(user._id),
+  name: user.username || user.Identification || "",
+  member: true,
+  home: `${clubUrl()}/club`,
+});
+
 module.exports = {
   AccountError,
   EXPIRED,
@@ -307,4 +316,5 @@ module.exports = {
   deleteAccount,
   onAppleNotice,
   describeAccount,
+  describeMember,
 };

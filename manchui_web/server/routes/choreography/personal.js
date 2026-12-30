@@ -6,14 +6,13 @@ const { HttpError, handle } = require("../../utils/http");
 const { choreographyFor, toId } = require("../../utils/formation/access");
 const { createChoreography, serializeFull } = require("../../utils/formation/document");
 const { listSummaries } = require("../../utils/formation/lists");
+const { formationUrl } = require("../../utils/formation/webUrl");
 
 const router = express.Router();
 
 /** 공유한 대형을 웹에서 여는 주소. 앱은 웹 주소를 모르므로 서버가 만들어 준다 */
-function shareUrlOf(choreo) {
-  const web = (process.env.CLIENT_URL || "").trim().replace(/\/$/, "");
-  return choreo.shareKey && web ? `${web}/formation/me/${choreo._id}?key=${encodeURIComponent(choreo.shareKey)}` : null;
-}
+const shareUrlOf = (choreo) =>
+  (choreo.shareKey && formationUrl(`/me/${choreo._id}?key=${encodeURIComponent(choreo.shareKey)}`)) || null;
 
 router.get("/personal", handle("개인 대형 목록을 불러오지 못했어요.", async (req, res) => {
   const choreographies = await listSummaries({ ownerId: { $in: req.actor.ids.map(toId) }, teamId: null }, (d) => ({

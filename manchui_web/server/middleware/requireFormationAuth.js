@@ -6,14 +6,14 @@ const { buildActor } = require("../utils/formation/actor");
 
 /** 토큰의 주인. 없는 계정이면 null. 연동은 요청마다 다시 봐서 풀면 바로 막힌다 */
 async function actorOf(token) {
-  const app = readFormationToken(token);
-  if (app) {
-    const account = await FormationAccount.findById(app.accountId).select("manchuiUserId").lean();
+  const own = readFormationToken(token);
+  if (own?.accountId) {
+    const account = await FormationAccount.findById(own.accountId).select("manchuiUserId").lean();
     return account && buildActor({ kind: "account", accountId: account._id, userId: account.manchuiUserId });
   }
-  let userId;
+  let userId = own?.memberId;
   try {
-    userId = verifyAccessToken(token).userId;
+    userId ??= verifyAccessToken(token).userId;
   } catch {
     return null;
   }

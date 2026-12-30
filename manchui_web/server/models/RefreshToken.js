@@ -20,6 +20,15 @@ const refreshTokenSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    /**
+     * 동아리방에서 대형 웹으로 넘어와 생긴 로그인이면, 그 동아리방 로그인의 familyId.
+     * 동아리방에서 로그아웃하면 함께 끝나고, 만취 쪽 로그인으로는 쓸 수 없다 (utils/formation/session.js)
+     */
+    parentFamily: {
+      type: String,
+      default: null,
+      index: true,
+    },
     /** 로그인 유지를 골랐는지. 아니면 브라우저를 닫을 때 끝난다 */
     remember: {
       type: Boolean,

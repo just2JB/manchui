@@ -1,0 +1,30 @@
+/* 새 대형 웹으로 넘어가는 동안. 동아리방과 새 웹의 바탕색이 같아 색이 바뀌지 않는다 */
+.movedFormation {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: var(--club-bg);
+}
+/* 금방 넘어갈 때는 아무것도 번쩍이지 않게 조금 뒤에 나온다 */
+.movedFormation .manchuiLoading {
+  animation: movedFormationIn 0.2s 0.4s both;
+}
+.movedFormation .manchuiLoading__label {
+  color: var(--club-text-muted);
+}
+/* 동아리방의 안내 화면에서는 링크라, 단추일 때 붙는 기본 모양을 지운다 */
+.movedFormation .clubNotFound__home {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+.movedFormation__leave {
+  padding: 12px;
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+}
+@keyframes movedFormationIn {
+  from {
+    opacity: 0;
+  }
+}

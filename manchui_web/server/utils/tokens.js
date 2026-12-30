@@ -89,13 +89,14 @@ function clearAuthCookies(res) {
   res.clearCookie("token", opts);
 }
 
-async function createRefreshToken({ userId, remember, familyId }) {
+async function createRefreshToken({ userId, remember, familyId, parentFamily = null }) {
   const refreshToken = generateRefreshToken();
   const expiresAt = new Date(Date.now() + sessionLifetimeMs(remember));
   await RefreshToken.create({
     userId,
     tokenHash: hashToken(refreshToken),
     familyId: familyId || crypto.randomUUID(),
+    parentFamily,
     remember,
     expiresAt,
   });
@@ -108,9 +109,13 @@ async function issueTokenPair(user, { remember = true } = {}) {
   return { accessToken: signAccessToken(user), ...session };
 }
 
-/** 세션 하나(같은 기기에서 이어진 토큰 전부)의 조회 조건. familyId 가 없는 예전 토큰은 _id 로도 찾는다 */
+/**
+ * 세션 하나(같은 기기에서 이어진 토큰 전부)의 조회 조건. familyId 가 없는 예전 토큰은 _id 로도 찾는다.
+ * 이 로그인으로 넘어가 생긴 대형 웹의 로그인(parentFamily)도 함께 끝난다
+ */
 function familyFilter(record) {
-  return { $or: [{ _id: record._id }, { familyId: familyIdOf(record) }] };
+  const family = familyIdOf(record);
+  return { $or: [{ _id: record._id }, { familyId: family }, { parentFamily: family }] };
 }
 
 /** 로그아웃: 이 기기의 세션만 끝낸다 */
@@ -127,11 +132,21 @@ async function revokeAllRefreshTokens(userId) {
   await RefreshToken.deleteMany({ userId });
 }
 
+/** 살아 있는 로그인의 기록. 보기만 하고 잇지는 않는다. 없으면 null */
+async function findSession(refreshToken) {
+  if (!refreshToken) return null;
+  return RefreshToken.findOne({ tokenHash: hashToken(refreshToken), expiresAt: { $gt: new Date() } });
+}
+
 /** 이 사람의 살아 있는 로그인인지 */
 async function isSessionOf(refreshToken, userId) {
-  if (!refreshToken) return false;
-  const live = { tokenHash: hashToken(refreshToken), userId, expiresAt: { $gt: new Date() } };
-  return Boolean(await RefreshToken.exists(live));
+  const session = await findSession(refreshToken);
+  return session !== null && String(session.userId) === String(userId);
+}
+
+/** 이 묶음의 로그인이 아직 끝나지 않았는지 */
+async function isFamilyAlive(familyId) {
+  return Boolean(await RefreshToken.exists({ familyId, expiresAt: { $gt: new Date() } }));
 }
 
 /** 비밀번호를 바꾸거나 로그인 방법을 뗀 뒤: 지금 기기만 남기고 다른 기기는 모두 로그아웃 */
@@ -141,7 +156,7 @@ async function revokeOtherSessions(userId, refreshToken) {
     : null;
   if (!current) return revokeAllRefreshTokens(userId);
   const keep = current.familyId
-    ? { familyId: { $ne: current.familyId } }
+    ? { familyId: { $ne: current.familyId }, parentFamily: { $ne: current.familyId } }
     : { _id: { $ne: current._id } };
   await RefreshToken.deleteMany({ userId, ...keep });
 }
@@ -159,19 +174,20 @@ async function successorWasUsed(record) {
 }
 
 /**
- * refresh 쿠키로 세션을 잇는다 → { userId, refreshToken, remember, expiresAt } 또는 null(로그인 필요).
+ * refresh 쿠키로 세션을 잇는다 → { userId, parentFamily, refreshToken, remember, expiresAt } 또는 null(로그인 필요).
  * 토큰은 하루에 한 번만 새 것으로 바꾼다. 바꾼 응답을 못 받은 기기가 옛 토큰을 다시 보내도 이어 준다.
  * 어떤 경우에 이어 주고 끊는지는 refreshPolicy.js 의 decideRefresh 참고.
+ * child: 동아리방에서 대형 웹으로 넘어와 생긴 로그인(parentFamily)도 받는다. 대형 웹에서만 켠다
  */
-
-async function continueSession(refreshToken) {
+async function continueSession(refreshToken, { child = false } = {}) {
   if (!refreshToken) return null;
-  return oneRefreshAtATime(hashToken(refreshToken), () => continueSessionNow(refreshToken));
+  return oneRefreshAtATime(hashToken(refreshToken), () => continueSessionNow(refreshToken, child));
 }
 
-async function continueSessionNow(refreshToken) {
+async function continueSessionNow(refreshToken, child) {
   const now = new Date();
   let record = await RefreshToken.findOne({ tokenHash: hashToken(refreshToken) });
+  if (record?.parentFamily && !child) return null;
   let action = decideRefresh(record, { now, successorUsed: record ? await successorWasUsed(record) : false });
 
   if (action === "rotate") {
@@ -197,6 +213,7 @@ async function continueSessionNow(refreshToken) {
       if (matchedCount === 0) return null;
       return {
         userId: record.userId,
+        parentFamily: record.parentFamily ?? null,
         refreshToken,
         remember: isRemembered(record),
         expiresAt: record.expiresAt,
@@ -220,13 +237,14 @@ async function continueSessionNow(refreshToken) {
         userId: record.userId,
         remember: isRemembered(record),
         familyId: familyIdOf(record),
+        parentFamily: record.parentFamily ?? null,
       });
       // 새 토큰을 만드는 사이 로그아웃했으면 로그인이 되살아나지 않게 새 토큰도 지운다
       if (!(await RefreshToken.exists({ _id: record._id }))) {
         await RefreshToken.deleteMany({ familyId: familyIdOf(record) });
         return null;
       }
-      return { userId: record.userId, ...next };
+      return { userId: record.userId, parentFamily: record.parentFamily ?? null, ...next };
     }
     case "revoke":
       // 이미 새 토큰을 쓰고 있는데 옛 토큰이 또 왔다: 새어 나갔을 수 있으니 이 세션만 끊는다
@@ -276,7 +294,9 @@ module.exports = {
   issueTokenPair,
   revokeRefreshToken,
   revokeAllRefreshTokens,
+  findSession,
   isSessionOf,
+  isFamilyAlive,
   revokeOtherSessions,
   continueSession,
   sanitizeUser,

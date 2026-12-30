@@ -18,12 +18,21 @@ import RouteError from "./layouts/RouteError";
  */
 import { lazyPage as page, loadCode } from "./layouts/lazyPage";
 import { loadWords } from "./i18n/formationLang";
+import { FORMATION_SITE } from "./utils/formationSite";
 
 /** 주소로 바로 들어왔을 때 첫 화면 코드를 받는 짧은 순간: 스피너 없이 배경만 */
 const routeFallback = <div className="routeFallback" aria-hidden />;
 
 /** 어느 화면에서 오류가 나도 앱 전체가 라우터의 영어 오류 화면으로 바뀌지 않게 */
 const routeError = <RouteError />;
+
+/** 대형을 따로 떼어 낸 웹으로 옮겼으면 /formation 아래의 주소는 모두 그쪽으로 보낸다 */
+const movedFormation = {
+  path: "/formation/*",
+  lazy: page(() => import("./layouts/MovedFormation")),
+  hydrateFallbackElement: routeFallback,
+  errorElement: routeError,
+};
 
 const router = createBrowserRouter([
   {
@@ -102,7 +111,7 @@ const router = createBrowserRouter([
       },
     ],
   },
-  {
+  FORMATION_SITE ? movedFormation : {
     // 대형 서비스: 만취와 따로 된 서비스. 대형 앱과 같은 계정(구글 · 카카오 · Apple)을 쓴다. 동아리 계정과의 연동은 동아리방 마이페이지에서 한다.
     // 여기 화면에는 만취라는 이름을 쓰지 않는다
     path: "/formation",

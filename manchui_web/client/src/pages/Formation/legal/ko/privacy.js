@@ -17,6 +17,16 @@ export const privacy = {
   ],
   sections: [
     {
+      id: "notice",
+      title: "2027년 1월 6일부터 바뀌는 내용",
+      blocks: [
+        {
+          type: "p",
+          text: "웹 주소가 https://formplay.page 로 바뀝니다. 웹 화면을 제공하고 웹에서 보낸 요청을 전달하는 회사도 Vercel Inc.(미국)에서 Cloudflare, Inc.(미국)로 바뀝니다. 맡기는 정보와 보관 기간은 지금과 같습니다.",
+        },
+      ],
+    },
+    {
       id: "device",
       title: "로그인하지 않으면 받지 않아요",
       blocks: [

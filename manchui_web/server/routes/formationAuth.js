@@ -131,7 +131,7 @@ async function onCallback(req, res) {
     if (link && !webNonceMatches(req, link.nonce)) return fail("연동을 시작한 브라우저에서 다시 시도해 주세요.");
     if (answer.error || typeof answer.code !== "string") return fail(state.connect ? "연결을 취소했어요." : "로그인을 취소했어요.");
     const ticket = await answerOnce(`${state.nonce} ${answer.code}`, async () => {
-      const profile = await fetchProfile(name, { code: answer.code, nonce: state.nonce, user: answer.user });
+      const profile = await fetchProfile(name, { code: answer.code, nonce: state.nonce, user: answer.user, club: Boolean(link) });
       return login ? ticketFor(login, profile) : linkFromWeb(link, profile);
     });
     if (login) sendBack(res, login.returnUrl, login.connect ? { connect: ticket } : { ticket }, login.lang);
@@ -299,7 +299,7 @@ router.get("/link/web/go", (req, res) => {
   // Apple 처럼 다른 사이트에서 POST 로 돌아오면 lax 쿠키는 실려 오지 않는다
   const crossSite = provider.formPost ? { sameSite: "none", secure: true } : {};
   res.cookie(NONCE_COOKIE, state.nonce, { ...cookieOptions(NONCE_MS, NONCE_PATH), ...crossSite });
-  res.redirect(provider.authorizeUrl({ state: req.query.state, nonce: state.nonce }));
+  res.redirect(provider.authorizeUrl({ state: req.query.state, nonce: state.nonce, club: true }));
 });
 
 module.exports = router;

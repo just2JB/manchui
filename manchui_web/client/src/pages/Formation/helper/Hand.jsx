@@ -7,7 +7,7 @@ const HOVER = 7;
 
 /**
  * 손가락으로 눌러 보이는 손. 화면에 놓이기만 하고 누를 수는 없다.
- * moves(ms): [나타난 정도, 눌린 정도, 간 만큼, 꾹 누른 정도] (coach.js) · from, to: 손가락 끝이 가는 길
+ * moves(ms): [나타난 정도, 눌린 정도, 간 만큼, 꾹 누른 정도] (tapHand.js) · from, to: 손가락 끝이 가는 길
  * loop: useLoop 의 { length, still, wait } · turn: 손을 돌리는 각도 (화면 아래쪽 끝에서는 옆에서 들어온다)
  */
 const Hand = ({ moves, from, to, loop, turn = 0 }) => {

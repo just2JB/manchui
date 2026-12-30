@@ -6,33 +6,6 @@ import { isTeamLeader } from "../Team/teamUtils";
 import { topicOf } from "./clubTopics";
 import { useClubTeam, useLeadTeam, usePageTeam, usePlan } from "./useClubTeam";
 
-/** 물어보는 창의 맨 위: 이 팀에서 지금 할 차례. 할 것이 없으면 비운다 */
-export const ClubNow = () => {
-  const here = usePageTeam();
-  const { userId, team } = useClubTeam(here);
-  const { plan } = usePlan(team, userId);
-  const go = useLeadTeam();
-  // 어느 팀의 일정 종합인지 모를 때 다른 팀의 차례를 내밀지 않는다
-  if (here === "" || !plan?.now?.can) return null;
-  const { now, at, steps } = plan;
-  // 팀원에게는 내가 답할 차례만 알린다
-  if (!isTeamLeader(team, userId) && now.topic !== "answer") return null;
-  return (
-    <div className="fmFound clNow">
-      <button type="button" className="fmFound__main" data-jelly="wide" onClick={() => go(now.topic, team)}>
-        <span className="fmFound__what">
-          <span className="fmFound__path">
-            {team.name} · 연습 잡기 {at + 1}/{steps.length}
-          </span>
-          <strong>{now.name}</strong>
-          <span className="fmFound__say">{now.note}</span>
-        </span>
-        <span className="fmFound__show">위치 보기</span>
-      </button>
-    </div>
-  );
-};
-
 /** "연습 일정 잡기"의 답: 네 단계와 지금 할 차례. 단계를 누르면 그 버튼까지 안내한다 */
 export const PlanAnswer = ({ topic }) => {
   const [picked, setPicked] = useState(null);
@@ -66,7 +39,7 @@ export const PlanAnswer = ({ topic }) => {
               type="button"
               role="radio"
               aria-checked={one === team}
-              className="fmAsk__tip clPlan__team"
+              className="clPlan__team"
               data-jelly="chip"
               onClick={() => setPicked(String(one._id))}
             >
@@ -78,7 +51,7 @@ export const PlanAnswer = ({ topic }) => {
       {retry ? (
         <p className="fmAsk__note clPlan__fail" role="status">
           연습 일정을 불러오지 못했어요
-          <button type="button" className="fmAsk__tip" data-jelly="chip" onClick={retry}>
+          <button type="button" className="clPlan__retry" data-jelly="chip" onClick={retry}>
             다시 시도
           </button>
         </p>
@@ -95,13 +68,13 @@ export const PlanAnswer = ({ topic }) => {
                 disabled={!step.can}
                 aria-current={on ? "step" : undefined}
                 onClick={() => go(step.topic, team)}
+                title={step.can ? "위치 보기" : undefined}
               >
                 <span className="fmClip__no">{step.done ? <IoCheckmark aria-label="끝남" /> : i + 1}</span>
                 <span className="clPlan__what">
                   <strong>{step.name}</strong>
                   <span>{step.can || step.done || isTeamLeader(team, userId) ? step.note : "곡장 · 부곡장이 할 일"}</span>
                 </span>
-                {on && step.can ? <span className="fmFound__show">위치 보기</span> : null}
               </button>
             </li>
           );

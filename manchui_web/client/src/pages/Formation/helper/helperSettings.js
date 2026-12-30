@@ -1,5 +1,4 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { readSetting, writeSetting } from "../../ClubRoom/Team/Formation/model/editorSettings";
 
 /* 도우미 설정. 여러 곳(앉은 자리 · 날아가는 모습 · 설정 화면)이 같은 값을 함께 보므로, 바뀌면 모두 다시 그린다 */
 
@@ -7,20 +6,23 @@ import { readSetting, writeSetting } from "../../ClubRoom/Team/Formation/model/e
 const under = (n) => (raw) => (String(raw).trim() && Number.isInteger(Number(raw)) && raw >= 0 && raw < n ? Number(raw) : null);
 /** 0 ~ n-1 가운데 하나를 브라우저에 적어 두는 설정 */
 export const numberSetting = (key, fallback, n) => ({ key, fallback, clean: under(n) });
-const setting = (name, fallback, n) => numberSetting(`manchui.formation.${name}`, fallback, n);
 
-export const HELPER = {
-  /** 켜고 끄기 */
-  on: setting("helper", 1, 2),
-  /** 색 · 캐릭터 · 테두리: helperLook.js 의 몇 번째인지 */
-  color: setting("helperColor", 0, 7),
-  figure: setting("helperFigure", 0, 7),
-  ring: setting("helperRing", 0, 7),
-  /** 첫 연습을 권했는지 */
-  met: setting("helperMet", 0, 2),
-  /** 본 사용법 영상 (clipSeen.js 의 clipBit 를 더한 값) */
-  clips: setting("helperClips", 0, 256),
-};
+/* localStorage 를 못 쓰는 환경(사생활 보호 모드 등)에서도 화면은 그대로 동작한다 */
+function readSetting({ key, fallback, clean }) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw == null ? fallback : (clean(raw) ?? fallback);
+  } catch {
+    return fallback;
+  }
+}
+function writeSetting({ key }, value) {
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    // 저장 못 해도 이번 화면에서는 그대로 쓴다
+  }
+}
 
 const values = new Map();
 const listeners = new Set();
@@ -45,4 +47,3 @@ export function useHelperSetting(one) {
   const read = () => helperSetting(one);
   return [useSyncExternalStore(subscribe, read, read), useCallback((value) => setHelperSetting(one, value), [one])];
 }
-export const useHelperOn = () => useHelperSetting(HELPER.on)[0] === 1;

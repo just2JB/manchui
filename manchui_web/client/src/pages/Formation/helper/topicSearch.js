@@ -85,7 +85,7 @@ function score(topic, plain, all, parts, name) {
 }
 
 /**
- * topics 에서 물은 말에 맞는 기능. sure: 하나로 정해도 되는지 (아니면 "혹시 이거예요?" 라고 묻는다)
+ * topics 에서 물은 말에 맞는 기능. sure: 하나로 정해도 되는지 (아니면 보여 주고 고르게 한다)
  * @param {Topic[]} topics @param {string} question @param {(words: Words) => string} [read] 이름을 지금 말로 @returns {{ sure: boolean, topics: Topic[] }}
  */
 export function findIn(topics, question, read = String) {

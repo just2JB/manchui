@@ -5,7 +5,7 @@ import { popDialog } from "../../../utils/jelly";
 import { t } from "../../ClubRoom/Team/Formation/model/i18n";
 import { useBackdrop, useEscape } from "../../ClubRoom/Team/Formation/ui/useDismiss";
 import ClipView from "./ClipView";
-import { closeClip, lead, showClip, useHelper } from "./helper";
+import { closeClip, lead, showClip } from "./helper";
 import { useHelperLook } from "./helperLook";
 import { helperSetting, setHelperSetting } from "./helperSettings";
 import JellyBody from "./JellyBody";
@@ -56,7 +56,6 @@ const Body = ({ id, all }) => {
   const { ids } = clips;
   const clip = clips.all[id];
   const { ink, figure } = useHelperLook(looks);
-  const practicing = useHelper((state) => state.practice != null);
   const [jump, setJump] = useState({ step: 0, no: 0 });
   const [now, setNow] = useState(0);
   const topic = topics.find((one) => one.id === clips.tries[id]);
@@ -104,7 +103,7 @@ const Body = ({ id, all }) => {
           </>
         ) : null}
         {topic && !whyNot(topic) ? (
-          <button type="button" className="fmClip__try" data-jelly="chip" onClick={() => (practicing ? closeClip() : lead(fit(topic)))}>
+          <button type="button" className="fmClip__try" data-jelly="chip" onClick={() => lead(fit(topic))}>
             {t("직접 해 보기")}
           </button>
         ) : null}

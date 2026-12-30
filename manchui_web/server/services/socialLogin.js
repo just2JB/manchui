@@ -37,6 +37,7 @@ const google = {
    */
   formPost: true,
   clientId: () => env("FORMATION_GOOGLE_CLIENT_ID"),
+  isOpen: () => google.clientId() !== "",
   authorizeUrl({ state, nonce }) {
     return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
       client_id: google.clientId(),
@@ -67,6 +68,7 @@ const google = {
 const kakao = {
   label: "카카오",
   clientId: () => env("FORMATION_KAKAO_REST_API_KEY"),
+  isOpen: () => kakao.clientId() !== "",
   authorizeUrl({ state }) {
     // scope 를 적지 않으면 카카오 콘솔에서 켠 동의 항목을 그대로 묻는다 (켜지 않은 항목을 적으면 오류가 난다)
     return `https://kauth.kakao.com/oauth/authorize?${new URLSearchParams({
@@ -111,9 +113,21 @@ const APPLE = "https://appleid.apple.com";
 /** iOS 앱의 번들 ID. 계정 변경 알림은 서비스 ID 가 아니라 이것 앞으로 온다 */
 const APPLE_APP_ID = "com.just2jb.formation";
 
+/**
+ * 내려받은 .p8 키. 환경 변수에 붙여 넣다 모양이 달라져도 읽는다: 줄바꿈이 빈칸이나 \n 글자가 된 것,
+ * 따옴표나 변수 이름이 함께 들어간 것, BEGIN · END 줄이 빠진 것. 키가 아니면 던진다
+ */
+function appleKey() {
+  const body = env("FORMATION_APPLE_PRIVATE_KEY")
+    .replace(/\\+[rn]/g, "")
+    .replace(/^[^]*-----BEGIN[^-]*-----|^\W*FORMATION_APPLE_PRIVATE_KEY\s*=|-----END[^]*$/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "");
+  return crypto.createPrivateKey({ key: Buffer.from(body, "base64"), format: "der", type: "pkcs8" });
+}
+
 /** Apple 은 정해진 비밀값 대신, 내려받은 키로 서명한 잠깐짜리 토큰을 받는다 */
 const appleSecret = () =>
-  jwt.sign({}, env("FORMATION_APPLE_PRIVATE_KEY").replace(/\\n/g, "\n"), {
+  jwt.sign({}, appleKey(), {
     algorithm: "ES256",
     keyid: env("FORMATION_APPLE_KEY_ID"),
     issuer: env("FORMATION_APPLE_TEAM_ID"),
@@ -133,11 +147,34 @@ function appleName(user) {
   }
 }
 
+/** Apple 로그인에 드는 값 가운데 비어 있거나 읽지 못하는 것. 다 되면 빈 문자열 */
+function appleTrouble() {
+  const empty = ["SERVICE_ID", "TEAM_ID", "KEY_ID", "PRIVATE_KEY"].map((name) => `FORMATION_APPLE_${name}`).filter((name) => !env(name));
+  if (empty.length) return `${empty.join(", ")}: empty`;
+  try {
+    appleSecret();
+    return "";
+  } catch (error) {
+    const raw = env("FORMATION_APPLE_PRIVATE_KEY");
+    // 키는 적지 않고, 무엇을 잘못 넣었는지 짐작할 수 있는 모양만 적는다
+    return `FORMATION_APPLE_PRIVATE_KEY: ${raw.length} characters, ${raw.includes("-----BEGIN") ? "with" : "without"} BEGIN line, ${error.message}`;
+  }
+}
+/** 마지막에 적은 까닭. 같은 것을 요청마다 적지 않는다 */
+let toldApple = "";
+
 const apple = {
   label: "Apple",
   /** 결과를 주소가 아니라 POST 로 보낸다 (이름 · 이메일을 받으려면 이 방법뿐이다) */
   formPost: true,
   clientId: () => env("FORMATION_APPLE_SERVICE_ID"),
+  /** 네 값이 다 있고 키로 서명할 수 있을 때만. 하나라도 틀리면 Apple 에서 비밀번호까지 넣고 돌아온 뒤에야 실패한다 */
+  isOpen() {
+    const trouble = appleTrouble();
+    if (trouble && trouble !== toldApple && apple.clientId()) console.error("apple:", trouble);
+    toldApple = trouble;
+    return !trouble;
+  },
   authorizeUrl({ state, nonce }) {
     return `${APPLE}/auth/authorize?${new URLSearchParams({
       client_id: apple.clientId(),

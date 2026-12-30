@@ -45,6 +45,9 @@ const WORDS = {
   "계정을 지웠어요.": "Your account was deleted.",
   "이 이메일은 {label}로 가입한 계정이에요. {label}로 로그인해 주세요.": "This email is registered with {label}. Please sign in with {label}.",
 
+  "대형을 열지 못했어요.": "Couldn't open the project.",
+  "어느 계정으로 들어갈지 골라 주세요.": "Choose which account to use.",
+
   // 로그인 방법 연결
   "연결을 취소했어요.": "Connecting was canceled.",
   "연결하지 못했어요. 잠시 뒤 다시 해 주세요.": "Couldn't connect. Please try again in a moment.",

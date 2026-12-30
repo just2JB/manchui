@@ -15,6 +15,7 @@ function collectAllowedOrigins() {
   };
 
   addOrigin(process.env.CLIENT_URL);
+  addOrigin(process.env.FORMATION_WEB_URL);
   (process.env.CLIENT_URLS || "").split(",").forEach(addOrigin);
 
   const clientUrl = (process.env.CLIENT_URL || "").trim().replace(/\/$/, "");

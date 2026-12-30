@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const { inLang } = require("./english");
 const { showLoginPage } = require("./loginPage");
+const { ownWebUrl } = require("./webUrl");
 
 /**
  * 구글 · 카카오 · Apple 로그인에서 앱(대형 웹도 같다)으로 돌아가는 길.
@@ -14,13 +15,15 @@ const { showLoginPage } = require("./loginPage");
 /** 앱의 주소. yeogi 는 예전에 깔린 앱의 것이다: 같은 이름을 쓰는 다른 앱이 깔려 있으면 폰이 어느 앱으로 돌아갈지 묻는다 */
 const APP_URLS = ["com.just2jb.formation://auth", "yeogi://auth"];
 
+/** 동아리방 사이트 안에 있는 대형 웹 */
 const WEB_PATH = "/formation/auth";
 
 /** 돌아갈 수 있는 주소: 앱, 대형 웹. 개발할 때 쓰는 주소(exp:// · localhost)는 FORMATION_APP_RETURN_URLS 에 적은 것만 */
 function allowedReturn(raw, env = process.env) {
   const list = (key) => (env[key] || "").split(",").map((url) => url.trim().replace(/\/$/, "")).filter(Boolean);
   const web = [...list("CLIENT_URL"), ...list("CLIENT_URLS")].map((origin) => origin + WEB_PATH);
-  const allowed = [...APP_URLS, ...web, ...list("FORMATION_APP_RETURN_URLS")];
+  const own = ownWebUrl(env);
+  const allowed = [...APP_URLS, ...web, ...(own ? [`${own}/auth`] : []), ...list("FORMATION_APP_RETURN_URLS")];
   return typeof raw === "string" && allowed.includes(raw) ? raw : null;
 }
 

@@ -33,6 +33,16 @@ export function recordRecentPlay(userId, entry) {
   write(userId, [{ ...entry, at: Date.now() }, ...rest]);
 }
 
+/** 한 팀의 지금 목록에 맞춘다: 바뀐 제목을 옮기고, 지워진 안무는 뺀다 */
+export function matchRecentPlays(userId, teamId, choreographies) {
+  const titles = new Map(choreographies.map(({ _id, title }) => [_id, title]));
+  const list = readRecentPlays(userId);
+  const next = list
+    .filter((item) => item.teamId !== teamId || titles.has(item.id))
+    .map((item) => ({ ...item, title: titles.get(item.id) ?? item.title }));
+  if (JSON.stringify(next) !== JSON.stringify(list)) write(userId, next);
+}
+
 /** 지워졌거나 볼 수 없게 된 안무는 목록에서 뺀다 */
 export function forgetRecentPlay(userId, id) {
   if (!userId) return;

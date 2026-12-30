@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
+const { ownWebUrl } = require("../utils/formation/webUrl");
 
 /**
  * 대형 앱 계정의 구글 · 카카오 · Apple 로그인. 회원번호 · 이름 · 확인된 이메일만 받고, 받은 토큰은 저장하지 않는다.
@@ -10,12 +11,17 @@ const TIMEOUT_MS = 10000;
 const NAME_MAX = 30;
 const env = (key) => (process.env[key] || "").trim();
 
-/** 콜백 주소의 앞부분. 만취 웹의 카카오 로그인과 같은 서버 주소를 쓴다 */
-function callbackBase() {
+/** 만취 웹의 주소. 만취 웹의 카카오 로그인이 돌아오는 곳과 같다 */
+function clubBase() {
   const kakao = env("KAKAO_REDIRECT_URI");
   return kakao ? new URL(kakao).origin : env("SERVER_URL").replace(/\/$/, "");
 }
-const callbackUrl = (provider) => `${callbackBase()}/api/formation-auth/${provider}/callback`;
+/**
+ * 로그인을 마치고 돌아오는 주소. 세 회사의 콘솔에 등록한 것과 글자까지 같아야 한다.
+ * 대형 웹을 따로 열었으면 로그인은 그 웹의 주소로 돌아온다: 로그인하는 사람에게 만취 주소가 보이지 않는다.
+ * club: 만취 마이페이지에서 시작한 연동. 시작할 때 만취 웹에 남긴 쿠키를 맞춰 보므로 늘 만취 주소로 돌아온다
+ */
+const callbackUrl = (provider, club) => `${(!club && ownWebUrl()) || clubBase()}/api/formation-auth/${provider}/callback`;
 
 async function postForm(url, params, headers = {}) {
   const response = await fetch(url, {
@@ -38,10 +44,10 @@ const google = {
   formPost: true,
   clientId: () => env("FORMATION_GOOGLE_CLIENT_ID"),
   isOpen: () => google.clientId() !== "",
-  authorizeUrl({ state, nonce }) {
+  authorizeUrl({ state, nonce, club }) {
     return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
       client_id: google.clientId(),
-      redirect_uri: callbackUrl("google"),
+      redirect_uri: callbackUrl("google", club),
       response_type: "code",
       response_mode: "form_post",
       scope: "openid email profile",
@@ -50,12 +56,12 @@ const google = {
       nonce,
     })}`;
   },
-  async profile({ code, nonce }) {
+  async profile({ code, nonce, club }) {
     const tokens = await postForm("https://oauth2.googleapis.com/token", {
       grant_type: "authorization_code",
       client_id: google.clientId(),
       client_secret: env("FORMATION_GOOGLE_CLIENT_SECRET"),
-      redirect_uri: callbackUrl("google"),
+      redirect_uri: callbackUrl("google", club),
       code,
     });
     // 구글 서버에서 https 로 바로 받은 것이라 서명은 따로 확인하지 않는다 (구글 OpenID Connect 문서)
@@ -69,23 +75,23 @@ const kakao = {
   label: "카카오",
   clientId: () => env("FORMATION_KAKAO_REST_API_KEY"),
   isOpen: () => kakao.clientId() !== "",
-  authorizeUrl({ state }) {
+  authorizeUrl({ state, club }) {
     // scope 를 적지 않으면 카카오 콘솔에서 켠 동의 항목을 그대로 묻는다 (켜지 않은 항목을 적으면 오류가 난다)
     return `https://kauth.kakao.com/oauth/authorize?${new URLSearchParams({
       client_id: kakao.clientId(),
-      redirect_uri: callbackUrl("kakao"),
+      redirect_uri: callbackUrl("kakao", club),
       response_type: "code",
       prompt: "select_account",
       state,
     })}`;
   },
-  async profile({ code }) {
+  async profile({ code, club }) {
     const secret = env("FORMATION_KAKAO_CLIENT_SECRET");
     const tokens = await postForm("https://kauth.kakao.com/oauth/token", {
       grant_type: "authorization_code",
       client_id: kakao.clientId(),
       ...(secret ? { client_secret: secret } : {}),
-      redirect_uri: callbackUrl("kakao"),
+      redirect_uri: callbackUrl("kakao", club),
       code,
     });
     const me = await postForm("https://kapi.kakao.com/v2/user/me", {}, { Authorization: `Bearer ${tokens.access_token}` });
@@ -175,10 +181,10 @@ const apple = {
     toldApple = trouble;
     return !trouble;
   },
-  authorizeUrl({ state, nonce }) {
+  authorizeUrl({ state, nonce, club }) {
     return `${APPLE}/auth/authorize?${new URLSearchParams({
       client_id: apple.clientId(),
-      redirect_uri: callbackUrl("apple"),
+      redirect_uri: callbackUrl("apple", club),
       response_type: "code",
       response_mode: "form_post",
       scope: "name email",
@@ -186,12 +192,12 @@ const apple = {
       nonce,
     })}`;
   },
-  async profile({ code, nonce, user }) {
+  async profile({ code, nonce, user, club }) {
     const tokens = await postForm(`${APPLE}/auth/token`, {
       grant_type: "authorization_code",
       client_id: apple.clientId(),
       client_secret: appleSecret(),
-      redirect_uri: callbackUrl("apple"),
+      redirect_uri: callbackUrl("apple", club),
       code,
     });
     // 구글과 같이 Apple 서버에서 바로 받은 것이라 서명은 따로 확인하지 않는다
@@ -237,9 +243,12 @@ const apple = {
 const providers = { google, kakao, apple };
 const providerOf = (name) => (Object.hasOwn(providers, name) ? providers[name] : null);
 
-/** → { id, name, email, refreshToken } (email 은 확인된 것만 소문자로, 없으면 null. refreshToken 은 Apple 만) */
-async function fetchProfile(name, { code, nonce, user }) {
-  const profile = await providers[name].profile({ code, nonce, user });
+/**
+ * → { id, name, email, refreshToken } (email 은 확인된 것만 소문자로, 없으면 null. refreshToken 은 Apple 만)
+ * club: 보낼 때(authorizeUrl)와 같아야 한다. 돌아온 주소가 다르면 회사가 거절한다
+ */
+async function fetchProfile(name, { code, nonce, user, club }) {
+  const profile = await providers[name].profile({ code, nonce, user, club });
   return {
     ...profile,
     name: String(profile.name || "").trim().slice(0, NAME_MAX) || "이름 없음",

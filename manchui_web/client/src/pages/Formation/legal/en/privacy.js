@@ -14,6 +14,16 @@ export const privacy = {
   ],
   sections: [
     {
+      id: "notice",
+      title: "Changes from January 6, 2027",
+      blocks: [
+        {
+          type: "p",
+          text: "The web address changes to https://formplay.page. The company that provides the web pages and passes on requests from the web changes from Vercel Inc. (USA) to Cloudflare, Inc. (USA). The information handled and how long it is kept stay the same.",
+        },
+      ],
+    },
+    {
       id: "device",
       title: "Nothing is collected unless you sign in",
       blocks: [

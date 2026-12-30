@@ -33,6 +33,8 @@ FORMATION_APPLE_TEAM_ID=
 FORMATION_APPLE_KEY_ID=
 # 내려받은 .p8 파일의 내용 전체. 줄바꿈은 그대로여도, \n 글자여도, 없어져도 읽는다
 FORMATION_APPLE_PRIVATE_KEY=
+# 대형 웹을 따로 열었을 때 그 주소. 아래 콜백 주소를 세 회사에 먼저 등록하고 넣는다
+# FORMATION_WEB_URL=https://form.example.com
 # 선택: 개발용. 로그인한 뒤 돌아갈 수 있는 주소를 더한다 (쉼표로 구분). 운영 서버에는 넣지 않는다
 # FORMATION_APP_RETURN_URLS=exp://192.168.0.10:8081/--/auth,http://localhost:8081/auth
 
@@ -84,6 +86,9 @@ API 는 `routes/formationAuth.js`. 대형 웹은 `CLIENT_URL` · `CLIENT_URLS` �
 - `<주소>/api/formation-auth/google/callback`
 - `<주소>/api/formation-auth/kakao/callback`
 - `<주소>/api/formation-auth/apple/callback`
+
+대형 웹을 따로 열면(`FORMATION_WEB_URL`) 로그인은 그 웹의 주소로 돌아오고, 만취 마이페이지의 연동만 위 주소로 돌아온다.
+그래서 세 회사 모두에 **두 주소를 함께** 등록해 둔다. 새 주소를 등록하기 전에 `FORMATION_WEB_URL` 을 넣으면 앱과 웹의 로그인이 모두 막힌다.
 
 **구글** ([Google Cloud Console](https://console.cloud.google.com/))
 1. 프로젝트를 만들고 OAuth 동의 화면을 채운다. 범위는 `openid`, `email`, `profile` 만 쓴다.

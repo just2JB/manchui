@@ -65,6 +65,16 @@ test("Apple 에서 받은 사람: 키로 서명한 비밀값을 보내고, 이�
   assert.equal(secret.header.kid, "KEY1234567");
   assert.deepEqual([secret.payload.iss, secret.payload.sub], ["TEAM123456", "com.example.web"]);
 
+  // 코드를 토큰으로 바꿀 때 적는 주소는 보낼 때 적은 주소와 같아야 한다 (다르면 회사가 거절한다)
+  process.env.FORMATION_WEB_URL = "https://form.example";
+  for (const club of [false, true]) {
+    await fetchProfile("apple", { code: "c", nonce: "n", club });
+    const asked = new URL(providers.apple.authorizeUrl({ state: "s", nonce: "n", club })).searchParams.get("redirect_uri");
+    assert.equal(sent.at(-1).form.redirect_uri, asked);
+    assert.equal(new URL(asked).host, club ? "api.example.com" : "form.example");
+  }
+  delete process.env.FORMATION_WEB_URL;
+
   const named = async (value) => (await fetchProfile("apple", { code: "c", nonce: "n", user: value })).name;
   assert.equal(await named(JSON.stringify({ name: { firstName: "Maria", lastName: "Ruiz" } })), "Maria Ruiz");
   assert.equal(await named(JSON.stringify({ name: { firstName: "Maria", lastName: null } })), "Maria");

@@ -195,6 +195,14 @@ test("구글 · 카카오로 보내는 주소", () => {
   process.env.KAKAO_REDIRECT_URI = "https://www.example.com/api/auth/kakao/callback";
   const moved = new URL(providers.kakao.authorizeUrl({ state: "s" }));
   assert.equal(moved.searchParams.get("redirect_uri"), "https://www.example.com/api/formation-auth/kakao/callback");
+  // 대형 웹을 따로 열면 로그인은 그 웹으로, 만취 마이페이지의 연동은 그대로 만취 웹으로 돌아온다
+  process.env.FORMATION_WEB_URL = "https://form.example/";
+  for (const name of Object.keys(providers)) {
+    const backTo = (more) => new URL(providers[name].authorizeUrl({ state: "s", nonce: "n", ...more })).searchParams.get("redirect_uri");
+    assert.equal(backTo(), `https://form.example/api/formation-auth/${name}/callback`);
+    assert.equal(backTo({ club: true }), `https://www.example.com/api/formation-auth/${name}/callback`);
+  }
+  delete process.env.FORMATION_WEB_URL;
   assert.equal(providerOf("constructor"), null);
 });
 

@@ -1,8 +1,5 @@
-/**
- * 따로 떼어 낸 대형 웹으로 보내기 (저장소 formation_web).
- * 주소는 VITE_FORMATION_URL 에 적는다. 비어 있으면 대형은 이 사이트의 /formation 에 있다.
- */
-export const FORMATION_SITE = (import.meta.env?.VITE_FORMATION_URL ?? "").trim().replace(/\/$/, "");
+/** 대형 웹의 주소 (저장소 formation_web). 다른 주소로 시험할 때만 VITE_FORMATION_URL 에 적는다 */
+export const FORMATION_SITE = (import.meta.env?.VITE_FORMATION_URL?.trim() || "https://formplay.page").replace(/\/$/, "");
 
 /** 로그인하지 않아도 보는 화면 */
 const OPEN = /^\/(about|privacy|terms|delete-account)\/?$/;

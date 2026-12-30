@@ -1,4 +1,4 @@
-/** 사용법 영상의 그림이 지켜야 할 것. 대형 서비스와 동아리방의 테스트가 같이 쓴다 (helperClips.test.mjs · clubClips.test.mjs) */
+/** 사용법 영상의 그림이 지켜야 할 것. ClubRoom/helper/clubClips.test.mjs 가 쓴다 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CLIP_H, CLIP_W, clipStep } from "./clipKit.js";

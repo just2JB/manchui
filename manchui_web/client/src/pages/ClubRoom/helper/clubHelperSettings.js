@@ -1,6 +1,6 @@
 import { numberSetting } from "../../Formation/helper/helperSettings";
 
-/* 동아리방 도우미의 설정. 대형 서비스의 것과 따로 둔다 */
+/* 동아리방 도우미의 설정 */
 
 export const CLUB_HELPER = {
   /** 켜고 끄기 */

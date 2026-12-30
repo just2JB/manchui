@@ -1,6 +1,5 @@
 /**
- * 도우미 창의 onKeyDown: 누른 키를 뒤의 편집기로 넘기지 않고 (스페이스로 재생, Delete 로 삭제),
- * Tab 은 창 안에서만 돈다
+ * 도우미 창의 onKeyDown: 누른 키를 뒤의 화면으로 넘기지 않고, Tab 은 창 안에서만 돈다
  */
 export function keepKeys(event) {
   event.stopPropagation();

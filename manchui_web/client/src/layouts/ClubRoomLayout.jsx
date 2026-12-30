@@ -38,11 +38,6 @@ function isPracticeCreatePath(pathname) {
   return /^\/club\/team\/[^/]+\/practice\/new\/?$/.test(pathname);
 }
 
-/** 대형 편집기: 전체 화면을 쓰므로 하단 탭·PC 사이드바를 모두 숨긴다 */
-function isFormationEditorPath(pathname) {
-  return /^\/club\/team\/[^/]+\/formation\/[^/]+\/?$/.test(pathname);
-}
-
 /** 팀 초대를 받는 화면: 메뉴도 도우미도 없이 초대만 보여 준다 */
 function isTeamJoinPath(pathname) {
   return pathname.includes("/club/team/join");
@@ -84,7 +79,6 @@ const ClubRoomLayout = () => {
   // 비로그인 게스트가 투표 링크나 없는 주소로 들어오면 어시스턴트 탭은 숨긴다
   const hideBottomNav =
     location.pathname === "/club/login" ||
-    isFormationEditorPath(location.pathname) ||
     ((pollPage || practiceSharePage || notFound) && !user);
   /** 일정 종합 · 연습 생성 화면: 모바일 하단 탭바만 숨김 (PC 사이드바는 그대로) */
   const hideMobileTabBar = pollPage || isPracticeCreatePath(location.pathname);

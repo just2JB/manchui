@@ -5,6 +5,7 @@
  * 화면에서는 RouteSeo 가 페이지를 옮길 때 같은 값으로 바꾼다.
  */
 import { FAVICON_SVG, SERVICE_NAME } from "../pages/Formation/shell/formationBrand.js";
+import { FORMATION_SITE } from "../utils/formationSite.js";
 
 export const SITE_URL = "https://www.maaaaaaanchui.com";
 
@@ -62,12 +63,12 @@ export function seoFor(pathname) {
   };
 }
 
-/** 대형 서비스(/formation)는 만취와 따로 된 서비스다: 탭 제목 · 링크 미리보기에 만취의 이름 · 그림을 쓰지 않는다 */
+/** 예전에 나눈 /formation 링크의 미리보기. 대형은 만취와 따로 된 서비스라 만취의 이름 · 그림을 쓰지 않는다 */
 export const FORMATION_SEO = {
   title: SERVICE_NAME,
   ogTitle: SERVICE_NAME,
   description: "팀 대형과 동선을 짜고, 음원에 맞춰 재생하고, 같이 봐요.",
-  url: `${SITE_URL}/formation`,
+  url: `${FORMATION_SITE}/`,
 };
 
 /** index.html 에서 만취의 정보(<!-- club --> … <!-- /club -->)를 빼고 대형 서비스의 것을 넣은 HTML */

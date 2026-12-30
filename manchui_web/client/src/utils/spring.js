@@ -30,19 +30,3 @@ export function springFrames(seconds, at, rest) {
   const count = Math.ceil(seconds * FPS);
   return Array.from({ length: count + 1 }, (_, i) => (i < count ? at((i * seconds) / count) : rest));
 }
-
-const STEPS = 26;
-
-/**
- * wait 초 붙어 있다가 떠나는 용수철의 표. all: 시계가 한 번 가는 초
- * @returns {{ inputRange: number[], at: number[] }} inputRange: 시계(0 → 1) · at: 간 만큼(0 에서 떠나 1 에 선다)
- */
-export function springTrack(spring, wait, all) {
-  // 표의 칸마다, 떠난 뒤 몇 초인지. 첫 칸은 붙어 있는 동안이다
-  const times = [0, ...Array.from({ length: STEPS + 1 }, (_, i) => (i * (all - wait)) / STEPS)];
-  const last = times.length - 1;
-  return {
-    inputRange: times.map((t, i) => (i === 0 ? 0 : i === last ? 1 : (wait + t) / all)),
-    at: times.map((t, i) => (i === last ? 1 : springAt(t, spring))),
-  };
-}

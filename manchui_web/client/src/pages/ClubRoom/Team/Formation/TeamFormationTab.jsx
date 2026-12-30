@@ -18,12 +18,9 @@ import { useAuth } from "../../../../context/AuthContext";
 import { useManchuiModal } from "../../../../hooks/ManchuiModal";
 import { getMemberDisplayName } from "../teamUtils";
 import { uniqueTitle } from "./model/choreoList";
-import { TITLE_MAX, createInitialDoc } from "./model/formationModel";
-import { parseShareFile } from "./model/formationShare";
-import { TEAM } from "./list/cardSpots";
+import { TITLE_MAX, createInitialDoc, parseShareFile } from "./model/newChoreo";
 import { matchRecentPlays } from "./list/recentPlays";
 import { copyTitle, useChoreoActions } from "./list/useChoreoActions";
-import { usePrefetchEditor } from "./list/usePrefetch";
 import { t } from "./model/i18n";
 import "./Formation.css";
 
@@ -31,15 +28,12 @@ import "./Formation.css";
 const LONG_PRESS_MS = 480;
 const LONG_PRESS_SLOP = 8;
 
-/**
- * 한 팀의 대형 목록 + 새로 만들기 (대형 = 안무 하나). 동아리방 팀 화면과 대형 서비스 팀 화면이 같이 쓴다.
- * backTo: 편집기에서 뒤로 가면 돌아올 곳
- */
-const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=formation` }) => {
+/** 한 팀의 대형 목록 + 새로 만들기 (대형 = 안무 하나) */
+const TeamFormationTab = ({ teamId, members }) => {
   const nav = useNavigate();
-  // 대형 편집기는 대형 서비스(/formation) 안에서 연다
+  // 편집기는 대형 웹에 있다 (layouts/MovedFormation.jsx 가 보낸다)
   const openEditor = (id, query = "", extraState = {}) =>
-    nav(`/formation/team/${teamId}/${id}${query}`, { state: { back: backTo, ...extraState } });
+    nav(`/formation/team/${teamId}/${id}${query}`, { state: { back: `/club/team/${teamId}?tab=formation`, ...extraState } });
   const modal = useManchuiModal();
   const { busy, create, copy, remove } = useChoreoActions();
   const [cardMenu, setCardMenu] = useState(null); // { item, x, y } 우클릭 · 꾹 누르기
@@ -63,7 +57,6 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
     if (data) matchRecentPlays(userId, teamId, data.choreographies);
   }, [data, userId, teamId]);
   const canEdit = Boolean(query.data?.canEdit);
-  usePrefetchEditor();
 
   // 누르면 바로 만들고 편집기로. 이름은 편집기 맨 위에서 바로 고칠 수 있게 골라 둔다
   const handleCreate = () => {
@@ -217,7 +210,6 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
             <FormationCard
               key={item._id}
               item={item}
-              spots={canEdit ? TEAM : undefined}
               liProps={pressHandlers(item)}
               onOpen={() => openEditor(item._id, canEdit ? "?mode=edit" : "")}
               onPlay={() => openEditor(item._id)}
@@ -234,7 +226,6 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
 
       {addMenu ? (
         <PopMenu
-          jelly
           x={addMenu.x}
           y={addMenu.y}
           label={t("새 대형")}
@@ -253,7 +244,6 @@ const TeamFormationTab = ({ teamId, members, backTo = `/club/team/${teamId}?tab=
 
       {cardMenu ? (
         <PopMenu
-          jelly
           x={cardMenu.x}
           y={cardMenu.y}
           label={t("{title} 메뉴", { title: cardMenu.item.title })}

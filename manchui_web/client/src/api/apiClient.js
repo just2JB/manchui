@@ -7,7 +7,6 @@ import {
   keepTokenInMemory,
 } from "./tokenStorage";
 import { hasPendingLogout, setPendingLogout } from "./keepLogin";
-import { dropOtherWords, langHeaders } from "../i18n/formationLang";
 
 /** API 주소. 비우면 이 사이트 그대로 (vercel.json 이 /api 를 서버로 넘긴다) */
 const configuredServerUrl = import.meta.env.VITE_SERVER_URL ?? "";
@@ -139,7 +138,6 @@ function endSessionIfLoggedOut(error) {
 
 const AUTH_ENDPOINTS = [
   "/api/auth/refresh",
-  "/api/formation-auth/refresh",
   "/api/auth/login",
   "/api/auth/session",
   "/api/auth/logout",
@@ -151,32 +149,7 @@ const AUTH_ENDPOINTS = [
 ];
 const isAuthEndpoint = (url) => AUTH_ENDPOINTS.some((path) => url.includes(path));
 
-// 링크로 공유받은 개인 대형: 대형 · 음원 요청에 공유 열쇠를 붙인다
-let formationShareKey = null;
-export function setFormationShareKey(key) {
-  formationShareKey = key || null;
-}
-
-// 대형 서비스(/formation)에서 대형 계정으로 로그인했으면 대형 API 는 그 계정으로 부른다 (api/formationSession.js)
-let formationSession = null;
-/** @param {{ isActive: () => boolean, token: (fresh?: boolean) => Promise<string> }} session */
-export function setFormationSession(session) {
-  formationSession = session;
-}
-const usesFormationSession = (url) =>
-  Boolean(formationSession?.isActive()) && /^\/api\/(choreography|assets|formation-auth)\//.test(url);
-
 apiClient.interceptors.request.use(async (config) => {
-  Object.assign(config.headers, langHeaders());
-  if (formationShareKey && /^\/api\/(choreography|assets)\//.test(config.url ?? "")) {
-    config.params = { key: formationShareKey, ...config.params };
-  }
-  if (config._formation || usesFormationSession(config.url ?? "")) {
-    config._formation = true;
-    config.headers.Authorization = `Bearer ${await formationSession.token(config._retry)}`;
-    config.withCredentials = true;
-    return config;
-  }
   if (!sessionMissing && !isAuthEndpoint(config.url ?? "")) {
     if (isAccessTokenExpiring()) {
       // 로그인 없이도 되는 요청은 만료된 토큰에 401 대신 비로그인 화면을 줄 수 있어 미리 새로 받는다
@@ -200,7 +173,6 @@ apiClient.interceptors.request.use(async (config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    dropOtherWords(error);
     const original = error.config;
     const status = error.response?.status;
     const url = original?.url ?? "";
@@ -215,7 +187,6 @@ apiClient.interceptors.response.use(
     }
 
     original._retry = true;
-    if (original._formation) return apiClient(original);
 
     try {
       await refreshAccessToken();

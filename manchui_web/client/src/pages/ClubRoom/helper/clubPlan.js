@@ -1,4 +1,4 @@
-/** 연습을 잡는 순서와, 지금 할 차례. 그리는 것은 ClubNow.jsx 가 한다 */
+/** 연습을 잡는 순서와, 지금 할 차례. 그리는 것은 PlanAnswer.jsx 가 한다 */
 import { getPendingTeamMembers, isPollActive, isPollPast } from "../Poll/pollUtils.js";
 import { getUpcomingPractices } from "../Team/teamCalendarUtils.js";
 import { isTeamLeader } from "../Team/teamUtils.js";

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { createInitialDoc, duplicateFormation, normalizeStage, setPositions } from "./formationModel.js";
+import { createInitialDoc } from "./newChoreo.js";
 import { summarize } from "./choreoSummary.js";
 
 const { serializeSummary } = createRequire(import.meta.url)("../../../../../../../server/utils/formation/summary.js");
@@ -27,10 +27,12 @@ const people = (n) => Array.from({ length: n }, (_, i) => ({ name: `댄서 ${i +
 
 test("화면에서 만든 요약이 서버가 만든 요약과 같다", () => {
   for (const count of [0, 1, 4, 10, 11, 24]) {
-    let doc = createInitialDoc("후렴 안무", people(count));
-    if (count) doc = setPositions(doc, 0, { [doc.dancers[0].id]: { x: 1.23456, y: 2.98765 } });
-    const wide = { ...doc, stage: normalizeStage({ ...doc.stage, left: 2, thrust: { width: 2, depth: 3 }, grid: 0.5 }) };
-    for (const now of [doc, duplicateFormation(doc, 0), { ...doc, audioAssetId: "a".repeat(24) }, wide]) {
+    const doc = createInitialDoc("후렴 안무", people(count));
+    const [first] = doc.formations;
+    if (count) first.positions[doc.dancers[0].id] = { x: 1.23456, y: 2.98765 };
+    const two = { ...doc, formations: [first, { ...first, id: "f2", holdMs: 2500 }] };
+    const wide = { ...doc, stage: { ...doc.stage, left: 2, thrust: { width: 2, depth: 3 }, grid: 0.5 } };
+    for (const now of [doc, two, { ...doc, audioAssetId: "a".repeat(24) }, wide]) {
       const { _id, updatedAt, updatedByName, ...expected } = serverSummary(now);
       assert.deepEqual(summarize(now), expected, `${count}명`);
     }

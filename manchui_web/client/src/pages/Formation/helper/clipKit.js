@@ -1,6 +1,6 @@
 /**
  * 사용법 영상을 그리는 도구. 영상 하나는 겹(ClipLayer)마다 그때의 모양을 정한 것이고, 그리는 쪽(ClipView)이 프레임마다 부른다.
- * 그림 칸은 가로 160, 세로 100 이다. 영상은 helperClips.js(대형 서비스)와 ClubRoom/helper/clubClips.js(동아리방)에 있다.
+ * 그림 칸은 가로 160, 세로 100 이다. 영상은 ClubRoom/helper/clubClips.js 에 있다.
  *
  * @typedef {import("../../ClubRoom/Team/Formation/model/i18n.js").Words} Words
  * @typedef {"floor" | "edge" | "faint" | "soft" | "white" | "one" | "two" | "three" | "four" | "thin" | "deep" | "blue" | "ink"} ClipTone

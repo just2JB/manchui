@@ -51,49 +51,46 @@
   }
 }
 
-/* ───────── 물어보는 창 ───────── */
-.fmHelper--club .fmAsk--wide {
-  width: 372px;
-  max-height: calc(100% - 86px);
-}
-/* 지금 할 차례 */
-.clNow {
-  flex: none;
-  background: rgba(var(--club-ink-rgb), 0.06);
-}
-.clNow > .fmFound__main {
-  padding: 10px 12px;
-}
-.fmAsk--land .clNow .fmFound__say {
-  display: none;
-}
-
-/* 연습 일정 잡기: 네 단계 */
+/* ───────── 연습 일정 잡기: 네 단계 ───────── */
 .clPlan__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 32px;
-  padding-left: 6px;
-  font-size: 0.9375rem;
+  min-height: 40px;
+  margin-right: -10px;
+  font-size: 1.0625rem;
 }
 .clPlan__teams {
   display: flex;
-  gap: 6px;
-  margin: 6px 0 2px;
+  gap: 18px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .clPlan__teams::-webkit-scrollbar {
   display: none;
 }
-.clPlan__team {
+/* 고른 팀만 밝고 굵다 */
+.clPlan__team,
+.clPlan__retry {
   flex: none;
   max-width: 180px;
+  height: 40px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--club-text-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.clPlan__team[aria-checked="true"] {
-  background: var(--club-text);
-  color: var(--club-bg);
+.clPlan__team[aria-checked="true"],
+.clPlan__retry {
+  color: var(--club-text);
+  font-weight: 700;
 }
 .clPlan__fail {
   display: flex;
@@ -107,8 +104,8 @@
 }
 .clPlan__steps {
   display: grid;
-  gap: 2px;
-  min-height: 230px; /* 받는 동안에도 창의 높이가 같게 */
+  gap: 4px;
+  min-height: 236px; /* 받는 동안에도 높이가 같게 */
   align-content: start;
   margin: 6px 0 0;
   padding: 0;
@@ -117,11 +114,11 @@
 .clPlan__step {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   box-sizing: border-box;
   width: 100%;
   min-height: 56px;
-  padding: 8px 6px;
+  padding: 8px 0;
   border: 0;
   border-radius: 12px;
   background: none;
@@ -132,12 +129,6 @@
 }
 .clPlan__step:disabled {
   cursor: default;
-}
-.clPlan__step:hover:not(:disabled) {
-  background: rgba(var(--club-ink-rgb), 0.06);
-}
-.clPlan__step--on {
-  background: rgba(var(--club-ink-rgb), 0.06);
 }
 .clPlan__step > .fmClip__no {
   display: grid;

@@ -10,7 +10,7 @@ const ClubSeat = () => {
   const { user } = useAuth();
   return user ? (
     <div className="clSeat">
-      <HelperSeat hints setting={CLUB_HELPER.on} looks={CLUB_LOOKS} />
+      <HelperSeat setting={CLUB_HELPER.on} looks={CLUB_LOOKS} />
     </div>
   ) : null;
 };

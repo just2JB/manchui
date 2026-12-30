@@ -25,7 +25,7 @@ function noteOpened(client, userId, pathname) {
 }
 
 /**
- * 대형을 새 웹에서 연다 (VITE_FORMATION_URL 이 있을 때의 /formation 아래 모든 주소).
+ * 대형을 대형 웹에서 연다 (/formation 아래의 모든 주소).
  * 다른 사이트라 동아리방의 로그인이 이어지지 않으므로, 로그인해 있으면 잠깐 쓰는 표를 받아 들려 보낸다 (서버 utils/formation/clubEntry.js).
  */
 const MovedFormation = () => {

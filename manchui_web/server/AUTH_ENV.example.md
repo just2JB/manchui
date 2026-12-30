@@ -27,11 +27,11 @@ FORMATION_KAKAO_REST_API_KEY=
 FORMATION_KAKAO_CLIENT_SECRET=
 # 선택: 계정을 지우거나 연결을 풀 때 카카오의 앱 연결도 끊는다 (Admin 키)
 # FORMATION_KAKAO_ADMIN_KEY=
-# Apple 네 개는 함께 채운다. 비어 있으면 웹 · 안드로이드에는 Apple 버튼이 나오지 않는다
+# Apple 네 개는 함께 채운다. 하나라도 비어 있거나 키를 읽지 못하면 웹 · 안드로이드에는 Apple 버튼이 나오지 않는다
 FORMATION_APPLE_SERVICE_ID=
 FORMATION_APPLE_TEAM_ID=
 FORMATION_APPLE_KEY_ID=
-# 내려받은 .p8 파일의 내용 전체. 한 줄로 넣어야 하면 줄바꿈을 \n 으로 적는다
+# 내려받은 .p8 파일의 내용 전체. 줄바꿈은 그대로여도, \n 글자여도, 없어져도 읽는다
 FORMATION_APPLE_PRIVATE_KEY=
 # 선택: 개발용. 로그인한 뒤 돌아갈 수 있는 주소를 더한다 (쉼표로 구분). 운영 서버에는 넣지 않는다
 # FORMATION_APP_RETURN_URLS=exp://192.168.0.10:8081/--/auth,http://localhost:8081/auth

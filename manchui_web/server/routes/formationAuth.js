@@ -59,7 +59,7 @@ const showText = (res, message, lang) => showLoginPage(res.status(400), { title:
 
 /** 앱이 브라우저 창을 열기 전에 서버를 깨우는 주소. providers: 키를 넣어 지금 쓸 수 있는 로그인 */
 router.get("/ready", (_req, res) => {
-  res.json({ ready: true, providers: Object.keys(providers).filter((name) => providers[name].clientId()) });
+  res.json({ ready: true, providers: Object.keys(providers).filter((name) => providers[name].isOpen()) });
 });
 
 /* ───────── 구글 · 카카오 · Apple 로 보내고 받기 ───────── */
@@ -85,7 +85,7 @@ router.get("/:provider/start", keepOpener, (req, res) => {
   const { challenge, connect } = req.query;
   const isRight = provider && returnUrl && isChallenge(challenge) && (connect === undefined || isAccountId(connect));
   if (!isRight) return showText(res, "로그인 주소가 올바르지 않아요. 처음부터 다시 시도해 주세요.", lang);
-  if (!provider.clientId()) return sendBack(res, returnUrl, failure({ connect }, `${provider.label} 로그인을 아직 쓸 수 없어요.`), lang);
+  if (!provider.isOpen()) return sendBack(res, returnUrl, failure({ connect }, `${provider.label} 로그인을 아직 쓸 수 없어요.`), lang);
   const nonce = crypto.randomBytes(16).toString("hex");
   const trip = { provider: req.params.provider, mark: markOf(challenge), returnUrl, nonce, lang, connect };
   const state = signFor("formation_login", trip, "10m");
@@ -117,6 +117,8 @@ async function onCallback(req, res) {
   } catch (error) {
     if (error instanceof AccountError) return fail(error.message);
     console.error(`formation ${name} callback:`, error?.message);
+    // 우리 키나 id 를 그 회사가 받지 않았다: 다시 해도 되지 않는다
+    if (/invalid_client/.test(error?.message)) return fail(`${providers[name].label} 로그인을 아직 쓸 수 없어요.`);
     fail(state.connect ? "연결하지 못했어요. 잠시 뒤 다시 해 주세요." : "로그인하지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
 }
@@ -248,7 +250,7 @@ router.get("/link", requireAuth, handle("연동 정보를 불러오지 못했어
 router.post("/link/web/start", requireAuth, handle("연동을 시작하지 못했어요.", async (req, res) => {
   const provider = providerOf(req.body?.provider);
   if (!provider) return res.status(400).json({ message: "연동을 시작하지 못했어요." });
-  if (!provider.clientId()) return res.status(503).json({ message: `${provider.label} 로그인을 아직 쓸 수 없어요.` });
+  if (!provider.isOpen()) return res.status(503).json({ message: `${provider.label} 로그인을 아직 쓸 수 없어요.` });
   await assertFree(req.userId);
   const nonce = crypto.randomBytes(16).toString("hex");
   const state = signFor("formation_web_link", { provider: req.body.provider, userId: String(req.userId), nonce }, "10m");

@@ -71,6 +71,71 @@ test("Apple 에서 받은 사람: 키로 서명한 비밀값을 보내고, 이�
   for (const none of [undefined, "", "{", "null", "{}"]) assert.equal(await named(none), "이름 없음");
 });
 
+/** 그 값을 넣고 해 본 뒤 되돌린다 */
+function withEnv(name, value, run) {
+  const old = process.env[name];
+  process.env[name] = value;
+  try {
+    return run();
+  } finally {
+    process.env[name] = old;
+  }
+}
+
+test("붙여 넣다 모양이 달라진 Apple 키도 읽는다", async () => {
+  const pem = key.privateKey.export({ type: "pkcs8", format: "pem" }).trim();
+  const lines = pem.split("\n");
+  const shapes = {
+    "그대로": pem,
+    "\\r\\n": lines.join("\r\n"),
+    "\\n 글자": lines.join("\\n"),
+    "\\\\n 글자": lines.join("\\\\n"),
+    "빈칸": lines.join(" "),
+    "한 줄": lines.join(""),
+    "줄 앞의 빈칸": lines.map((line) => `  ${line}`).join("\n"),
+    "따옴표": `"${lines.join("\\n")}"`,
+    "변수 이름": `FORMATION_APPLE_PRIVATE_KEY="${lines.join("\\n")}"`,
+    "BEGIN · END 없음": lines.slice(1, -1).join("\n"),
+    "BEGIN · END 없이 변수 이름": `FORMATION_APPLE_PRIVATE_KEY=${lines.slice(1, -1).join("")}`,
+  };
+  for (const [name, value] of Object.entries(shapes)) {
+    const sent = fakeFetch("");
+    await withEnv("FORMATION_APPLE_PRIVATE_KEY", value, () => {
+      assert.equal(providers.apple.isOpen(), true, name);
+      return providers.apple.unlink({ appleRefreshToken: "r1" });
+    });
+    assert.equal(jwt.verify(sent[0].form.client_secret, key.publicKey, { algorithms: ["ES256"] }).iss, "TEAM123456", name);
+  }
+});
+
+test("Apple 은 네 값이 다 있고 키로 서명할 수 있을 때만 연다. 까닭은 한 번만 적고 키는 적지 않는다", (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const { apple, google, kakao } = providers;
+  assert.equal(apple.isOpen(), true);
+  for (const name of ["TEAM_ID", "KEY_ID", "PRIVATE_KEY"]) {
+    assert.equal(withEnv(`FORMATION_APPLE_${name}`, " ", apple.isOpen), false, name);
+    assert.match(log.mock.calls.at(-1).arguments.join(" "), new RegExp(`FORMATION_APPLE_${name}: empty$`));
+  }
+  log.mock.resetCalls();
+  // 아직 쓰지 않는 서버에서는 조용하다
+  assert.equal(withEnv("FORMATION_APPLE_SERVICE_ID", "", apple.isOpen), false);
+  assert.equal(log.mock.callCount(), 0);
+  const p384 = crypto.generateKeyPairSync("ec", { namedCurve: "P-384" }).privateKey.export({ type: "pkcs8", format: "pem" });
+  for (const wrong of ["AuthKey_ABCDE12345.p8", "SECRETVALUE", p384]) {
+    log.mock.resetCalls();
+    withEnv("FORMATION_APPLE_PRIVATE_KEY", wrong, () => assert.deepEqual([apple.isOpen(), apple.isOpen()], [false, false]));
+    assert.equal(log.mock.callCount(), 1);
+    const said = log.mock.calls[0].arguments.join(" ");
+    assert.match(said, new RegExp(`${wrong.trim().length} characters`));
+    assert.ok(!said.includes(wrong.trim().slice(0, 11)));
+    assert.equal(apple.isOpen(), true);
+  }
+  for (const [name, one] of [["FORMATION_GOOGLE_CLIENT_ID", google], ["FORMATION_KAKAO_REST_API_KEY", kakao]]) {
+    assert.equal(withEnv(name, "", one.isOpen), false);
+    assert.equal(withEnv(name, "x", one.isOpen), true);
+  }
+});
+
 test("남의 것이거나 다른 로그인의 id_token 은 받지 않는다", async () => {
   for (const wrong of [{ aud: "com.other" }, { nonce: "other" }, { iss: "https://evil.example" }]) {
     fakeFetch({ id_token: idToken(wrong) });

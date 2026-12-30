@@ -3,7 +3,6 @@ import { IoCloseOutline } from "react-icons/io5";
 import { createPortal } from "react-dom";
 import { popDialog } from "../utils/jelly";
 import styles from "./ManchuiModal.module.css";
-import { t } from "../pages/ClubRoom/Team/Formation/model/i18n";
 const ModalContext = createContext();
 
 export const ModalProvider = ({ children }) => {
@@ -87,8 +86,8 @@ export const ModalProvider = ({ children }) => {
             <div className={styles.modal} ref={dialogRef} tabIndex={-1}
               role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={messageId}>
               <div className={styles.header}>
-                <h2 id={titleId} className={styles.title}>{state.type === "confirm" ? t("확인해주세요") : t("안내")}</h2>
-                <button type="button" className={styles.close} aria-label={t("닫기")} onClick={() => handleClose(false)}>
+                <h2 id={titleId} className={styles.title}>{state.type === "confirm" ? "확인해주세요" : "안내"}</h2>
+                <button type="button" className={styles.close} aria-label="닫기" onClick={() => handleClose(false)}>
                   <IoCloseOutline aria-hidden="true" />
                 </button>
               </div>
@@ -100,13 +99,13 @@ export const ModalProvider = ({ children }) => {
                     className={`${styles.button} ${styles.cancelBtn}`}
                     onClick={() => handleClose(false)}
                   >
-                    {t("취소")}
+                    취소
                   </button>
                   <button
                     className={`${styles.button} ${styles.confirmBtn}`}
                     onClick={() => handleClose(true)}
                   >
-                    {t("확인")}
+                    확인
                   </button>
                 </div>
               ) : (
@@ -115,7 +114,7 @@ export const ModalProvider = ({ children }) => {
                     className={`${styles.button} ${styles.checkBtn}`}
                     onClick={() => handleClose(false)}
                   >
-                    {t("닫기")}
+                    닫기
                   </button>
                 </div>
               )}

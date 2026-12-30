@@ -1,5 +1,3 @@
-import { totalDurationMs } from "./formationModel.js";
-
 /** 사람이 이보다 많으면 카드에 동선을 그리지 않는다 (server/utils/formation/summary.js 와 같은 값) */
 const TRAIL_MAX = 10;
 
@@ -23,11 +21,12 @@ function previewOf({ stage, dancers, formations }) {
  * 대형 문서에서 목록에 보일 것만. 서버가 만드는 요약과 같아서, 저장한 뒤 목록을 다시 받지 않아도 된다
  */
 export function summarize(doc) {
+  const { formations } = doc;
   return {
     title: doc.title,
     dancerCount: doc.dancers.length,
-    formationCount: doc.formations.length,
-    durationMs: totalDurationMs(doc),
+    formationCount: formations.length,
+    durationMs: formations.reduce((sum, one) => sum + Math.max(0, Number(one.holdMs) || 0), 0),
     hasAudio: Boolean(doc.audioAssetId),
     preview: previewOf(doc),
   };

@@ -1,16 +1,14 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { t } from "../pages/ClubRoom/Team/Formation/model/i18n";
 
-/** loginPath: 로그인 안 됐을 때 보낼 화면 (대형 서비스는 /formation/login) */
-const ProtectedRoute = ({ loginPath = "/club/login" }) => {
+const ProtectedRoute = () => {
   const { user, sessionReady } = useAuth();
   const location = useLocation();
 
   if (!sessionReady) {
     return (
       <div className="club-route-session-pending" aria-busy="true">
-        {t("확인 중…")}
+        확인 중…
       </div>
     );
   }
@@ -19,7 +17,7 @@ const ProtectedRoute = ({ loginPath = "/club/login" }) => {
     const from = `${location.pathname}${location.search}`;
     return (
       <Navigate
-        to={`${loginPath}?from=${encodeURIComponent(from)}`}
+        to={`/club/login?from=${encodeURIComponent(from)}`}
         replace
       />
     );

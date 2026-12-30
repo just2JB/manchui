@@ -42,12 +42,3 @@ export function matchRecentPlays(userId, teamId, choreographies) {
     .map((item) => ({ ...item, title: titles.get(item.id) ?? item.title }));
   if (JSON.stringify(next) !== JSON.stringify(list)) write(userId, next);
 }
-
-/** 지워졌거나 볼 수 없게 된 안무는 목록에서 뺀다 */
-export function forgetRecentPlay(userId, id) {
-  if (!userId) return;
-  write(
-    userId,
-    readRecentPlays(userId).filter((item) => item.id !== id),
-  );
-}

@@ -1,25 +1,335 @@
-/* 대형 편집기 스타일 — 구역별 파일. 뒤 파일이 앞 파일을 덮어쓰므로 순서를 바꾸지 말 것. */
-@import "./styles/01-editor-layout.css";
-@import "./styles/02-panels.css";
-@import "./styles/03-formation-list.css";
-@import "./styles/04-transport.css";
-@import "./styles/05-timeline.css";
-@import "./styles/06-theme.css";
-@import "./styles/07-player.css";
-@import "./styles/08-beat.css";
-@import "./styles/09-player-extras.css";
-@import "./styles/10-sheets.css";
-@import "./styles/11-edit-polish.css";
-@import "./styles/12-selection.css";
-@import "./styles/13-dancers-stage-settings.css";
-@import "./styles/14-focus.css";
-@import "./styles/15-marks.css";
-@import "./styles/16-preset.css";
-@import "./styles/17-backup.css";
-@import "./styles/18-motion.css";
-@import "./styles/19-waveform-export.css";
-@import "./styles/20-memo-mobile.css";
-@import "./styles/21-landscape.css";
-@import "./styles/22-loading.css";
-@import "./styles/23-mobile-selection.css";
-@import "./styles/24-note-3d.css";
+/* 팀 메인의 '대형' 탭: 목록 카드 · 카드 메뉴 */
+.fmTab {
+  display: grid;
+  gap: 14px;
+}
+/* 대형 카드. 대형 웹의 목록과 같은 모양이다 */
+.fmTab__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 20px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 720px) {
+  .fmTab__grid {
+    grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  }
+}
+.fmCard {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+  /* 꾹 누르기 메뉴: 글자 선택 · iOS 미리보기 막기 */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 0.15s ease;
+}
+.fmCard[aria-busy="true"]:not(.fmCard--skeleton) {
+  opacity: 0.5;
+}
+.fmCard__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--club-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fmCard__stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.06);
+  transition: background-color 0.15s ease;
+}
+@media (hover: hover) {
+  .fmCard__open:hover .fmCard__stage {
+    background: rgba(var(--club-ink-rgb), 0.1);
+  }
+}
+.fmPreview__cross {
+  fill: none;
+  stroke: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmPreview__dot {
+  /* 흰 점이 밝은 바닥에서도 보이게 */
+  stroke: rgba(var(--club-ink-rgb), 0.16);
+}
+.fmCard__titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin-top: 8px;
+  padding: 0 34px 0 2px;
+}
+.fmCard__title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 제목 줄 오른쪽 끝 (아래 줄 24 + 사이 4) */
+.fmCard__more {
+  position: absolute;
+  right: 0;
+  bottom: 28px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+/* 손가락으로 누르는 자리는 넉넉하게 */
+.fmCard__more::before,
+.fmCard__play::before {
+  content: "";
+  position: absolute;
+  inset: -8px -6px;
+}
+.fmCard__more:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+}
+.fmCard__more:disabled {
+  cursor: default;
+}
+.fmCard__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  margin-top: 4px;
+}
+.fmCard__play {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(var(--club-ink-rgb), 0.1);
+  color: var(--club-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.fmCard__play svg {
+  font-size: 0.6875rem;
+}
+.fmCard__play:hover {
+  background: rgba(var(--club-ink-rgb), 0.18);
+}
+/* 한 줄에 다 들어가지 않으면 뒤엣것부터 통째로 빠진다: 다음 줄로 넘어가 가려진다 */
+.fmCard__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25em;
+  min-width: 0;
+  height: 1.5em;
+  overflow: hidden;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+/* 좁은 카드(폰 두 줄)에는 고친 때를 적지 않는다 */
+@container (max-width: 209px) {
+  .fmCard__when {
+    display: none;
+  }
+}
+.fmCard--skeleton .fmCard__stage {
+  background: rgba(var(--club-ink-rgb), 0.05);
+}
+.fmCard__bone {
+  display: block;
+  width: 70%;
+  height: 12px;
+  margin-top: 14px;
+  border-radius: 6px;
+  background: rgba(var(--club-ink-rgb), 0.08);
+}
+.fmCard__bone--short {
+  width: 45%;
+  margin-top: 16px;
+}
+/* 목록 끝 "새 대형" 칸: 카드의 그림과 같은 크기 */
+.fmCard__add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1.5px dashed rgba(var(--club-ink-rgb), 0.18);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--club-text-muted);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.fmCard__addIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(var(--club-ink-rgb), 0.07);
+  color: var(--club-text);
+  font-size: 1.25rem;
+}
+.fmCard__addText {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .fmCard__add:hover:not(:disabled) {
+    border-color: rgba(var(--club-ink-rgb), 0.35);
+    background: rgba(var(--club-ink-rgb), 0.04);
+    color: var(--club-text);
+  }
+}
+.fmCard__add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* 빈 목록: 첫 대형 만들기 */
+.fmTab__create {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--club-text);
+  color: var(--club-bg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fmTab__create svg {
+  font-size: 1.1rem;
+}
+.fmTab__create:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.fmTab__empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border-radius: 16px;
+  background: rgba(var(--club-ink-rgb), 0.05);
+  color: var(--club-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  word-break: keep-all;
+}
+.fmTab__empty p {
+  margin: 0;
+}
+.fmTab__emptyTitle {
+  color: var(--club-text);
+  font-weight: 600;
+}
+.fmTab__emptyDesc {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.fmTab__hint {
+  margin: 0;
+  color: var(--club-text-muted);
+  font-size: 0.75rem;
+}
+.fmBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(var(--club-ink-rgb), 0.08);
+  color: var(--club-text);
+  font: inherit;
+  cursor: pointer;
+}
+.fmBtn:hover {
+  background: rgba(var(--club-ink-rgb), 0.13);
+}
+
+/* 카드 메뉴 (우클릭 · 꾹 눌렀다 떼기): 누른 자리에서 튀어나온다 (utils/jelly.js). 강조색 없이 흑백으로만 */
+.fmMenu {
+  --club-accent: var(--club-text);
+  --club-accent-rgb: var(--club-ink-rgb);
+  --club-on-accent: var(--club-bg);
+  position: fixed;
+  z-index: 950;
+  min-width: 180px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--club-surface);
+  color: var(--club-text);
+  box-shadow:
+    0 0 0 1px rgba(var(--club-ink-rgb), 0.08),
+    0 18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+.fmMenu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.fmMenu__item:hover:not(:disabled) {
+  background: rgba(var(--club-ink-rgb), 0.06);
+}
+.fmMenu__item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fmMenu__item--danger {
+  color: var(--club-danger);
+}

@@ -2,7 +2,7 @@ import axios from "axios";
 import { startSignInTrip } from "../utils/signInTrip";
 import { apiClient, serverUrl } from "./apiClient";
 
-/** 만취 웹에서 하는 대형 계정과의 1:1 연동. 대형 계정의 로그인은 formationSession.js */
+/** 동아리 계정과 대형 계정의 1:1 연동. 대형 계정의 로그인은 대형 웹에 있다 */
 
 export const PROVIDER_LABEL = { google: "구글", kakao: "카카오", apple: "Apple" };
 

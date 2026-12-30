@@ -1,6 +1,6 @@
 import { Navigate, useLocation, useParams } from "react-router-dom";
 
-/** 예전 주소 /club/team/:teamId/formation/:choreoId → 대형 서비스 /formation/team/:teamId/:choreoId */
+/** 예전 주소 /club/team/:teamId/formation/:choreoId → /formation/team/:teamId/:choreoId (대형 웹으로 보낸다) */
 const LegacyFormationRedirect = () => {
   const { teamId, choreoId } = useParams();
   const { search } = useLocation();

@@ -31,7 +31,7 @@ import "./Team.css";
 
 const MEMBER_AVATAR_COUNT = 6;
 
-/** 팀 메인 상단 탭. 주소 ?tab= 으로 기억해서 편집기에서 돌아와도 그 탭이 열린다 */
+/** 팀 메인 상단 탭. 주소 ?tab= 으로 기억해서 대형 웹에서 돌아와도 그 탭이 열린다 */
 const TEAM_TABS = [
   { key: "home", label: "연습" },
   { key: "formation", label: "대형" },

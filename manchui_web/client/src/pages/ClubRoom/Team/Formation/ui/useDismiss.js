@@ -22,7 +22,7 @@ export function useEscape(onEscape, { top = false } = {}) {
 }
 
 /** 적던 글자 · 숫자를 반영시킨다 (포커스가 빠질 때 반영하는 칸). 아이폰은 버튼을 눌러도 입력칸에 포커스가 남는다 */
-export const settleInput = () => document.activeElement?.blur();
+const settleInput = () => document.activeElement?.blur();
 
 /**
  * 창 바깥 배경을 눌러 닫기: 돌려주는 것을 배경에 펼쳐 넣는다. 배경에서 눌러 배경에서 떼야 닫는다.
@@ -59,17 +59,14 @@ function swallowPress(press) {
   }
 }
 
-/**
- * 누른 자리에 뜨는 메뉴: Esc 와, 바깥을 누르거나 창 크기가 바뀌면 닫는다.
- * onOutside: 바깥을 누르면 onClose 대신 할 일. alone: 바깥을 누르면 닫기만 하고 그 밑의 것은 누르지 않는다
- */
-export function useMenuDismiss(boxRef, onClose, { onOutside = onClose, alone = false } = {}) {
+/** 누른 자리에 뜨는 메뉴: Esc 와, 바깥을 누르거나 창 크기가 바뀌면 닫는다. 바깥을 누르면 닫기만 하고 그 밑의 것은 누르지 않는다 */
+export function useMenuDismiss(boxRef, onClose) {
   useEscape(() => onClose());
-  const leave = useEvent(() => onOutside());
+  const leave = useEvent(() => onClose());
   useEffect(() => {
     const onDown = (event) => {
       if (boxRef.current?.contains(event.target)) return;
-      if (alone) swallowPress(event);
+      swallowPress(event);
       leave();
     };
     window.addEventListener("pointerdown", onDown, true);
@@ -78,19 +75,5 @@ export function useMenuDismiss(boxRef, onClose, { onOutside = onClose, alone = f
       window.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("resize", leave);
     };
-  }, [boxRef, leave, alone]);
-}
-
-/** active 인 동안 root 안의 다른 곳을 누르면 닫는다. keep 선택자에 걸리는 곳(무대 · 메뉴 · 떠 있는 창 등)은 그대로 둔다 */
-export function useDismissOutside(active, { root, keep, onDismiss }) {
-  const dismiss = useEvent(onDismiss);
-  useEffect(() => {
-    if (!active) return undefined;
-    const onDown = ({ target }) => {
-      if (!(target instanceof Element) || !target.closest(root) || target.closest(keep)) return;
-      dismiss();
-    };
-    document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
-  }, [active, root, keep, dismiss]);
+  }, [boxRef, leave]);
 }

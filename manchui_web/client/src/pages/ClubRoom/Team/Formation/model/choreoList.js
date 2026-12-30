@@ -1,6 +1,6 @@
 /** 대형 목록 { choreographies: 요약[] } 고치기 (순수 함수). 최근에 고친 것이 앞 */
 
-import { TITLE_MAX } from "./formation/limits.js";
+import { TITLE_MAX } from "./newChoreo.js";
 
 const timeOf = (item) => Date.parse(item.updatedAt) || 0;
 

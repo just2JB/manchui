@@ -4,7 +4,7 @@ import { copyChoreography } from "../../../../../api/choreographyApi";
 import { useManchuiModal } from "../../../../../hooks/ManchuiModal";
 import { dropChoreo, putCreated } from "../../../../../queries/choreoQueries";
 import { uniqueTitle } from "../model/choreoList";
-import { TITLE_MAX } from "../model/formationModel";
+import { TITLE_MAX } from "../model/newChoreo";
 import { t } from "../model/i18n";
 
 /** 복사본 이름. 같은 목록에 없는 이름으로 */

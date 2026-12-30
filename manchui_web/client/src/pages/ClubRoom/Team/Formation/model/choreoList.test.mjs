@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findItem, uniqueTitle, withItem, withoutItem } from "./choreoList.js";
-import { TITLE_MAX } from "./formationModel.js";
+import { TITLE_MAX } from "./newChoreo.js";
 
 test("넣고 바꾸면 최근에 고친 것이 앞에 온다", () => {
   const item = (_id, day, title = _id) => ({ _id, title, updatedAt: `2026-12-${day}T00:00:00.000Z` });
